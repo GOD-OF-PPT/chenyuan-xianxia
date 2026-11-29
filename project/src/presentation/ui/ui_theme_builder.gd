@@ -90,7 +90,7 @@ static func get_global_theme() -> Theme:
 	btn_pressed.content_margin_top = 8.0
 	btn_pressed.content_margin_bottom = 8.0
 
-	var btn_disabled: StyleBoxFlat = make_ebony_box(Color(0.11, 0.10, 0.10, 0.68), Color(0.35, 0.30, 0.24, 0.55), 1, 4)
+	var btn_disabled: StyleBoxFlat = make_ebony_box(Color(0.15, 0.14, 0.13, 0.94), Color(0.50, 0.42, 0.30, 0.82), 1, 4)
 	btn_disabled.content_margin_left = 16.0
 	btn_disabled.content_margin_right = 16.0
 	btn_disabled.content_margin_top = 8.0
@@ -104,7 +104,7 @@ static func get_global_theme() -> Theme:
 	th.set_color("font_color", "Button", COL_XUAN_WARM)
 	th.set_color("font_hover_color", "Button", COL_GILT_BRIGHT)
 	th.set_color("font_pressed_color", "Button", Color.WHITE)
-	th.set_color("font_disabled_color", "Button", Color(0.58, 0.54, 0.49, 0.82))
+	th.set_color("font_disabled_color", "Button", Color("#BFB4A3"))
 	th.set_font_size("font_size", "Button", FS_BODY)
 
 	th.set_color("font_color", "Label", COL_XUAN_WARM)
@@ -115,7 +115,73 @@ static func get_global_theme() -> Theme:
 	var panel_sb: StyleBoxFlat = make_ebony_box(Color(0.11, 0.10, 0.09, 0.95), COL_BRONZE_DIM, 2, 6)
 	th.set_stylebox("panel", "PanelContainer", panel_sb)
 
+	# 铜槽翠玉滑块与雕花滚动条（彻底淘汰引擎默认灰塑料滑条）
+	var slider_bg: StyleBoxFlat = StyleBoxFlat.new()
+	slider_bg.bg_color = Color("#1B1714")
+	slider_bg.border_color = COL_BRONZE_DIM
+	slider_bg.set_border_width_all(1)
+	slider_bg.set_corner_radius_all(4)
+	slider_bg.content_margin_top = 5.0
+	slider_bg.content_margin_bottom = 5.0
+	var slider_fill: StyleBoxFlat = StyleBoxFlat.new()
+	slider_fill.bg_color = COL_JADE_GREEN
+	slider_fill.border_color = COL_BRONZE_GOLD
+	slider_fill.set_border_width_all(1)
+	slider_fill.set_corner_radius_all(4)
+	slider_fill.content_margin_top = 5.0
+	slider_fill.content_margin_bottom = 5.0
+	var slider_fill_hi: StyleBoxFlat = slider_fill.duplicate() as StyleBoxFlat
+	slider_fill_hi.bg_color = Color("#4D947C")
+	th.set_stylebox("slider", "HSlider", slider_bg)
+	th.set_stylebox("grabber_area", "HSlider", slider_fill)
+	th.set_stylebox("grabber_area_highlight", "HSlider", slider_fill_hi)
+
+	var grab_img: Image = Image.create(18, 22, false, Image.FORMAT_RGBA8)
+	grab_img.fill(Color("#231D17"))
+	for gx: int in range(18):
+		for gy: int in range(22):
+			if gx <= 1 or gx >= 16 or gy <= 1 or gy >= 20:
+				grab_img.set_pixel(gx, gy, COL_BRONZE_GOLD)
+			elif gx >= 7 and gx <= 10 and gy >= 5 and gy <= 16:
+				grab_img.set_pixel(gx, gy, Color("#62B095"))
+	var grab_tex: ImageTexture = ImageTexture.create_from_image(grab_img)
+	th.set_icon("grabber", "HSlider", grab_tex)
+	th.set_icon("grabber_highlight", "HSlider", grab_tex)
+
+	# 乌木朱砂/翠玉印记勾选框
+	var cb_normal: StyleBoxFlat = StyleBoxFlat.new()
+	cb_normal.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	cb_normal.content_margin_left = 6.0
+	cb_normal.content_margin_right = 6.0
+	cb_normal.content_margin_top = 4.0
+	cb_normal.content_margin_bottom = 4.0
+	th.set_stylebox("normal", "CheckBox", cb_normal)
+	th.set_stylebox("hover", "CheckBox", cb_normal)
+	th.set_stylebox("pressed", "CheckBox", cb_normal)
+	th.set_stylebox("hover_pressed", "CheckBox", cb_normal)
+	th.set_color("font_color", "CheckBox", COL_INK_DARK)
+	th.set_color("font_hover_color", "CheckBox", Color("#5A3320"))
+	th.set_color("font_pressed_color", "CheckBox", Color("#1F4E3D"))
+	th.set_color("font_hover_pressed_color", "CheckBox", Color("#1F4E3D"))
+	th.set_font_size("font_size", "CheckBox", FS_BODY)
+
+	var scroll_bg: StyleBoxFlat = StyleBoxFlat.new()
+	scroll_bg.bg_color = Color(0.14, 0.11, 0.09, 0.35)
+	scroll_bg.set_corner_radius_all(3)
+	scroll_bg.content_margin_left = 4.0
+	scroll_bg.content_margin_right = 4.0
+	var scroll_grab: StyleBoxFlat = StyleBoxFlat.new()
+	scroll_grab.bg_color = COL_BRONZE_DIM
+	scroll_grab.set_corner_radius_all(3)
+	var scroll_grab_hi: StyleBoxFlat = scroll_grab.duplicate() as StyleBoxFlat
+	scroll_grab_hi.bg_color = COL_BRONZE_GOLD
+	th.set_stylebox("scroll", "VScrollBar", scroll_bg)
+	th.set_stylebox("grabber", "VScrollBar", scroll_grab)
+	th.set_stylebox("grabber_highlight", "VScrollBar", scroll_grab_hi)
+	th.set_stylebox("grabber_pressed", "VScrollBar", scroll_grab_hi)
+
 	return th
+
 
 
 static func make_ebony_box(bg: Color, border: Color, border_w: int = 2, radius: int = 4) -> StyleBoxFlat:
@@ -288,5 +354,15 @@ static func make_xuan_loot_slip_box() -> StyleBox:
 			sbt.content_margin_bottom = 9.0
 			return sbt
 	return make_xuan_paper_box(Color("#7D6339"), 2)
+
+
+static func apply_active_seal_disabled_style(btn: Button) -> void:
+	var sb_seal: StyleBoxFlat = make_ebony_box(Color("#132822"), Color("#68C8A6"), 2, 4)
+	sb_seal.content_margin_left = 14.0
+	sb_seal.content_margin_right = 14.0
+	sb_seal.content_margin_top = 6.0
+	sb_seal.content_margin_bottom = 6.0
+	btn.add_theme_stylebox_override("disabled", sb_seal)
+	btn.add_theme_color_override("font_disabled_color", Color("#B8F4DC"))
 
 
