@@ -22,30 +22,39 @@ func _ready() -> void:
 	UIThemeBuilder.bind_full_rect(center)
 
 	var scroll_panel: PanelContainer = PanelContainer.new()
-	scroll_panel.custom_minimum_size = Vector2(780.0, 480.0)
-	scroll_panel.add_theme_stylebox_override("panel", UIThemeBuilder.make_xuan_paper_box(Color("#6E4826"), 3))
+	scroll_panel.custom_minimum_size = Vector2(820.0, 500.0)
+	scroll_panel.add_theme_stylebox_override("panel", UIThemeBuilder.make_modal_scroll_box(36.0, 28.0, 36.0, 28.0))
 	center.add_child(scroll_panel)
 
 	var root_v: VBoxContainer = VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 16)
+	root_v.add_theme_constant_override("separation", 14)
 	scroll_panel.add_child(root_v)
 
 	var header: Label = Label.new()
 	header.text = "【问道败北 · 战局复盘卷轴】"
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	header.add_theme_font_size_override("font_size", UIThemeBuilder.FS_HEADER)
 	header.add_theme_color_override("font_color", UIThemeBuilder.COL_CINNABAR_RED)
 	root_v.add_child(header)
 
 	var sub_title: Label = Label.new()
 	sub_title.text = "◆ 致死溯源（最后 5 秒承伤链）："
+	sub_title.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	sub_title.add_theme_font_size_override("font_size", UIThemeBuilder.FS_SUBTITLE)
 	sub_title.add_theme_color_override("font_color", UIThemeBuilder.COL_INK_DARK)
 	root_v.add_child(sub_title)
 
 	var chain_card: PanelContainer = PanelContainer.new()
-	chain_card.custom_minimum_size = Vector2(720.0, 185.0)
-	chain_card.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.16, 0.14, 0.12, 0.94), UIThemeBuilder.COL_BRONZE_DIM, 1, 4))
+	chain_card.custom_minimum_size = Vector2(740.0, 192.0)
+	var cc_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_minimap_scroll_frame.png",
+		20, 18, 20, 18,
+		Color(0.14, 0.12, 0.11, 0.96),
+		UIThemeBuilder.COL_BRONZE_DIM,
+		1, 4
+	)
+	chain_card.add_theme_stylebox_override("panel", cc_sb)
 	root_v.add_child(chain_card)
 
 	var margin: MarginContainer = MarginContainer.new()

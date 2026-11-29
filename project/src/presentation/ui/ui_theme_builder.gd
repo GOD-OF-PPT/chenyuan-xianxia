@@ -81,17 +81,8 @@ static func get_global_theme() -> Theme:
 	th.default_font_size = FS_BODY
 	th.default_font = get_regular_font()
 
-	var btn_normal: StyleBoxFlat = make_ebony_box(Color(0.14, 0.12, 0.11, 0.94), COL_BRONZE_DIM, 2, 4)
-	btn_normal.content_margin_left = 16.0
-	btn_normal.content_margin_right = 16.0
-	btn_normal.content_margin_top = 8.0
-	btn_normal.content_margin_bottom = 8.0
-
-	var btn_hover: StyleBoxFlat = make_ebony_box(Color(0.21, 0.18, 0.15, 0.98), COL_BRONZE_GOLD, 2, 4)
-	btn_hover.content_margin_left = 16.0
-	btn_hover.content_margin_right = 16.0
-	btn_hover.content_margin_top = 8.0
-	btn_hover.content_margin_bottom = 8.0
+	var btn_normal: StyleBox = make_ebony_button_style(false, 16.0, 8.0)
+	var btn_hover: StyleBox = make_ebony_button_style(true, 16.0, 8.0)
 
 	var btn_pressed: StyleBoxFlat = make_ebony_box(Color(0.10, 0.09, 0.08, 1.0), COL_JADE_GREEN, 2, 4)
 	btn_pressed.content_margin_left = 16.0
@@ -99,7 +90,7 @@ static func get_global_theme() -> Theme:
 	btn_pressed.content_margin_top = 8.0
 	btn_pressed.content_margin_bottom = 8.0
 
-	var btn_disabled: StyleBoxFlat = make_ebony_box(Color(0.11, 0.10, 0.10, 0.65), Color(0.32, 0.28, 0.24, 0.5), 1, 4)
+	var btn_disabled: StyleBoxFlat = make_ebony_box(Color(0.11, 0.10, 0.10, 0.68), Color(0.35, 0.30, 0.24, 0.55), 1, 4)
 	btn_disabled.content_margin_left = 16.0
 	btn_disabled.content_margin_right = 16.0
 	btn_disabled.content_margin_top = 8.0
@@ -111,9 +102,9 @@ static func get_global_theme() -> Theme:
 	th.set_stylebox("focus", "Button", btn_hover)
 	th.set_stylebox("disabled", "Button", btn_disabled)
 	th.set_color("font_color", "Button", COL_XUAN_WARM)
-	th.set_color("font_hover_color", "Button", COL_BRONZE_GOLD)
+	th.set_color("font_hover_color", "Button", COL_GILT_BRIGHT)
 	th.set_color("font_pressed_color", "Button", Color.WHITE)
-	th.set_color("font_disabled_color", "Button", Color(0.55, 0.52, 0.48, 0.8))
+	th.set_color("font_disabled_color", "Button", Color(0.58, 0.54, 0.49, 0.82))
 	th.set_font_size("font_size", "Button", FS_BODY)
 
 	th.set_color("font_color", "Label", COL_XUAN_WARM)
@@ -221,4 +212,81 @@ static func make_texture_or_ebony_box(
 			sbt.content_margin_bottom = float(margin_b)
 			return sbt
 	return make_ebony_box(fallback_bg, fallback_border, border_w, radius)
+
+
+static func make_ebony_button_style(is_hover: bool, pad_h: float = 16.0, pad_v: float = 8.0) -> StyleBox:
+	var p: String = "res://assets/ui/frames/ui_btn_ebony_hover.png" if is_hover else "res://assets/ui/frames/ui_btn_ebony_normal.png"
+	if ResourceLoader.exists(p):
+		var tex: Texture2D = load(p) as Texture2D
+		if tex != null:
+			var sbt: StyleBoxTexture = StyleBoxTexture.new()
+			sbt.texture = tex
+			sbt.texture_margin_left = 18.0
+			sbt.texture_margin_top = 8.0
+			sbt.texture_margin_right = 18.0
+			sbt.texture_margin_bottom = 8.0
+			sbt.content_margin_left = pad_h
+			sbt.content_margin_right = pad_h
+			sbt.content_margin_top = pad_v
+			sbt.content_margin_bottom = pad_v
+			return sbt
+	var fb: StyleBoxFlat = make_ebony_box(
+		Color(0.21, 0.18, 0.15, 0.98) if is_hover else Color(0.14, 0.12, 0.11, 0.95),
+		COL_BRONZE_GOLD if is_hover else COL_BRONZE_DIM,
+		2, 4
+	)
+	fb.content_margin_left = pad_h
+	fb.content_margin_right = pad_h
+	fb.content_margin_top = pad_v
+	fb.content_margin_bottom = pad_v
+	return fb
+
+
+static func make_modal_scroll_box(
+	pad_l: float = 34.0,
+	pad_t: float = 30.0,
+	pad_r: float = 34.0,
+	pad_b: float = 30.0
+) -> StyleBox:
+	var p: String = "res://assets/ui/frames/ui_modal_scroll_frame.png"
+	if ResourceLoader.exists(p):
+		var tex: Texture2D = load(p) as Texture2D
+		if tex != null:
+			var sbt: StyleBoxTexture = StyleBoxTexture.new()
+			sbt.texture = tex
+			sbt.texture_margin_left = 42.0
+			sbt.texture_margin_top = 36.0
+			sbt.texture_margin_right = 42.0
+			sbt.texture_margin_bottom = 36.0
+			sbt.content_margin_left = pad_l
+			sbt.content_margin_top = pad_t
+			sbt.content_margin_right = pad_r
+			sbt.content_margin_bottom = pad_b
+			return sbt
+	var fb: StyleBoxFlat = make_xuan_paper_box(Color("#6E5233"), 3)
+	fb.content_margin_left = pad_l
+	fb.content_margin_top = pad_t
+	fb.content_margin_right = pad_r
+	fb.content_margin_bottom = pad_b
+	return fb
+
+
+static func make_xuan_loot_slip_box() -> StyleBox:
+	var p: String = "res://assets/ui/frames/ui_xuan_loot_slip.png"
+	if ResourceLoader.exists(p):
+		var tex: Texture2D = load(p) as Texture2D
+		if tex != null:
+			var sbt: StyleBoxTexture = StyleBoxTexture.new()
+			sbt.texture = tex
+			sbt.texture_margin_left = 56.0
+			sbt.texture_margin_top = 12.0
+			sbt.texture_margin_right = 40.0
+			sbt.texture_margin_bottom = 12.0
+			sbt.content_margin_left = 58.0
+			sbt.content_margin_top = 9.0
+			sbt.content_margin_right = 40.0
+			sbt.content_margin_bottom = 9.0
+			return sbt
+	return make_xuan_paper_box(Color("#7D6339"), 2)
+
 

@@ -247,20 +247,22 @@ func _build_top_boss_bar() -> void:
 	_boss_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_panel.anchor_left = 0.5
 	_boss_panel.anchor_right = 0.5
-	_boss_panel.offset_left = -316.0
-	_boss_panel.offset_right = 316.0
-	_boss_panel.offset_top = 14.0
-	_boss_panel.offset_bottom = 196.0
-	_boss_panel.add_theme_stylebox_override(
-		"panel",
-		UIThemeBuilder.make_texture_or_ebony_box(
-			"res://assets/ui/frames/hud_boss_plaque_bg.png",
-			26, 18, 26, 22,
-			UIThemeBuilder.COL_BOSS_EBONY,
-			Color("#D6A244"),
-			2, 6
-		)
+	_boss_panel.offset_left = -326.0
+	_boss_panel.offset_right = 326.0
+	_boss_panel.offset_top = 12.0
+	_boss_panel.offset_bottom = 188.0
+	var boss_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_boss_plaque_bg.png",
+		48, 16, 48, 18,
+		UIThemeBuilder.COL_BOSS_EBONY,
+		Color("#D6A244"),
+		2, 6
 	)
+	boss_sb.content_margin_left = 36.0
+	boss_sb.content_margin_right = 36.0
+	boss_sb.content_margin_top = 13.0
+	boss_sb.content_margin_bottom = 15.0
+	_boss_panel.add_theme_stylebox_override("panel", boss_sb)
 	_boss_panel.visible = false
 	add_child(_boss_panel)
 
@@ -275,12 +277,12 @@ func _build_top_boss_bar() -> void:
 	_boss_title_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	_boss_title_lbl.add_theme_font_size_override("font_size", 22)
 	_boss_title_lbl.add_theme_color_override("font_color", Color("#F2E8D5"))
-	_boss_title_lbl.add_theme_constant_override("outline_size", 2)
+	_boss_title_lbl.add_theme_constant_override("outline_size", 3)
 	_boss_title_lbl.add_theme_color_override("font_outline_color", Color("#0D0B0A"))
 	vb.add_child(_boss_title_lbl)
 
 	# 朱砂气血条 (#B03A2E)
-	var hp_info: Dictionary = _make_framed_bar_row(580.0, 26.0, Color("#2B1311"), Color("#6E4B3A"), 1, 16, true)
+	var hp_info: Dictionary = _make_framed_bar_row(580.0, 26.0, Color("#24100E"), Color("#8A6842"), 1, 16, true)
 	var hp_wrap: PanelContainer = hp_info["panel"] as PanelContainer
 	_boss_hp_fill = hp_info["fill"] as ColorRect
 	_boss_hp_fill.color = UIThemeBuilder.COL_HP_VERMILION
@@ -288,22 +290,22 @@ func _build_top_boss_bar() -> void:
 	vb.add_child(hp_wrap)
 
 	# ❖木灵护体灵罡条 (#3E7B67)
-	var ward_info: Dictionary = _make_framed_bar_row(580.0, 24.0, Color("#13221D"), Color("#4E6B5E"), 1, 16, true)
+	var ward_info: Dictionary = _make_framed_bar_row(580.0, 24.0, Color("#101E19"), Color("#5A7A6B"), 1, 16, true)
 	var ward_wrap: PanelContainer = ward_info["panel"] as PanelContainer
 	_boss_ward_fill = ward_info["fill"] as ColorRect
 	_boss_ward_fill.color = UIThemeBuilder.COL_JADE_GREEN
 	_boss_ward_lbl = ward_info["label"] as Label
 	vb.add_child(ward_wrap)
 
-	# 琥珀金 (#D6A244) 可打断 vs 暗红 (#8E2822) 锁链危招 32px 大读条
-	var cast_info: Dictionary = _make_framed_bar_row(580.0, 32.0, Color("#261D10"), Color("#F5D580"), 2, 18, true)
+	# 琥珀金 (#D6A244) 可打断 vs 暗红 (#8E2822) 锁链危招 30px 大读条
+	var cast_info: Dictionary = _make_framed_bar_row(580.0, 30.0, Color("#22190E"), Color("#F5D580"), 2, 18, true)
 	_boss_cast_box = cast_info["panel"] as PanelContainer
 	_boss_cast_sb = cast_info["stylebox"] as StyleBoxFlat
 	_boss_cast_fill = cast_info["fill"] as ColorRect
 	_boss_cast_lbl = cast_info["label"] as Label
 	_boss_cast_lbl.add_theme_color_override("font_color", Color("#FFF8EA"))
-	_boss_cast_lbl.add_theme_constant_override("outline_size", 2)
-	_boss_cast_lbl.add_theme_color_override("font_outline_color", Color("#16110C"))
+	_boss_cast_lbl.add_theme_constant_override("outline_size", 3)
+	_boss_cast_lbl.add_theme_color_override("font_outline_color", Color("#140E09"))
 	_boss_cast_box.visible = false
 	vb.add_child(_boss_cast_box)
 
@@ -324,23 +326,54 @@ func _make_framed_bar_row(
 	sb.bg_color = trough_col
 	sb.border_color = border_col
 	sb.set_border_width_all(border_w)
-	sb.set_corner_radius_all(2)
+	sb.set_corner_radius_all(3)
 	sb.content_margin_left = float(border_w)
 	sb.content_margin_right = float(border_w)
 	sb.content_margin_top = float(border_w)
 	sb.content_margin_bottom = float(border_w)
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+	sb.shadow_size = 2
 	pnl.add_theme_stylebox_override("panel", sb)
 
+	var inner_w: float = w - float(border_w * 2)
+	var inner_h: float = h - float(border_w * 2)
 	var inner: Control = Control.new()
-	inner.custom_minimum_size = Vector2(w - float(border_w * 2), h - float(border_w * 2))
+	inner.custom_minimum_size = Vector2(inner_w, inner_h)
+	inner.clip_contents = false
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pnl.add_child(inner)
 
 	var fill: ColorRect = ColorRect.new()
 	fill.position = Vector2.ZERO
-	fill.size = Vector2(w - float(border_w * 2), h - float(border_w * 2))
+	fill.size = Vector2(inner_w, inner_h)
+	fill.clip_contents = true
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(fill)
+
+	# 器物釉面高光倒角与底沿沉影（随 fill.size.x 自动裁切，赋予漆器玉槽质感）
+	var sheen_top: ColorRect = ColorRect.new()
+	sheen_top.anchor_left = 0.0
+	sheen_top.anchor_right = 1.0
+	sheen_top.offset_left = 0.0
+	sheen_top.offset_right = 0.0
+	sheen_top.offset_top = 0.0
+	sheen_top.offset_bottom = maxf(3.0, roundf(inner_h * 0.36))
+	sheen_top.color = Color(1.0, 0.96, 0.88, 0.19)
+	sheen_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill.add_child(sheen_top)
+
+	var shade_bot: ColorRect = ColorRect.new()
+	shade_bot.anchor_left = 0.0
+	shade_bot.anchor_right = 1.0
+	shade_bot.anchor_top = 1.0
+	shade_bot.anchor_bottom = 1.0
+	shade_bot.offset_left = 0.0
+	shade_bot.offset_right = 0.0
+	shade_bot.offset_top = -3.0
+	shade_bot.offset_bottom = 0.0
+	shade_bot.color = Color(0.0, 0.0, 0.0, 0.28)
+	shade_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill.add_child(shade_bot)
 
 	var lbl: Label = Label.new()
 	lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -350,7 +383,7 @@ func _make_framed_bar_row(
 	lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font() if use_bold else UIThemeBuilder.get_regular_font())
 	lbl.add_theme_font_size_override("font_size", maxi(UIThemeBuilder.FS_MIN, font_sz))
 	lbl.add_theme_color_override("font_color", Color("#FAF5EC"))
-	lbl.add_theme_constant_override("outline_size", 2)
+	lbl.add_theme_constant_override("outline_size", 3)
 	lbl.add_theme_color_override("font_outline_color", Color("#090706"))
 	inner.add_child(lbl)
 
@@ -359,24 +392,35 @@ func _make_framed_bar_row(
 		"stylebox": sb,
 		"fill": fill,
 		"label": lbl,
-		"max_fill_w": w - float(border_w * 2),
+		"max_fill_w": inner_w,
 	}
 
 
-## ==================== 2. 右上淡墨舆图与功能簇 ====================
+## ==================== 2. 右上绢本水墨飞檐舆图卷与错金印钮簇 ====================
 func _build_top_right_cluster() -> void:
 	var tr_panel: PanelContainer = PanelContainer.new()
 	tr_panel.anchor_left = 1.0
 	tr_panel.anchor_right = 1.0
-	tr_panel.offset_left = -352.0
-	tr_panel.offset_right = -16.0
-	tr_panel.offset_top = 14.0
-	tr_panel.offset_bottom = 252.0
-	tr_panel.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.11, 0.10, 0.09, 0.92), UIThemeBuilder.COL_BRONZE_DIM, 2, 6))
+	tr_panel.offset_left = -386.0
+	tr_panel.offset_right = -12.0
+	tr_panel.offset_top = 12.0
+	tr_panel.offset_bottom = 262.0
+	var tr_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_minimap_scroll_frame.png",
+		20, 18, 20, 18,
+		Color(0.11, 0.10, 0.09, 0.94),
+		UIThemeBuilder.COL_BRONZE_GOLD,
+		2, 6
+	)
+	tr_sb.content_margin_left = 15.0
+	tr_sb.content_margin_right = 15.0
+	tr_sb.content_margin_top = 10.0
+	tr_sb.content_margin_bottom = 11.0
+	tr_panel.add_theme_stylebox_override("panel", tr_sb)
 	add_child(tr_panel)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 5)
 	tr_panel.add_child(vb)
 
 	_top_right_zone_lbl = Label.new()
@@ -384,16 +428,19 @@ func _build_top_right_cluster() -> void:
 	_top_right_zone_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	_top_right_zone_lbl.add_theme_font_size_override("font_size", 17)
 	_top_right_zone_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
+	_top_right_zone_lbl.add_theme_constant_override("outline_size", 2)
+	_top_right_zone_lbl.add_theme_color_override("font_outline_color", Color("#0E0C0A"))
 	vb.add_child(_top_right_zone_lbl)
 
 	_minimap_canvas = Control.new()
-	_minimap_canvas.custom_minimum_size = Vector2(316.0, 112.0)
+	_minimap_canvas.custom_minimum_size = Vector2(342.0, 114.0)
 	_minimap_canvas.draw.connect(_draw_minimap)
 	vb.add_child(_minimap_canvas)
 
 	_stones_lbl = Label.new()
 	_stones_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stones_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
+	_stones_lbl.add_theme_color_override("font_color", Color("#E6DCC8"))
 	vb.add_child(_stones_lbl)
 
 	var menu_row1: HBoxContainer = HBoxContainer.new()
@@ -409,7 +456,7 @@ func _build_top_right_cluster() -> void:
 
 	var menu_row2: HBoxContainer = HBoxContainer.new()
 	menu_row2.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu_row2.add_theme_constant_override("separation", 10)
+	menu_row2.add_theme_constant_override("separation", 8)
 	vb.add_child(menu_row2)
 
 	var map_btn: Button = _make_compact_btn("青岚舆图(M)")
@@ -431,20 +478,14 @@ func _make_compact_btn(label_txt: String) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
 	b.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	var sb_n: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.16, 0.14, 0.12, 0.95), UIThemeBuilder.COL_BRONZE_DIM, 1, 4)
-	sb_n.content_margin_left = 7.0
-	sb_n.content_margin_right = 7.0
-	sb_n.content_margin_top = 3.0
-	sb_n.content_margin_bottom = 3.0
-	var sb_h: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.22, 0.19, 0.15, 0.98), UIThemeBuilder.COL_BRONZE_GOLD, 1, 4)
-	sb_h.content_margin_left = 7.0
-	sb_h.content_margin_right = 7.0
-	sb_h.content_margin_top = 3.0
-	sb_h.content_margin_bottom = 3.0
+	var sb_n: StyleBox = UIThemeBuilder.make_ebony_button_style(false, 10.0, 3.0)
+	var sb_h: StyleBox = UIThemeBuilder.make_ebony_button_style(true, 10.0, 3.0)
 	b.add_theme_stylebox_override("normal", sb_n)
 	b.add_theme_stylebox_override("hover", sb_h)
 	b.add_theme_stylebox_override("pressed", sb_h)
 	b.add_theme_stylebox_override("focus", sb_n)
+	b.add_theme_color_override("font_color", Color("#EAE1D0"))
+	b.add_theme_color_override("font_hover_color", UIThemeBuilder.COL_GILT_BRIGHT)
 	return b
 
 
@@ -453,11 +494,18 @@ func _build_tactical_pause_watermark() -> void:
 	_pause_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pause_banner.anchor_left = 0.5
 	_pause_banner.anchor_right = 0.5
-	_pause_banner.offset_left = -360.0
-	_pause_banner.offset_right = 360.0
-	_pause_banner.offset_top = 644.0
-	_pause_banner.offset_bottom = 688.0
-	_pause_banner.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.08, 0.14, 0.16, 0.92), Color("#8CE0D4"), 2, 6))
+	_pause_banner.offset_left = -364.0
+	_pause_banner.offset_right = 364.0
+	_pause_banner.offset_top = 640.0
+	_pause_banner.offset_bottom = 686.0
+	var pause_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_subbar_plaque.png",
+		26, 6, 26, 6,
+		Color(0.08, 0.14, 0.16, 0.94),
+		Color("#8CE0D4"),
+		2, 6
+	)
+	_pause_banner.add_theme_stylebox_override("panel", pause_sb)
 	_pause_banner.visible = false
 	add_child(_pause_banner)
 
@@ -469,6 +517,8 @@ func _build_tactical_pause_watermark() -> void:
 	p_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	p_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_BODY)
 	p_lbl.add_theme_color_override("font_color", Color("#B9F2E6"))
+	p_lbl.add_theme_constant_override("outline_size", 2)
+	p_lbl.add_theme_color_override("font_outline_color", Color("#08100E"))
 	_pause_banner.add_child(p_lbl)
 
 	_status_buff_lbl = Label.new()
@@ -477,26 +527,28 @@ func _build_tactical_pause_watermark() -> void:
 	_status_buff_lbl.anchor_right = 0.5
 	_status_buff_lbl.offset_left = -280.0
 	_status_buff_lbl.offset_right = 280.0
-	_status_buff_lbl.offset_top = 694.0
-	_status_buff_lbl.offset_bottom = 722.0
+	_status_buff_lbl.offset_top = 692.0
+	_status_buff_lbl.offset_bottom = 720.0
 	_status_buff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_buff_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
 	_status_buff_lbl.add_theme_color_override("font_color", Color("#98E2C6"))
+	_status_buff_lbl.add_theme_constant_override("outline_size", 2)
+	_status_buff_lbl.add_theme_color_override("font_outline_color", Color("#0C0B0A"))
 	add_child(_status_buff_lbl)
 
 
-## ==================== 3. 左下小队框体（F1→F2→F3 · 工笔头像 + 气血/真元 + Mouseover） ====================
+## ==================== 3. 左下连体乌木嵌金小队人物牌（F1→F2→F3 · 工笔头像 + 釉面气血真元槽 + Mouseover） ====================
 func _build_party_frames() -> void:
 	_party_box = VBoxContainer.new()
 	_party_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_party_box.anchor_top = 1.0
 	_party_box.anchor_bottom = 1.0
-	_party_box.offset_left = 18.0
-	_party_box.offset_right = 416.0
-	_party_box.offset_top = -386.0
-	_party_box.offset_bottom = -16.0
+	_party_box.offset_left = 16.0
+	_party_box.offset_right = 424.0
+	_party_box.offset_top = -396.0
+	_party_box.offset_bottom = -14.0
 	_party_box.alignment = BoxContainer.ALIGNMENT_END
-	_party_box.add_theme_constant_override("separation", 10)
+	_party_box.add_theme_constant_override("separation", 8)
 	add_child(_party_box)
 
 	var frame_tex: Texture2D = _load_tex("res://assets/ui/frames/hud_avatar_frame.png")
@@ -504,37 +556,42 @@ func _build_party_frames() -> void:
 	for i: int in range(4):
 		var slot_num: int = i + 1
 		var card: PanelContainer = PanelContainer.new()
-		card.custom_minimum_size = Vector2(398.0, 84.0)
-		var card_hit_sb: StyleBoxFlat = StyleBoxFlat.new()
-		card_hit_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-		card_hit_sb.content_margin_left = 0.0
-		card_hit_sb.content_margin_right = 0.0
-		card_hit_sb.content_margin_top = 0.0
-		card_hit_sb.content_margin_bottom = 0.0
-		card.add_theme_stylebox_override("panel", card_hit_sb)
+		card.custom_minimum_size = Vector2(408.0, 88.0)
+		var card_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+			"res://assets/ui/frames/hud_party_card_bg.png",
+			92, 12, 18, 12,
+			Color(0.11, 0.10, 0.09, 0.94),
+			UIThemeBuilder.COL_BRONZE_DIM,
+			2, 6
+		)
+		card_sb.content_margin_left = 7.0
+		card_sb.content_margin_right = 9.0
+		card_sb.content_margin_top = 5.0
+		card_sb.content_margin_bottom = 5.0
+		card.add_theme_stylebox_override("panel", card_sb)
 		_party_box.add_child(card)
 
 		var row_hb: HBoxContainer = HBoxContainer.new()
 		row_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row_hb.add_theme_constant_override("separation", 8)
+		row_hb.add_theme_constant_override("separation", 10)
 		card.add_child(row_hb)
 
-		# 左侧 78x78 镶金乌木方框工笔半身头像
+		# 左侧 76x76 雕花鎏金碧玉方框工笔半身头像（内窗 62x62 严格处于 54..98 E2E 采样区间）
 		var av_wrap: Control = Control.new()
-		av_wrap.custom_minimum_size = Vector2(78.0, 78.0)
+		av_wrap.custom_minimum_size = Vector2(76.0, 76.0)
 		av_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row_hb.add_child(av_wrap)
 
 		var av_bg: ColorRect = ColorRect.new()
-		av_bg.position = Vector2(3.0, 3.0)
-		av_bg.size = Vector2(72.0, 72.0)
-		av_bg.color = Color("#2C2E24")
+		av_bg.position = Vector2(7.0, 7.0)
+		av_bg.size = Vector2(62.0, 62.0)
+		av_bg.color = Color("#1D2420")
 		av_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		av_wrap.add_child(av_bg)
 
 		var av_tex: TextureRect = TextureRect.new()
-		av_tex.position = Vector2(3.0, 3.0)
-		av_tex.size = Vector2(72.0, 72.0)
+		av_tex.position = Vector2(7.0, 7.0)
+		av_tex.size = Vector2(62.0, 62.0)
 		av_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		av_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		av_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -542,31 +599,32 @@ func _build_party_frames() -> void:
 
 		var av_frame: TextureRect = TextureRect.new()
 		av_frame.position = Vector2.ZERO
-		av_frame.size = Vector2(78.0, 78.0)
+		av_frame.size = Vector2(76.0, 76.0)
 		av_frame.texture = frame_tex
 		av_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		av_frame.stretch_mode = TextureRect.STRETCH_SCALE
 		av_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		av_wrap.add_child(av_frame)
 
-		# 右侧 312px 名牌横幅 + 朱砂气血 + 青瓷蓝真元
+		# 右侧 304px 嵌金铭牌行 + 釉面朱砂气血 + 天青真元
 		var rvb: VBoxContainer = VBoxContainer.new()
-		rvb.custom_minimum_size = Vector2(312.0, 80.0)
+		rvb.custom_minimum_size = Vector2(304.0, 76.0)
 		rvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rvb.alignment = BoxContainer.ALIGNMENT_CENTER
 		rvb.add_theme_constant_override("separation", 3)
 		row_hb.add_child(rvb)
 
 		var banner_pnl: PanelContainer = PanelContainer.new()
-		banner_pnl.custom_minimum_size = Vector2(312.0, 28.0)
+		banner_pnl.custom_minimum_size = Vector2(304.0, 26.0)
 		banner_pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var banner_sb: StyleBoxFlat = StyleBoxFlat.new()
-		banner_sb.bg_color = Color(0.11, 0.10, 0.09, 0.93)
+		banner_sb.bg_color = Color(0.14, 0.12, 0.10, 0.82)
 		banner_sb.border_color = Color("#7D6339")
-		banner_sb.set_border_width_all(1)
-		banner_sb.set_corner_radius_all(3)
-		banner_sb.content_margin_left = 6.0
-		banner_sb.content_margin_right = 4.0
-		banner_sb.content_margin_top = 1.0
+		banner_sb.border_width_bottom = 1
+		banner_sb.set_corner_radius_all(2)
+		banner_sb.content_margin_left = 5.0
+		banner_sb.content_margin_right = 3.0
+		banner_sb.content_margin_top = 0.0
 		banner_sb.content_margin_bottom = 1.0
 		banner_pnl.add_theme_stylebox_override("panel", banner_sb)
 		rvb.add_child(banner_pnl)
@@ -583,6 +641,8 @@ func _build_party_frames() -> void:
 		name_l.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 		name_l.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
 		name_l.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+		name_l.add_theme_constant_override("outline_size", 2)
+		name_l.add_theme_color_override("font_outline_color", Color("#0D0B09"))
 		top_hb.add_child(name_l)
 
 		var buff_hb: HBoxContainer = HBoxContainer.new()
@@ -598,7 +658,7 @@ func _build_party_frames() -> void:
 			bp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			bp.visible = false
 			var bsb: StyleBoxFlat = StyleBoxFlat.new()
-			bsb.bg_color = Color(0.10, 0.09, 0.08, 0.94)
+			bsb.bg_color = Color(0.08, 0.11, 0.10, 0.96)
 			bsb.border_color = UIThemeBuilder.COL_BRONZE_GOLD
 			bsb.set_border_width_all(1)
 			bsb.set_corner_radius_all(2)
@@ -616,18 +676,18 @@ func _build_party_frames() -> void:
 			buff_badges.append({"panel": bp, "sb": bsb, "icon": b_ico})
 
 		var ai_btn: Button = _make_compact_btn("AI")
-		ai_btn.custom_minimum_size = Vector2(78.0, 22.0)
+		ai_btn.custom_minimum_size = Vector2(76.0, 22.0)
 		top_hb.add_child(ai_btn)
 
-		var hp_info_p: Dictionary = _make_framed_bar_row(312.0, 22.0, Color("#261210"), Color("#6A4838"), 1, 16, true)
+		var hp_info_p: Dictionary = _make_framed_bar_row(304.0, 22.0, Color("#22100E"), Color("#7A563C"), 1, 16, true)
 		var hp_fill: ColorRect = hp_info_p["fill"] as ColorRect
-		hp_fill.color = Color("#9E3429")
+		hp_fill.color = Color("#A8372B")
 		var hp_l: Label = hp_info_p["label"] as Label
 		rvb.add_child(hp_info_p["panel"] as PanelContainer)
 
-		var mp_info_p: Dictionary = _make_framed_bar_row(312.0, 20.0, Color("#0F1B26"), Color("#3E5A6E"), 1, 16, true)
+		var mp_info_p: Dictionary = _make_framed_bar_row(304.0, 20.0, Color("#0E1923"), Color("#46657A"), 1, 16, true)
 		var mp_fill: ColorRect = mp_info_p["fill"] as ColorRect
-		mp_fill.color = Color("#2F6980")
+		mp_fill.color = Color("#326E88")
 		var mp_l: Label = mp_info_p["label"] as Label
 		rvb.add_child(mp_info_p["panel"] as PanelContainer)
 
@@ -686,7 +746,7 @@ func _build_party_frames() -> void:
 		)
 
 
-## ==================== 4. 底部居中雕花乌木错金快捷栏 + 祥云侧翼 + 奇门匾额 ====================
+## ==================== 4. 底部雕花花梨乌木如意云翅快捷栏 + 奇门匾额 + 左右肩灵宠/同调副牌 ====================
 func _build_bottom_action_bar() -> void:
 	_bottom_cluster = Control.new()
 	_bottom_cluster.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -694,26 +754,32 @@ func _build_bottom_action_bar() -> void:
 	_bottom_cluster.anchor_right = 0.5
 	_bottom_cluster.anchor_top = 1.0
 	_bottom_cluster.anchor_bottom = 1.0
-	_bottom_cluster.offset_left = -540.0
-	_bottom_cluster.offset_right = 540.0
-	_bottom_cluster.offset_top = -172.0
+	_bottom_cluster.offset_left = -552.0
+	_bottom_cluster.offset_right = 552.0
+	_bottom_cluster.offset_top = -176.0
 	_bottom_cluster.offset_bottom = 0.0
 	add_child(_bottom_cluster)
 
-	# 左肩上层迷你灵宠控制条（严守至多 1 只出战灵宠，screen x=436..900, y=882..916，与奇门匾额及 Z 抽屉 100% 零重叠！）
+	# 左肩青铜兽符灵宠匣（严守至多 1 只出战灵宠，screen x=440..845, y=880..916，与奇门匾额及小队框 100% 零重叠！）
 	_pet_bar = PanelContainer.new()
-	_pet_bar.position = Vector2(16.0, -26.0)
-	var pet_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.12, 0.11, 0.10, 0.94), UIThemeBuilder.COL_BRONZE_DIM, 1, 4)
-	pet_sb.content_margin_left = 4.0
-	pet_sb.content_margin_right = 4.0
-	pet_sb.content_margin_top = 2.0
-	pet_sb.content_margin_bottom = 2.0
+	_pet_bar.position = Vector2(32.0, -24.0)
+	var pet_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_subbar_plaque.png",
+		22, 5, 22, 5,
+		Color(0.12, 0.11, 0.10, 0.95),
+		UIThemeBuilder.COL_BRONZE_GOLD,
+		1, 5
+	)
+	pet_sb.content_margin_left = 12.0
+	pet_sb.content_margin_right = 12.0
+	pet_sb.content_margin_top = 4.0
+	pet_sb.content_margin_bottom = 4.0
 	_pet_bar.add_theme_stylebox_override("panel", pet_sb)
 	_pet_bar.visible = false
 	_bottom_cluster.add_child(_pet_bar)
 
 	var pet_hb: HBoxContainer = HBoxContainer.new()
-	pet_hb.add_theme_constant_override("separation", 4)
+	pet_hb.add_theme_constant_override("separation", 5)
 	_pet_bar.add_child(pet_hb)
 
 	_pet_stance_btn = _make_compact_btn("灵宠:协助")
@@ -739,22 +805,22 @@ func _build_bottom_action_bar() -> void:
 	)
 	pet_hb.add_child(_pet_sk2_btn)
 
-	# 右肩同调气机青莲槽（screen x=1152..1452, y=930..958）
-	var att_info: Dictionary = _make_framed_bar_row(300.0, 28.0, Color(0.08, 0.14, 0.12, 0.95), UIThemeBuilder.COL_BRONZE_DIM, 1, 16, false)
+	# 右肩嵌合青莲同调气机玉槽（screen x=1136..1448, y=922..952，与奇门匾额对称嵌于快捷栏右肩）
+	var att_info: Dictionary = _make_framed_bar_row(312.0, 30.0, Color(0.07, 0.13, 0.11, 0.96), Color("#B89250"), 2, 16, true)
 	_attunement_wrap = att_info["panel"] as PanelContainer
 	_attunement_sb = att_info["stylebox"] as StyleBoxFlat
 	_attunement_fill = att_info["fill"] as ColorRect
 	_attunement_fill.color = UIThemeBuilder.COL_JADE_GREEN
 	_attunement_lbl = att_info["label"] as Label
-	_attunement_wrap.position = Vector2(732.0, 22.0)
+	_attunement_wrap.position = Vector2(728.0, 18.0)
 	_attunement_wrap.visible = false
 	_bottom_cluster.add_child(_attunement_wrap)
 
-	# 主雕花乌木错金底座 + 左右祥云卷草侧翼（全12槽位总宽 <= 980px，居中于 x=470..1450，距左下小队框 >=54px！）
+	# 主雕花花梨乌木如意底座 + 左右对称鎏金祥云翅（全12槽位总宽 <= 1030px，距左下小队框 >=24px！）
 	var bar_center: CenterContainer = CenterContainer.new()
 	bar_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar_center.position = Vector2(0.0, 54.0)
-	bar_center.custom_minimum_size = Vector2(1080.0, 108.0)
+	bar_center.position = Vector2(0.0, 56.0)
+	bar_center.custom_minimum_size = Vector2(1104.0, 112.0)
 	_bottom_cluster.add_child(bar_center)
 
 	var pedestal_hb: HBoxContainer = HBoxContainer.new()
@@ -764,11 +830,11 @@ func _build_bottom_action_bar() -> void:
 	bar_center.add_child(pedestal_hb)
 
 	var wing_l_wrap: Control = Control.new()
-	wing_l_wrap.custom_minimum_size = Vector2(106.0, 106.0)
+	wing_l_wrap.custom_minimum_size = Vector2(126.0, 108.0)
 	wing_l_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var wing_l_tex: TextureRect = TextureRect.new()
-	wing_l_tex.position = Vector2(0.0, 48.0)
-	wing_l_tex.size = Vector2(106.0, 56.0)
+	wing_l_tex.position = Vector2(2.0, 30.0)
+	wing_l_tex.size = Vector2(124.0, 72.0)
 	wing_l_tex.texture = _load_tex("res://assets/ui/frames/hud_bar_wing_l.png")
 	wing_l_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	wing_l_tex.stretch_mode = TextureRect.STRETCH_SCALE
@@ -777,25 +843,29 @@ func _build_bottom_action_bar() -> void:
 	pedestal_hb.add_child(wing_l_wrap)
 
 	var main_bar: PanelContainer = PanelContainer.new()
-	main_bar.custom_minimum_size = Vector2(0.0, 106.0)
+	main_bar.custom_minimum_size = Vector2(0.0, 108.0)
 	var main_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
 		"res://assets/ui/frames/hud_action_bar_bg.png",
-		16, 12, 16, 10,
+		56, 12, 56, 12,
 		UIThemeBuilder.COL_CARVED_EBONY,
 		Color("#C8A055"),
 		2, 6
 	)
+	main_sb.content_margin_left = 24.0
+	main_sb.content_margin_right = 24.0
+	main_sb.content_margin_top = 11.0
+	main_sb.content_margin_bottom = 9.0
 	main_bar.add_theme_stylebox_override("panel", main_sb)
 	main_bar.mouse_entered.connect(func() -> void: _hud_hovered = true)
 	main_bar.mouse_exited.connect(func() -> void: _hud_hovered = false)
 	pedestal_hb.add_child(main_bar)
 
 	var wing_r_wrap: Control = Control.new()
-	wing_r_wrap.custom_minimum_size = Vector2(106.0, 106.0)
+	wing_r_wrap.custom_minimum_size = Vector2(126.0, 108.0)
 	wing_r_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var wing_r_tex: TextureRect = TextureRect.new()
-	wing_r_tex.position = Vector2(0.0, 48.0)
-	wing_r_tex.size = Vector2(106.0, 56.0)
+	wing_r_tex.position = Vector2(0.0, 30.0)
+	wing_r_tex.size = Vector2(124.0, 72.0)
 	wing_r_tex.texture = _load_tex("res://assets/ui/frames/hud_bar_wing_r.png")
 	wing_r_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	wing_r_tex.stretch_mode = TextureRect.STRETCH_SCALE
@@ -815,20 +885,22 @@ func _build_bottom_action_bar() -> void:
 		var tile: PanelContainer = _create_action_tile(code)
 		hb.add_child(tile)
 
-	# 顶部正中凸起奇门常驻阵图匾额（对标 master_b `地载阵 · 调息流转`，screen x=814..1106, y=924..962）
+	# 顶部正中凸起奇门常驻阵图匾额（对标 master_b `地载阵 · 调息流转`，screen x=802..1118, y=918..960）
 	_formation_plaque = Button.new()
 	_formation_plaque.focus_mode = Control.FOCUS_NONE
 	_formation_plaque.z_index = 2
-	_formation_plaque.position = Vector2(394.0, 16.0)
-	_formation_plaque.size = Vector2(292.0, 38.0)
-	_formation_plaque.custom_minimum_size = Vector2(292.0, 38.0)
+	_formation_plaque.position = Vector2(394.0, 14.0)
+	_formation_plaque.size = Vector2(316.0, 42.0)
+	_formation_plaque.custom_minimum_size = Vector2(316.0, 42.0)
 	_formation_plaque.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	_formation_plaque.add_theme_font_size_override("font_size", 17)
-	_formation_plaque.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+	_formation_plaque.add_theme_color_override("font_color", Color("#EFE5D2"))
 	_formation_plaque.add_theme_color_override("font_hover_color", UIThemeBuilder.COL_GILT_BRIGHT)
+	_formation_plaque.add_theme_constant_override("outline_size", 2)
+	_formation_plaque.add_theme_color_override("font_outline_color", Color("#0E0B09"))
 	var fp_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
 		"res://assets/ui/frames/hud_formation_plaque.png",
-		24, 5, 24, 5,
+		28, 6, 28, 6,
 		Color("#24201B"),
 		Color("#C8A055"),
 		2, 5
@@ -840,12 +912,23 @@ func _build_bottom_action_bar() -> void:
 	_formation_plaque.pressed.connect(toggle_quick_drawer)
 	_bottom_cluster.add_child(_formation_plaque)
 
-	# Z 键奇门变阵小抽屉（screen x=918..1174, y=774..918，避开左肩灵宠条与上方凝时横幅）
+	# Z 键奇门变阵小抽屉（screen x=914..1174, y=768..912，避开左肩灵宠条与上方凝时横幅）
 	_quick_drawer = PanelContainer.new()
 	_quick_drawer.z_index = 4
-	_quick_drawer.position = Vector2(498.0, -134.0)
-	_quick_drawer.custom_minimum_size = Vector2(256.0, 140.0)
-	_quick_drawer.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.12, 0.11, 0.10, 0.97), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6))
+	_quick_drawer.position = Vector2(506.0, -136.0)
+	_quick_drawer.custom_minimum_size = Vector2(260.0, 142.0)
+	var qd_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_minimap_scroll_frame.png",
+		20, 18, 20, 18,
+		Color(0.12, 0.11, 0.10, 0.97),
+		UIThemeBuilder.COL_BRONZE_GOLD,
+		2, 6
+	)
+	qd_sb.content_margin_left = 12.0
+	qd_sb.content_margin_right = 12.0
+	qd_sb.content_margin_top = 10.0
+	qd_sb.content_margin_bottom = 10.0
+	_quick_drawer.add_theme_stylebox_override("panel", qd_sb)
 	_quick_drawer.visible = false
 	_bottom_cluster.add_child(_quick_drawer)
 
@@ -856,42 +939,58 @@ func _build_bottom_action_bar() -> void:
 
 func _make_bar_group_divider() -> Control:
 	var wrap: Control = Control.new()
-	wrap.custom_minimum_size = Vector2(6.0, 82.0)
+	wrap.custom_minimum_size = Vector2(8.0, 84.0)
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var line_r: ColorRect = ColorRect.new()
-	line_r.position = Vector2(2.0, 10.0)
-	line_r.size = Vector2(2.0, 62.0)
-	line_r.color = Color(0.56, 0.44, 0.25, 0.72)
+	line_r.position = Vector2(3.0, 8.0)
+	line_r.size = Vector2(2.0, 68.0)
+	line_r.color = Color(0.72, 0.57, 0.33, 0.80)
 	line_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(line_r)
+	var gem_top: ColorRect = ColorRect.new()
+	gem_top.position = Vector2(2.0, 6.0)
+	gem_top.size = Vector2(4.0, 4.0)
+	gem_top.color = UIThemeBuilder.COL_BRONZE_GOLD
+	gem_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(gem_top)
+	var gem_bot: ColorRect = ColorRect.new()
+	gem_bot.position = Vector2(2.0, 74.0)
+	gem_bot.size = Vector2(4.0, 4.0)
+	gem_bot.color = UIThemeBuilder.COL_BRONZE_GOLD
+	gem_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(gem_bot)
 	return wrap
 
 
 func _create_action_tile(slot_code: String) -> PanelContainer:
 	var tile: PanelContainer = PanelContainer.new()
-	tile.custom_minimum_size = Vector2(56.0, 82.0)
+	tile.custom_minimum_size = Vector2(56.0, 84.0)
 	var sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
 		"res://assets/ui/frames/hud_slot_frame.png",
-		6, 6, 6, 4,
+		6, 6, 6, 28,
 		Color(0.14, 0.12, 0.11, 0.96),
 		UIThemeBuilder.COL_BRONZE_DIM,
 		2, 5
 	)
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
 	tile.add_theme_stylebox_override("panel", sb)
 
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_theme_constant_override("separation", 2)
+	vb.add_theme_constant_override("separation", 4)
 	tile.add_child(vb)
 
 	var icon_wrap: Control = Control.new()
-	icon_wrap.custom_minimum_size = Vector2(44.0, 46.0)
+	icon_wrap.custom_minimum_size = Vector2(48.0, 48.0)
 	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(icon_wrap)
 
 	var well_bg: ColorRect = ColorRect.new()
 	well_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	well_bg.color = Color("#141917")
+	well_bg.color = Color("#111715")
 	well_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon_wrap.add_child(well_bg)
 
@@ -914,7 +1013,7 @@ func _create_action_tile(slot_code: String) -> PanelContainer:
 	rim_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
 	rim_sb.border_color = UIThemeBuilder.COL_BRONZE_DIM
 	rim_sb.set_border_width_all(1)
-	rim_sb.set_corner_radius_all(2)
+	rim_sb.set_corner_radius_all(3)
 	glow_rim.add_theme_stylebox_override("panel", rim_sb)
 	icon_wrap.add_child(glow_rim)
 
@@ -931,12 +1030,14 @@ func _create_action_tile(slot_code: String) -> PanelContainer:
 	icon_wrap.add_child(cd_lbl)
 
 	var key_lbl: Label = Label.new()
+	key_lbl.custom_minimum_size = Vector2(48.0, 22.0)
 	key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	key_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	key_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	key_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+	key_lbl.add_theme_color_override("font_color", Color("#EADBC2"))
 	key_lbl.add_theme_constant_override("outline_size", 2)
-	key_lbl.add_theme_color_override("font_outline_color", Color("#120E0B"))
+	key_lbl.add_theme_color_override("font_outline_color", Color("#100D0A"))
 	key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(key_lbl)
 
@@ -980,16 +1081,17 @@ func _build_skill_tooltip() -> void:
 	_skill_tooltip_panel.z_index = 18
 	_skill_tooltip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skill_tooltip_panel.visible = false
-	var tip_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(
-		Color(0.11, 0.10, 0.09, 0.96),
+	var tip_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_minimap_scroll_frame.png",
+		20, 18, 20, 18,
+		Color(0.11, 0.10, 0.09, 0.97),
 		UIThemeBuilder.COL_BRONZE_GOLD,
-		2,
-		6
+		2, 6
 	)
-	tip_sb.content_margin_left = 14.0
-	tip_sb.content_margin_right = 14.0
-	tip_sb.content_margin_top = 10.0
-	tip_sb.content_margin_bottom = 10.0
+	tip_sb.content_margin_left = 16.0
+	tip_sb.content_margin_right = 16.0
+	tip_sb.content_margin_top = 12.0
+	tip_sb.content_margin_bottom = 12.0
 	_skill_tooltip_panel.add_theme_stylebox_override("panel", tip_sb)
 	add_child(_skill_tooltip_panel)
 
@@ -1044,13 +1146,13 @@ func _show_slot_tooltip(slot_code: String) -> void:
 	var hud_sz: Vector2 = size if size.x >= 400.0 else Vector2(1920.0, 1080.0)
 	var tile_rect: Rect2 = tile.get_global_rect()
 	var cx: float = tile_rect.get_center().x
-	# 严格锚定于奇门常驻阵图匾额与灵宠迷你条正上方（y <= 874..908），与底部快捷栏全部槽位保持 >=16px 净距零叠压！
-	var safe_bottom_y: float = hud_sz.y - 170.0
+	# 严格锚定于奇门常驻阵图匾额与灵宠迷你条正上方，与底部快捷栏全部槽位保持 >=16px 净距零叠压！
+	var safe_bottom_y: float = hud_sz.y - 174.0
 	if _pet_bar != null and _pet_bar.visible:
-		safe_bottom_y = minf(safe_bottom_y, hud_sz.y - 206.0)
+		safe_bottom_y = minf(safe_bottom_y, hud_sz.y - 210.0)
 	if _quick_drawer != null and _quick_drawer.visible:
-		safe_bottom_y = minf(safe_bottom_y, hud_sz.y - 314.0)
-	var px: float = clampf(cx - p_sz.x * 0.5, 434.0, maxf(434.0, hud_sz.x - p_sz.x - 36.0))
+		safe_bottom_y = minf(safe_bottom_y, hud_sz.y - 320.0)
+	var px: float = clampf(cx - p_sz.x * 0.5, 438.0, maxf(438.0, hud_sz.x - p_sz.x - 36.0))
 	var py: float = maxf(132.0, safe_bottom_y - p_sz.y)
 	_skill_tooltip_panel.position = Vector2(px, py)
 	_skill_tooltip_panel.visible = true
@@ -1071,8 +1173,19 @@ func _build_interact_prompt() -> void:
 	_interact_prompt_box.offset_left = -240.0
 	_interact_prompt_box.offset_right = 240.0
 	_interact_prompt_box.offset_top = 728.0
-	_interact_prompt_box.offset_bottom = 768.0
-	_interact_prompt_box.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.12, 0.11, 0.10, 0.90), UIThemeBuilder.COL_BRONZE_GOLD, 2, 5))
+	_interact_prompt_box.offset_bottom = 770.0
+	var ip_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_subbar_plaque.png",
+		24, 6, 24, 6,
+		Color(0.12, 0.11, 0.10, 0.94),
+		UIThemeBuilder.COL_BRONZE_GOLD,
+		2, 5
+	)
+	ip_sb.content_margin_left = 18.0
+	ip_sb.content_margin_right = 18.0
+	ip_sb.content_margin_top = 6.0
+	ip_sb.content_margin_bottom = 6.0
+	_interact_prompt_box.add_theme_stylebox_override("panel", ip_sb)
 	_interact_prompt_box.visible = false
 	add_child(_interact_prompt_box)
 
@@ -1080,8 +1193,11 @@ func _build_interact_prompt() -> void:
 	_interact_prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_interact_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_interact_prompt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_interact_prompt_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	_interact_prompt_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_BODY)
-	_interact_prompt_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+	_interact_prompt_lbl.add_theme_color_override("font_color", Color("#F0E6D2"))
+	_interact_prompt_lbl.add_theme_constant_override("outline_size", 2)
+	_interact_prompt_lbl.add_theme_color_override("font_outline_color", Color("#0D0B09"))
 	_interact_prompt_box.add_child(_interact_prompt_lbl)
 
 
@@ -1462,7 +1578,7 @@ func _process(delta: float) -> void:
 	_attunement_wrap.visible = combat_ctrl.in_combat or (combat_ctrl.out_of_combat_sec < 2.5 and combat_ctrl.team_attunement >= 0.5)
 	if _attunement_wrap.visible:
 		var att_r: float = clampf(combat_ctrl.team_attunement / RtwpSimStep.MAX_ATTUNEMENT, 0.0, 1.0)
-		_attunement_fill.size.x = 298.0 * att_r
+		_attunement_fill.size.x = 308.0 * att_r
 		var att_suffix: String = ""
 		if combat_ctrl.team_attunement >= 100.0:
 			_attunement_sb.border_color = Color("#74F0C2")
@@ -1471,8 +1587,8 @@ func _process(delta: float) -> void:
 			else:
 				att_suffix = " （夜话领悟）"
 		else:
-			_attunement_sb.border_color = UIThemeBuilder.COL_BRONZE_DIM
-		_attunement_lbl.text = "%s: %d/100%s" % [
+			_attunement_sb.border_color = Color("#B89250")
+		_attunement_lbl.text = "❖ %s: %d/100%s" % [
 			tr("TERM_ATTUNEMENT"),
 			int(floor(combat_ctrl.team_attunement)),
 			att_suffix
@@ -1492,7 +1608,7 @@ func _process(delta: float) -> void:
 
 		if _tracked_boss.stagger_timer > 0.0:
 			_boss_ward_fill.size.x = 578.0
-			_boss_ward_fill.color = Color("#E8B858")
+			_boss_ward_fill.color = Color("#B5802C")
 			_boss_ward_lbl.text = "【气机破绽 · 承伤剧增】剩余 %.1fs" % _tracked_boss.stagger_timer
 		else:
 			var bw_r: float = clampf(_tracked_boss.ward_current / maxf(1.0, _tracked_boss.ward_max), 0.0, 1.0)
@@ -1561,11 +1677,23 @@ func _refresh_party_buff_badges(
 
 func _draw_minimap() -> void:
 	var rect: Rect2 = Rect2(Vector2.ZERO, _minimap_canvas.size)
-	_minimap_canvas.draw_rect(rect, Color(0.14, 0.17, 0.16, 0.96), true)
-	for gx: int in range(1, 4):
-		var lx: float = rect.size.x * float(gx) * 0.25
-		_minimap_canvas.draw_line(Vector2(lx, 2.0), Vector2(lx, rect.size.y - 2.0), Color(0.24, 0.28, 0.26, 0.32), 1.0)
-	_minimap_canvas.draw_line(Vector2(2.0, rect.size.y * 0.5), Vector2(rect.size.x - 2.0, rect.size.y * 0.5), Color(0.24, 0.28, 0.26, 0.32), 1.0)
+	var is_cave: bool = (CampaignState.current_zone_id == "cangmu_cave")
+	# 绢本旧宣底色（古窟呈幽青石绿绢底，镇巷山道呈暖褐旧绢底，彻底淘汰灰黑调试网格！）
+	var silk_bg: Color = Color("#25302D") if is_cave else Color("#BEB097")
+	var silk_edge: Color = Color("#18201E") if is_cave else Color("#A5957A")
+	_minimap_canvas.draw_rect(rect, silk_edge, true)
+	_minimap_canvas.draw_rect(rect.grow(-4.0), silk_bg, true)
+
+	# 淡青绿山水等高墨晕与右上角古罗盘暗纹
+	var contour_col: Color = Color(0.38, 0.58, 0.50, 0.22) if is_cave else Color(0.27, 0.43, 0.37, 0.20)
+	_minimap_canvas.draw_arc(Vector2(34.0, 22.0), 28.0, 0.15, 2.35, 16, contour_col, 2.0, true)
+	_minimap_canvas.draw_arc(Vector2(rect.size.x - 46.0, rect.size.y - 18.0), 34.0, 3.35, 5.65, 16, contour_col, 2.0, true)
+	var comp_c: Vector2 = Vector2(rect.size.x - 16.0, 15.0)
+	var comp_ink: Color = Color(0.76, 0.66, 0.46, 0.45) if is_cave else Color(0.32, 0.25, 0.18, 0.42)
+	_minimap_canvas.draw_arc(comp_c, 8.0, 0.0, TAU, 20, comp_ink, 1.1, true)
+	_minimap_canvas.draw_line(comp_c + Vector2(-9.5, 0.0), comp_c + Vector2(9.5, 0.0), comp_ink, 1.0)
+	_minimap_canvas.draw_line(comp_c + Vector2(0.0, -9.5), comp_c + Vector2(0.0, 9.5), comp_ink, 1.0)
+	_minimap_canvas.draw_line(comp_c, comp_c + Vector2(0.0, -7.5), Color(0.72, 0.25, 0.19, 0.78), 1.8)
 
 	if combat_ctrl == null:
 		_minimap_canvas.draw_rect(rect, UIThemeBuilder.COL_BRONZE_DIM, false, 1.5)
@@ -1574,15 +1702,17 @@ func _draw_minimap() -> void:
 	var scale_x: float = rect.size.x / 2400.0
 	var scale_y: float = rect.size.y / 1400.0
 
+	var road_fill: Color = Color(0.34, 0.42, 0.39, 0.84) if is_cave else Color(0.84, 0.79, 0.69, 0.82)
+	var road_ink: Color = Color(0.56, 0.68, 0.62, 0.48) if is_cave else Color(0.34, 0.28, 0.22, 0.56)
 	for rpoly: PackedVector2Array in _mm_roads:
 		if rpoly.size() >= 3:
 			var scaled_pts: PackedVector2Array = PackedVector2Array()
 			for pt: Vector2 in rpoly:
-				scaled_pts.append(Vector2(clampf(pt.x * scale_x, 1.5, rect.size.x - 1.5), clampf(pt.y * scale_y, 1.5, rect.size.y - 1.5)))
-			_minimap_canvas.draw_colored_polygon(scaled_pts, Color(0.34, 0.40, 0.38, 0.88))
+				scaled_pts.append(Vector2(clampf(pt.x * scale_x, 2.0, rect.size.x - 2.0), clampf(pt.y * scale_y, 2.0, rect.size.y - 2.0)))
+			_minimap_canvas.draw_colored_polygon(scaled_pts, road_fill)
 			var closed_pts: PackedVector2Array = scaled_pts.duplicate()
 			closed_pts.append(scaled_pts[0])
-			_minimap_canvas.draw_polyline(closed_pts, Color(0.54, 0.60, 0.56, 0.48), 1.0, true)
+			_minimap_canvas.draw_polyline(closed_pts, road_ink, 1.1, true)
 
 	if CampaignState.current_zone_id == "tingyu_town":
 		var yaolu_wall_pts: PackedVector2Array = PackedVector2Array([
@@ -1594,63 +1724,91 @@ func _draw_minimap() -> void:
 		])
 		_minimap_canvas.draw_colored_polygon(
 			PackedVector2Array([yaolu_wall_pts[0], yaolu_wall_pts[1], yaolu_wall_pts[2], yaolu_wall_pts[3]]),
-			Color(0.40, 0.46, 0.43, 0.55)
+			Color(0.76, 0.71, 0.60, 0.68)
 		)
-		_minimap_canvas.draw_polyline(yaolu_wall_pts, Color(0.86, 0.78, 0.62, 0.86), 1.5, true)
+		_minimap_canvas.draw_polyline(yaolu_wall_pts, Color(0.28, 0.23, 0.18, 0.85), 1.4, true)
 
+	# 宋明青瓦飞檐屋脊剪影（替代生硬灰方块）
+	var roof_fill: Color = Color(0.24, 0.29, 0.31, 0.92)
+	var roof_eave: Color = Color(0.13, 0.15, 0.16, 0.95)
+	var roof_ridge: Color = Color(0.74, 0.66, 0.52, 0.82)
 	for brect: Rect2 in _mm_buildings:
-		var bx: float = clampf(brect.position.x * scale_x, 2.0, rect.size.x - 11.0)
-		var by: float = clampf(brect.position.y * scale_y, 2.0, rect.size.y - 9.0)
-		var bw: float = clampf(maxf(8.5, brect.size.x * scale_x), 8.5, rect.size.x - bx - 2.0)
-		var bh: float = clampf(maxf(6.5, brect.size.y * scale_y), 6.5, rect.size.y - by - 2.0)
-		var srect: Rect2 = Rect2(Vector2(bx, by), Vector2(bw, bh))
-		_minimap_canvas.draw_rect(srect, Color(0.32, 0.30, 0.28, 0.94), true)
-		_minimap_canvas.draw_rect(srect, Color(0.82, 0.69, 0.45, 0.90), false, 1.0)
+		var bx: float = clampf(brect.position.x * scale_x, 3.0, rect.size.x - 13.0)
+		var by: float = clampf(brect.position.y * scale_y, 3.0, rect.size.y - 10.0)
+		var bw: float = clampf(maxf(10.0, brect.size.x * scale_x), 10.0, rect.size.x - bx - 3.0)
+		var bh: float = clampf(maxf(7.5, brect.size.y * scale_y), 7.5, rect.size.y - by - 3.0)
+		var roof_pts: PackedVector2Array = PackedVector2Array([
+			Vector2(bx + 1.8, by),
+			Vector2(bx + bw - 1.8, by),
+			Vector2(bx + bw + 1.2, by + bh * 0.55),
+			Vector2(bx + bw - 0.6, by + bh),
+			Vector2(bx + 0.6, by + bh),
+			Vector2(bx - 1.2, by + bh * 0.55),
+		])
+		_minimap_canvas.draw_colored_polygon(roof_pts, roof_fill)
+		var roof_closed: PackedVector2Array = roof_pts.duplicate()
+		roof_closed.append(roof_pts[0])
+		_minimap_canvas.draw_polyline(roof_closed, roof_eave, 1.1, true)
 		_minimap_canvas.draw_line(
-			Vector2(srect.position.x + 1.5, srect.get_center().y),
-			Vector2(srect.end.x - 1.5, srect.get_center().y),
-			Color(0.58, 0.52, 0.42, 0.68),
-			1.0,
+			Vector2(bx + 2.2, by + bh * 0.46),
+			Vector2(bx + bw - 2.2, by + bh * 0.46),
+			roof_ridge,
+			1.1,
 			true
 		)
 
 	for p_pt: Vector2 in _mm_portals:
 		var mp: Vector2 = Vector2(clampf(p_pt.x * scale_x, 6.0, rect.size.x - 6.0), clampf(p_pt.y * scale_y, 6.0, rect.size.y - 6.0))
-		_minimap_canvas.draw_rect(Rect2(mp - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), UIThemeBuilder.COL_BRONZE_GOLD, true)
+		_minimap_canvas.draw_rect(Rect2(mp - Vector2(4.5, 4.5), Vector2(9.0, 9.0)), Color(0.18, 0.14, 0.10, 0.92), true)
+		_minimap_canvas.draw_rect(Rect2(mp - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), UIThemeBuilder.COL_BRONZE_GOLD, true)
 
 	for st_pt: Vector2 in _mm_steles:
 		var sp: Vector2 = Vector2(st_pt.x * scale_x, st_pt.y * scale_y)
-		var d_pts: PackedVector2Array = PackedVector2Array([
-			sp + Vector2(0.0, -5.0),
-			sp + Vector2(5.0, 0.0),
-			sp + Vector2(0.0, 5.0),
-			sp + Vector2(-5.0, 0.0),
+		var d_out: PackedVector2Array = PackedVector2Array([
+			sp + Vector2(0.0, -6.0),
+			sp + Vector2(6.0, 0.0),
+			sp + Vector2(0.0, 6.0),
+			sp + Vector2(-6.0, 0.0),
 		])
-		_minimap_canvas.draw_colored_polygon(d_pts, Color("#62E0B8"))
+		var d_in: PackedVector2Array = PackedVector2Array([
+			sp + Vector2(0.0, -4.2),
+			sp + Vector2(4.2, 0.0),
+			sp + Vector2(0.0, 4.2),
+			sp + Vector2(-4.2, 0.0),
+		])
+		_minimap_canvas.draw_colored_polygon(d_out, Color(0.10, 0.22, 0.19, 0.95))
+		_minimap_canvas.draw_colored_polygon(d_in, Color("#4CC29E"))
 
 	for npc: BattleActor in _mm_npcs:
 		if is_instance_valid(npc):
 			var np_pt: Vector2 = Vector2(npc.position.x * scale_x, npc.position.y * scale_y)
-			_minimap_canvas.draw_circle(np_pt, 3.2, Color("#E8C06E"))
+			_minimap_canvas.draw_circle(np_pt, 4.0, Color(0.18, 0.14, 0.10, 0.88))
+			_minimap_canvas.draw_circle(np_pt, 2.8, Color("#DFB45E"))
 
 	for ea: BattleActor in combat_ctrl.enemy_actors:
 		if is_instance_valid(ea) and ea.alive:
 			var ep: Vector2 = Vector2(clampf(ea.position.x * scale_x, 4.0, rect.size.x - 4.0), clampf(ea.position.y * scale_y, 4.0, rect.size.y - 4.0))
-			_minimap_canvas.draw_circle(ep, 4.8 if ea.is_boss else 3.2, UIThemeBuilder.COL_CINNABAR_RED)
+			var er: float = 5.0 if ea.is_boss else 3.4
+			_minimap_canvas.draw_circle(ep, er + 1.1, Color(0.16, 0.08, 0.07, 0.90))
+			_minimap_canvas.draw_circle(ep, er, UIThemeBuilder.COL_CINNABAR_RED)
 
 	if combat_ctrl.world_camera != null:
 		var cam_c: Vector2 = combat_ctrl.world_camera.get_screen_center_position()
 		var live_vp: Vector2 = get_viewport_rect().size / combat_ctrl.world_camera.zoom
 		var vp_sz: Vector2 = Vector2(live_vp.x * scale_x, live_vp.y * scale_y)
 		var cam_r: Rect2 = Rect2(Vector2(cam_c.x * scale_x, cam_c.y * scale_y) - vp_sz * 0.5, vp_sz)
-		var inset_rect: Rect2 = rect.grow(-2.5)
-		_minimap_canvas.draw_rect(cam_r.intersection(inset_rect), Color(0.86, 0.72, 0.45, 0.42), false, 1.0)
+		var inset_rect: Rect2 = rect.grow(-3.0)
+		var frame_col: Color = Color(0.86, 0.72, 0.45, 0.46) if is_cave else Color(0.36, 0.28, 0.19, 0.48)
+		_minimap_canvas.draw_rect(cam_r.intersection(inset_rect), frame_col, false, 1.0)
 
 	var ppos: Vector2 = combat_ctrl.get_controlled_actor_pos()
-	var pp: Vector2 = Vector2(clampf(ppos.x * scale_x, 5.0, rect.size.x - 5.0), clampf(ppos.y * scale_y, 5.0, rect.size.y - 5.0))
-	_minimap_canvas.draw_circle(pp, 5.2, Color(0.10, 0.16, 0.14, 0.95))
-	_minimap_canvas.draw_circle(pp, 4.0, Color("#8AF6CC"))
+	var pp: Vector2 = Vector2(clampf(ppos.x * scale_x, 6.0, rect.size.x - 6.0), clampf(ppos.y * scale_y, 6.0, rect.size.y - 6.0))
+	_minimap_canvas.draw_circle(pp, 6.0, Color(0.10, 0.16, 0.14, 0.96))
+	_minimap_canvas.draw_arc(pp, 5.4, 0.0, TAU, 18, UIThemeBuilder.COL_BRONZE_GOLD, 1.3, true)
+	_minimap_canvas.draw_circle(pp, 3.6, Color("#68D8B2"))
+	# 外沿双线古墨锦边
 	_minimap_canvas.draw_rect(rect, UIThemeBuilder.COL_BRONZE_GOLD, false, 1.5)
+	_minimap_canvas.draw_rect(rect.grow(-2.0), Color(0.24, 0.19, 0.14, 0.72), false, 1.0)
 
 
 func _draw() -> void:
