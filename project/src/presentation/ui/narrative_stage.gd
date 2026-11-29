@@ -43,6 +43,10 @@ var _is_already_read: bool = false
 var _ctrl_ff_accum: float = 0.0
 var _stage_fx_clock: float = 0.0
 var _rain_seeds: Array[Vector3] = []
+var _active_backdrop_kind: String = ""
+var _active_cue_kind: String = ""
+var _cue_timer: float = 0.0
+var _cue_duration: float = 0.45
 
 var _portrait_cache: Dictionary = {}
 var _ui_tex_cache: Dictionary = {}
@@ -103,12 +107,27 @@ func _set_sibling_hud_suppressed(suppressed: bool) -> void:
 		_suppressed_hud = null
 
 
-func _is_temple_stage_dialogue(dlg_id: String) -> bool:
+func _resolve_stage_backdrop_kind(dlg_id: String) -> String:
 	if dlg_id == "dlg_ch01_temple_clash" or dlg_id == "dlg_ch01_temple_aftermath":
-		return true
+		return "temple"
 	if dlg_id == "dlg_night_talk_1" and CampaignState.current_zone_id == "qinglan_pass":
-		return true
-	return false
+		return "temple"
+	if dlg_id in [
+		"dlg_ch01_opening_rain",
+		"dlg_ch01_tea_gossip",
+		"dlg_ch01_meet_shen",
+		"dlg_ch01_peddler_resonance",
+		"dlg_ch01_alley_culprit",
+		"dlg_ch01_confront_zhou",
+	]:
+		return "tingyu_rain"
+	if dlg_id in ["dlg_ch01_rogue_ambush", "dlg_ch01_rescue_beast", "dlg_night_talk_2"]:
+		return "bamboo_ambush"
+	if CampaignState.current_zone_id == "tingyu_town":
+		return "tingyu_rain"
+	if CampaignState.current_zone_id == "qinglan_pass":
+		return "bamboo_ambush"
+	return ""
 
 
 func _build_stage_dimmer_and_portraits() -> void:
@@ -168,16 +187,47 @@ func _draw_stage_rain_and_lantern_glow() -> void:
 	if _stage_rain_canvas == null or not _stage_rain_canvas.visible:
 		return
 	var flicker: float = 0.86 + 0.14 * sin(_stage_fx_clock * 3.1)
-	_stage_rain_canvas.draw_circle(Vector2(1096.0, 326.0), 68.0, Color(0.95, 0.68, 0.30, 0.08 * flicker))
-	_stage_rain_canvas.draw_circle(Vector2(1410.0, 326.0), 68.0, Color(0.95, 0.68, 0.30, 0.08 * flicker))
-	var shift: float = 0.0 if SaveManager.reduced_motion else (_stage_fx_clock * 460.0)
-	var r_col: Color = Color(0.76, 0.84, 0.88, 0.16)
 	var stage_w: float = maxf(1920.0, _stage_rain_canvas.size.x)
 	var stage_h: float = maxf(1080.0, _stage_rain_canvas.size.y)
+	if _active_backdrop_kind == "temple":
+		_stage_rain_canvas.draw_circle(Vector2(1096.0, 326.0), 68.0, Color(0.95, 0.68, 0.30, 0.08 * flicker))
+		_stage_rain_canvas.draw_circle(Vector2(1410.0, 326.0), 68.0, Color(0.95, 0.68, 0.30, 0.08 * flicker))
+	elif _active_backdrop_kind == "tingyu_rain":
+		_stage_rain_canvas.draw_circle(Vector2(168.0, 395.0), 92.0, Color(0.92, 0.64, 0.28, 0.09 * flicker))
+		_stage_rain_canvas.draw_circle(Vector2(1538.0, 488.0), 86.0, Color(0.92, 0.64, 0.28, 0.09 * flicker))
+		_stage_rain_canvas.draw_circle(Vector2(960.0, 250.0), 220.0, Color(0.42, 0.26, 0.44, 0.07 * flicker))
+	elif _active_backdrop_kind == "bamboo_ambush":
+		var mist_shift: float = 0.0 if SaveManager.reduced_motion else sin(_stage_fx_clock * 0.9) * 38.0
+		_stage_rain_canvas.draw_circle(Vector2(760.0 + mist_shift, 520.0), 240.0, Color(0.74, 0.80, 0.80, 0.07))
+		_stage_rain_canvas.draw_circle(Vector2(1180.0 - mist_shift, 440.0), 210.0, Color(0.68, 0.76, 0.76, 0.06))
+
+	var shift: float = 0.0 if SaveManager.reduced_motion else (_stage_fx_clock * 460.0)
+	var r_col: Color = Color(0.76, 0.84, 0.88, 0.16)
+	var wind_slant: float = 0.32 if _active_backdrop_kind == "bamboo_ambush" else 0.20
 	for seed_v: Vector3 in _rain_seeds:
-		var rx: float = fposmod(seed_v.x * (stage_w / 1920.0) - shift * 0.20, stage_w)
+		var rx: float = fposmod(seed_v.x * (stage_w / 1920.0) - shift * wind_slant, stage_w)
 		var ry: float = fposmod(seed_v.y + shift, stage_h)
-		_stage_rain_canvas.draw_line(Vector2(rx, ry), Vector2(rx - seed_v.z * 0.20, ry + seed_v.z), r_col, 1.15)
+		_stage_rain_canvas.draw_line(Vector2(rx, ry), Vector2(rx - seed_v.z * wind_slant, ry + seed_v.z), r_col, 1.15)
+
+	# 分镜特写氛围脉冲（严守宋明矿物色板，绝不产生荧光像素，且兼容 reduced_motion）
+	if _cue_timer > 0.0 and not SaveManager.reduced_motion:
+		var ct: float = clampf(_cue_timer / maxf(0.05, _cue_duration), 0.0, 1.0)
+		match _active_cue_kind:
+			"thunder_flash":
+				var flash_a: float = pow(ct, 1.8) * 0.22
+				_stage_rain_canvas.draw_rect(Rect2(0.0, 0.0, stage_w, stage_h), Color(0.76, 0.82, 0.88, flash_a), true)
+			"sword_box_hum":
+				var hum_r: float = lerpf(420.0, 120.0, ct)
+				_stage_rain_canvas.draw_arc(Vector2(410.0, 560.0), hum_r, 0.0, TAU, 48, Color(0.46, 0.78, 0.66, ct * 0.28), 3.0)
+				_stage_rain_canvas.draw_arc(Vector2(410.0, 560.0), hum_r * 0.72, 0.0, TAU, 48, Color(0.84, 0.68, 0.36, ct * 0.24), 2.0)
+			"kill_intent":
+				_stage_rain_canvas.draw_rect(Rect2(0.0, 0.0, stage_w, 96.0), Color(0.42, 0.12, 0.10, ct * 0.28), true)
+			"crimson_cough":
+				_stage_rain_canvas.draw_rect(Rect2(0.0, 0.0, stage_w, stage_h), Color(0.48, 0.14, 0.14, ct * 0.16), true)
+			"sword_clash":
+				var p0: Vector2 = Vector2(stage_w * 0.26, stage_h * 0.62)
+				var p1: Vector2 = Vector2(stage_w * 0.74, stage_h * 0.24)
+				_stage_rain_canvas.draw_line(p0, p1, Color(0.88, 0.76, 0.48, ct * 0.42), 3.6)
 
 
 func _build_bottom_scroll() -> void:
@@ -417,6 +467,11 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 
+	if _cue_timer > 0.0:
+		_cue_timer = maxf(0.0, _cue_timer - delta)
+		if _stage_rain_canvas != null and _stage_rain_canvas.visible:
+			_stage_rain_canvas.queue_redraw()
+
 	if _stage_rain_canvas != null and _stage_rain_canvas.visible and not SaveManager.reduced_motion:
 		_stage_fx_clock += delta
 		_stage_rain_canvas.queue_redraw()
@@ -454,16 +509,29 @@ func start_dialogue(dialogue_id: String, force_replay: bool = false) -> void:
 	_active_dialogue = ddef
 	_line_index = 0
 	_is_already_read = already_read
+	_active_cue_kind = ""
+	_cue_timer = 0.0
 
 	_set_sibling_hud_suppressed(true)
 	NotifyHub.set_narrative_exclusive(true)
 	InputRouter.set_mode(InputRouter.MODE_DIALOGUE)
 	visible = true
 
-	var use_temple_bg: bool = _is_temple_stage_dialogue(dialogue_id) and (_stage_backdrop.texture != null)
-	_stage_backdrop.visible = use_temple_bg
-	_stage_rain_canvas.visible = use_temple_bg
-	if use_temple_bg:
+	_active_backdrop_kind = _resolve_stage_backdrop_kind(dialogue_id)
+	var bg_tex_path: String = ""
+	match _active_backdrop_kind:
+		"temple":
+			bg_tex_path = "res://assets/ui/frames/narrative_roller_temple_backdrop.png"
+		"tingyu_rain":
+			bg_tex_path = "res://assets/ui/frames/narrative_backdrop_tingyu_rain.png"
+		"bamboo_ambush":
+			bg_tex_path = "res://assets/ui/frames/narrative_backdrop_bamboo_ambush.png"
+	var bg_tex: Texture2D = _load_ui_tex(bg_tex_path) if bg_tex_path != "" else null
+	_stage_backdrop.texture = bg_tex
+	var use_bg: bool = (bg_tex != null)
+	_stage_backdrop.visible = use_bg
+	_stage_rain_canvas.visible = use_bg
+	if use_bg:
 		_stage_rain_canvas.queue_redraw()
 
 	var cg_id: String = str(ddef.get("trigger_cg_id", ""))
@@ -590,6 +658,27 @@ func _wrap_scroll_lines(raw_text: String, max_chars: int = 34) -> String:
 	return clean_t.substr(0, best_idx) + "\n" + clean_t.substr(best_idx)
 
 
+func _trigger_stage_cue(cue_kind: String) -> void:
+	_active_cue_kind = cue_kind
+	if cue_kind == "":
+		_cue_timer = 0.0
+		return
+	_cue_duration = 0.52 if cue_kind == "sword_box_hum" else 0.38
+	_cue_timer = 0.0 if SaveManager.reduced_motion else _cue_duration
+	if audio_director != null:
+		match cue_kind:
+			"thunder_flash":
+				audio_director.play_sfx("sfx_ward_break_thunder", AudioDirector.TIER_B, true)
+			"sword_box_hum":
+				audio_director.play_sfx("sfx_stele_activate", AudioDirector.TIER_B, true)
+			"sword_clash":
+				audio_director.play_sfx("sfx_interrupt_shatter", AudioDirector.TIER_B, true)
+			"kill_intent", "crimson_cough":
+				audio_director.play_sfx("sfx_skill_cast_seal", AudioDirector.TIER_C, true)
+	if _stage_rain_canvas != null and _stage_rain_canvas.visible:
+		_stage_rain_canvas.queue_redraw()
+
+
 func _render_current_line() -> void:
 	var lines: Array = _active_dialogue.get("lines", []) as Array
 	if _line_index < 0 or _line_index >= lines.size():
@@ -603,12 +692,15 @@ func _render_current_line() -> void:
 	var lp_ex: String = str(ln.get("left_expr", "calm"))
 	var rp_id: String = str(ln.get("right_portrait", ""))
 	var rp_ex: String = str(ln.get("right_expr", "calm"))
+	var cue_s: String = str(ln.get("stage_cue", ""))
 
 	_left_portrait.texture = _load_portrait(lp_id, lp_ex)
 	_right_portrait.texture = _load_portrait(rp_id, rp_ex)
 
 	var spk_is_left: bool = _matches_speaker(spk_key, lp_id)
 	var spk_is_right: bool = _matches_speaker(spk_key, rp_id)
+	if cue_s == "kill_intent" and rp_id == "rogue_assassin" and not spk_is_left:
+		spk_is_right = true
 	var dock_right: bool = spk_is_right and not spk_is_left
 
 	_apply_scroll_geometry(false, dock_right)
@@ -626,6 +718,7 @@ func _render_current_line() -> void:
 
 	_left_portrait.modulate = Color.WHITE if (spk_is_left or rp_id == "") else Color(0.62, 0.62, 0.66, 0.96)
 	_right_portrait.modulate = Color.WHITE if spk_is_right else Color(0.62, 0.62, 0.66, 0.96)
+	_trigger_stage_cue(cue_s)
 
 
 func _present_choices(choices: Array) -> void:
@@ -715,6 +808,8 @@ func _run_action_list(actions: Array) -> void:
 func _close_stage() -> void:
 	visible = false
 	_cg_active = false
+	_active_cue_kind = ""
+	_cue_timer = 0.0
 	_cg_root.visible = false
 	_stage_backdrop.visible = false
 	_stage_rain_canvas.visible = false
@@ -735,7 +830,13 @@ func _matches_speaker(speaker_key: String, portrait_id: String) -> bool:
 		return true
 	if speaker_key == "BOSS_WOLF_KING_NAME" and portrait_id == "mist_wolf_king":
 		return true
-	if speaker_key == "ENEMY_ROGUE_NAME" and portrait_id == "npc_peddler":
+	if speaker_key == "ENEMY_ROGUE_NAME" and (portrait_id == "rogue_assassin" or portrait_id == "npc_peddler"):
+		return true
+	if speaker_key == "NPC_ELDER_NAME" and portrait_id == "npc_elder":
+		return true
+	if speaker_key == "NPC_PEDDLER_NAME" and portrait_id == "npc_peddler":
+		return true
+	if speaker_key == "NPC_ZHOU_NAME" and portrait_id == "npc_steward_zhou":
 		return true
 	if speaker_key.begins_with("NPC_") and portrait_id.begins_with("npc_"):
 		return true

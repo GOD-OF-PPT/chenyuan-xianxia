@@ -147,6 +147,14 @@ var _hud_hovered: bool = false
 var _fade_alpha: float = 1.0
 var _ui_pulse_clock: float = 0.0
 
+var _cutin_root: Control = null
+var _cutin_tex: TextureRect = null
+var _cutin_seal_box: PanelContainer = null
+var _cutin_title_lbl: Label = null
+var _cutin_sub_lbl: Label = null
+var _cutin_timer: float = 0.0
+var _cutin_duration: float = 0.95
+
 var _tex_cache: Dictionary = {}
 
 
@@ -158,6 +166,7 @@ func _ready() -> void:
 	_build_top_boss_bar()
 	_build_top_right_cluster()
 	_build_tactical_pause_watermark()
+	_build_ultimate_cutin_banner()
 	_build_party_frames()
 	_build_bottom_action_bar()
 	_build_interact_prompt()
@@ -170,6 +179,86 @@ func _ready() -> void:
 	InputRouter.quick_drawer_toggled.connect(toggle_quick_drawer)
 
 
+func _build_ultimate_cutin_banner() -> void:
+	_cutin_root = Control.new()
+	_cutin_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutin_root.anchor_left = 0.0
+	_cutin_root.anchor_right = 0.0
+	_cutin_root.offset_left = 20.0
+	_cutin_root.offset_right = 584.0
+	_cutin_root.offset_top = 52.0
+	_cutin_root.offset_bottom = 178.0
+	_cutin_root.z_index = 6
+	_cutin_root.visible = false
+	add_child(_cutin_root)
+
+	var ink_bg: PanelContainer = PanelContainer.new()
+	ink_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ink_bg.position = Vector2(0.0, 6.0)
+	ink_bg.size = Vector2(560.0, 114.0)
+	var bg_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.06, 0.07, 0.07, 0.90), Color("#C99E52"), 2, 5)
+	ink_bg.add_theme_stylebox_override("panel", bg_sb)
+	_cutin_root.add_child(ink_bg)
+
+	_cutin_tex = TextureRect.new()
+	_cutin_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cutin_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_cutin_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_cutin_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutin_root.add_child(_cutin_tex)
+
+	_cutin_seal_box = PanelContainer.new()
+	_cutin_seal_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutin_seal_box.position = Vector2(12.0, 86.0)
+	var sb_ci: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.08, 0.07, 0.06, 0.94), Color("#D6A85A"), 2, 4)
+	sb_ci.content_margin_left = 12.0
+	sb_ci.content_margin_right = 14.0
+	sb_ci.content_margin_top = 3.0
+	sb_ci.content_margin_bottom = 3.0
+	_cutin_seal_box.add_theme_stylebox_override("panel", sb_ci)
+	_cutin_root.add_child(_cutin_seal_box)
+
+	var hb_ci: HBoxContainer = HBoxContainer.new()
+	hb_ci.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb_ci.add_theme_constant_override("separation", 8)
+	_cutin_seal_box.add_child(hb_ci)
+
+	_cutin_title_lbl = Label.new()
+	_cutin_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutin_title_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_cutin_title_lbl.add_theme_font_size_override("font_size", 18)
+	_cutin_title_lbl.add_theme_color_override("font_color", Color("#F5E2C4"))
+	_cutin_title_lbl.add_theme_constant_override("outline_size", 3)
+	_cutin_title_lbl.add_theme_color_override("font_outline_color", Color("#0B0908"))
+	hb_ci.add_child(_cutin_title_lbl)
+
+	_cutin_sub_lbl = Label.new()
+	_cutin_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutin_sub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cutin_sub_lbl.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
+	_cutin_sub_lbl.add_theme_font_size_override("font_size", 16)
+	_cutin_sub_lbl.add_theme_color_override("font_color", Color("#94DFC6"))
+	hb_ci.add_child(_cutin_sub_lbl)
+
+
+func play_ultimate_cutin(banner_key: String, title_text: String, subtitle_text: String) -> void:
+	if _cutin_root == null:
+		return
+	var tex_path: String = "res://assets/ui/frames/%s.png" % banner_key
+	var tex: Texture2D = _load_tex(tex_path)
+	if tex == null:
+		return
+	_cutin_tex.texture = tex
+	_cutin_title_lbl.text = title_text
+	_cutin_sub_lbl.text = subtitle_text
+	_cutin_duration = 0.95 if SaveManager.reduced_motion else 1.45
+	_cutin_timer = _cutin_duration
+	_cutin_root.offset_left = 20.0
+	_cutin_root.offset_right = 584.0
+	_cutin_root.modulate.a = 1.0
+	_cutin_root.visible = true
+
+
 func bind_combat_controller(ctrl: RtwpCombatController) -> void:
 	if combat_ctrl != ctrl:
 		combat_ctrl = ctrl
@@ -178,6 +267,8 @@ func bind_combat_controller(ctrl: RtwpCombatController) -> void:
 			_boss_panel.visible = (b != null and b.alive)
 		)
 		combat_ctrl.combat_hud_dirty.connect(refresh_static_bindings)
+		if combat_ctrl.has_signal("ultimate_cutin_triggered"):
+			combat_ctrl.connect("ultimate_cutin_triggered", play_ultimate_cutin)
 	refresh_static_bindings()
 
 
@@ -525,14 +616,17 @@ func _build_tactical_pause_watermark() -> void:
 	_status_buff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_buff_lbl.anchor_left = 0.5
 	_status_buff_lbl.anchor_right = 0.5
-	_status_buff_lbl.offset_left = -280.0
-	_status_buff_lbl.offset_right = 280.0
-	_status_buff_lbl.offset_top = 692.0
-	_status_buff_lbl.offset_bottom = 720.0
-	_status_buff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_buff_lbl.anchor_top = 1.0
+	_status_buff_lbl.anchor_bottom = 1.0
+	_status_buff_lbl.offset_left = -476.0
+	_status_buff_lbl.offset_right = -176.0
+	_status_buff_lbl.offset_top = -158.0
+	_status_buff_lbl.offset_bottom = -130.0
+	_status_buff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_status_buff_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	_status_buff_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	_status_buff_lbl.add_theme_color_override("font_color", Color("#98E2C6"))
-	_status_buff_lbl.add_theme_constant_override("outline_size", 2)
+	_status_buff_lbl.add_theme_color_override("font_color", Color("#9CE6CA"))
+	_status_buff_lbl.add_theme_constant_override("outline_size", 3)
 	_status_buff_lbl.add_theme_color_override("font_outline_color", Color("#0C0B0A"))
 	add_child(_status_buff_lbl)
 
@@ -1399,12 +1493,33 @@ func _process(delta: float) -> void:
 	if not SaveManager.reduced_motion:
 		_ui_pulse_clock += delta
 
+	if _cutin_root != null and _cutin_root.visible:
+		_cutin_timer = maxf(0.0, _cutin_timer - delta)
+		if _cutin_timer <= 0.0:
+			_cutin_root.visible = false
+		else:
+			var prog_ci: float = 1.0 - (_cutin_timer / maxf(0.1, _cutin_duration))
+			var slide_x: float = 0.0
+			if not SaveManager.reduced_motion:
+				if prog_ci < 0.14:
+					slide_x = lerpf(-84.0, 0.0, prog_ci / 0.14)
+				elif prog_ci > 0.80:
+					slide_x = lerpf(0.0, 28.0, (prog_ci - 0.80) / 0.20)
+			_cutin_root.offset_left = 20.0 + slide_x
+			_cutin_root.offset_right = 584.0 + slide_x
+			_cutin_root.modulate.a = 1.0 if prog_ci < 0.78 else clampf((1.0 - prog_ci) / 0.22, 0.0, 1.0)
+
 	_pause_banner.visible = combat_ctrl.tactical_paused
 	var status_parts: PackedStringArray = PackedStringArray()
 	if combat_ctrl.stealth_timer > 0.0:
 		status_parts.append("【敛息潜行 %.1fs】" % combat_ctrl.stealth_timer)
 	if combat_ctrl.preemptive_buff_timer > 0.0:
 		status_parts.append("【先机破袭 %.1fs】" % combat_ctrl.preemptive_buff_timer)
+	if bool(CampaignState.world_flags.get("peddler_gem_bought", false)):
+		if bool(CampaignState.world_flags.get("met_pei_zhao", false)):
+			status_parts.append("【剑魄·分光归元】")
+		else:
+			status_parts.append("【剑魄·吞铁分光】")
 	if not CampaignState.active_elixir.is_empty():
 		var el_id: String = str(CampaignState.active_elixir.get("item_id", ""))
 		var el_name: String = DataDB.loc(str(DataDB.get_any_item_or_equip(el_id).get("name_key", el_id)))
@@ -1480,7 +1595,7 @@ func _process(delta: float) -> void:
 	_party_box.modulate.a = _fade_alpha
 	_bottom_cluster.modulate.a = _fade_alpha
 
-	# 4. 实时刷新快捷栏金色扇形 GCD/CD 转圈与【五行相生连携】边框高亮
+	# 4. 实时刷新快捷栏金色扇形 GCD/CD 转圈与【五行相生连携 / Q 键截脉】边框高亮
 	var ctrl_id: String = combat_ctrl.get_controlled_char_id()
 	var cu: Dictionary = combat_ctrl.unit_states.get(ctrl_id, {}) as Dictionary
 	var gcd_rem: float = float(cu.get("gcd_timer", 0.0))
@@ -1489,10 +1604,13 @@ func _process(delta: float) -> void:
 	var cd_tots: Dictionary = cu.get("cooldown_totals", {}) as Dictionary
 
 	var locked_ea: BattleActor = null
+	var any_interruptible_cast: bool = false
 	for ea: BattleActor in combat_ctrl.enemy_actors:
-		if ea.alive and ea.actor_id == combat_ctrl.locked_enemy_id:
-			locked_ea = ea
-			break
+		if ea.alive:
+			if ea.actor_id == combat_ctrl.locked_enemy_id:
+				locked_ea = ea
+			if combat_ctrl.in_combat and ea.is_casting and ea.cast_interruptible:
+				any_interruptible_cast = true
 	var seal_elem: String = locked_ea.mother_seal_element if (locked_ea != null and locked_ea.mother_seal_timer > 0.0) else ""
 
 	for code_var: Variant in _slot_widgets.keys():
@@ -1561,7 +1679,10 @@ func _process(delta: float) -> void:
 			var child_e: String = str((RtwpSimStep.ELEMENT_SYNERGY_MAP[seal_elem] as Dictionary).get("child", ""))
 			syn_ready = (child_e == s_elem)
 
-		if code == "G" and combat_ctrl.team_attunement >= 100.0:
+		if code == "Q" and any_interruptible_cast and eff_rem <= 0.05:
+			rim_sb.border_color = Color("#E2A84B")
+			rim_sb.set_border_width_all(3)
+		elif code == "G" and combat_ctrl.team_attunement >= 100.0:
 			rim_sb.border_color = Color("#74F0C2")
 			rim_sb.set_border_width_all(2)
 		elif syn_ready and eff_rem <= 0.05:

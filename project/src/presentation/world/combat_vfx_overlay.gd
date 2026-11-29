@@ -570,6 +570,13 @@ func _dispatch_pending_spawn(pend: Dictionary) -> void:
 			float(pend.get("duration", 0.28)),
 			0.0
 		)
+	elif kind == "echo_sword":
+		spawn_ancient_echo_sword(
+			pend["from_pos"] as Vector2,
+			pend["to_pos"] as Vector2,
+			float(pend.get("arc_height", 28.0)),
+			0.0
+		)
 
 
 ## ==================== 公开特效生成接口（全类型安全） ====================
@@ -641,6 +648,23 @@ func spawn_ground_scorch_or_frost(world_pos: Vector2, elem: String = "fire", rad
 		"duration": maxf(0.35, duration),
 		"col": col,
 		"rot_dir": -0.45,
+	})
+	queue_redraw()
+
+
+func spawn_ground_fire_lotus_crater(world_pos: Vector2, radius_px: float = 148.0, duration: float = 1.45) -> void:
+	if not is_ground_layer:
+		return
+	if _ground_arrays.size() >= 14:
+		_ground_arrays.pop_front()
+	_ground_arrays.append({
+		"kind": "fire_lotus_crater",
+		"pos": world_pos,
+		"radius": radius_px,
+		"elapsed": 0.0,
+		"duration": maxf(0.45, duration),
+		"col": Color(1.0, 0.96, 0.90, 0.94),
+		"rot_dir": 0.0,
 	})
 	queue_redraw()
 
@@ -937,6 +961,122 @@ func spawn_sword_projectile(
 	slot["elem"] = elem
 	slot["spawn_impact_arc"] = spawn_impact_arc
 	slot["trail_pts"] = [from_pos]
+
+
+func spawn_ancient_echo_sword(
+	from_pos: Vector2,
+	to_pos: Vector2,
+	arc_height: float = 28.0,
+	delay_sec: float = 0.0
+) -> void:
+	if is_ground_layer:
+		return
+	if delay_sec > 0.001:
+		_pending_spawns.append({
+			"kind": "echo_sword",
+			"delay": delay_sec,
+			"from_pos": from_pos,
+			"to_pos": to_pos,
+			"arc_height": arc_height,
+		})
+		return
+	_init_sky_pools()
+	var slot: Dictionary = _acquire_pool_slot(_projectile_pool)
+	var spr: Sprite2D = slot["sprite"] as Sprite2D
+	var tr_l: Line2D = slot["trail"] as Line2D
+	var echo_tex: Texture2D = _get_vfx_tex("vfx_ancient_sword_echo.png")
+	spr.texture = echo_tex if echo_tex != null else _get_vfx_tex("vfx_flying_sword_qi.png")
+	spr.scale = Vector2(0.44, 0.44)
+	spr.modulate = Color(1.0, 0.98, 0.90, 0.96)
+	spr.position = from_pos
+	spr.rotation = (to_pos - from_pos).angle()
+	spr.visible = true
+
+	tr_l.width = 24.0
+	tr_l.default_color = Color(0.56, 0.86, 0.74, 0.88)
+	tr_l.clear_points()
+	tr_l.add_point(from_pos)
+	tr_l.visible = true
+
+	slot["active"] = true
+	slot["from_pos"] = from_pos
+	slot["to_pos"] = to_pos
+	slot["elapsed"] = 0.0
+	slot["duration"] = 0.16
+	slot["arc_height"] = arc_height
+	slot["elem"] = "metal"
+	slot["spawn_impact_arc"] = true
+	slot["trail_pts"] = [from_pos]
+
+
+func spawn_interrupt_cross_seal(world_pos: Vector2, scale_mult: float = 0.84, duration: float = 0.34) -> void:
+	if is_ground_layer:
+		return
+	_init_sky_pools()
+	var tex: Texture2D = _get_vfx_tex("vfx_interrupt_cross_seal.png")
+	if tex == null:
+		return
+	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
+	var sp: Sprite2D = slot["sprite"] as Sprite2D
+	sp.region_enabled = false
+	sp.centered = true
+	sp.offset = Vector2.ZERO
+	sp.texture = tex
+	sp.flip_h = false
+	sp.flip_v = false
+	sp.rotation = 0.0
+	sp.position = world_pos
+	var s0: Vector2 = Vector2(0.45 * scale_mult, 0.45 * scale_mult)
+	var s1: Vector2 = Vector2(1.06 * scale_mult, 1.06 * scale_mult)
+	sp.scale = s0
+	sp.modulate = Color(1.0, 0.96, 0.88, 0.98)
+	sp.visible = true
+
+	slot["active"] = true
+	slot["mode"] = "burst"
+	slot["from_pos"] = world_pos
+	slot["to_pos"] = world_pos
+	slot["elapsed"] = 0.02
+	slot["duration"] = maxf(0.16, duration)
+	slot["scale_start"] = s0
+	slot["scale_end"] = s1
+	slot["rot_speed"] = 0.18
+	slot["base_col"] = Color(1.0, 0.96, 0.88, 0.98)
+
+
+func spawn_sword_box_phantom_seal(world_pos: Vector2, scale_mult: float = 0.62, duration: float = 0.56) -> void:
+	if is_ground_layer:
+		return
+	_init_sky_pools()
+	var tex: Texture2D = _get_vfx_tex("vfx_sword_box_phantom.png")
+	if tex == null:
+		return
+	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
+	var sp: Sprite2D = slot["sprite"] as Sprite2D
+	sp.region_enabled = false
+	sp.centered = true
+	sp.offset = Vector2(0.0, -tex.get_height() * 0.22)
+	sp.texture = tex
+	sp.flip_h = false
+	sp.flip_v = false
+	sp.rotation = 0.0
+	sp.position = world_pos
+	var s0: Vector2 = Vector2(0.42 * scale_mult, 0.42 * scale_mult)
+	var s1: Vector2 = Vector2(0.92 * scale_mult, 0.92 * scale_mult)
+	sp.scale = s0
+	sp.modulate = Color(1.0, 0.98, 0.92, 0.95)
+	sp.visible = true
+
+	slot["active"] = true
+	slot["mode"] = "crag"
+	slot["from_pos"] = world_pos
+	slot["to_pos"] = world_pos
+	slot["elapsed"] = 0.02
+	slot["duration"] = maxf(0.24, duration)
+	slot["scale_start"] = s0
+	slot["scale_end"] = s1
+	slot["rot_speed"] = 0.0
+	slot["base_col"] = Color(1.0, 0.98, 0.92, 0.95)
 
 
 func spawn_needle_projectile(
@@ -1282,6 +1422,7 @@ func _draw() -> void:
 		var cast_bagua_tex: Texture2D = _get_vfx_tex("vfx_cast_bagua_jade.png")
 		var heal_lotus_tex: Texture2D = _get_vfx_tex("vfx_wood_healing_lotus.png")
 		var ring_ink_tex: Texture2D = _get_vfx_tex("vfx_shockwave_ink_ring.png")
+		var fire_crater_tex: Texture2D = _get_vfx_tex("vfx_fire_lotus_crater.png")
 		for ga: Dictionary in _ground_arrays:
 			var g_kind: String = str(ga.get("kind", "cast_bagua"))
 			var g_pos: Vector2 = ga.get("pos", Vector2.ZERO) as Vector2
@@ -1326,6 +1467,13 @@ func _draw() -> void:
 					var bi_sc: float = (g_rad * 1.48) / maxf(1.0, bsz_i.x)
 					draw_set_transform(g_pos, -g_el * 0.35, Vector2(bi_sc, bi_sc * PERSPECTIVE_Y_RATIO))
 					draw_texture_rect(cast_bagua_tex, Rect2(-bsz_i * 0.5, bsz_i), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * 0.56 * fade_i))
+			elif g_kind == "fire_lotus_crater" and fire_crater_tex != null:
+				var bloom_fc: float = clampf(gt / 0.14, 0.0, 1.0)
+				var fade_fc: float = 1.0 if gt < 0.55 else pow(clampf((1.0 - gt) / 0.45, 0.0, 1.0), 0.85)
+				var fsz: Vector2 = fire_crater_tex.get_size()
+				var fc_sc: float = (g_rad * 1.92 * lerpf(0.62, 1.04, bloom_fc)) / maxf(1.0, fsz.x)
+				draw_set_transform(g_pos + Vector2(0.0, -8.0), 0.0, Vector2(fc_sc, fc_sc * 0.88))
+				draw_texture_rect(fire_crater_tex, Rect2(-fsz * 0.5, fsz), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_fc))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		# 1. 绘制 2.27:1 斜向透视朱砂八卦危招圆环 / 裂爪扇形阵纹（严格位于角色 FeetOrigin 之下！）
