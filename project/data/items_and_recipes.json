@@ -204,7 +204,7 @@
       "sword_box_resonance": false,
       "buy_price": 24,
       "sell_price": 8,
-      "icon": "res://assets/ui/icons/mat_wolf_core.png"
+      "icon": "res://assets/ui/icons/item_stall_cracked_bone.png"
     },
     {
       "id": "item_stall_torn_page",
@@ -226,7 +226,7 @@
       "sword_box_resonance": false,
       "buy_price": 28,
       "sell_price": 9,
-      "icon": "res://assets/ui/icons/tr_tassel.png"
+      "icon": "res://assets/ui/icons/item_stall_rusted_bell.png"
     },
     {
       "id": "item_bloodied_pouch",
