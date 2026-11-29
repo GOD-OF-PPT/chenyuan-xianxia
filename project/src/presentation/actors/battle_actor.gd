@@ -6,6 +6,8 @@ extends Node2D
 ## - 动画推进仅受 combat_delta 驱动（Space 战术凝时下 100% 定格）
 ## - 头顶智能杀意变色姓名板（青玉稳固 / 琥珀预警 / 朱砂OT）+ 琥珀金/暗红吟唱条 + 6秒五行母印古篆徽章 + Tier 1 宣纸气泡。
 
+signal footstep_landed(actor: BattleActor, foot_world_pos: Vector2, is_left_foot: bool)
+
 var actor_id: String = ""
 var faction: String = "party" # party / pet / enemy / npc
 var display_name: String = ""
@@ -59,6 +61,7 @@ var patrol_index: int = 0
 ## 关键帧图集元数据
 var _sprite: Sprite2D
 var _occlusion_silhouette: Sprite2D
+var _aura_canvas: Node2D
 var _overlay_canvas: Node2D
 var _sheet_meta: Dictionary = {}
 var _cell_w: int = 224
@@ -71,6 +74,8 @@ var _one_shot_state: String = ""
 var _one_shot_remaining: float = 0.0
 var _death_dissolve: float = 0.0
 var _visual_root_offset: Vector2 = Vector2.ZERO
+var _gait_lift: float = 0.0
+var _last_step_half: int = -1
 
 ## Tier 1 头顶轻量宣纸气泡
 var _bark_text: String = ""
@@ -79,6 +84,8 @@ var _bark_duration: float = 3.5
 var _pulse_clock: float = 0.0
 
 var _seal_textures: Dictionary = {}
+var _shield_dome_tex: Texture2D = null
+var _bagua_aura_tex: Texture2D = null
 var _hit_flash_shader: Shader = null
 var _occ_silhouette_shader: Shader = null
 
@@ -116,6 +123,8 @@ func setup_actor(
 	_one_shot_state = ""
 	_one_shot_remaining = 0.0
 	_visual_root_offset = Vector2.ZERO
+	_gait_lift = 0.0
+	_last_step_half = -1
 	_death_dissolve = 0.0
 	_hit_flash_timer = 0.0
 	_hit_flash_peak = 0.0
@@ -147,6 +156,15 @@ func setup_actor(
 			_occlusion_silhouette.material = sil_mat
 		add_child(_occlusion_silhouette)
 	_ensure_hit_flash_material()
+	if _aura_canvas == null:
+		_aura_canvas = Node2D.new()
+		_aura_canvas.name = "ShieldAuraCanvas"
+		_aura_canvas.z_index = 2
+		var aura_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+		aura_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_aura_canvas.material = aura_mat
+		_aura_canvas.draw.connect(_draw_persistent_aura)
+		add_child(_aura_canvas)
 	if _overlay_canvas == null:
 		_overlay_canvas = Node2D.new()
 		_overlay_canvas.z_index = 26
@@ -163,6 +181,8 @@ func setup_actor(
 	_ensure_seal_icons()
 	_apply_current_frame()
 	queue_redraw()
+	if _aura_canvas != null:
+		_aura_canvas.queue_redraw()
 	_overlay_canvas.queue_redraw()
 
 
@@ -189,6 +209,10 @@ func _load_sprite_sheet(sid: String) -> void:
 
 
 func _ensure_seal_icons() -> void:
+	if _shield_dome_tex == null and ResourceLoader.exists("res://assets/vfx/vfx_lotus_aegis_dome.png"):
+		_shield_dome_tex = load("res://assets/vfx/vfx_lotus_aegis_dome.png") as Texture2D
+	if _bagua_aura_tex == null and ResourceLoader.exists("res://assets/vfx/vfx_cast_bagua_jade.png"):
+		_bagua_aura_tex = load("res://assets/vfx/vfx_cast_bagua_jade.png") as Texture2D
 	if not _seal_textures.is_empty():
 		return
 	for elem: String in ["metal", "wood", "water", "fire", "earth"]:
@@ -384,6 +408,8 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		_apply_current_frame(combat_delta)
 
 	queue_redraw()
+	if _aura_canvas != null:
+		_aura_canvas.queue_redraw()
 	if _overlay_canvas != null:
 		_overlay_canvas.queue_redraw()
 
@@ -430,16 +456,40 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 
 	var dir_n: Vector2 = facing_dir.normalized() if facing_dir.length_squared() > 0.001 else Vector2(0.894, 0.447)
 	var target_root: Vector2 = Vector2.ZERO
+	var is_run_key: bool = (lookup_key == "run_se" or lookup_key == "run_ne")
+	if not is_run_key:
+		_last_step_half = -1
+		if step_dt > 0.0:
+			_gait_lift = 0.0
+
 	if SaveManager.reduced_motion or not alive or is_knocked_down():
 		_visual_root_offset = Vector2.ZERO
+		_gait_lift = 0.0
 	else:
-		if lookup_key == "attack_1" or lookup_key == "attack_2":
+		if is_run_key:
+			if step_dt > 0.0:
+				var cyc_u: float = fmod(_anim_timer * fps, float(frame_cnt)) / float(frame_cnt)
+				_gait_lift = absf(sin(cyc_u * TAU))
+				var half_frames: float = maxf(1.0, float(frame_cnt) * 0.5)
+				var cur_half: int = int(floor((_anim_timer * fps) / half_frames))
+				if cur_half != _last_step_half:
+					var should_emit: bool = (_last_step_half >= 0) or (_anim_timer > 0.015)
+					_last_step_half = cur_half
+					if should_emit and is_inside_tree():
+						var is_left_step: bool = (cur_half % 2 == 0)
+						var perp_f: Vector2 = Vector2(-dir_n.y, dir_n.x) * (6.5 if is_left_step else -6.5)
+						footstep_landed.emit(self, global_position + dir_n * 6.5 + perp_f, is_left_step)
+			var sc_y_bob: float = absf(_sprite.scale.y)
+			var bob_y: float = -2.8 * _gait_lift * sc_y_bob
+			var lean_vec: Vector2 = dir_n * (1.6 + 0.9 * (1.0 - _gait_lift))
+			target_root = Vector2(lean_vec.x, lean_vec.y * 0.35 + bob_y)
+		elif lookup_key == "attack_1" or lookup_key == "attack_2":
 			var lunge_t: float = sin(clampf(_anim_timer / 0.35, 0.0, 1.0) * PI)
-			target_root = dir_n * lunge_t * (12.0 if is_boss else 5.0)
+			target_root = dir_n * lunge_t * (14.0 if is_boss else 6.5)
 		elif lookup_key == "hit":
-			target_root = -dir_n * 3.5
+			target_root = -dir_n * 4.5
 		if step_dt > 0.0:
-			_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 84.0)
+			_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 92.0)
 	_sprite.position = _visual_root_offset
 	if _occlusion_silhouette != null:
 		_occlusion_silhouette.region_rect = _sprite.region_rect
@@ -545,13 +595,18 @@ func _draw() -> void:
 	else:
 		sh_rx = 42.0 if (lookup_s == "attack_1" or lookup_s == "attack_2" or lookup_s == "down") else 34.0
 		sh_ry = sh_rx * 0.42
+	if lookup_s == "run_se" or lookup_s == "run_ne":
+		var step_spread: float = 1.07 - 0.15 * _gait_lift
+		sh_rx *= step_spread
+		sh_ry *= (1.03 - 0.08 * _gait_lift)
+		sh_alpha_mult *= (1.08 - 0.14 * _gait_lift)
 	sh_rx *= sc_s
 	sh_ry *= sc_s
 
-	var sh_center: Vector2 = Vector2(4.0, 2.0) + _visual_root_offset * 0.55
+	var sh_center: Vector2 = Vector2(4.0, 2.0) + Vector2(_visual_root_offset.x * 0.55, 0.0)
 	_draw_filled_ellipse(sh_center, sh_rx * 1.12, sh_ry * 1.12, Color(0.05, 0.05, 0.05, 0.14 * sh_alpha_mult))
 	_draw_filled_ellipse(sh_center, sh_rx * 0.86, sh_ry * 0.86, Color(0.05, 0.05, 0.05, 0.18 * sh_alpha_mult))
-	_draw_filled_ellipse(sh_center, sh_rx * 0.58, sh_ry * 0.58, Color(0.04, 0.04, 0.04, 0.20 * sh_alpha_mult))
+	_draw_filled_ellipse(sh_center, sh_rx * 0.58, sh_ry * 0.58, Color(0.04, 0.04, 0.04, 0.21 * sh_alpha_mult))
 
 	# 死怪绝不残留锁定红圈！
 	if not alive and faction == "enemy":
@@ -568,6 +623,59 @@ func _draw() -> void:
 		_draw_ellipse(Vector2.ZERO, ring_rx + 4.0, ring_ry + 2.0, Color(0.86, 0.28, 0.22, pulse), 3.0)
 	elif is_hovered:
 		_draw_ellipse(Vector2.ZERO, ring_rx, ring_ry, Color(0.88, 0.74, 0.44, 0.65), 2.0)
+
+
+func _draw_persistent_aura() -> void:
+	if _aura_canvas == null or not alive or faction == "npc":
+		return
+	var sc_y: float = absf(_sprite.scale.y) if _sprite != null else 1.0
+	var used_xform: bool = false
+
+	# 1. 敌方挂载五行母印期间：脚下旋转八卦母印法环，令相生连携清晰可辨！
+	if faction == "enemy" and mother_seal_element != "" and mother_seal_timer > 0.0 and _bagua_aura_tex != null:
+		var ecol: Color = UIThemeBuilder.get_element_color(mother_seal_element)
+		var b_sc: float = 1.24 if is_boss else 0.48
+		var fade_m: float = clampf(mother_seal_timer / 0.5, 0.0, 1.0)
+		var bsz: Vector2 = _bagua_aura_tex.get_size()
+		_aura_canvas.draw_set_transform(Vector2(0.0, 2.0), _pulse_clock * 0.95, Vector2(b_sc, b_sc * 0.44))
+		used_xform = true
+		_aura_canvas.draw_texture_rect(
+			_bagua_aura_tex,
+			Rect2(-bsz * 0.5, bsz),
+			false,
+			Color(ecol.r, ecol.g, ecol.b, 0.42 * fade_m * stealth_alpha)
+		)
+
+	# 2. 护体灵罡 / 青莲剑盾 / 烈焰战衣 / 玄龟护主驻留期间：环身旋转青玉莲华护罩与脚下八卦金环！
+	if shield > 0.5:
+		var breath: float = 0.5 + 0.5 * sin(_pulse_clock * 3.8)
+		if _bagua_aura_tex != null:
+			var rsz: Vector2 = _bagua_aura_tex.get_size()
+			var r_sc: float = (0.40 if sprite_id.begins_with("pet_") else 0.52) * sc_y
+			_aura_canvas.draw_set_transform(Vector2(0.0, 3.0), -_pulse_clock * 1.15, Vector2(r_sc, r_sc * 0.44))
+			used_xform = true
+			_aura_canvas.draw_texture_rect(
+				_bagua_aura_tex,
+				Rect2(-rsz * 0.5, rsz),
+				false,
+				Color(0.76, 0.96, 0.88, (0.46 + 0.12 * breath) * stealth_alpha)
+			)
+			_aura_canvas.draw_arc(Vector2.ZERO, rsz.x * 0.47, 0.0, TAU, 36, Color(0.62, 0.94, 0.82, (0.48 + 0.14 * breath) * stealth_alpha), 3.2)
+		if _shield_dome_tex != null:
+			var dsz: Vector2 = _shield_dome_tex.get_size()
+			var d_sc: float = (0.54 if sprite_id.begins_with("pet_") else 0.70) * sc_y * (0.98 + 0.04 * breath)
+			var chest_y: float = -float(_head_top_px) * sc_y * 0.50 + _visual_root_offset.y
+			_aura_canvas.draw_set_transform(Vector2(_visual_root_offset.x, chest_y), 0.0, Vector2(d_sc, d_sc))
+			used_xform = true
+			_aura_canvas.draw_texture_rect(
+				_shield_dome_tex,
+				Rect2(-dsz * 0.5, dsz),
+				false,
+				Color(0.86, 1.0, 0.95, (0.24 + 0.07 * breath) * stealth_alpha)
+			)
+
+	if used_xform:
+		_aura_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _get_current_overhead_top_px() -> float:

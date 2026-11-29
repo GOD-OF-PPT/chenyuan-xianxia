@@ -69,6 +69,15 @@ var _fg_bamboo_leaves: Array[Dictionary] = []
 var _zone_point_lights: Array[Dictionary] = []
 var _wet_road_materials: Array[ShaderMaterial] = []
 var _light_flicker_clock: float = 0.0
+var _env_ground_fx_overlay: Node2D = null
+var _interact_bagua_tex: Texture2D = null
+var _puddle_zones: Array[Vector2] = []
+var _eave_drip_points: Array[Vector2] = []
+var _reactive_foliage: Array[Dictionary] = []
+var _env_step_rings: Array[Dictionary] = []
+var _bound_footstep_ids: Dictionary = {}
+var _eave_drip_timer: float = 0.0
+var _env_anim_clock: float = 0.0
 
 
 func _ready() -> void:
@@ -84,6 +93,8 @@ func _ready() -> void:
 		_fg_cave_stalactite_tex = load("res://assets/world/fg_cave_stalactite.png") as Texture2D
 	if ResourceLoader.exists("res://assets/ui/frames/casket_xuan_nameplate.png"):
 		_xuan_nameplate_tex = load("res://assets/ui/frames/casket_xuan_nameplate.png") as Texture2D
+	if ResourceLoader.exists("res://assets/vfx/vfx_cast_bagua_jade.png"):
+		_interact_bagua_tex = load("res://assets/vfx/vfx_cast_bagua_jade.png") as Texture2D
 	_load_custom_cursors()
 	_build_scene_layers()
 	_build_ui_layers()
@@ -136,6 +147,15 @@ func _build_scene_layers() -> void:
 	# Layer 1.5：贴地平铺器物层（地摊草席、潭面、低矮灵草——永远处于角色脚下，绝不腰斩立面人物！）
 	_ground_decor_layer = Node2D.new()
 	add_child(_ground_decor_layer)
+
+	# Layer 1.6：独立地表互动水波/屋檐滴水/落步尘烟/器物近距灵韵阵环层（UNSHADED，与 _ground_vfx 物理隔离）
+	_env_ground_fx_overlay = Node2D.new()
+	_env_ground_fx_overlay.name = "EnvGroundFxOverlay"
+	var env_fx_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+	env_fx_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_env_ground_fx_overlay.material = env_fx_mat
+	_env_ground_fx_overlay.draw.connect(_draw_env_ground_fx)
+	add_child(_env_ground_fx_overlay)
 
 	# 地面危招朱砂阵纹与走位路径层（位于地面之上、角色脚下）
 	_ground_vfx = CombatVfxOverlay.new()
@@ -348,6 +368,12 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 	_npc_actors.clear()
 	_zone_point_lights.clear()
 	_wet_road_materials.clear()
+	_puddle_zones.clear()
+	_eave_drip_points.clear()
+	_reactive_foliage.clear()
+	_env_step_rings.clear()
+	_bound_footstep_ids.clear()
+	_eave_drip_timer = 0.0
 	_hovered_interactable_id = ""
 	_mm_roads.clear()
 	_mm_buildings.clear()
@@ -356,6 +382,8 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 	_combat_ctrl.reset_for_zone(_ysort_root, _ground_vfx, _sky_vfx, _camera, _audio)
 	if _alt_nameplate_overlay != null:
 		_alt_nameplate_overlay.queue_redraw()
+	if _env_ground_fx_overlay != null:
+		_env_ground_fx_overlay.queue_redraw()
 
 	var spawn_pos: Vector2 = CampaignState.saved_player_pos if (spawn_tag == "" and use_saved_pos_if_empty) else _get_spawn_coords(zone_id, spawn_tag)
 
@@ -377,6 +405,7 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 			_audio.start_qinglan_dual_stem(false)
 
 	_combat_ctrl.spawn_party_at(spawn_pos)
+	_bind_all_actor_footsteps()
 	_camera.position = spawn_pos
 	_rebuild_foreground_bamboo_leaves(zone_id != "cangmu_cave")
 	_sync_foreground_bamboo_positions(0.0)
@@ -500,6 +529,26 @@ func _assemble_tingyu_town() -> void:
 	_add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(1212.0, 1244.0), 34.0, false)
 	_add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(1748.0, 626.0), 0.0, false)
 
+	# 4.5 R9 江南雨巷积水浅洼、散落竹叶苔石、街角酒坛药篓油纸伞与屋檐滴水点（零碰撞阻挡，踩水溅起双层涟漪！）
+	for puddle_pt: Vector2 in [
+		Vector2(448.0, 826.0), Vector2(724.0, 838.0), Vector2(1124.0, 886.0),
+		Vector2(1492.0, 868.0), Vector2(1318.0, 618.0), Vector2(1768.0, 704.0),
+	]:
+		_add_puddle_decal(puddle_pt)
+	for leaf_pt: Vector2 in [
+		Vector2(186.0, 622.0), Vector2(318.0, 948.0), Vector2(648.0, 956.0),
+		Vector2(1028.0, 716.0), Vector2(1645.0, 764.0), Vector2(1956.0, 668.0), Vector2(2068.0, 935.0),
+	]:
+		_add_ground_decor_prop("res://assets/world/prop_fallen_bamboo_scatter.png", leaf_pt, "TownBambooScatter")
+	for jar_pt: Vector2 in [
+		Vector2(362.0, 738.0), Vector2(946.0, 668.0), Vector2(1498.0, 566.0), Vector2(1798.0, 1172.0),
+	]:
+		_add_ysort_structure("res://assets/world/prop_street_barrels_baskets.png", jar_pt, 0.0, false)
+	_eave_drip_points.append_array([
+		Vector2(228.0, 742.0), Vector2(496.0, 668.0), Vector2(644.0, 668.0), Vector2(1088.0, 748.0),
+		Vector2(1296.0, 704.0), Vector2(276.0, 1176.0), Vector2(632.0, 1226.0), Vector2(1888.0, 1198.0),
+	])
+
 	# 5. 专属城镇 NPC 序列帧（老樵夫立于茶寮竹栏外青石台零穿模 / 散修立席后 / 沈清禾立于柴门前迎诊青石位留足门柱呼吸感）
 	var elder_a: BattleActor = _spawn_npc("npc_elder", "听雨镇老樵夫", "npc_elder", Vector2(568.0, 695.0), "tea_elder")
 	if elder_a != null:
@@ -599,6 +648,18 @@ func _assemble_qinglan_pass() -> void:
 	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(1515.0, 515.0), 0.0, true)
 	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(2115.0, 495.0), 0.0, true)
 	_add_ysort_structure("res://assets/world/prop_ruined_temple.png", Vector2(1890.0, 515.0), 115.0, true)
+
+	# R9 风雨山道水洼、散落竹叶苔石与破庙檐下旧酒坛油纸伞
+	for p_pass: Vector2 in [Vector2(380.0, 955.0), Vector2(640.0, 912.0), Vector2(1188.0, 738.0), Vector2(1775.0, 636.0)]:
+		_add_puddle_decal(p_pass)
+	for l_pass: Vector2 in [
+		Vector2(255.0, 885.0), Vector2(485.0, 855.0), Vector2(852.0, 818.0),
+		Vector2(1115.0, 832.0), Vector2(1495.0, 612.0), Vector2(1995.0, 588.0), Vector2(1352.0, 845.0),
+	]:
+		_add_ground_decor_prop("res://assets/world/prop_fallen_bamboo_scatter.png", l_pass, "PassBambooScatter")
+	_add_ysort_structure("res://assets/world/prop_street_barrels_baskets.png", Vector2(1772.0, 526.0), 0.0, false)
+	_add_ysort_structure("res://assets/world/prop_street_barrels_baskets.png", Vector2(2012.0, 528.0), 0.0, false)
+	_eave_drip_points.append_array([Vector2(1812.0, 540.0), Vector2(1968.0, 540.0)])
 
 	# 支线 ②：古樟下救护受瘴幼兽契约初生灵宠（火狐 / 灵龟二选一）
 	if CampaignState.active_pet_id == "":
@@ -708,10 +769,17 @@ func _assemble_cangmu_cave() -> void:
 	_add_ysort_structure("res://assets/world/prop_cliff_rock.png", Vector2(1322.0, 520.0), 48.0, false)
 	_add_ysort_structure("res://assets/world/prop_cliff_rock.png", Vector2(1612.0, 342.0), 48.0, false)
 
-	# 5. 实体雕纹石火盆（独立立于石门南侧与祭坛阶侧零遮挡位，精准托举洞窟暖色炭火 PointLight2D！）
+	# 5. 实体雕纹石火盆（独立立于石门南侧与祭坛阶侧零遮挡位，精准托举洞窟暖色炭火 PointLight2D！） + R9 幽光灵蕈苔岩簇与渗水洼
 	_add_ysort_structure("res://assets/world/prop_cave_stone_brazier.png", Vector2(384.0, 1006.0), 22.0, false)
 	_add_ysort_structure("res://assets/world/prop_cave_stone_brazier.png", Vector2(598.0, 962.0), 0.0, false)
 	_add_ysort_structure("res://assets/world/prop_cave_stone_brazier.png", Vector2(1832.0, 390.0), 22.0, false)
+	for moss_pt: Vector2 in [
+		Vector2(296.0, 1154.0), Vector2(526.0, 736.0), Vector2(772.0, 318.0), Vector2(1188.0, 312.0),
+		Vector2(962.0, 1192.0), Vector2(1382.0, 786.0), Vector2(1588.0, 542.0), Vector2(2158.0, 432.0),
+	]:
+		_add_ysort_structure("res://assets/world/prop_cave_glow_moss.png", moss_pt, 0.0, false)
+	for p_cave: Vector2 in [Vector2(335.0, 1086.0), Vector2(1022.0, 1138.0), Vector2(1225.0, 742.0)]:
+		_add_puddle_decal(p_cave)
 
 	# 五行禁制 ①：火焚腐瘴毒棘墙（严密卡死主通道咽喉 x=640,y=1085，未焚毁前 100% 不可通行！）
 	if not bool(CampaignState.world_flags.get("vine_wall_burned", false)):
@@ -832,6 +900,7 @@ func _physics_process(delta: float) -> void:
 		_camera.position = ctrl_pos
 	_parallax_bg.position = -_camera.get_screen_center_position() * 0.08 - Vector2(60.0, 40.0)
 	_step_m4_lighting_and_foreground(delta)
+	_step_r9_world_interactions(delta)
 	for pm: Node2D in _portal_markers:
 		if is_instance_valid(pm):
 			pm.queue_redraw()
@@ -1776,6 +1845,8 @@ func _add_ysort_structure(tex_path: String, base_pos: Vector2, collision_r: floa
 	_ysort_root.add_child(sp)
 	if collision_r > 0.0:
 		_combat_ctrl.obstacle_circles.append({"pos": base_pos + Vector2(0.0, -24.0), "radius": collision_r})
+	if tex_path.contains("bamboo_cluster") or tex_path.contains("cave_glow_moss"):
+		_register_reactive_foliage(sp, base_pos, "glow_moss" if tex_path.contains("cave_glow_moss") else "bamboo")
 	return sp
 
 
@@ -1811,7 +1882,293 @@ func _add_ground_decor_prop(tex_path: String, base_pos: Vector2, node_name: Stri
 		sp.texture = tex
 		sp.offset = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
 	_ground_decor_layer.add_child(sp)
+	if tex_path.contains("garden_patch"):
+		_register_reactive_foliage(sp, base_pos + Vector2(0.0, -48.0), "shrub")
 	return sp
+
+
+func _add_puddle_decal(center_pos: Vector2) -> void:
+	_puddle_zones.append(center_pos)
+	var idx: int = _puddle_zones.size()
+	var sp: Sprite2D = Sprite2D.new()
+	sp.name = "RainPuddleDecal_%d" % idx
+	sp.position = center_pos
+	sp.centered = true
+	if ResourceLoader.exists("res://assets/world/prop_wet_puddle_decal.png"):
+		sp.texture = load("res://assets/world/prop_wet_puddle_decal.png") as Texture2D
+	sp.flip_h = (idx % 2 == 0)
+	sp.scale = Vector2(0.84 + 0.08 * float(idx % 3), 0.78 + 0.07 * float((idx + 1) % 3))
+	var alpha_p: float = 0.26 if CampaignState.current_zone_id == "cangmu_cave" else 0.34
+	sp.modulate = Color(0.72, 0.84, 0.88, alpha_p)
+	_ground_decor_layer.add_child(sp)
+
+
+func _register_reactive_foliage(sp: Sprite2D, anchor_pos: Vector2, fkind: String) -> void:
+	if sp == null:
+		return
+	_reactive_foliage.append({
+		"sprite": sp,
+		"pos": anchor_pos,
+		"kind": fkind,
+		"skew_vel": 0.0,
+		"skew_cur": 0.0,
+		"puff_cd": 0.0,
+		"last_actor_pos": Vector2(-9999.0, -9999.0),
+	})
+
+
+func _bind_actor_footstep(actor: BattleActor) -> void:
+	if actor == null or not is_instance_valid(actor):
+		return
+	var iid: int = actor.get_instance_id()
+	if _bound_footstep_ids.has(iid):
+		return
+	_bound_footstep_ids[iid] = true
+	if not actor.footstep_landed.is_connected(_on_actor_footstep_landed):
+		actor.footstep_landed.connect(_on_actor_footstep_landed)
+
+
+func _bind_all_actor_footsteps() -> void:
+	for pa_v: Variant in _combat_ctrl.party_actors.values():
+		_bind_actor_footstep(pa_v as BattleActor)
+	if _combat_ctrl.pet_actor != null:
+		_bind_actor_footstep(_combat_ctrl.pet_actor)
+	for ea: BattleActor in _combat_ctrl.enemy_actors:
+		_bind_actor_footstep(ea)
+
+
+func _detect_surface_at(world_pt: Vector2) -> String:
+	if CampaignState.current_zone_id == "cangmu_cave":
+		for pz_c: Vector2 in _puddle_zones:
+			if world_pt.distance_to(pz_c) <= 64.0:
+				return "puddle"
+		return "cave_slate"
+	for pz: Vector2 in _puddle_zones:
+		if world_pt.distance_to(pz) <= 68.0:
+			return "puddle"
+	for poly: PackedVector2Array in _mm_roads:
+		if Geometry2D.is_point_in_polygon(world_pt, poly):
+			return "wet_stone"
+	return "moss_earth"
+
+
+func _on_actor_footstep_landed(actor: BattleActor, foot_world_pos: Vector2, is_left_foot: bool) -> void:
+	if SaveManager.reduced_motion or _combat_ctrl.tactical_paused:
+		return
+	if actor == null or not is_instance_valid(actor) or not actor.alive:
+		return
+	# 视口外远端单位不生成脚印水花以节省绘制预算
+	var cam_c: Vector2 = _camera.get_screen_center_position() if _camera != null else foot_world_pos
+	if foot_world_pos.distance_to(cam_c) > 1080.0:
+		return
+
+	var surf: String = _detect_surface_at(foot_world_pos)
+	if _env_step_rings.size() >= 28:
+		_env_step_rings.pop_front()
+	var max_r: float = 21.0
+	var dur: float = 0.46
+	if surf == "puddle":
+		max_r = 35.0
+		dur = 0.62
+	elif surf == "moss_earth":
+		max_r = 16.0
+		dur = 0.38
+	elif surf == "cave_slate":
+		max_r = 18.0
+		dur = 0.42
+	_env_step_rings.append({
+		"kind": surf,
+		"pos": foot_world_pos,
+		"elapsed": 0.0,
+		"duration": dur,
+		"max_r": max_r,
+		"seed": float(_env_step_rings.size()) * 1.73 + (0.0 if is_left_foot else 2.1),
+	})
+	if _env_ground_fx_overlay != null:
+		_env_ground_fx_overlay.queue_redraw()
+
+	if _audio != null and (actor.is_controlled or (actor.faction == "party" and actor.position.distance_to(_combat_ctrl.get_controlled_actor_pos()) <= 240.0)):
+		var sfx_surf: String = "wet_stone" if surf == "puddle" else surf
+		_audio.play_footstep_sfx(sfx_surf, is_left_foot, actor.is_controlled)
+
+
+func _step_r9_world_interactions(delta: float) -> void:
+	_bind_all_actor_footsteps()
+	var paused_or_reduced: bool = _combat_ctrl.tactical_paused or SaveManager.reduced_motion
+	var eff_dt: float = 0.0 if paused_or_reduced else delta
+
+	if eff_dt > 0.0:
+		_env_anim_clock += eff_dt
+		# 1. 推进落步水纹/尘烟与屋檐雨滴水花生命周期
+		for ri: int in range(_env_step_rings.size() - 1, -1, -1):
+			var sr: Dictionary = _env_step_rings[ri]
+			var nel: float = float(sr.get("elapsed", 0.0)) + eff_dt
+			if nel >= float(sr.get("duration", 0.45)):
+				_env_step_rings.remove_at(ri)
+			else:
+				sr["elapsed"] = nel
+
+		# 2. 室外雨天屋檐滴水与积水浅洼自然雨点涟漪
+		if CampaignState.current_zone_id != "cangmu_cave":
+			_eave_drip_timer -= eff_dt
+			if _eave_drip_timer <= 0.0:
+				_eave_drip_timer = 0.13
+				var cam_c: Vector2 = _camera.get_screen_center_position()
+				var candidates: Array[Vector2] = []
+				for ep: Vector2 in _eave_drip_points:
+					if ep.distance_to(cam_c) <= 980.0:
+						candidates.append(ep + Vector2(randf_range(-28.0, 28.0), randf_range(-4.0, 8.0)))
+				for pz: Vector2 in _puddle_zones:
+					if pz.distance_to(cam_c) <= 980.0:
+						candidates.append(pz + Vector2(randf_range(-46.0, 46.0), randf_range(-18.0, 18.0)))
+				if not candidates.is_empty() and _env_step_rings.size() < 28:
+					var pick_pt: Vector2 = candidates[randi() % candidates.size()]
+					_env_step_rings.append({
+						"kind": "rain_drip",
+						"pos": pick_pt,
+						"elapsed": 0.0,
+						"duration": 0.54,
+						"max_r": randf_range(13.0, 22.0),
+						"seed": randf() * TAU,
+					})
+
+		# 3. 角色/同伴/妖物擦过翠竹丛、草木花圃与洞窟荧光苔簇时的物理枝叶轻摆与落叶/萤火惊起！
+		var movers: Array[BattleActor] = []
+		for pa_v: Variant in _combat_ctrl.party_actors.values():
+			var pa_m: BattleActor = pa_v as BattleActor
+			if pa_m != null and is_instance_valid(pa_m) and pa_m.alive and pa_m._anim_state == "run":
+				movers.append(pa_m)
+		if _combat_ctrl.pet_actor != null and is_instance_valid(_combat_ctrl.pet_actor) and _combat_ctrl.pet_actor.alive and _combat_ctrl.pet_actor._anim_state == "run":
+			movers.append(_combat_ctrl.pet_actor)
+		for ea_m: BattleActor in _combat_ctrl.enemy_actors:
+			if ea_m != null and is_instance_valid(ea_m) and ea_m.alive and ea_m._anim_state == "run":
+				movers.append(ea_m)
+
+		for fol: Dictionary in _reactive_foliage:
+			var fsp: Sprite2D = fol.get("sprite", null) as Sprite2D
+			if fsp == null or not is_instance_valid(fsp):
+				continue
+			var fpos: Vector2 = fol["pos"] as Vector2
+			var p_cd: float = maxf(0.0, float(fol.get("puff_cd", 0.0)) - eff_dt)
+			var skew_cur: float = float(fol.get("skew_cur", 0.0))
+			var skew_vel: float = float(fol.get("skew_vel", 0.0))
+			var fkind: String = str(fol.get("kind", "bamboo"))
+			var trig_r: float = 118.0 if fkind == "bamboo" else 92.0
+			for mv: BattleActor in movers:
+				var d_f: float = mv.position.distance_to(fpos)
+				if d_f <= trig_r:
+					var push_sign: float = 1.0 if mv.facing_dir.x >= 0.0 else -1.0
+					skew_vel += push_sign * (1.0 - d_f / trig_r) * 1.15 * eff_dt * 12.0
+					if p_cd <= 0.0 and _sky_vfx != null:
+						p_cd = 1.35
+						if fkind == "glow_moss":
+							_sky_vfx.spawn_particle_burst(fpos + Vector2(0.0, -28.0), "heal_motes", 6)
+						else:
+							_sky_vfx.spawn_particle_burst(fpos + Vector2(0.0, -44.0), "hit_wood", 5)
+					break
+			# 阻尼弹簧复位，清雅自然不抽搐
+			skew_vel += (-28.0 * skew_cur - 5.6 * skew_vel) * eff_dt
+			skew_cur = clampf(skew_cur + skew_vel * eff_dt, -0.075, 0.075)
+			if absf(skew_cur) < 0.0008 and absf(skew_vel) < 0.002:
+				skew_cur = 0.0
+				skew_vel = 0.0
+			fsp.skew = skew_cur
+			fol["skew_cur"] = skew_cur
+			fol["skew_vel"] = skew_vel
+			fol["puff_cd"] = p_cd
+
+	if _env_ground_fx_overlay != null:
+		_env_ground_fx_overlay.queue_redraw()
+
+
+func _draw_env_ground_fx() -> void:
+	if _env_ground_fx_overlay == null:
+		return
+
+	# 1. 绘制脱战走近交互器物与城镇 NPC 时的原位脚下青玉/古铜灵韵唤醒阵环（零污染 hover_outline.gdshader！）
+	if InputRouter.current_mode == InputRouter.MODE_WORLD_COMBAT and not _combat_ctrl.in_combat:
+		var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
+		for inter: Dictionary in _interactables:
+			var rad: float = float(inter.get("radius", 0.0))
+			if rad <= 0.0 or str(inter.get("title", "")) == "":
+				continue
+			var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
+			var di: float = _interact_distance_to(ctrl_pos, ipos)
+			var sense_r: float = rad + 125.0
+			if di <= sense_r:
+				var wake: float = clampf((sense_r - di) / 125.0, 0.0, 1.0)
+				var in_range: bool = (di <= rad)
+				var pulse_i: float = 0.88 + 0.12 * sin(_env_anim_clock * 4.2 + ipos.x * 0.03)
+				var r_col: Color = Color(0.94, 0.80, 0.48, (0.58 if in_range else 0.28) * wake * pulse_i)
+				var ikind: String = str(inter.get("kind", ""))
+				if ikind == "stele" or ikind.begins_with("herb") or ikind == "water_barrier":
+					r_col = Color(0.52, 0.92, 0.80, (0.60 if in_range else 0.30) * wake * pulse_i)
+				if _interact_bagua_tex != null:
+					var bsz: Vector2 = _interact_bagua_tex.get_size()
+					var b_sc: float = (92.0 if in_range else 76.0) / maxf(1.0, bsz.x)
+					_env_ground_fx_overlay.draw_set_transform(ipos + Vector2(0.0, 2.0), _env_anim_clock * (0.55 if in_range else 0.22), Vector2(b_sc, b_sc * 0.44))
+					_env_ground_fx_overlay.draw_texture_rect(_interact_bagua_tex, Rect2(-bsz * 0.5, bsz), false, r_col)
+				if in_range:
+					_env_ground_fx_overlay.draw_set_transform(ipos + Vector2(0.0, 2.0), 0.0, Vector2(1.0, 0.44))
+					_env_ground_fx_overlay.draw_arc(Vector2.ZERO, 48.0 * pulse_i, 0.0, TAU, 32, Color(r_col.r, r_col.g, r_col.b, 0.65), 2.0)
+
+		for npc_w: BattleActor in _npc_actors:
+			if is_instance_valid(npc_w):
+				var dn: float = ctrl_pos.distance_to(npc_w.position)
+				if dn <= 235.0:
+					var n_wake: float = clampf((235.0 - dn) / 90.0, 0.0, 1.0)
+					var n_in: bool = (dn < 175.0)
+					_env_ground_fx_overlay.draw_set_transform(npc_w.position, 0.0, Vector2(1.0, 0.44))
+					_env_ground_fx_overlay.draw_arc(
+						Vector2.ZERO,
+						38.0 if n_in else 34.0,
+						0.0,
+						TAU,
+						28,
+						Color(0.88, 0.78, 0.52, (0.55 if n_in else 0.24) * n_wake),
+						2.2 if n_in else 1.5
+					)
+		_env_ground_fx_overlay.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# 2. 绘制角色落步踩水波纹/飞溅水珠、泥草微尘、古窟石粉与屋檐雨滴同心圆
+	for sr: Dictionary in _env_step_rings:
+		var skind: String = str(sr.get("kind", "wet_stone"))
+		var spos: Vector2 = sr.get("pos", Vector2.ZERO) as Vector2
+		var st: float = clampf(float(sr.get("elapsed", 0.0)) / maxf(0.08, float(sr.get("duration", 0.45))), 0.0, 1.0)
+		var ease_s: float = 1.0 - pow(1.0 - st, 2.0)
+		var max_r: float = float(sr.get("max_r", 20.0))
+		var r_cur: float = lerpf(4.0, max_r, ease_s)
+		var fade_s: float = pow(1.0 - st, 0.92)
+		var s_seed: float = float(sr.get("seed", 0.0))
+
+		if skind == "puddle" or skind == "wet_stone" or skind == "rain_drip":
+			var base_a: float = (0.72 if skind == "puddle" else (0.52 if skind == "wet_stone" else 0.38)) * fade_s
+			_env_ground_fx_overlay.draw_set_transform(spos, 0.0, Vector2(1.0, 0.46))
+			_env_ground_fx_overlay.draw_arc(Vector2.ZERO, r_cur, 0.0, TAU, 24, Color(0.80, 0.92, 0.92, base_a), 2.0 if skind == "puddle" else 1.5)
+			if skind == "puddle" and st > 0.10:
+				_env_ground_fx_overlay.draw_arc(Vector2.ZERO, r_cur * 0.62, 0.0, TAU, 20, Color(0.62, 0.86, 0.84, base_a * 0.78), 1.4)
+			if (skind == "puddle" or skind == "wet_stone") and st < 0.58:
+				_env_ground_fx_overlay.draw_set_transform(spos, 0.0, Vector2.ONE)
+				var bt: float = st / 0.58
+				var n_drops: int = 4 if skind == "puddle" else 2
+				for di_b: int in range(n_drops):
+					var ang_b: float = s_seed + float(di_b) * (TAU / float(n_drops))
+					var dx_b: float = cos(ang_b) * lerpf(3.0, 15.0 if skind == "puddle" else 9.0, bt)
+					var dy_b: float = sin(ang_b) * 4.0 - sin(bt * PI) * (11.0 if skind == "puddle" else 6.5)
+					_env_ground_fx_overlay.draw_circle(Vector2(dx_b, dy_b), 2.1 if skind == "puddle" else 1.6, Color(0.86, 0.95, 0.95, base_a * 1.1))
+		elif skind == "moss_earth":
+			_env_ground_fx_overlay.draw_set_transform(spos, 0.0, Vector2.ONE)
+			for pi_m: int in range(3):
+				var ang_m: float = s_seed + float(pi_m) * 2.1
+				var mp: Vector2 = Vector2(cos(ang_m) * r_cur * 0.75, sin(ang_m) * r_cur * 0.32 - st * 8.0)
+				_env_ground_fx_overlay.draw_circle(mp, lerpf(4.2, 1.8, st), Color(0.54, 0.58, 0.44, 0.36 * fade_s))
+		elif skind == "cave_slate":
+			_env_ground_fx_overlay.draw_set_transform(spos, 0.0, Vector2(1.0, 0.46))
+			_env_ground_fx_overlay.draw_arc(Vector2.ZERO, r_cur, 0.0, TAU, 20, Color(0.56, 0.78, 0.74, 0.34 * fade_s), 1.4)
+			_env_ground_fx_overlay.draw_set_transform(spos, 0.0, Vector2.ONE)
+			var sp_y: float = -st * 14.0
+			_env_ground_fx_overlay.draw_circle(Vector2(cos(s_seed) * 6.0, sp_y), 2.0, Color(0.58, 0.94, 0.86, 0.52 * fade_s))
+	_env_ground_fx_overlay.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _add_stage_c_point_light(
