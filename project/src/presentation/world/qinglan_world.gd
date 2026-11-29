@@ -78,6 +78,9 @@ var _env_step_rings: Array[Dictionary] = []
 var _bound_footstep_ids: Dictionary = {}
 var _eave_drip_timer: float = 0.0
 var _env_anim_clock: float = 0.0
+var _tea_spy_actor: BattleActor = null
+var _sick_villager_actor: BattleActor = null
+var _canal_water_canvas: Node2D = null
 
 
 func _ready() -> void:
@@ -301,6 +304,7 @@ func _connect_global_signals() -> void:
 		_set_cursor_mode(0)
 		get_tree().change_scene_to_file("res://src/presentation/ui/title_screen.tscn")
 	)
+	_modals.peddler_treasure_bought.connect(_on_peddler_treasure_bought)
 
 	_narrative.dialogue_action_triggered.connect(_execute_dialogue_action)
 	_narrative.dialogue_finished.connect(_on_dialogue_finished)
@@ -366,6 +370,9 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 	_zone_portals.clear()
 	_portal_markers.clear()
 	_npc_actors.clear()
+	_tea_spy_actor = null
+	_sick_villager_actor = null
+	_canal_water_canvas = null
 	_zone_point_lights.clear()
 	_wet_road_materials.clear()
 	_puddle_zones.clear()
@@ -549,16 +556,40 @@ func _assemble_tingyu_town() -> void:
 		Vector2(1296.0, 704.0), Vector2(276.0, 1176.0), Vector2(632.0, 1226.0), Vector2(1888.0, 1198.0),
 	])
 
-	# 5. 专属城镇 NPC 序列帧（老樵夫立于茶寮竹栏外青石台零穿模 / 散修立席后 / 沈清禾立于柴门前迎诊青石位留足门柱呼吸感）
+	# 4.8 G1 烟雨江南【听雨漕河 · 石栏水埠 · 乌篷药船】与镇西飞檐牌坊名场面构图（彻底消除南岸空旷草坪，开局首屏即入画！）
+	_build_town_waterfront_canal()
+	_add_ysort_structure("res://assets/world/prop_town_lantern_arch.png", Vector2(218.0, 916.0), 0.0, true)
+
+	# 5. 专属城镇 NPC 序列帧与开局雨夜强冲突叙事布景
 	var elder_a: BattleActor = _spawn_npc("npc_elder", "听雨镇老樵夫", "npc_elder", Vector2(568.0, 695.0), "tea_elder")
 	if elder_a != null:
 		elder_a.set_facing(Vector2(0.68, 0.73))
+
+	# 茶寮檐角蓑衣暗哨（地摊残铁未购入前隐于檐影窥伺地摊；购入刹那化影北遁设伏！）
+	if not bool(CampaignState.world_flags.get("peddler_gem_bought", false)):
+		_tea_spy_actor = BattleActor.new()
+		_tea_spy_actor.position = Vector2(648.0, 654.0)
+		_tea_spy_actor.setup_actor("ambient_tea_spy", "npc", "蓑衣刀客", "enemy_rogue_cultivator", 0.94)
+		_tea_spy_actor.set_facing(Vector2(-0.68, 0.73))
+		_tea_spy_actor.modulate = Color(0.68, 0.72, 0.75, 0.96)
+		_ysort_root.add_child(_tea_spy_actor)
 
 	var ped_a: BattleActor = _spawn_npc("npc_peddler", "游方摆摊散修", "npc_peddler", Vector2(832.0, 756.0), "peddler")
 	if ped_a != null:
 		ped_a.set_facing(Vector2(0.68, 0.73))
 	_combat_ctrl.obstacle_circles.append({"pos": Vector2(832.0, 746.0), "radius": 34.0})
 	_add_interactable("peddler_stall", "stall", Vector2(852.0, 908.0), 144.0, "散修小地摊 [F 掌眼淘旧物]", "res://assets/world/prop_peddler_stall.png", -1, true)
+
+	# 药庐柴门外染瘴咳血樵夫草席（未散尽灵雨前呈现仙凡冷暖危机实景，零碰撞且不入 _npc_actors 免抢 F 键！）
+	if str(CampaignState.world_flags.get("marrow_choice", "")) != "scatter":
+		_add_ground_decor_prop("res://assets/world/prop_sick_woodcutter_mat.png", Vector2(1148.0, 846.0), "SickWoodcutterMat")
+		if not bool(CampaignState.world_flags.get("met_shen_qinghe", false)):
+			_sick_villager_actor = BattleActor.new()
+			_sick_villager_actor.position = Vector2(1136.0, 834.0)
+			_sick_villager_actor.setup_actor("ambient_sick_woodcutter", "npc", "染瘴樵夫", "npc_elder", 0.90)
+			_sick_villager_actor.set_facing(Vector2(0.76, -0.64))
+			_sick_villager_actor.modulate = Color(0.84, 0.80, 0.88, 0.96)
+			_ysort_root.add_child(_sick_villager_actor)
 
 	if not bool(CampaignState.world_flags.get("met_shen_qinghe", false)):
 		var shen_a: BattleActor = _spawn_npc("shen_npc", "沈清禾 · 药庐医修", "shen_qinghe", Vector2(1218.0, 782.0), "meet_shen")
@@ -586,12 +617,18 @@ func _assemble_tingyu_town() -> void:
 	if not CampaignState.opened_containers.has("herb_town_1"):
 		_add_interactable("herb_town_1", "herb", Vector2(1525.0, 995.0), 96.0, "青木灵叶丛 [F 采摘]", "res://assets/world/prop_spirit_herb_node.png", -1, true)
 
+	# G1 东南竹篱暗巷【腐毒药渣】初阵热身钩子（前 3 分钟即可在镇内巷战亮剑试招，赢取 45 灵石助购地摊残铁！）
+	if not CampaignState.cleared_encounters.has("enc_town_alley_culprit"):
+		_add_puddle_decal(Vector2(1602.0, 1096.0))
+		_add_interactable("town_alley_culprit", "alley_culprit", Vector2(1618.0, 1088.0), 92.0, "暗巷倾倒的腐毒药渣桶 [F 查验异状]", "res://assets/world/prop_discarded_pill_basket.png")
+
 	# 镇口引灵石碑设于东南官道路台 (1896, 768)，配苔石花圃基座，远离右上角小地图遮挡！
 	var stele_obs: int = _combat_ctrl.obstacle_circles.size()
 	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1896.0, 744.0), "radius": 40.0})
 	_add_interactable("stele_tingyu_gate", "stele", Vector2(1896.0, 768.0), 156.0, "听雨镇驿口 · 引灵石碑 [F 休整/夜话/传送]", "res://assets/world/prop_stele_lit.png", stele_obs)
 
-	# Stage C 动态暖/冷光源（每盏均精准锚定实体灯笼/丹炉/石碑发光体，全区严格 5 盏 <= 8 盏/屏）
+	# Stage C 动态暖/冷光源（每盏均精准锚定实体灯笼/丹炉/石碑发光体，全区严格 6 盏 <= 8 盏/屏）
+	_add_stage_c_point_light(Vector2(218.0, 720.0), Color(0.96, 0.68, 0.34, 1.0), 0.52, 1.60, 0.9)
 	_add_stage_c_point_light(Vector2(606.0, 658.0), Color(0.96, 0.68, 0.34, 1.0), 0.50, 1.62, 0.4)
 	_add_stage_c_point_light(Vector2(887.0, 798.0), Color(0.95, 0.66, 0.32, 1.0), 0.46, 1.45, 1.7)
 	_add_stage_c_point_light(Vector2(1196.0, 724.0), Color(0.96, 0.68, 0.34, 1.0), 0.48, 1.48, 2.9)
@@ -884,6 +921,10 @@ func _physics_process(delta: float) -> void:
 		for npc_step: BattleActor in _npc_actors:
 			if is_instance_valid(npc_step):
 				npc_step.step_visuals(delta, delta, false)
+		if _tea_spy_actor != null and is_instance_valid(_tea_spy_actor):
+			_tea_spy_actor.step_visuals(delta, delta, false)
+		if _sick_villager_actor != null and is_instance_valid(_sick_villager_actor):
+			_sick_villager_actor.step_visuals(delta, delta, false)
 		_check_dynamic_zone_triggers()
 		_check_portal_overlap()
 		_update_interact_prompt_and_cursor()
@@ -893,6 +934,8 @@ func _physics_process(delta: float) -> void:
 		_clear_all_hover_outlines()
 	if _alt_nameplate_overlay != null:
 		_alt_nameplate_overlay.queue_redraw()
+	if _canal_water_canvas != null and is_instance_valid(_canal_water_canvas) and not SaveManager.reduced_motion:
+		_canal_water_canvas.queue_redraw()
 
 	# 镜头平滑跟随当前主控角色，远景 0.25x 视差偏移 + Layer 3 前景竹叶视差与动态光源呼吸
 	var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
@@ -1491,6 +1534,25 @@ func _activate_interactable(inter: Dictionary) -> void:
 					inter["title"] = "回环捷径石门（已贯通）"
 		"boss_intro":
 			_narrative.start_dialogue("dlg_ch01_wolf_king_intro")
+		"alley_culprit":
+			_narrative.start_dialogue("dlg_ch01_alley_culprit")
+
+
+func _on_peddler_treasure_bought() -> void:
+	if _audio != null:
+		_audio.play_sfx("sfx_sword_box_hum", AudioDirector.TIER_S, true)
+	var ctrl_a: BattleActor = _combat_ctrl.get_controlled_actor()
+	if ctrl_a != null and _sky_vfx != null:
+		_sky_vfx.spawn_sword_box_phantom_seal(ctrl_a.position + Vector2(0.0, -56.0), 0.72, 0.75)
+		_sky_vfx.spawn_shockwave_ring(ctrl_a.position, 165.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.56)
+		_sky_vfx.spawn_particle_burst(ctrl_a.get_vfx_origin_world("chest"), "syn_earth_metal", 28)
+	if _tea_spy_actor != null and is_instance_valid(_tea_spy_actor):
+		if _sky_vfx != null:
+			_sky_vfx.spawn_dash_afterimage(_tea_spy_actor, _tea_spy_actor.position, Color(0.56, 0.86, 0.84, 0.55), 0.55)
+		_tea_spy_actor.queue_free()
+		_tea_spy_actor = null
+	NotifyHub.push_explore_slip("剑匣吞铁 · 剑魄觉醒", "习得【吞铁·分光】（主动剑诀分化双道古剑魄追击破罡）！茶寮蓑衣刀客已悄然离席潜往北山……", "unlock")
+	_combat_ctrl.combat_hud_dirty.emit()
 
 
 func _check_dynamic_zone_triggers() -> void:
@@ -1540,6 +1602,9 @@ func _execute_dialogue_action(act: Dictionary) -> void:
 			_combat_ctrl.sync_party_roster_in_place()
 			if cid == "shen_qinghe":
 				_remove_npc_by_id("shen_npc")
+				if _sick_villager_actor != null and is_instance_valid(_sick_villager_actor):
+					_sick_villager_actor.queue_free()
+					_sick_villager_actor = null
 		"unlock_formation":
 			CampaignState.unlock_formation(str(act.get("id", "dizai")), bool(act.get("auto_equip", false)))
 			_combat_ctrl.sync_party_roster_in_place()
@@ -1582,6 +1647,26 @@ func _execute_dialogue_action(act: Dictionary) -> void:
 			_combat_ctrl.spawn_enemy_unit("rogue_cultivator", rpos + Vector2(150.0, -30.0), "enc_rogue_ambush")
 			_combat_ctrl.spawn_enemy_unit("rogue_cultivator", rpos + Vector2(160.0, 50.0), "enc_rogue_ambush")
 			_combat_ctrl.engage_enemy_group("enc_rogue_ambush", "gu_changqing", false)
+		"spawn_town_alley_culprit":
+			_remove_interactable_by_id("town_alley_culprit")
+			var apos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
+			var rc_alley: BattleActor = _combat_ctrl.spawn_enemy_unit("rogue_cultivator", _combat_ctrl._clamp_to_walkable(apos + Vector2(138.0, -24.0)), "enc_town_alley_culprit")
+			var rw_alley: BattleActor = _combat_ctrl.spawn_enemy_unit("rot_wolf", _combat_ctrl._clamp_to_walkable(apos + Vector2(148.0, 46.0)), "enc_town_alley_culprit")
+			if rc_alley != null and _combat_ctrl.unit_states.has(rc_alley.actor_id):
+				var rcu: Dictionary = _combat_ctrl.unit_states[rc_alley.actor_id] as Dictionary
+				var scaled_hp: int = maxi(85, int(round(float(rc_alley.max_hp) * 0.72)))
+				rc_alley.max_hp = scaled_hp
+				rc_alley.hp = scaled_hp
+				rcu["max_hp"] = scaled_hp
+				rcu["hp"] = scaled_hp
+			if rw_alley != null and _combat_ctrl.unit_states.has(rw_alley.actor_id):
+				var rwu: Dictionary = _combat_ctrl.unit_states[rw_alley.actor_id] as Dictionary
+				var scaled_whp: int = maxi(65, int(round(float(rw_alley.max_hp) * 0.72)))
+				rw_alley.max_hp = scaled_whp
+				rw_alley.hp = scaled_whp
+				rwu["max_hp"] = scaled_whp
+				rwu["hp"] = scaled_whp
+			_combat_ctrl.engage_enemy_group("enc_town_alley_culprit", _combat_ctrl.get_controlled_char_id(), false)
 		"engage_boss_wolf_king":
 			_remove_interactable_by_id("wolf_altar_trigger")
 			_combat_ctrl.engage_enemy_group("enc_boss_wolf_king", _combat_ctrl.get_controlled_char_id(), false)
@@ -1609,6 +1694,11 @@ func _on_encounter_cleared(group_id: String, _was_boss: bool) -> void:
 			_add_zone_portal(Rect2(2060.0, 565.0, 150.0, 130.0), "cangmu_cave", "from_pass", "破庙地脉石阶 ──▶ 苍木灵枢古窟")
 			_narrative.start_dialogue("dlg_ch01_temple_aftermath")
 		)
+	elif group_id == "enc_town_alley_culprit":
+		CampaignState.add_spirit_stones(45, false)
+		CampaignState.add_item("item_chiyang_fungus", 1, false)
+		CampaignState.add_item("item_ningqi_herb", 2, false)
+		NotifyHub.push_explore_slip("巷战诛邪 · 截获黑袋", "缴获灵石 ×45、【赤阳火芝】×1、【凝气草】×2（可赴地摊鉴宝或入鼎炼丹）！", "loot")
 	elif group_id == "enc_rogue_ambush":
 		CampaignState.world_flags["rogue_ambush_cleared"] = true
 		CampaignState.add_item("item_bloodied_pouch", 1, false)
@@ -1822,7 +1912,7 @@ func _add_ysort_structure(tex_path: String, base_pos: Vector2, collision_r: floa
 		sp.offset = Vector2(-tw * 0.5, -th)
 		if can_occlude:
 			var occ_rect: Rect2 = Rect2(base_pos.x - tw * 0.44, base_pos.y - th * 0.94, tw * 0.88, th * 0.80)
-			if tex_path.contains("alchemy_pavilion"):
+			if tex_path.contains("alchemy_pavilion") or tex_path.contains("lantern_arch"):
 				occ_rect = Rect2(base_pos.x - tw * 0.46, base_pos.y - th * 0.96, tw * 0.92, th * 0.42)
 			elif tex_path.contains("bamboo_cluster"):
 				occ_rect = Rect2(base_pos.x - tw * 0.36, base_pos.y - th * 0.82, tw * 0.72, th * 0.68)
@@ -2823,9 +2913,138 @@ func _step_ambient_world_barks(delta: float) -> void:
 			ctrl_a.show_world_bark(tr("BARK_CAVE_1"), 3.5)
 
 
+func _build_town_waterfront_canal() -> void:
+	# 0. 东西两处临水石埠踏跺铺装带（严丝合缝衔接街巷与河岸石栏，彻底消除岸际草皮夹层！）
+	_add_road_polygon(PackedVector2Array([
+		Vector2(168.0, 1168.0), Vector2(616.0, 1218.0),
+		Vector2(572.0, 1242.0), Vector2(168.0, 1216.0),
+	]), "res://assets/world/tex_bluestone_wet.png")
+	_add_road_polygon(PackedVector2Array([
+		Vector2(1248.0, 1118.0), Vector2(1512.0, 1024.0), Vector2(1776.0, 1126.0),
+		Vector2(1768.0, 1212.0), Vector2(1476.0, 1212.0), Vector2(1188.0, 1308.0),
+	]), "res://assets/world/tex_bluestone_wet.png")
+
+	var bank_pts: PackedVector2Array = PackedVector2Array([
+		Vector2(-240.0, 1202.0),
+		Vector2(210.0, 1206.0),
+		Vector2(560.0, 1222.0),
+		Vector2(760.0, 1268.0),
+		Vector2(960.0, 1314.0),
+		Vector2(1180.0, 1304.0),
+		Vector2(1480.0, 1198.0),
+		Vector2(1755.0, 1198.0),
+		Vector2(1875.0, 1252.0),
+		Vector2(2420.0, 1286.0),
+	])
+	var water_poly_pts: PackedVector2Array = PackedVector2Array()
+	for bp: Vector2 in bank_pts:
+		water_poly_pts.append(bp)
+	water_poly_pts.append(Vector2(2420.0, 1680.0))
+	water_poly_pts.append(Vector2(-240.0, 1680.0))
+
+	var canal_canvas: Node2D = Node2D.new()
+	canal_canvas.name = "TingyuWaterfrontCanal"
+	canal_canvas.draw.connect(func() -> void:
+		# 1. 江南烟雨深碧水脉底色与青石驳岸立面
+		canal_canvas.draw_colored_polygon(water_poly_pts, Color(0.09, 0.18, 0.19, 1.0))
+		for bi: int in range(bank_pts.size() - 1):
+			var ba: Vector2 = bank_pts[bi]
+			var bb: Vector2 = bank_pts[bi + 1]
+			var wall_quad: PackedVector2Array = PackedVector2Array([
+				ba - Vector2(0.0, 10.0),
+				bb - Vector2(0.0, 10.0),
+				bb + Vector2(0.0, 20.0),
+				ba + Vector2(0.0, 20.0),
+			])
+			canal_canvas.draw_colored_polygon(wall_quad, Color(0.20, 0.25, 0.24, 0.98))
+			canal_canvas.draw_line(ba - Vector2(0.0, 10.0), bb - Vector2(0.0, 10.0), Color(0.36, 0.43, 0.40, 0.94), 5.0)
+			canal_canvas.draw_line(ba + Vector2(0.0, 20.0), bb + Vector2(0.0, 20.0), Color(0.06, 0.12, 0.13, 0.90), 3.0)
+
+		# 2. 水波流纹、雨滴涟漪与东西双泊乌篷船头暖橘油灯水影
+		var t_w: float = 0.0 if SaveManager.reduced_motion else _env_anim_clock
+		for wi: int in range(15):
+			var wx: float = -20.0 + float(wi) * 124.0 + sin(t_w * 0.9 + float(wi)) * 14.0
+			var wy: float = 1282.0 + float(wi % 4) * 26.0
+			canal_canvas.draw_line(
+				Vector2(wx, wy),
+				Vector2(wx + 70.0, wy + 2.0),
+				Color(0.28, 0.44, 0.43, 0.24 + 0.06 * sin(t_w * 1.8 + float(wi))),
+				2.0
+			)
+		for lamp_pt: Vector2 in [Vector2(316.0, 1348.0), Vector2(1738.0, 1344.0)]:
+			for li: int in range(5):
+				var wob: float = sin(t_w * 3.4 + float(li) * 1.3 + lamp_pt.x * 0.01) * (5.0 + float(li) * 2.0)
+				var lw: float = 26.0 - float(li) * 4.0
+				var ly: float = lamp_pt.y + float(li) * 8.0
+				canal_canvas.draw_line(
+					Vector2(lamp_pt.x - lw + wob, ly),
+					Vector2(lamp_pt.x + lw + wob, ly),
+					Color(0.78, 0.56, 0.28, 0.24 - float(li) * 0.038),
+					3.0
+				)
+		for ri: int in range(6):
+			var phase_r: float = fposmod(t_w * 0.65 + float(ri) * 0.37, 1.0)
+			var r_pos: Vector2 = Vector2(180.0 + float(ri) * 275.0, 1318.0 + float(ri % 3) * 22.0)
+			canal_canvas.draw_set_transform(r_pos, 0.0, Vector2(1.0, 0.44))
+			canal_canvas.draw_arc(Vector2.ZERO, lerpf(6.0, 34.0, phase_r), 0.0, TAU, 20, Color(0.66, 0.80, 0.78, (1.0 - phase_r) * 0.28), 1.4)
+		canal_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	)
+	_canal_water_canvas = canal_canvas
+	_ground_decor_layer.add_child(canal_canvas)
+
+	# 3. 雕花青石水埠石阶、太湖石收边与双水湾停泊乌篷药船（100% 浮于深碧河面，零搁浅、零硬切边！）
+	var canal_step_w: Sprite2D = _add_ground_decor_prop("res://assets/world/prop_town_waterfront_canal.png", Vector2(384.0, 1248.0), "TownCanalBalustradeWest")
+	if canal_step_w != null:
+		canal_step_w.flip_h = true
+		canal_step_w.scale = Vector2(0.72, 0.72)
+	var canal_step_e: Sprite2D = _add_ground_decor_prop("res://assets/world/prop_town_waterfront_canal.png", Vector2(1338.0, 1306.0), "TownCanalBalustradeEast")
+	if canal_step_e != null:
+		canal_step_e.scale = Vector2(0.72, 0.72)
+
+	var rock_w1: Sprite2D = _add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(204.0, 1218.0), 0.0, false)
+	if rock_w1 != null:
+		rock_w1.scale = Vector2(0.74, 0.74)
+	var rock_w2: Sprite2D = _add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(560.0, 1236.0), 0.0, false)
+	if rock_w2 != null:
+		rock_w2.scale = Vector2(0.76, 0.76)
+		rock_w2.flip_h = true
+	var rock_e2: Sprite2D = _add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(1508.0, 1212.0), 0.0, false)
+	if rock_e2 != null:
+		rock_e2.scale = Vector2(0.78, 0.78)
+
+	var boat_main: Sprite2D = _add_ysort_structure("res://assets/world/prop_town_moored_boat.png", Vector2(436.0, 1392.0), 0.0, false)
+	if boat_main != null:
+		boat_main.scale = Vector2(0.76, 0.76)
+	var boat_east: Sprite2D = _add_ysort_structure("res://assets/world/prop_town_moored_boat.png", Vector2(1618.0, 1388.0), 0.0, false)
+	if boat_east != null:
+		boat_east.scale = Vector2(0.76, 0.76)
+		boat_east.flip_h = true
+
+	# 4. 沿驳岸石栏铺设防落水物理阻挡圆
+	for bi2: int in range(bank_pts.size() - 1):
+		_append_wall_segment_obstacles(bank_pts[bi2] - Vector2(0.0, 8.0), bank_pts[bi2 + 1] - Vector2(0.0, 8.0), 44.0, 36.0)
+
+
 func _draw_atmosphere_rain() -> void:
 	if CampaignState.current_zone_id == "cangmu_cave" or SaveManager.reduced_motion:
 		return
+	# 1. 宋明山水低空流岚雨雾（轻柔飘浮于街巷与竹林山腰，不遮挡读写且零荧光像素）
+	var mist_seeds: Array[Vector2] = [
+		Vector2(380.0, 1185.0),
+		Vector2(920.0, 1245.0),
+		Vector2(1540.0, 1165.0),
+		Vector2(680.0, 520.0),
+		Vector2(1780.0, 540.0),
+	]
+	for mi: int in range(mist_seeds.size()):
+		var mp: Vector2 = mist_seeds[mi] + Vector2(sin(_env_anim_clock * 0.28 + float(mi) * 1.7) * 56.0, 0.0)
+		var mpts: PackedVector2Array = PackedVector2Array()
+		for mk: int in range(16):
+			var mang: float = TAU * float(mk) / 16.0
+			mpts.append(mp + Vector2(cos(mang) * 235.0, sin(mang) * 46.0))
+		_rain_overlay.draw_colored_polygon(mpts, Color(0.68, 0.77, 0.78, 0.048))
+
+	# 2. 斜风雨丝双段飞白笔触
 	for idx_r: int in range(_rain_streaks.size()):
 		var rp: Vector2 = _rain_streaks[idx_r]
 		var is_fine: bool = (idx_r % 2 == 0)

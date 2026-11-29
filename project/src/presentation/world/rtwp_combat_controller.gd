@@ -9,6 +9,7 @@ signal encounter_cleared(group_id: String, was_boss: bool)
 signal party_wiped(recap_data: Dictionary)
 signal boss_combat_changed(boss_actor: BattleActor)
 signal combat_hud_dirty()
+signal ultimate_cutin_triggered(banner_key: String, title_text: String, subtitle_text: String)
 
 var audio_director: AudioDirector = null
 var ground_vfx: CombatVfxOverlay = null
@@ -1568,6 +1569,19 @@ func _perform_party_auto_attack(cid: String, actor: BattleActor, u: Dictionary, 
 		false, 0.0, float(sheet.get("ward_break_mult", 1.0)), float(sheet.get("synergy_dmg_mult", 1.0)),
 		false, float(sheet.get("threat_mult", 1.0)), 0.0, ""
 	)
+	if (
+		cid == "gu_changqing"
+		and int(u.get("aa_combo", 0)) == 2
+		and bool(CampaignState.world_flags.get("peddler_gem_bought", false))
+		and tgt_ea.alive
+		and unit_states.has(tgt_ea.actor_id)
+	):
+		var eu_aa_ec: Dictionary = unit_states[tgt_ea.actor_id] as Dictionary
+		_apply_ward_damage_only(eu_aa_ec, tgt_ea, 6.0 * float(sheet.get("ward_break_mult", 1.0)))
+		_apply_direct_enemy_hp_loss(
+			eu_aa_ec, tgt_ea, maxi(3, int(round(pwr * 0.25))), "metal", false,
+			"aa_echo_%d" % int(combat_clock_sec * 10.0)
+		)
 
 
 func _spawn_party_auto_attack_vfx(cid: String, actor: BattleActor, u: Dictionary, tgt_ea: BattleActor, flip_aa: bool) -> void:
@@ -1599,15 +1613,20 @@ func _spawn_party_auto_attack_vfx(cid: String, actor: BattleActor, u: Dictionary
 			sky_vfx.spawn_shockwave_ring(tgt_ea.position, 82.0, UIThemeBuilder.COL_CINNABAR_RED if is_fire_spec else UIThemeBuilder.COL_BRONZE_GOLD, 0.30)
 		sky_vfx.spawn_particle_burst(tgt_chest, "hit_fire" if is_fire_spec else "hit_metal", 16 if is_finisher else 10)
 	else:
+		var has_echo: bool = bool(CampaignState.world_flags.get("peddler_gem_bought", false))
 		if float(sheet.get("attack_range_px", 145.0)) >= 190.0:
 			sky_vfx.spawn_sword_projectile(wpn_pos, tgt_chest, "metal", 0.15, 14.0, 0.96, 0.0, true)
 			if is_finisher:
 				sky_vfx.spawn_sword_projectile(wpn_pos + Vector2(0.0, -18.0), tgt_chest, "water", 0.16, -12.0, 0.88, 0.04, false)
+				if has_echo:
+					sky_vfx.spawn_ancient_echo_sword(actor.position + Vector2(0.0, -58.0), tgt_chest, 26.0, 0.05)
 				sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.68, 0.24, 0.14)
 		else:
 			sky_vfx.spawn_slash_arc(wpn_pos, dir, "ink_cyan", 124.0 if is_finisher else 108.0, 0.25, flip_aa)
 			if is_finisher:
 				sky_vfx.spawn_slash_arc(wpn_pos, dir.rotated(-0.24), "metal_gold", 116.0, 0.24, not flip_aa, 0.04)
+				if has_echo:
+					sky_vfx.spawn_ancient_echo_sword(actor.position + Vector2(0.0, -54.0), tgt_chest, 22.0, 0.04)
 				sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.70, 0.24, 0.04)
 			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 15 if is_finisher else 9)
 
@@ -1741,13 +1760,22 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 	if ground_vfx != null:
 		ground_vfx.spawn_cast_seal(actor.position, elem if elem != "none" else "metal", 88.0, 0.72)
 
-	# 双人羁绊合击【青莲引剑】高光演出
+	# 双人羁绊合击【青莲引剑】与本命绝技 Cut-in 墨卷高光演出
 	if bool(sdef.get("is_bond_ultimate", false)):
 		if audio_director != null:
 			audio_director.play_sfx("sfx_bond_ult_qinglian", AudioDirector.TIER_S)
+		ultimate_cutin_triggered.emit("cutin_bond_qinglian", "双人羁绊合击 · 青莲引剑", "青莲剑渡 · 涤荡群妖护罡")
 		NotifyHub.push_combat_banner("【双人羁绊合击 · %s】剑莲涤世！" % sname, "ultimate", "wood")
 		trigger_hitstop(0.085, true)
 		trigger_camera_shake(9.5, 0.28, Vector2.ZERO)
+	elif skill_id == "sk_gu_sword_box_burst":
+		ultimate_cutin_triggered.emit("cutin_gu_sword_box", "本命古宝 · 断玉混元引", "剑匣初鸣 · 万剑破罡")
+		NotifyHub.push_combat_banner("【断玉剑匣 · %s】古匣吞光万剑破罡！" % sname, "ultimate", "metal")
+		trigger_hitstop(0.070, true)
+	elif skill_id == "sk_pei_starfall_sword":
+		ultimate_cutin_triggered.emit("cutin_pei_starfall", "剑阁灵宝 · 天剑坠星", "惊鸿剑穗 · 天外金芒")
+		NotifyHub.push_combat_banner("【剑阁灵宝 · %s】金芒坠星贯日！" % sname, "ultimate", "metal")
+		trigger_hitstop(0.070, true)
 
 	# 蓝字特技提示
 	if bool(sdef.get("is_blue_stunt", false)):
@@ -1883,9 +1911,10 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 			main_ea.is_casting = false
 			main_ea.lockout_timer = float(eu_int["lockout_timer"])
 			main_ea.trigger_hit_flash(0.16, 1.0)
-			trigger_hitstop(0.080, true)
-			trigger_camera_shake(7.5, 0.20, (main_ea.position - pre_dash_pos).normalized())
+			trigger_hitstop(0.085, true)
+			trigger_camera_shake(8.2, 0.22, (main_ea.position - pre_dash_pos).normalized())
 			if sky_vfx != null:
+				sky_vfx.spawn_interrupt_cross_seal(main_ea.get_vfx_origin_world("chest"), 0.92, 0.38)
 				sky_vfx.spawn_ink_impact_burst(main_ea.get_vfx_origin_world("chest"), "metal", 1.15, 0.30)
 				sky_vfx.spawn_particle_burst(main_ea.get_vfx_origin_world("overhead"), "interrupt_shatter", 26)
 			var bonus_wd: float = float(int_res.get("bonus_ward_damage", 0.0))
@@ -1930,6 +1959,32 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 			merge_tag, sdef
 		)
 
+	# 4. 本命古宝【断玉剑匣 · 吞铁分光】觉醒质变（鉴别购得残铁后，顾长青主动剑诀分化双道古剑魄追击裂斩！）
+	if cid == "gu_changqing" and bool(CampaignState.world_flags.get("peddler_gem_bought", false)):
+		var echo_targets: Array[BattleActor] = []
+		if main_ea.alive:
+			echo_targets.append(main_ea)
+		for extra_e: BattleActor in enemy_actors:
+			if extra_e != main_ea and extra_e.alive and extra_e.position.distance_to(main_ea.position) <= 225.0:
+				echo_targets.append(extra_e)
+				if echo_targets.size() >= 2:
+					break
+		if echo_targets.size() == 1:
+			echo_targets.append(echo_targets[0])
+		if sky_vfx != null and skill_id != "sk_gu_sword_box_burst":
+			sky_vfx.spawn_sword_box_phantom_seal(actor.position + Vector2(0.0, -52.0), 0.56, 0.46)
+		var echo_dmg: int = maxi(4, int(round(base_pwr * 0.28)))
+		for e_idx: int in range(echo_targets.size()):
+			var e_tgt: BattleActor = echo_targets[e_idx]
+			if not e_tgt.alive or not unit_states.has(e_tgt.actor_id):
+				continue
+			if sky_vfx != null:
+				var arc_h: float = 30.0 if e_idx == 0 else -26.0
+				sky_vfx.spawn_ancient_echo_sword(actor.position + Vector2(0.0, -58.0), e_tgt.get_vfx_origin_world("chest"), arc_h, 0.04 + float(e_idx) * 0.05)
+			var eu_ec: Dictionary = unit_states[e_tgt.actor_id] as Dictionary
+			_apply_ward_damage_only(eu_ec, e_tgt, 8.0 * ward_mult_total)
+			_apply_direct_enemy_hp_loss(eu_ec, e_tgt, echo_dmg, "metal", false, "echo_%d_%d" % [e_idx, int(combat_clock_sec * 10.0)])
+
 	# 合击附带全队回血护盾与净化
 	if float(sdef.get("party_heal_coeff", 0.0)) > 0.0:
 		var p_heal: int = int(round(base_pwr * float(sdef.get("party_heal_coeff", 1.5))))
@@ -1965,6 +2020,7 @@ func _spawn_party_skill_vfx(
 		"ult_qinglian_sword":
 			if ground_vfx != null:
 				ground_vfx.spawn_ground_healing_lotus(main_ea.position, 240.0, 2.50)
+			sky_vfx.spawn_sword_box_phantom_seal(actor.position + Vector2(0.0, -58.0), 0.76, 0.62)
 			sky_vfx.spawn_shockwave_ring(main_ea.position, 250.0, UIThemeBuilder.COL_JADE_GREEN, 0.72)
 			sky_vfx.spawn_metal_sword_fan(cast_p, tgt_chest, 1.25, 0.34)
 			for i: int in range(9):
@@ -1976,6 +2032,7 @@ func _spawn_party_skill_vfx(
 		"sk_gu_sword_box_burst":
 			if ground_vfx != null:
 				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "metal", 180.0, 1.65)
+			sky_vfx.spawn_sword_box_phantom_seal(actor.position + Vector2(0.0, -58.0), 0.82, 0.68)
 			sky_vfx.spawn_metal_sword_fan(actor.position + Vector2(0.0, -76.0), tgt_chest, 1.18, 0.32)
 			var elems_5: Array[String] = ["metal", "fire", "water", "wood", "earth"]
 			for i2: int in range(8):
@@ -1984,7 +2041,7 @@ func _spawn_party_skill_vfx(
 			sky_vfx.spawn_shockwave_ring(main_ea.position, 185.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.54)
 			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 1.24, 0.34, 0.16)
 			sky_vfx.spawn_particle_burst(tgt_chest, "syn_earth_metal", 34)
-			trigger_camera_shake(5.5, 0.18, dir.normalized())
+			trigger_camera_shake(6.5, 0.22, dir.normalized())
 		"sk_pei_starfall_sword":
 			if ground_vfx != null:
 				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "metal", 165.0, 1.55)
@@ -1995,10 +2052,10 @@ func _spawn_party_skill_vfx(
 			sky_vfx.spawn_shockwave_ring(main_ea.position, 168.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.52)
 			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 1.22, 0.32, 0.15)
 			sky_vfx.spawn_particle_burst(tgt_chest, "syn_earth_metal", 32)
-			trigger_camera_shake(5.5, 0.18, Vector2(0.0, 1.0))
+			trigger_camera_shake(6.5, 0.22, Vector2(0.0, 1.0))
 		"sk_pei_prairie_array":
 			if ground_vfx != null:
-				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "fire", 172.0, 1.60)
+				ground_vfx.spawn_ground_fire_lotus_crater(main_ea.position, 176.0, 1.65)
 			sky_vfx.spawn_fire_lotus_surge(wpn, tgt_chest, 1.16, 0.42)
 			for i4: int in range(5):
 				var fx_x: float = -72.0 + float(i4) * 36.0
@@ -2007,17 +2064,19 @@ func _spawn_party_skill_vfx(
 			sky_vfx.spawn_ink_impact_burst(tgt_chest, "fire", 1.16, 0.32, 0.14)
 			sky_vfx.spawn_particle_burst(tgt_chest, "syn_wood_fire", 32)
 		"sk_gu_qingming_qi":
-			sky_vfx.spawn_metal_sword_fan(cast_p, tgt_chest, 0.92, 0.28)
-			sky_vfx.spawn_sword_projectile(wpn, tgt_chest, "metal", 0.15, 12.0, 1.04, 0.0, true)
-			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.86, 0.26, 0.13)
-			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 18)
+			sky_vfx.spawn_metal_sword_fan(cast_p, tgt_chest, 0.98, 0.28)
+			sky_vfx.spawn_sword_projectile(wpn, tgt_chest, "metal", 0.14, 18.0, 1.08, 0.0, true)
+			sky_vfx.spawn_sword_projectile(cast_p + Vector2(-12.0, -16.0), tgt_chest + Vector2(0.0, -8.0), "water", 0.15, -15.0, 0.94, 0.035, false)
+			sky_vfx.spawn_sword_projectile(cast_p + Vector2(12.0, -24.0), tgt_chest + Vector2(0.0, 6.0), "metal", 0.16, 26.0, 0.92, 0.070, false)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.94, 0.28, 0.13)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 22)
 		"sk_gu_flame_sword":
 			if ground_vfx != null:
-				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "fire", 118.0, 1.45)
-			sky_vfx.spawn_fire_lotus_surge(cast_p, tgt_chest, 1.05, 0.40)
-			sky_vfx.spawn_slash_arc(tgt_chest, dir, "fire_blade", 134.0, 0.28, false, 0.06)
-			sky_vfx.spawn_shockwave_ring(main_ea.position, 118.0, UIThemeBuilder.COL_CINNABAR_RED, 0.46)
-			sky_vfx.spawn_ink_impact_burst(tgt_chest, "fire", 0.96, 0.28, 0.15)
+				ground_vfx.spawn_ground_fire_lotus_crater(main_ea.position, 144.0, 1.50)
+			sky_vfx.spawn_fire_lotus_surge(cast_p, tgt_chest, 1.08, 0.40)
+			sky_vfx.spawn_slash_arc(tgt_chest, dir, "fire_blade", 138.0, 0.28, false, 0.06)
+			sky_vfx.spawn_shockwave_ring(main_ea.position, 126.0, UIThemeBuilder.COL_CINNABAR_RED, 0.46)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "fire", 0.98, 0.28, 0.15)
 			sky_vfx.spawn_particle_burst(tgt_chest, "hit_fire", 26)
 		"sk_gu_frost_stream", "sk_shen_frost_dew":
 			if ground_vfx != null:
@@ -2345,8 +2404,30 @@ func _execute_synergy_detonation(attacker_id: String, eu: Dictionary, ea: Battle
 			var pa: BattleActor = party_actors[attacker_id] as BattleActor
 			pa.mp = mini(pa.max_mp, pa.mp + 8)
 
+	# 本命古宝【断玉剑匣 · 三才归元剑脉】二阶质变（破庙引气入道结成三才后，每次触发五行相生引爆缩减全队技能冷却 0.45 秒并额外回气 +5）
+	if bool(CampaignState.world_flags.get("met_pei_zhao", false)):
+		team_attunement = minf(RtwpSimStep.MAX_ATTUNEMENT, team_attunement + 5.0)
+		for cid_cd_var: Variant in party_actors.keys():
+			var cid_cd: String = str(cid_cd_var)
+			var pa_cd: BattleActor = party_actors[cid_cd] as BattleActor
+			if not pa_cd.alive or not unit_states.has(cid_cd):
+				continue
+			var u_cd: Dictionary = unit_states[cid_cd] as Dictionary
+			var cds_map: Dictionary = u_cd.get("cooldowns", {}) as Dictionary
+			var cd_tots_map: Dictionary = u_cd.get("cooldown_totals", {}) as Dictionary
+			for sk_k_var: Variant in cds_map.keys():
+				var sk_k: String = str(sk_k_var)
+				var next_rem: float = float(cds_map[sk_k]) - 0.45
+				if next_rem <= 0.0:
+					cds_map.erase(sk_k)
+					cd_tots_map.erase(sk_k)
+				else:
+					cds_map[sk_k] = next_rem
+
 	match syn_id:
 		"wood_fire":
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_fire_lotus_crater(ea.position, 172.0, 1.60)
 			for other_e: BattleActor in enemy_actors:
 				if other_e.alive and other_e.position.distance_to(ea.position) <= 165.0 + _get_actor_body_pad(ea) + _get_actor_body_pad(other_e):
 					var oeu: Dictionary = unit_states[other_e.actor_id] as Dictionary

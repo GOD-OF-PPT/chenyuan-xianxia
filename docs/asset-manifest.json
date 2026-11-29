@@ -653,6 +653,22 @@
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
     },
     {
+      "path": "project/assets/portraits/rogue_assassin_calm.png",
+      "source_path": "assets_src/ui/g1_rogue_portrait_raw.jpg",
+      "category": "portrait",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi straw-cloak rogue cultivator portrait [calm]: assets_src/ui/g1_rogue_portrait_raw.jpg) + tools/build_golden_15m_assets.py 1024x1280 alpha extraction & mineral LUT clamp",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "57d4e01a722f23b7f4265f6c6827ac21754d3727922a3bd80bd8304cca3d5fd6"
+    },
+    {
+      "path": "project/assets/portraits/rogue_assassin_cold.png",
+      "source_path": "assets_src/ui/g1_rogue_portrait_raw.jpg",
+      "category": "portrait",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi straw-cloak rogue cultivator portrait [cold]: assets_src/ui/g1_rogue_portrait_raw.jpg) + tools/build_golden_15m_assets.py 1024x1280 alpha extraction & mineral LUT clamp",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "62ea7886d279881a522834a0b25223a0520ddb08123b86439c3b380ab0fa62d0"
+    },
+    {
       "path": "project/assets/portraits/shen_qinghe_bloodied.png",
       "source_path": "assets_src/portraits/r2_expression_layers_sheet.png",
       "category": "portrait",
@@ -991,6 +1007,30 @@
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
     },
     {
+      "path": "project/assets/ui/frames/cutin_bond_qinglian.png",
+      "source_path": "assets_src/ui/g1_cutin_ink_banners_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "Gemini Imagen (2026-11-29, Gu Changqing & Shen Qinghe Qinglian Bond Ultimate cut-in: assets_src/ui/g1_cutin_ink_banners_raw.jpg) + tools/build_golden_15m_assets.py 980x200 feathered Song-Ming ink scroll banner",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "538af550e939fda825e52de6e5d8247d54f3b03a30fe77651f0d8ed269d4af27"
+    },
+    {
+      "path": "project/assets/ui/frames/cutin_gu_sword_box.png",
+      "source_path": "assets_src/ui/g1_cutin_ink_banners_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "Gemini Imagen (2026-11-29, Gu Changqing Broken-Jade Sword Box myriad-blade cut-in: assets_src/ui/g1_cutin_ink_banners_raw.jpg) + tools/build_golden_15m_assets.py 980x200 feathered Song-Ming ink scroll banner",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "3eda0f4dffc5aba72daef599a7a67ec0ead10181dabb93421e585d6c13f6e9b3"
+    },
+    {
+      "path": "project/assets/ui/frames/cutin_pei_starfall.png",
+      "source_path": "assets_src/ui/g1_cutin_ink_banners_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "Gemini Imagen (2026-11-29, Pei Zhao Starfall Sword Natal Treasure cut-in: assets_src/ui/g1_cutin_ink_banners_raw.jpg) + tools/build_golden_15m_assets.py 980x200 feathered Song-Ming ink scroll banner",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "c725c3268aed880b195a1ad2ca07d7c1dba03b678063a6bb55bd9611a70eee59"
+    },
+    {
       "path": "project/assets/ui/frames/hud_action_bar_bg.png",
       "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
       "category": "ui_frame",
@@ -1069,6 +1109,22 @@
       "creation_method": "tools/build_deep_d1_artifact_ui.py 2x-supersampled ebony-jade shoulder sub-plaque",
       "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
       "sha256": "4c540ab9df97d06b9b56eeff1b7f35c7f618e60447f054db27d71e6d0f2c5e17"
+    },
+    {
+      "path": "project/assets/ui/frames/narrative_backdrop_bamboo_ambush.png",
+      "source_path": "assets_src/ui/g1_bamboo_ambush_stage_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming stormy bamboo mountain pass ambush backdrop: assets_src/ui/g1_bamboo_ambush_stage_raw.jpg) + tools/build_golden_15m_assets.py 1080p mineral LUT clamp",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "bea2794770d29142596fe99f7851343af997e0103272c0c74eb501795781fa27"
+    },
+    {
+      "path": "project/assets/ui/frames/narrative_backdrop_tingyu_rain.png",
+      "source_path": "assets_src/ui/g1_tingyu_rain_stage_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming rainy night Tingyu street & apothecary backdrop: assets_src/ui/g1_tingyu_rain_stage_raw.jpg) + tools/build_golden_15m_assets.py Simplified-Chinese plaque retouch & mineral LUT clamp",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "f38457cd52431f352bcd43e87e3cf70e26356e877c5cedceda408fdaa43680a4"
     },
     {
       "path": "project/assets/ui/frames/narrative_roller_cap_l.png",
@@ -1753,6 +1809,14 @@
       "license": "Proprietary Original / Commercial-Permitted First-Party Production"
     },
     {
+      "path": "project/assets/vfx/vfx_ancient_sword_echo.png",
+      "source_path": "assets_src/ui/g1_sword_echo_vfx_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming martial-arts ancient bronze-celadon Sword-Box echo blade with wind streaks: assets_src/ui/g1_sword_echo_vfx_raw.jpg) + tools/build_golden_15m_assets.py unpremultiplied luminous alpha extraction & mineral LUT clamp",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "e12cf37806c5cca5064ea4c82bbaf7aaadb54ce538482388c73dd815bc8b3b30"
+    },
+    {
       "path": "project/assets/vfx/vfx_bagua_telegraph.png",
       "source_path": "assets_src/vfx/r1_vfx_source_sheet.png",
       "category": "vfx",
@@ -1789,6 +1853,14 @@
       "sha256": "10218f7cf29f246e4c2cd5a74b7bf4e6a382b8da1dedc0ffcc9cb9a5f082a6b3"
     },
     {
+      "path": "project/assets/vfx/vfx_fire_lotus_crater.png",
+      "source_path": "assets_src/ui/g1_sword_echo_vfx_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming martial-arts foreshortened cinnabar-amber wood-to-fire lotus fissure: assets_src/ui/g1_sword_echo_vfx_raw.jpg) + tools/build_golden_15m_assets.py unpremultiplied luminous alpha extraction & mineral LUT clamp",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "8dd1e7a4c57d8ed703b83489d8b97766feae97115595e9599c786b5e03abfd46"
+    },
+    {
       "path": "project/assets/vfx/vfx_fire_lotus_wave.png",
       "source_path": "assets_src/vfx/r9_vfx_spells_a_raw.jpg",
       "category": "vfx",
@@ -1813,6 +1885,14 @@
       "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_b_raw.jpg: explosive calligraphic dry-brush white-gold X-slash impact burst with Sumi-ink splatters and sparks) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
       "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
       "sha256": "cc8772402207330a37f50055efb0c9dc61a07cf8eecfae10fb25923e2dfd3aa4"
+    },
+    {
+      "path": "project/assets/vfx/vfx_interrupt_cross_seal.png",
+      "source_path": "assets_src/ui/g1_sword_echo_vfx_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming martial-arts gilt-bronze & sumi-e cross-slash interrupt seal: assets_src/ui/g1_sword_echo_vfx_raw.jpg) + tools/build_golden_15m_assets.py unpremultiplied luminous alpha extraction & mineral LUT clamp",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "b019248935fac6978606d69a5cc4419e425f57c22ad561bcf5e86ba3c812b912"
     },
     {
       "path": "project/assets/vfx/vfx_lotus_aegis_dome.png",
@@ -1919,6 +1999,14 @@
       "creation_method": "tools/build_polish_r1_assets.py (2x supersampled Song-Ming calligraphic brush & polar SDF synthesis + Lanczos downsample, aligned to master_b_cangmu_rtwp.png) | Spec: Calligraphic +X sword crescent (UV.y 0->1 sweep): cyan razor rim + dry-brush sumi-ink feibai",
       "generated_date": "2026-11-27",
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/vfx/vfx_sword_box_phantom.png",
+      "source_path": "assets_src/ui/g1_sword_echo_vfx_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming martial-arts spectral open Broken-Jade Sword Box erupting sword rays: assets_src/ui/g1_sword_echo_vfx_raw.jpg) + tools/build_golden_15m_assets.py unpremultiplied luminous alpha extraction & mineral LUT clamp",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "f6ff45f1b9a9bdfffefa087a341e58b759cbcf19157ad997d4004abd2c944aaa"
     },
     {
       "path": "project/assets/vfx/vfx_sword_trail_ribbon.png",
@@ -2215,6 +2303,14 @@
       "license": "Proprietary Original / Commercial-Permitted First-Party Production"
     },
     {
+      "path": "project/assets/world/prop_sick_woodcutter_mat.png",
+      "source_path": "assets_src/world/g1_tingyu_waterfront_props_raw.jpg",
+      "category": "world_prop",
+      "creation_method": "Gemini Imagen (2026-11-29, 35-deg Song-Ming gongbi woven straw mat with spilled clay medicine bowl & herbs: assets_src/world/g1_tingyu_waterfront_props_raw.jpg) + tools/build_golden_15m_assets.py border-floodfill, lantern halo alpha-clean & Y-Sort baseline anchor",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "b2843420f9e1f918aed98f94f4a3ac4b86976cd6ebcd79a3f27787e2b0c2529d"
+    },
+    {
       "path": "project/assets/world/prop_spirit_herb_node.png",
       "source_path": "assets_src/world/prop_sheet_interactables_raw.jpg",
       "category": "world_prop",
@@ -2279,6 +2375,22 @@
       "sha256": "450bcd733a58944e65ce1d0428bb1e420f6d3f7415a4a66dbeda7a1130300fa1"
     },
     {
+      "path": "project/assets/world/prop_town_lantern_arch.png",
+      "source_path": "assets_src/world/g1_tingyu_waterfront_props_raw.jpg",
+      "category": "world_prop",
+      "creation_method": "Gemini Imagen (2026-11-29, 35-deg Song-Ming gongbi weathered dark-timber Tingyu Town archway with hanging lanterns: assets_src/world/g1_tingyu_waterfront_props_raw.jpg) + tools/build_golden_15m_assets.py border-floodfill, lantern halo alpha-clean & Y-Sort baseline anchor",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "1118f45b643d183e406c32a6ed97d88b7d7fd4e25b33b6b0c71995cc3908f8f1"
+    },
+    {
+      "path": "project/assets/world/prop_town_moored_boat.png",
+      "source_path": "assets_src/world/g1_tingyu_waterfront_props_raw.jpg",
+      "category": "world_prop",
+      "creation_method": "Gemini Imagen (2026-11-29, 35-deg Song-Ming gongbi black-awned Jiangnan apothecary boat with bow lantern: assets_src/world/g1_tingyu_waterfront_props_raw.jpg) + tools/build_golden_15m_assets.py border-floodfill, lantern halo alpha-clean & Y-Sort baseline anchor",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "bf82c0cf7ae3aef87b073fdd284892475bbcd05436ff5277fc5a6e413d046ba0"
+    },
+    {
       "path": "project/assets/world/prop_town_rockery.png",
       "source_path": "assets_src/world/r5_yaolu_gate_pavilion_raw.jpg",
       "category": "world_prop",
@@ -2287,6 +2399,14 @@
       "creation_method": "Gemini Imagen (r5_yaolu_gate_pavilion_raw.jpg) + tools/build_polish_r5_town.py mossy Jiangnan Taihu bluestone rockery & dwarf bamboo",
       "generated_date": "2026-04-12",
       "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked + tools/build_polish_r5_town.py Cutout, Isometric Plaque Typography & Mineral LUT, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/world/prop_town_waterfront_canal.png",
+      "source_path": "assets_src/world/g1_tingyu_waterfront_props_raw.jpg",
+      "category": "world_prop",
+      "creation_method": "Gemini Imagen (2026-11-29, 35-deg Song-Ming gongbi carved bluestone canal balustrade & mossy stone steps: assets_src/world/g1_tingyu_waterfront_props_raw.jpg) + tools/build_golden_15m_assets.py border-floodfill, lantern halo alpha-clean & Y-Sort baseline anchor",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "7ee0537a42e5309db17f95e40ee34eebc8e180f5291a63565e99ef5f54fe97c4"
     },
     {
       "path": "project/assets/world/prop_treasure_chest.png",

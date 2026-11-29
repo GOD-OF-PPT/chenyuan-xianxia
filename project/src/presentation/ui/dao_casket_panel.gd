@@ -2275,6 +2275,57 @@ func _build_tab_inventory_and_sword_box() -> void:
 		idle_out_l.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
 		sb_stage.add_child(idle_out_l)
 
+	# 本命古宝【剑魄神通谱】三阶觉醒印谱（悬停详览实战流派质变，无需新增独立系统即可体验古宝成长爽感！）
+	var echo_unlocked: bool = bool(CampaignState.world_flags.get("peddler_gem_bought", false))
+	var syn_unlocked: bool = bool(CampaignState.world_flags.get("met_pei_zhao", false))
+	var trait_row: HBoxContainer = HBoxContainer.new()
+	trait_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	trait_row.add_theme_constant_override("separation", 8)
+	rv.add_child(trait_row)
+
+	var sword_traits: Array[Dictionary] = [
+		{
+			"lit": true,
+			"title": "✦ 一阶 · 蕴灵洗丹 [已通]",
+			"tip": "【混元蕴灵】将焦黑废丹、灵草或残铁置入剑匣，历 3 战涤尽杂质化生无瑕极品至宝。",
+		},
+		{
+			"lit": echo_unlocked,
+			"title": "✦ 二阶 · 吞铁分光 [%s]" % ("已醒" if echo_unlocked else "散修摊寻机缘"),
+			"tip": "【剑魄 · 吞铁分光】于听雨镇散修地摊掌眼购得古剑魄残铁后立时觉醒：顾长青施展主动剑诀或普攻三连终式时，分化双道追踪古剑魄裂斩敌阵并额外削减护体灵罡！",
+		},
+		{
+			"lit": syn_unlocked,
+			"title": "✦ 三阶 · 三才归元 [%s]" % ("已醒" if syn_unlocked else "破庙入道待醒"),
+			"tip": "【三才 · 归元剑脉】于青岚破庙引气入道结成三才战阵后觉醒：全队每次触发【五行相生连携】引爆，立即缩减全员主动技能冷却 0.45 秒并额外回补 +5 点同调气机！",
+		},
+	]
+	for tr_info: Dictionary in sword_traits:
+		var t_lit: bool = bool(tr_info["lit"])
+		var t_badge: PanelContainer = PanelContainer.new()
+		t_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var tb_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(
+			Color(0.11, 0.19, 0.16, 0.96) if t_lit else Color(0.16, 0.14, 0.12, 0.88),
+			UIThemeBuilder.COL_BRONZE_GOLD if t_lit else UIThemeBuilder.COL_BRONZE_DIM,
+			2 if t_lit else 1, 4
+		)
+		tb_sb.content_margin_left = 8.0
+		tb_sb.content_margin_right = 8.0
+		tb_sb.content_margin_top = 5.0
+		tb_sb.content_margin_bottom = 5.0
+		t_badge.add_theme_stylebox_override("panel", tb_sb)
+		t_badge.tooltip_text = str(tr_info["tip"])
+		trait_row.add_child(t_badge)
+
+		var t_lbl: Label = Label.new()
+		t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t_lbl.text = str(tr_info["title"])
+		t_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font() if t_lit else UIThemeBuilder.get_regular_font())
+		t_lbl.add_theme_font_size_override("font_size", 16)
+		t_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT if t_lit else Color("#A89E8E"))
+		t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t_badge.add_child(t_lbl)
+
 	# 剑匣下方互动控制条（空匣时一键点选行囊可提纯物直接入匣；满溢时一键开匣取宝！）
 	var sb_ctrl_card: PanelContainer = PanelContainer.new()
 	var sc_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.11, 0.16, 0.14, 0.96), UIThemeBuilder.COL_JADE_GREEN, 1, 5)
