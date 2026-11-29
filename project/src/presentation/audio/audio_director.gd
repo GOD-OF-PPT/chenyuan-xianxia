@@ -27,6 +27,7 @@ var _calm_vol_db: float = 0.0
 var _combat_vol_db: float = -60.0
 var _special_vol_db: float = -60.0
 var _duck_timer: float = 0.0
+var _footstep_cd: float = 0.0
 
 
 func _ready() -> void:
@@ -72,6 +73,8 @@ func _init_sfx_pool(tier: int, max_voices: int, bus_name: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _footstep_cd > 0.0:
+		_footstep_cd = maxf(0.0, _footstep_cd - delta)
 	var duck_offset_db: float = 0.0
 	if _duck_timer > 0.0:
 		_duck_timer = maxf(0.0, _duck_timer - delta)
@@ -211,6 +214,42 @@ func play_element_sfx(element: String, tier: int = TIER_A) -> void:
 			play_sfx("sfx_elem_earth", tier)
 		_:
 			play_sfx("sfx_elem_metal", tier)
+
+
+func play_footstep_sfx(surface_kind: String, is_left_foot: bool, is_controlled: bool = true) -> void:
+	if _footstep_cd > 0.0:
+		return
+	if not is_controlled and _combat_engaged:
+		return
+	_footstep_cd = 0.165 if is_controlled else 0.24
+	var sfx_id: String = "sfx_step_wet_stone"
+	if surface_kind == "cave_slate":
+		sfx_id = "sfx_step_cave_slate"
+	elif surface_kind == "moss_earth":
+		sfx_id = "sfx_step_moss_earth"
+	var path: String = "res://assets/audio/sfx/%s.ogg" % sfx_id
+	var stream: AudioStream = _get_ogg(path, false)
+	if stream == null:
+		return
+	var pool: Array = _sfx_pools.get(TIER_C, []) as Array
+	if pool.is_empty():
+		return
+	var chosen: AudioStreamPlayer = null
+	for raw_p: Variant in pool:
+		var p: AudioStreamPlayer = raw_p as AudioStreamPlayer
+		if not p.playing:
+			chosen = p
+			break
+	if chosen == null:
+		chosen = pool[0] as AudioStreamPlayer
+	chosen.bus = "Ambient_UI_Bus" if AudioServer.get_bus_index("Ambient_UI_Bus") >= 0 else "Master"
+	chosen.stream = stream
+	var vol: float = -10.5 if is_controlled else -16.5
+	if _combat_engaged:
+		vol -= 4.5
+	chosen.volume_db = vol - (4.0 if _duck_timer > 0.0 else 0.0)
+	chosen.pitch_scale = (0.95 if is_left_foot else 1.04) + randf_range(-0.025, 0.025)
+	chosen.play(0.0)
 
 
 func _get_looping_ogg(res_path: String) -> AudioStream:

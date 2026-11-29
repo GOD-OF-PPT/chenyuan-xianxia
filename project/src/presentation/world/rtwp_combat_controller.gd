@@ -1481,9 +1481,15 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 	if ttype == "ground_circle":
 		var orig: Vector2 = eu.get("cast_origin", ea.position) as Vector2
 		var rad: float = float(sdef.get("telegraph_radius_px", 135.0))
+		if ground_vfx != null:
+			ground_vfx.spawn_ground_scorch_or_frost(orig, "earth", rad, 1.40)
 		if sky_vfx != null:
-			sky_vfx.spawn_shockwave_ring(orig, rad, UIThemeBuilder.COL_CINNABAR_RED, 0.46)
-			sky_vfx.spawn_particle_burst(orig, "syn_fire_earth", 20)
+			sky_vfx.spawn_earth_crag_eruption(orig, 1.12 if ea.is_boss else 0.96, 0.58)
+			sky_vfx.spawn_shockwave_ring(orig, rad, UIThemeBuilder.COL_CINNABAR_RED, 0.48)
+			sky_vfx.spawn_ink_impact_burst(orig + Vector2(0.0, -34.0), "earth", 1.04, 0.30)
+			sky_vfx.spawn_particle_burst(orig, "syn_fire_earth", 26)
+		if audio_director != null:
+			audio_director.play_sfx("sfx_skill_heavy_impact", AudioDirector.TIER_A)
 		trigger_hitstop(0.080 if ea.is_boss else 0.060, true)
 		trigger_camera_shake(10.0 if ea.is_boss else 7.5, 0.24, Vector2(0.0, 1.0))
 		for ally: BattleActor in _get_all_living_allies_and_pet():
@@ -1496,8 +1502,12 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 		var rad_c: float = float(sdef.get("telegraph_radius_px", 245.0))
 		var half_cos: float = cos(deg_to_rad(float(sdef.get("telegraph_angle_deg", 95.0)) * 0.5))
 		if sky_vfx != null:
-			sky_vfx.spawn_slash_arc(orig_c + Vector2(0.0, -48.0), cdir, "feral_claw", rad_c * 0.85, 0.32, false)
-			sky_vfx.spawn_particle_burst(orig_c + cdir * (rad_c * 0.55), "hit_miasma", 24)
+			sky_vfx.spawn_slash_arc(orig_c + Vector2(0.0, -48.0), cdir, "feral_claw", rad_c * 0.90, 0.34, false)
+			sky_vfx.spawn_slash_arc(orig_c + Vector2(0.0, -42.0), cdir.rotated(0.18), "feral_claw", rad_c * 0.78, 0.30, true, 0.04)
+			sky_vfx.spawn_ink_impact_burst(orig_c + cdir * (rad_c * 0.52) + Vector2(0.0, -36.0), "miasma", 1.15, 0.32, 0.05)
+			sky_vfx.spawn_particle_burst(orig_c + cdir * (rad_c * 0.55), "hit_miasma", 30)
+		if audio_director != null:
+			audio_director.play_sfx("sfx_skill_heavy_impact", AudioDirector.TIER_A)
 		trigger_hitstop(0.080 if ea.is_boss else 0.060, true)
 		trigger_camera_shake(10.0 if ea.is_boss else 7.5, 0.26, cdir)
 		for ally2: BattleActor in _get_all_living_allies_and_pet():
@@ -1506,9 +1516,13 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 				_apply_damage_to_ally(ally2.actor_id, ally2, raw_dmg, ea.display_name, sname, elem, intr, true, add_miasma)
 
 	elif ttype == "party_aoe":
+		if ground_vfx != null:
+			ground_vfx.spawn_cast_seal(ea.position, "wood", 210.0, 1.10)
 		if sky_vfx != null:
-			sky_vfx.spawn_shockwave_ring(ea.position, 280.0, UIThemeBuilder.COL_MIASMA_PURPLE, 0.55)
-			sky_vfx.spawn_particle_burst(ea.get_vfx_origin_world("mouth"), "hit_miasma", 30)
+			sky_vfx.spawn_shockwave_ring(ea.position, 290.0, UIThemeBuilder.COL_MIASMA_PURPLE, 0.58)
+			sky_vfx.spawn_shockwave_ring(ea.position, 195.0, UIThemeBuilder.COL_CINNABAR_RED, 0.44)
+			sky_vfx.spawn_ink_impact_burst(ea.get_vfx_origin_world("mouth"), "miasma", 1.18, 0.34)
+			sky_vfx.spawn_particle_burst(ea.get_vfx_origin_world("mouth"), "hit_miasma", 36)
 		trigger_hitstop(0.080, true)
 		trigger_camera_shake(9.5, 0.26, Vector2.ZERO)
 		for ally3: BattleActor in _get_all_living_allies_and_pet():
@@ -1519,9 +1533,11 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 		if tgt != null and tgt.alive:
 			if sky_vfx != null:
 				if sk_id == "sk_enemy_rogue_ambush":
-					sky_vfx.spawn_slash_arc(ea.get_vfx_origin_world("weapon"), tgt.position - ea.position, "ink_cyan", 118.0, 0.25, false)
+					sky_vfx.spawn_slash_arc(ea.get_vfx_origin_world("weapon"), tgt.position - ea.position, "ink_cyan", 124.0, 0.26, false)
+					sky_vfx.spawn_ink_impact_burst(tgt.get_vfx_origin_world("chest"), "metal", 0.78, 0.24)
 				else:
 					sky_vfx.spawn_element_bolt(ea.get_vfx_origin_world("cast"), tgt.get_vfx_origin_world("chest"), "miasma", 0.20)
+					sky_vfx.spawn_ink_impact_burst(tgt.get_vfx_origin_world("chest"), "miasma", 0.72, 0.24, 0.18)
 			_apply_damage_to_ally(tgt.actor_id, tgt, raw_dmg, ea.display_name, sname, elem, intr, false, add_miasma)
 
 
@@ -1549,23 +1565,43 @@ func _perform_party_auto_attack(cid: String, actor: BattleActor, u: Dictionary, 
 func _spawn_party_auto_attack_vfx(cid: String, actor: BattleActor, u: Dictionary, tgt_ea: BattleActor, flip_aa: bool) -> void:
 	if sky_vfx == null:
 		return
+	var combo_idx: int = (int(u.get("aa_combo", -1)) + 1) % 3
+	u["aa_combo"] = combo_idx
+	var is_finisher: bool = (combo_idx == 2)
 	var sheet: Dictionary = u.get("sheet", {}) as Dictionary
 	var wpn_pos: Vector2 = actor.get_vfx_origin_world("weapon")
 	var tgt_chest: Vector2 = tgt_ea.get_vfx_origin_world("chest")
 	var dir: Vector2 = tgt_ea.position - actor.position
 	if cid == "shen_qinghe":
-		sky_vfx.spawn_needle_projectile(actor.get_vfx_origin_world("cast"), tgt_chest, "wood", 0.17)
+		var cast_p: Vector2 = actor.get_vfx_origin_world("cast")
+		sky_vfx.spawn_needle_projectile(cast_p, tgt_chest, "wood", 0.16)
+		if is_finisher:
+			sky_vfx.spawn_needle_projectile(cast_p + Vector2(0.0, -14.0), tgt_chest + Vector2(0.0, -10.0), "water", 0.17, 0.04)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "wood", 0.58, 0.22, 0.15)
+		sky_vfx.spawn_particle_burst(tgt_chest, "hit_wood", 12 if is_finisher else 7)
 	elif cid == "pei_zhao":
 		var m_pei: Dictionary = CampaignState.party_members.get("pei_zhao", {}) as Dictionary
 		var is_fire_spec: bool = (str(m_pei.get("active_spec", "spec_a")) == "spec_b")
-		sky_vfx.spawn_slash_arc(wpn_pos, dir, "fire_blade" if is_fire_spec else "metal_gold", 102.0, 0.23, flip_aa)
-		sky_vfx.spawn_particle_burst(tgt_chest, "hit_fire" if is_fire_spec else "hit_metal", 6)
+		var p_style: String = "fire_blade" if is_fire_spec else "metal_gold"
+		var arc_r: float = 132.0 if is_finisher else 112.0
+		sky_vfx.spawn_slash_arc(wpn_pos, dir, p_style, arc_r, 0.25, flip_aa)
+		if is_finisher:
+			sky_vfx.spawn_slash_arc(wpn_pos, dir.rotated(0.22), "ink_cyan", 118.0, 0.24, not flip_aa, 0.04)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "fire" if is_fire_spec else "metal", 0.72, 0.24, 0.04)
+			sky_vfx.spawn_shockwave_ring(tgt_ea.position, 82.0, UIThemeBuilder.COL_CINNABAR_RED if is_fire_spec else UIThemeBuilder.COL_BRONZE_GOLD, 0.30)
+		sky_vfx.spawn_particle_burst(tgt_chest, "hit_fire" if is_fire_spec else "hit_metal", 16 if is_finisher else 10)
 	else:
 		if float(sheet.get("attack_range_px", 145.0)) >= 190.0:
-			sky_vfx.spawn_sword_projectile(wpn_pos, tgt_chest, "metal", 0.16, 14.0, 0.88, 0.0, true)
+			sky_vfx.spawn_sword_projectile(wpn_pos, tgt_chest, "metal", 0.15, 14.0, 0.96, 0.0, true)
+			if is_finisher:
+				sky_vfx.spawn_sword_projectile(wpn_pos + Vector2(0.0, -18.0), tgt_chest, "water", 0.16, -12.0, 0.88, 0.04, false)
+				sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.68, 0.24, 0.14)
 		else:
-			sky_vfx.spawn_slash_arc(wpn_pos, dir, "ink_cyan", 98.0, 0.24, flip_aa)
-			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 6)
+			sky_vfx.spawn_slash_arc(wpn_pos, dir, "ink_cyan", 124.0 if is_finisher else 108.0, 0.25, flip_aa)
+			if is_finisher:
+				sky_vfx.spawn_slash_arc(wpn_pos, dir.rotated(-0.24), "metal_gold", 116.0, 0.24, not flip_aa, 0.04)
+				sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.70, 0.24, 0.04)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 15 if is_finisher else 9)
 
 
 func _try_execute_party_skill(cid: String, skill_id: String, target_id: String, is_player_input: bool) -> bool:
@@ -1656,8 +1692,12 @@ func _try_execute_party_skill(cid: String, skill_id: String, target_id: String, 
 		actor.cast_progress = 0.0
 		actor.cast_duration = actual_cast
 		actor.cast_interruptible = true
+		if ground_vfx != null:
+			ground_vfx.spawn_cast_seal(actor.position, str(sdef.get("element", "wood")), 92.0, actual_cast + 0.22)
 		if sky_vfx != null:
-			sky_vfx.spawn_qi_ribbon(actor, actor.get_vfx_origin_world("cast"), str(sdef.get("element", "wood")), 0.92, minf(actual_cast, 0.95))
+			sky_vfx.spawn_qi_ribbon(actor, actor.get_vfx_origin_world("cast"), str(sdef.get("element", "wood")), 1.02, minf(actual_cast, 0.95))
+		if audio_director != null:
+			audio_director.play_sfx("sfx_skill_cast_seal", AudioDirector.TIER_C)
 		combat_hud_dirty.emit()
 		return true
 
@@ -1690,6 +1730,8 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 
 	var is_ctrl: bool = (cid == get_controlled_char_id())
 	var sfx_tier: int = AudioDirector.TIER_A if is_ctrl else AudioDirector.TIER_B
+	if ground_vfx != null:
+		ground_vfx.spawn_cast_seal(actor.position, elem if elem != "none" else "metal", 88.0, 0.72)
 
 	# 双人羁绊合击【青莲引剑】高光演出
 	if bool(sdef.get("is_bond_ultimate", false)):
@@ -1710,10 +1752,13 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 		actor.play_action_anim("cast_release", 0.35)
 		if audio_director != null:
 			audio_director.play_sfx("sfx_heal_chime", sfx_tier)
+		if ground_vfx != null:
+			ground_vfx.spawn_ground_healing_lotus(ally.position, 128.0 if skill_id == "sk_shen_sweet_rain" else 98.0, 1.55)
 		if sky_vfx != null:
 			if ally != actor:
 				sky_vfx.spawn_needle_projectile(actor.get_vfx_origin_world("cast"), ally.get_vfx_origin_world("chest"), elem, 0.14)
-			sky_vfx.spawn_heal_ribbons(ally, elem, 1.35 if skill_id == "sk_shen_sweet_rain" else 1.0)
+			sky_vfx.spawn_heal_ribbons(ally, elem, 1.42 if skill_id == "sk_shen_sweet_rain" else 1.12)
+			sky_vfx.spawn_shockwave_ring(ally.position, 118.0 if skill_id == "sk_shen_sweet_rain" else 88.0, UIThemeBuilder.COL_JADE_GREEN, 0.42)
 		var heal_amt: int = maxi(6, int(round(float(sheet.get("heal_power", 20.0)) * float(sdef.get("heal_coeff", 1.4)))))
 		_apply_ally_heal(ally.actor_id, ally, heal_amt, bool(sdef.get("cleanse_debuff", false)), cid)
 		if float(sdef.get("hot_duration_sec", 0.0)) > 0.0 and unit_states.has(ally.actor_id):
@@ -1725,13 +1770,24 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 	if ttype == "party" or ttype == "self":
 		actor.play_action_anim("cast_release", 0.38)
 		if audio_director != null:
-			audio_director.play_sfx("sfx_heal_chime", sfx_tier)
+			audio_director.play_sfx("sfx_skill_cast_seal" if float(sdef.get("shield_coeff", 0.0)) > 0.0 else "sfx_heal_chime", sfx_tier)
 		var targets: Array[BattleActor] = [actor] if ttype == "self" else _get_all_living_allies_and_pet()
 		var h_coeff: float = float(sdef.get("heal_coeff", 0.0))
 		var h_pct: float = float(sdef.get("heal_max_hp_pct", 0.0))
 		var sh_coeff: float = float(sdef.get("shield_coeff", 0.0))
 		var dr_val: float = float(sdef.get("dr_pct", 0.0))
 		var b_dur: float = float(sdef.get("buff_duration_sec", 5.0))
+		if ground_vfx != null:
+			if skill_id == "sk_shen_herb_field":
+				ground_vfx.spawn_ground_healing_lotus(actor.position, 236.0, 3.60)
+			elif h_coeff > 0.0 or h_pct > 0.0:
+				ground_vfx.spawn_ground_healing_lotus(actor.position, 178.0, 2.05)
+			else:
+				ground_vfx.spawn_cast_seal(actor.position, elem if elem != "none" else "metal", 116.0, 1.05)
+		if sky_vfx != null and skill_id == "sk_gu_mountain_stance":
+			sky_vfx.spawn_earth_crag_eruption(actor.position, 0.94, 0.54)
+		elif sky_vfx != null and skill_id == "sk_shen_spring_wave":
+			sky_vfx.spawn_water_dragon_wave(actor.get_vfx_origin_world("cast") + Vector2(-80.0, 12.0), actor.get_vfx_origin_world("cast") + Vector2(95.0, -14.0), 1.05, 0.46)
 		for t_ally: BattleActor in targets:
 			var tu: Dictionary = unit_states.get(t_ally.actor_id, {}) as Dictionary
 			var tot_h: int = 0
@@ -1748,14 +1804,17 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 			if dr_val > 0.0:
 				tu["dr_buff_pct"] = dr_val
 				tu["dr_buff_timer"] = b_dur
+			if ground_vfx != null and sh_coeff > 0.0:
+				ground_vfx.spawn_cast_seal(t_ally.position, elem if elem != "none" else "wood", 78.0, 0.85)
 			if sky_vfx != null:
 				if ttype == "self":
-					sky_vfx.spawn_qi_ribbon(t_ally, t_ally.get_vfx_origin_world("chest"), elem if elem != "none" else "metal", 1.05, 0.65)
+					sky_vfx.spawn_qi_ribbon(t_ally, t_ally.get_vfx_origin_world("chest"), elem if elem != "none" else "metal", 1.15, 0.72)
+					sky_vfx.spawn_particle_burst(t_ally.get_vfx_origin_world("chest"), "heal_motes", 16)
 				else:
-					sky_vfx.spawn_heal_ribbons(t_ally, elem if elem != "none" else "wood", 1.0)
+					sky_vfx.spawn_heal_ribbons(t_ally, elem if elem != "none" else "wood", 1.25 if skill_id == "sk_shen_herb_field" else 1.05)
 		if sky_vfx != null:
-			var wave_r: float = 230.0 if skill_id == "sk_shen_herb_field" else 175.0
-			sky_vfx.spawn_shockwave_ring(actor.position, wave_r, UIThemeBuilder.get_element_color(elem), 0.48)
+			var wave_r: float = 240.0 if skill_id == "sk_shen_herb_field" else 178.0
+			sky_vfx.spawn_shockwave_ring(actor.position, wave_r, UIThemeBuilder.get_element_color(elem if elem != "none" else "wood"), 0.52)
 		return
 
 	# ==================== 敌向攻击 / 打断 / 嘲讽 / 范围技 ====================
@@ -1767,6 +1826,9 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 	var dash_pad: float = _get_actor_body_pad(main_ea)
 	if bool(sdef.get("dash_to_melee", false)) and actor.position.distance_to(main_ea.position) > 105.0 + dash_pad:
 		actor.position = main_ea.position + (actor.position - main_ea.position).normalized() * (88.0 + dash_pad)
+		if sky_vfx != null:
+			sky_vfx.spawn_dash_afterimage(actor, pre_dash_pos, Color(0.62, 0.94, 0.86, 0.56), 0.32)
+			sky_vfx.spawn_dash_afterimage(actor, pre_dash_pos.lerp(actor.position, 0.52), Color(0.86, 0.96, 0.92, 0.44), 0.24)
 
 	actor.set_facing(main_ea.position - actor.position)
 	actor.play_action_anim("attack_2" if float(sdef.get("aoe_radius_px", 0.0)) > 0.0 else "attack_1", 0.40)
@@ -1783,14 +1845,19 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 		eu_taunt["taunt_timer"] = 3.5
 		eu_taunt["target_id"] = cid
 		u["shield"] = float(u.get("shield", 0.0)) + float(sheet.get("phys_power", 20.0)) * float(sdef.get("shield_coeff", 1.5))
+		actor.shield = float(u["shield"])
 		u["dr_buff_pct"] = float(sdef.get("dr_pct", 0.22))
 		u["dr_buff_timer"] = float(sdef.get("buff_duration_sec", 4.5))
+		if ground_vfx != null:
+			ground_vfx.spawn_ground_scorch_or_frost(actor.position, "earth", 148.0, 1.25)
 		if sky_vfx != null:
-			sky_vfx.spawn_shockwave_ring(actor.position, 155.0, UIThemeBuilder.get_element_color(elem), 0.44)
-			sky_vfx.spawn_particle_burst(main_ea.get_vfx_origin_world("chest"), "hit_metal", 10)
+			sky_vfx.spawn_earth_crag_eruption(actor.position, 0.88, 0.50)
+			sky_vfx.spawn_shockwave_ring(actor.position, 175.0, UIThemeBuilder.get_element_color(elem), 0.48)
+			sky_vfx.spawn_ink_impact_burst(main_ea.get_vfx_origin_world("chest"), elem, 0.85, 0.26)
+			sky_vfx.spawn_particle_burst(main_ea.get_vfx_origin_world("chest"), "hit_metal", 16)
 		NotifyHub.push_combat_banner("%s【%s】强锁杀意！" % [actor.display_name, sname], "taunt", "earth")
 		if audio_director != null:
-			audio_director.play_element_sfx("earth", sfx_tier)
+			audio_director.play_sfx("sfx_skill_heavy_impact", sfx_tier)
 		return
 
 	# 2. 处理专属打断技（Q 键）
@@ -1811,7 +1878,8 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 			trigger_hitstop(0.080, true)
 			trigger_camera_shake(7.5, 0.20, (main_ea.position - pre_dash_pos).normalized())
 			if sky_vfx != null:
-				sky_vfx.spawn_particle_burst(main_ea.get_vfx_origin_world("overhead"), "interrupt_shatter", 22)
+				sky_vfx.spawn_ink_impact_burst(main_ea.get_vfx_origin_world("chest"), "metal", 1.15, 0.30)
+				sky_vfx.spawn_particle_burst(main_ea.get_vfx_origin_world("overhead"), "interrupt_shatter", 26)
 			var bonus_wd: float = float(int_res.get("bonus_ward_damage", 0.0))
 			if bonus_wd > 0.0:
 				_apply_ward_damage_only(eu_int, main_ea, bonus_wd)
@@ -1827,6 +1895,8 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 	# 3. 结算单体或 AoE 命中与五行母印连携
 	if not bool(sdef.get("is_bond_ultimate", false)) and audio_director != null:
 		audio_director.play_element_sfx(elem, sfx_tier)
+		if float(sdef.get("power_coeff", 1.0)) >= 1.55 or float(sdef.get("aoe_radius_px", 0.0)) >= 130.0:
+			audio_director.play_sfx("sfx_skill_heavy_impact", AudioDirector.TIER_B)
 
 	_spawn_party_skill_vfx(cid, actor, skill_id, sdef, main_ea, pre_dash_pos)
 
@@ -1885,80 +1955,152 @@ func _spawn_party_skill_vfx(
 
 	match skill_id:
 		"ult_qinglian_sword":
-			sky_vfx.spawn_shockwave_ring(main_ea.position, 240.0, UIThemeBuilder.COL_JADE_GREEN, 0.68)
-			for i: int in range(6):
-				var ang: float = -PI * 0.65 + float(i) * (PI * 0.26)
-				var start_p: Vector2 = tgt_chest + Vector2(cos(ang) * 210.0, sin(ang) * 140.0 - 95.0)
-				sky_vfx.spawn_sword_projectile(start_p, tgt_chest, "wood" if i % 2 == 0 else "metal", 0.18, 8.0, 1.12, float(i) * 0.035, i == 5)
-			sky_vfx.spawn_particle_burst(tgt_chest, "bond_qinglian", 36)
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_healing_lotus(main_ea.position, 240.0, 2.50)
+			sky_vfx.spawn_shockwave_ring(main_ea.position, 250.0, UIThemeBuilder.COL_JADE_GREEN, 0.72)
+			sky_vfx.spawn_metal_sword_fan(cast_p, tgt_chest, 1.25, 0.34)
+			for i: int in range(9):
+				var ang: float = -PI * 0.72 + float(i) * (PI * 0.18)
+				var start_p: Vector2 = tgt_chest + Vector2(cos(ang) * 235.0, sin(ang) * 145.0 - 125.0)
+				sky_vfx.spawn_sword_projectile(start_p, tgt_chest + Vector2(cos(ang) * 22.0, sin(ang) * 10.0), "wood" if i % 2 == 0 else "metal", 0.18, 10.0, 1.18, float(i) * 0.03, i % 3 == 2)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "wood", 1.32, 0.36, 0.14)
+			sky_vfx.spawn_particle_burst(tgt_chest, "bond_qinglian", 42)
 		"sk_gu_sword_box_burst":
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "metal", 180.0, 1.65)
+			sky_vfx.spawn_metal_sword_fan(actor.position + Vector2(0.0, -76.0), tgt_chest, 1.18, 0.32)
 			var elems_5: Array[String] = ["metal", "fire", "water", "wood", "earth"]
-			for i2: int in range(5):
-				var off_v: Vector2 = Vector2(-36.0 + float(i2) * 18.0, -78.0 - float(i2 % 2) * 22.0)
-				sky_vfx.spawn_sword_projectile(actor.position + off_v, tgt_chest, elems_5[i2], 0.17, 26.0, 1.0, float(i2) * 0.035, i2 == 4)
-			sky_vfx.spawn_shockwave_ring(main_ea.position, 175.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.50)
-			sky_vfx.spawn_particle_burst(tgt_chest, "syn_earth_metal", 26)
+			for i2: int in range(8):
+				var off_v: Vector2 = Vector2(-56.0 + float(i2) * 16.0, -96.0 - float(i2 % 3) * 24.0)
+				sky_vfx.spawn_sword_projectile(actor.position + off_v, tgt_chest + Vector2(-24.0 + float(i2 % 4) * 16.0, 0.0), elems_5[i2 % 5], 0.17, 28.0, 1.08, float(i2) * 0.028, i2 == 7)
+			sky_vfx.spawn_shockwave_ring(main_ea.position, 185.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.54)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 1.24, 0.34, 0.16)
+			sky_vfx.spawn_particle_burst(tgt_chest, "syn_earth_metal", 34)
+			trigger_camera_shake(5.5, 0.18, dir.normalized())
 		"sk_pei_starfall_sword":
-			for i3: int in range(6):
-				var sx: float = -80.0 + float(i3) * 32.0
-				sky_vfx.spawn_sword_projectile(main_ea.position + Vector2(sx, -310.0), tgt_chest + Vector2(sx * 0.25, 0.0), "metal", 0.16, 4.0, 1.05, float(i3) * 0.03, i3 == 5)
-			sky_vfx.spawn_shockwave_ring(main_ea.position, 155.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.48)
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "metal", 165.0, 1.55)
+			sky_vfx.spawn_metal_sword_fan(main_ea.position + Vector2(-90.0, -240.0), tgt_chest, 1.16, 0.30)
+			for i3: int in range(8):
+				var sx: float = -98.0 + float(i3) * 28.0
+				sky_vfx.spawn_sword_projectile(main_ea.position + Vector2(sx, -320.0), tgt_chest + Vector2(sx * 0.28, 0.0), "metal", 0.16, 4.0, 1.12, float(i3) * 0.026, i3 == 7)
+			sky_vfx.spawn_shockwave_ring(main_ea.position, 168.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.52)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 1.22, 0.32, 0.15)
+			sky_vfx.spawn_particle_burst(tgt_chest, "syn_earth_metal", 32)
+			trigger_camera_shake(5.5, 0.18, Vector2(0.0, 1.0))
 		"sk_pei_prairie_array":
-			for i4: int in range(4):
-				var fx_x: float = -66.0 + float(i4) * 44.0
-				sky_vfx.spawn_sword_projectile(main_ea.position + Vector2(fx_x, -260.0), tgt_chest, "fire", 0.16, 4.0, 1.02, float(i4) * 0.035, i4 == 3)
-			sky_vfx.spawn_shockwave_ring(main_ea.position, 165.0, UIThemeBuilder.COL_CINNABAR_RED, 0.50)
-			sky_vfx.spawn_particle_burst(tgt_chest, "syn_wood_fire", 26)
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "fire", 172.0, 1.60)
+			sky_vfx.spawn_fire_lotus_surge(wpn, tgt_chest, 1.16, 0.42)
+			for i4: int in range(5):
+				var fx_x: float = -72.0 + float(i4) * 36.0
+				sky_vfx.spawn_sword_projectile(main_ea.position + Vector2(fx_x, -260.0), tgt_chest, "fire", 0.16, 4.0, 1.05, float(i4) * 0.03, i4 == 4)
+			sky_vfx.spawn_shockwave_ring(main_ea.position, 172.0, UIThemeBuilder.COL_CINNABAR_RED, 0.52)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "fire", 1.16, 0.32, 0.14)
+			sky_vfx.spawn_particle_burst(tgt_chest, "syn_wood_fire", 32)
+		"sk_gu_qingming_qi":
+			sky_vfx.spawn_metal_sword_fan(cast_p, tgt_chest, 0.92, 0.28)
+			sky_vfx.spawn_sword_projectile(wpn, tgt_chest, "metal", 0.15, 12.0, 1.04, 0.0, true)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.86, 0.26, 0.13)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 18)
+		"sk_gu_flame_sword":
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "fire", 118.0, 1.45)
+			sky_vfx.spawn_fire_lotus_surge(cast_p, tgt_chest, 1.05, 0.40)
+			sky_vfx.spawn_slash_arc(tgt_chest, dir, "fire_blade", 134.0, 0.28, false, 0.06)
+			sky_vfx.spawn_shockwave_ring(main_ea.position, 118.0, UIThemeBuilder.COL_CINNABAR_RED, 0.46)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "fire", 0.96, 0.28, 0.15)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_fire", 26)
+		"sk_gu_frost_stream", "sk_shen_frost_dew":
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "water", 108.0, 1.40)
+			sky_vfx.spawn_water_dragon_wave(cast_p, tgt_chest, 1.06 if cid == "gu_changqing" else 0.92, 0.42)
+			sky_vfx.spawn_shockwave_ring(main_ea.position, 108.0, UIThemeBuilder.COL_WATER_BLUE, 0.46)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "water", 0.90, 0.28, 0.16)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_water", 24)
 		"sk_gu_gale_blades":
-			for i5: int in range(3):
-				sky_vfx.spawn_sword_projectile(cast_p, tgt_chest, "wood", 0.16, 20.0 - float(i5) * 8.0, 0.92, float(i5) * 0.04, false)
-			sky_vfx.spawn_slash_arc(tgt_chest, dir, "wood_gale", 136.0, 0.28, false)
-			sky_vfx.spawn_slash_arc(tgt_chest, -dir, "wood_gale", 128.0, 0.28, true, 0.05)
-			sky_vfx.spawn_shockwave_ring(main_ea.position, 150.0, UIThemeBuilder.COL_JADE_GREEN, 0.46)
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "wood", 152.0, 1.35)
+			sky_vfx.spawn_metal_sword_fan(cast_p, tgt_chest, 1.02, 0.30)
+			for i5: int in range(4):
+				sky_vfx.spawn_sword_projectile(cast_p, tgt_chest, "wood", 0.16, 22.0 - float(i5) * 8.0, 0.96, float(i5) * 0.035, false)
+			sky_vfx.spawn_slash_arc(tgt_chest, dir, "wood_gale", 142.0, 0.28, false)
+			sky_vfx.spawn_slash_arc(tgt_chest, -dir, "wood_gale", 134.0, 0.28, true, 0.05)
+			sky_vfx.spawn_shockwave_ring(main_ea.position, 154.0, UIThemeBuilder.COL_JADE_GREEN, 0.48)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "wood", 0.98, 0.28, 0.10)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_wood", 28)
+		"sk_pei_jinghong_thrust", "sk_pei_sky_pierce":
+			sky_vfx.spawn_metal_sword_fan(wpn, tgt_chest, 1.12 if skill_id == "sk_pei_sky_pierce" else 0.94, 0.28)
+			sky_vfx.spawn_slash_arc(wpn, dir, "metal_gold", 136.0, 0.26, false)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 1.08 if skill_id == "sk_pei_sky_pierce" else 0.88, 0.28, 0.08)
+			sky_vfx.spawn_particle_burst(tgt_chest, "syn_earth_metal", 24)
 		"sk_pei_flash_flurry":
-			sky_vfx.spawn_slash_arc(wpn, dir, "metal_gold", 108.0, 0.22, false, 0.0)
-			sky_vfx.spawn_slash_arc(wpn, dir.rotated(0.28), "ink_cyan", 112.0, 0.22, true, 0.05)
-			sky_vfx.spawn_slash_arc(wpn, dir.rotated(-0.24), "metal_gold", 118.0, 0.24, false, 0.10)
-			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 14)
+			sky_vfx.spawn_metal_sword_fan(wpn, tgt_chest, 0.96, 0.28)
+			sky_vfx.spawn_slash_arc(wpn, dir, "metal_gold", 118.0, 0.22, false, 0.0)
+			sky_vfx.spawn_slash_arc(wpn, dir.rotated(0.28), "ink_cyan", 122.0, 0.22, true, 0.05)
+			sky_vfx.spawn_slash_arc(wpn, dir.rotated(-0.24), "metal_gold", 128.0, 0.24, false, 0.10)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.96, 0.28, 0.10)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 22)
 		"sk_gu_metal_rend":
-			sky_vfx.spawn_slash_arc(wpn, dir, "metal_gold", 114.0, 0.24, false, 0.0)
-			sky_vfx.spawn_slash_arc(wpn, dir, "ink_cyan", 114.0, 0.24, true, 0.05)
-			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 14)
+			sky_vfx.spawn_slash_arc(wpn, dir, "metal_gold", 126.0, 0.24, false, 0.0)
+			sky_vfx.spawn_slash_arc(wpn, dir, "ink_cyan", 126.0, 0.24, true, 0.05)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.98, 0.28, 0.06)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 22)
 		"sk_gu_earth_cleave":
-			sky_vfx.spawn_slash_arc(wpn, dir, "earth_heavy", 128.0, 0.28, false)
-			sky_vfx.spawn_shockwave_ring(main_ea.position, 105.0, UIThemeBuilder.COL_EARTH_AMBER, 0.40)
-			sky_vfx.spawn_particle_burst(tgt_chest, "hit_earth", 14)
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "earth", 116.0, 1.35)
+			sky_vfx.spawn_earth_crag_eruption(main_ea.position, 0.96, 0.54)
+			sky_vfx.spawn_slash_arc(wpn, dir, "earth_heavy", 134.0, 0.28, false)
+			sky_vfx.spawn_shockwave_ring(main_ea.position, 118.0, UIThemeBuilder.COL_EARTH_AMBER, 0.44)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "earth", 0.92, 0.26, 0.06)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_earth", 22)
 		"sk_gu_searing_sweep", "sk_pei_sun_flare", "sk_pei_blaze_slash", "sk_pei_crimson_whirl":
-			sky_vfx.spawn_slash_arc(wpn, dir, "fire_blade", 138.0 if aoe_r > 0.0 else 118.0, 0.28, false)
+			if ground_vfx != null and aoe_r > 0.0:
+				ground_vfx.spawn_ground_scorch_or_frost(main_ea.position, "fire", aoe_r, 1.35)
+			sky_vfx.spawn_fire_lotus_surge(wpn, tgt_chest, 0.96, 0.36)
+			sky_vfx.spawn_slash_arc(wpn, dir, "fire_blade", 142.0 if aoe_r > 0.0 else 124.0, 0.28, false)
 			if skill_id == "sk_pei_crimson_whirl":
-				sky_vfx.spawn_slash_arc(wpn, -dir, "fire_blade", 132.0, 0.28, true, 0.04)
+				sky_vfx.spawn_slash_arc(wpn, -dir, "fire_blade", 136.0, 0.28, true, 0.04)
 			if aoe_r > 0.0:
-				sky_vfx.spawn_shockwave_ring(main_ea.position, aoe_r, UIThemeBuilder.COL_CINNABAR_RED, 0.44)
-			sky_vfx.spawn_particle_burst(tgt_chest, "hit_fire", 16)
+				sky_vfx.spawn_shockwave_ring(main_ea.position, aoe_r, UIThemeBuilder.COL_CINNABAR_RED, 0.46)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "fire", 0.94, 0.28, 0.08)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_fire", 24)
 		"stunt_poxue_assault":
-			sky_vfx.spawn_slash_arc(wpn, dir, "fire_blade", 126.0, 0.25, false, 0.0)
-			sky_vfx.spawn_slash_arc(wpn, dir, "metal_gold", 126.0, 0.25, true, 0.06)
-			sky_vfx.spawn_particle_burst(tgt_chest, "syn_earth_metal", 20)
+			sky_vfx.spawn_metal_sword_fan(wpn, tgt_chest, 1.06, 0.28)
+			sky_vfx.spawn_slash_arc(wpn, dir, "fire_blade", 132.0, 0.25, false, 0.0)
+			sky_vfx.spawn_slash_arc(wpn, dir, "metal_gold", 132.0, 0.25, true, 0.06)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 1.12, 0.30, 0.06)
+			sky_vfx.spawn_particle_burst(tgt_chest, "syn_earth_metal", 28)
 		"sk_gu_throat_seal", "sk_pei_sword_interrupt":
-			sky_vfx.spawn_sword_projectile(pre_dash_pos + Vector2(0.0, -52.0), tgt_chest, "metal", 0.11, 4.0, 1.0, 0.0, true)
+			sky_vfx.spawn_sword_projectile(pre_dash_pos + Vector2(0.0, -52.0), tgt_chest, "metal", 0.11, 4.0, 1.06, 0.0, true)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.95, 0.26, 0.08)
 		"sk_shen_needle_seal":
 			sky_vfx.spawn_needle_projectile(cast_p, tgt_chest, "metal", 0.10)
-		"sk_shen_vine_bind", "sk_shen_leech_briar":
+			sky_vfx.spawn_needle_projectile(cast_p + Vector2(0.0, -12.0), tgt_chest, "water", 0.11, 0.02)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.84, 0.24, 0.10)
+		"sk_shen_vine_bind", "sk_shen_leech_briar", "sk_shen_wither_thorn":
+			if ground_vfx != null:
+				ground_vfx.spawn_ground_healing_lotus(main_ea.position, maxf(96.0, aoe_r), 1.25)
 			sky_vfx.spawn_needle_projectile(cast_p, tgt_chest, "wood", 0.15)
-			sky_vfx.spawn_qi_ribbon(main_ea, tgt_chest, "wood", 1.05, 0.65)
+			sky_vfx.spawn_needle_projectile(cast_p + Vector2(0.0, -14.0), tgt_chest + Vector2(0.0, -10.0), "wood", 0.16, 0.04)
+			sky_vfx.spawn_qi_ribbon(main_ea, tgt_chest, "wood", 1.10, 0.68)
 			if aoe_r > 0.0:
-				sky_vfx.spawn_shockwave_ring(main_ea.position, aoe_r, UIThemeBuilder.COL_JADE_GREEN, 0.44)
-			sky_vfx.spawn_particle_burst(tgt_chest, "hit_wood", 14)
+				sky_vfx.spawn_shockwave_ring(main_ea.position, aoe_r, UIThemeBuilder.COL_JADE_GREEN, 0.46)
+			sky_vfx.spawn_ink_impact_burst(tgt_chest, "wood", 0.82, 0.25, 0.14)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_wood", 20)
 		_:
 			if cid == "shen_qinghe":
 				sky_vfx.spawn_needle_projectile(cast_p, tgt_chest, elem, 0.16)
+				sky_vfx.spawn_ink_impact_burst(tgt_chest, elem, 0.76, 0.24, 0.15)
 			elif float(sdef.get("range_px", 165.0)) >= 220.0:
-				sky_vfx.spawn_sword_projectile(cast_p, tgt_chest, elem, 0.17, 16.0, 1.15 if skill_id == "sk_pei_sky_pierce" else 0.96, 0.0, true)
+				sky_vfx.spawn_sword_projectile(cast_p, tgt_chest, elem, 0.17, 16.0, 1.05, 0.0, true)
+				sky_vfx.spawn_ink_impact_burst(tgt_chest, elem, 0.82, 0.26, 0.16)
 			else:
 				var st_fb: String = "fire_blade" if elem == "fire" else ("metal_gold" if cid == "pei_zhao" else "ink_cyan")
-				sky_vfx.spawn_slash_arc(wpn, dir, st_fb, 114.0, 0.25, false)
+				sky_vfx.spawn_slash_arc(wpn, dir, st_fb, 122.0, 0.26, false)
+				sky_vfx.spawn_ink_impact_burst(tgt_chest, elem, 0.80, 0.24, 0.05)
 			if aoe_r > 0.0:
-				sky_vfx.spawn_shockwave_ring(main_ea.position, aoe_r, UIThemeBuilder.get_element_color(elem), 0.42)
+				sky_vfx.spawn_shockwave_ring(main_ea.position, aoe_r, UIThemeBuilder.get_element_color(elem), 0.44)
 
 
 func _execute_pet_skill(pu: Dictionary, sdef: Dictionary) -> void:
@@ -1974,15 +2116,17 @@ func _execute_pet_skill(pu: Dictionary, sdef: Dictionary) -> void:
 	cd_tots[sk_id] = p_cd
 	var elem: String = str(sdef.get("element", "fire"))
 	var sname: String = DataDB.loc(str(sdef.get("name_key", sk_id)))
+	if ground_vfx != null:
+		ground_vfx.spawn_cast_seal(pet_actor.position, elem, 72.0, 0.65)
 
 	if float(sdef.get("party_haste_bonus", 0.0)) > 0.0:
 		party_haste_buff_val = float(sdef.get("party_haste_bonus", 0.14))
 		party_haste_buff_timer = float(sdef.get("buff_duration_sec", 6.0))
 		team_attunement = minf(RtwpSimStep.MAX_ATTUNEMENT, team_attunement + float(sdef.get("attunement_gain", 12.0)))
 		if sky_vfx != null:
-			sky_vfx.spawn_shockwave_ring(pet_actor.position, 145.0, UIThemeBuilder.COL_JADE_GREEN, 0.42)
+			sky_vfx.spawn_shockwave_ring(pet_actor.position, 155.0, UIThemeBuilder.COL_JADE_GREEN, 0.45)
 			for ally_h: BattleActor in _get_all_living_allies_and_pet():
-				sky_vfx.spawn_qi_ribbon(ally_h, ally_h.get_vfx_origin_world("chest"), "wood", 0.80, 0.55)
+				sky_vfx.spawn_qi_ribbon(ally_h, ally_h.get_vfx_origin_world("chest"), "wood", 0.88, 0.60)
 		NotifyHub.push_combat_banner("%s【%s】全队急速 +14%%！" % [pet_actor.display_name, sname], "pet", "wood")
 		if audio_director != null:
 			audio_director.play_element_sfx("wood", AudioDirector.TIER_B)
@@ -1998,9 +2142,9 @@ func _execute_pet_skill(pu: Dictionary, sdef: Dictionary) -> void:
 				au["shield"] = float(au.get("shield", 0.0)) + sh_val
 				ally.shield = float(au["shield"])
 			if sky_vfx != null:
-				sky_vfx.spawn_qi_ribbon(ally, ally.get_vfx_origin_world("chest"), "water", 0.82, 0.60)
+				sky_vfx.spawn_qi_ribbon(ally, ally.get_vfx_origin_world("chest"), "water", 0.88, 0.64)
 		if sky_vfx != null:
-			sky_vfx.spawn_shockwave_ring(pet_actor.position, 150.0, UIThemeBuilder.COL_WATER_BLUE, 0.45)
+			sky_vfx.spawn_shockwave_ring(pet_actor.position, 158.0, UIThemeBuilder.COL_WATER_BLUE, 0.48)
 		NotifyHub.push_combat_banner("%s【%s】替队友分担五成重伤！" % [pet_actor.display_name, sname], "pet", "water")
 		if audio_director != null:
 			audio_director.play_element_sfx("water", AudioDirector.TIER_B)
@@ -2017,10 +2161,16 @@ func _execute_pet_skill(pu: Dictionary, sdef: Dictionary) -> void:
 	if audio_director != null:
 		audio_director.play_element_sfx(elem, AudioDirector.TIER_B)
 	var aoe_r: float = float(sdef.get("aoe_radius_px", 125.0))
+	if ground_vfx != null:
+		ground_vfx.spawn_ground_scorch_or_frost(tgt_e.position, elem, aoe_r, 1.20)
 	if sky_vfx != null:
-		sky_vfx.spawn_element_bolt(pet_actor.get_vfx_origin_world("mouth"), tgt_e.get_vfx_origin_world("chest"), elem, 0.18)
-		sky_vfx.spawn_shockwave_ring(tgt_e.position, aoe_r, UIThemeBuilder.get_element_color(elem), 0.44)
-		sky_vfx.spawn_particle_burst(tgt_e.get_vfx_origin_world("chest"), "hit_fire" if elem == "fire" else "hit_water", 18)
+		if elem == "fire":
+			sky_vfx.spawn_fire_lotus_surge(pet_actor.get_vfx_origin_world("mouth"), tgt_e.get_vfx_origin_world("chest"), 0.90, 0.38)
+		else:
+			sky_vfx.spawn_water_dragon_wave(pet_actor.get_vfx_origin_world("mouth"), tgt_e.get_vfx_origin_world("chest"), 0.90, 0.40)
+		sky_vfx.spawn_shockwave_ring(tgt_e.position, aoe_r, UIThemeBuilder.get_element_color(elem), 0.46)
+		sky_vfx.spawn_ink_impact_burst(tgt_e.get_vfx_origin_world("chest"), elem, 0.86, 0.28, 0.12)
+		sky_vfx.spawn_particle_burst(tgt_e.get_vfx_origin_world("chest"), "hit_fire" if elem == "fire" else "hit_water", 22)
 	for ea: BattleActor in enemy_actors:
 		if ea.alive and ea.position.distance_to(tgt_e.position) <= aoe_r:
 			_deal_damage_to_enemy(

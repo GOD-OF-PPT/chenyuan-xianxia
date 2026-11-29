@@ -143,18 +143,25 @@ func _process(delta: float) -> void:
 	for i: int in range(_floaters.size() - 1, -1, -1):
 		var fl: Dictionary = _floaters[i]
 		var rem: float = float(fl.get("timer", 0.0)) - delta
-		var lbl: Label = fl.get("label", null) as Label
-		if rem <= 0.0 or lbl == null or not is_instance_valid(lbl):
-			if lbl != null and is_instance_valid(lbl):
-				lbl.queue_free()
+		var node_c: Control = fl.get("label", null) as Control
+		if rem <= 0.0 or node_c == null or not is_instance_valid(node_c):
+			if node_c != null and is_instance_valid(node_c):
+				node_c.queue_free()
 			_floaters.remove_at(i)
 			continue
 		fl["timer"] = rem
-		var rise: float = (0.95 - rem) * 42.0
+		var dur_f: float = float(fl.get("dur", 1.02))
+		var age: float = maxf(0.0, dur_f - rem)
+		var rise: float = (1.0 - pow(clampf(1.0 - age / dur_f, 0.0, 1.0), 1.65)) * 52.0
+		var x_j: float = float(fl.get("jitter_x", 0.0)) * clampf(age * 3.5, 0.0, 1.0)
+		var stack_y: float = float(fl.get("stack_y", 0.0))
 		var wpos: Vector2 = fl.get("world_pos", Vector2.ZERO) as Vector2
-		var spos: Vector2 = _world_to_screen(wpos) + Vector2(-36.0, -rise)
-		lbl.position = spos
-		lbl.modulate.a = clampf(rem / 0.28, 0.0, 1.0)
+		var spos: Vector2 = _world_to_screen(wpos) + Vector2(-42.0 + x_j, -rise + stack_y)
+		node_c.position = spos
+		if not SaveManager.reduced_motion and bool(fl.get("is_punchy", false)):
+			var pop_s: float = lerpf(1.30, 1.0, clampf(age / 0.13, 0.0, 1.0))
+			node_c.scale = Vector2(pop_s, pop_s)
+		node_c.modulate.a = clampf(rem / 0.28, 0.0, 1.0)
 
 
 func _on_combat_banner(payload: Dictionary) -> void:
@@ -172,8 +179,6 @@ func _on_combat_banner(payload: Dictionary) -> void:
 
 
 func _on_combat_floater(payload: Dictionary) -> void:
-	var lbl: Label = Label.new()
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var amt: int = int(payload.get("amount", 0))
 	var hits: int = int(payload.get("hit_count", 1))
 	var is_heal: bool = bool(payload.get("is_heal", false))
@@ -182,24 +187,55 @@ func _on_combat_floater(payload: Dictionary) -> void:
 
 	var txt: String = ("+%d" % amt) if is_heal else ("-%d" % amt)
 	if is_crit:
-		txt = "暴击 " + txt
+		txt = "【暴】" + txt
+	elif is_heal and amt >= 28:
+		txt = "◆ " + txt
 	if hits > 1:
 		txt += " (×%d合)" % hits
 
+	var lbl: Label = Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.text = txt
-	lbl.add_theme_font_size_override("font_size", 21 if is_crit else 17)
+	lbl.add_theme_font_size_override("font_size", 23 if is_crit else (19 if hits > 1 else 17))
 	var col: Color = Color("#7CE0A3") if is_heal else (Color("#FCE088") if is_crit else UIThemeBuilder.get_element_color(elem))
 	lbl.add_theme_color_override("font_color", col)
-	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.07, 0.06, 0.95))
-	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.add_theme_color_override("font_outline_color", Color(0.28, 0.08, 0.06, 0.96) if is_crit else Color(0.08, 0.07, 0.06, 0.95))
+	lbl.add_theme_constant_override("outline_size", 5 if is_crit else 4)
+	lbl.pivot_offset = Vector2(42.0, 12.0)
 
+	var slot_idx: int = _floaters.size() % 5
+	var fan_offsets: Array[float] = [0.0, -24.0, 24.0, -12.0, 12.0]
 	var wpos: Vector2 = payload.get("world_pos", Vector2.ZERO) as Vector2
-	lbl.position = _world_to_screen(wpos)
+	var new_spos: Vector2 = _world_to_screen(wpos)
+	# 按当前屏幕实际 Y 从下往上依次推高同列旧飘字，确保 3+ 连发飘字严格保持 >=30px 阶梯间距零叠字！
+	var cur_ceiling_y: float = new_spos.y
+	for i_fl: int in range(_floaters.size() - 1, -1, -1):
+		var ex_fl: Dictionary = _floaters[i_fl]
+		var ex_wpos: Vector2 = ex_fl.get("world_pos", Vector2.ZERO) as Vector2
+		var ex_base: Vector2 = _world_to_screen(ex_wpos)
+		if absf(ex_base.x - new_spos.x) >= 148.0:
+			continue
+		var ex_dur: float = maxf(0.1, float(ex_fl.get("dur", 1.0)))
+		var ex_age: float = maxf(0.0, ex_dur - float(ex_fl.get("timer", ex_dur)))
+		var ex_rise: float = (1.0 - pow(clampf(1.0 - ex_age / ex_dur, 0.0, 1.0), 1.65)) * 52.0
+		var ex_sy: float = float(ex_fl.get("stack_y", 0.0))
+		var ex_cur_y: float = ex_base.y - ex_rise + ex_sy
+		if ex_cur_y > cur_ceiling_y - 30.0:
+			var needed_sy: float = (cur_ceiling_y - 30.0) - (ex_base.y - ex_rise)
+			ex_fl["stack_y"] = minf(ex_sy, needed_sy)
+			cur_ceiling_y = ex_base.y - ex_rise + float(ex_fl["stack_y"])
+		else:
+			cur_ceiling_y = minf(cur_ceiling_y, ex_cur_y)
+	lbl.position = new_spos
 	_floater_layer.add_child(lbl)
 	_floaters.append({
 		"label": lbl,
 		"world_pos": wpos,
-		"timer": 0.95,
+		"timer": 1.08 if is_crit else 0.96,
+		"dur": 1.08 if is_crit else 0.96,
+		"jitter_x": fan_offsets[slot_idx],
+		"stack_y": 0.0,
+		"is_punchy": is_crit or hits > 1 or amt >= 35,
 	})
 
 

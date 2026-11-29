@@ -13,6 +13,7 @@ const SLASH_POOL_SIZE: int = 20
 const RIBBON_POOL_SIZE: int = 16
 const SHOCKWAVE_POOL_SIZE: int = 14
 const PARTICLE_POOL_SIZE: int = 16
+const SPELL_SPRITE_POOL_SIZE: int = 24
 
 var is_ground_layer: bool = true
 
@@ -28,6 +29,9 @@ var queued_skill_lines: Array[Dictionary] = []
 ## 兼容旧字段（不再绘制简陋直线/圆环）
 var transient_fx: Array[Dictionary] = []
 
+## 地面起手八卦阵盘、青囊回春莲阵与焦痕/霜印（严格受 combat_delta 驱动，Space 凝时 100% 定格）
+var _ground_arrays: Array[Dictionary] = []
+
 ## 地面青玉水波点击落点（由实时 ui_delta 驱动，Space 战术凝时期间依然灵动扩散）
 var _move_ripples: Array[Dictionary] = []
 var _last_ripple_frame: int = -1
@@ -42,6 +46,7 @@ var _slash_pool: Array[Dictionary] = []
 var _ribbon_pool: Array[Dictionary] = []
 var _shockwave_pool: Array[Dictionary] = []
 var _particle_pool: Array[Dictionary] = []
+var _spell_sprite_pool: Array[Dictionary] = []
 var _pending_spawns: Array[Dictionary] = []
 
 var _mat_unshaded_mix: CanvasItemMaterial = null
@@ -244,12 +249,34 @@ func _init_sky_pools() -> void:
 			"remaining": 0.0,
 		})
 
+	# 6. Song-Ming Gongbi multi-stage spell waves, sword fans, crag eruptions, X-bursts & dash afterimages
+	for _sp_i: int in range(SPELL_SPRITE_POOL_SIZE):
+		var sp_node: Sprite2D = Sprite2D.new()
+		sp_node.visible = false
+		sp_node.material = mix_mat
+		add_child(sp_node)
+
+		_spell_sprite_pool.append({
+			"active": false,
+			"sprite": sp_node,
+			"mode": "wave",
+			"from_pos": Vector2.ZERO,
+			"to_pos": Vector2.ZERO,
+			"elapsed": 0.0,
+			"duration": 0.36,
+			"scale_start": Vector2.ONE,
+			"scale_end": Vector2.ONE,
+			"rot_speed": 0.0,
+			"base_col": Color.WHITE,
+		})
+
 
 func clear_all_fx() -> void:
 	active_telegraphs.clear()
 	move_previews.clear()
 	queued_skill_lines.clear()
 	transient_fx.clear()
+	_ground_arrays.clear()
 	_move_ripples.clear()
 	_pending_spawns.clear()
 
@@ -277,6 +304,13 @@ func clear_all_fx() -> void:
 			gp.emitting = false
 			gp.speed_scale = 0.0
 			gp.visible = false
+		for sp_slot: Dictionary in _spell_sprite_pool:
+			sp_slot["active"] = false
+			var sp_n: Sprite2D = sp_slot["sprite"] as Sprite2D
+			sp_n.region_enabled = false
+			sp_n.centered = true
+			sp_n.offset = Vector2.ZERO
+			sp_n.visible = false
 	queue_redraw()
 
 
@@ -303,6 +337,13 @@ func step_fx(combat_delta: float, ui_delta: float = 0.0) -> void:
 			_advance_move_ripples(ui_delta)
 		if combat_delta > 0.0:
 			_telegraph_pulse_clock += combat_delta
+			for ga_i: int in range(_ground_arrays.size() - 1, -1, -1):
+				var ga: Dictionary = _ground_arrays[ga_i]
+				var ga_el: float = float(ga.get("elapsed", 0.0)) + combat_delta
+				if ga_el >= float(ga.get("duration", 0.8)):
+					_ground_arrays.remove_at(ga_i)
+				else:
+					ga["elapsed"] = ga_el
 		queue_redraw()
 		return
 
@@ -447,6 +488,46 @@ func step_fx(combat_delta: float, ui_delta: float = 0.0) -> void:
 				var wc: Color = w_slot["base_col"] as Color
 				w_spr.modulate = Color(wc.r, wc.g, wc.b, clampf((1.0 - wt) * wc.a * 0.92, 0.0, 1.0))
 
+		# 7. Step Song-Ming multi-stage spell sprites (fire lotus, water dragon, sword fan, rock crag, X-burst, afterimage)
+		for sp_slot: Dictionary in _spell_sprite_pool:
+			if not bool(sp_slot.get("active", false)):
+				continue
+			var sp_el: float = float(sp_slot.get("elapsed", 0.0)) + combat_delta
+			var sp_dur: float = maxf(0.06, float(sp_slot.get("duration", 0.36)))
+			var sp_n: Sprite2D = sp_slot["sprite"] as Sprite2D
+			if sp_el >= sp_dur:
+				sp_slot["active"] = false
+				sp_n.region_enabled = false
+				sp_n.centered = true
+				sp_n.offset = Vector2.ZERO
+				sp_n.visible = false
+			else:
+				sp_slot["elapsed"] = sp_el
+				var st: float = clampf(sp_el / sp_dur, 0.0, 1.0)
+				var smode: String = str(sp_slot.get("mode", "wave"))
+				var scol: Color = sp_slot["base_col"] as Color
+				var s0: Vector2 = sp_slot["scale_start"] as Vector2
+				var s1: Vector2 = sp_slot["scale_end"] as Vector2
+				if smode == "wave":
+					var ease_t: float = 1.0 - pow(1.0 - st, 2.1)
+					sp_n.position = (sp_slot["from_pos"] as Vector2).lerp(sp_slot["to_pos"] as Vector2, ease_t)
+					sp_n.scale = s0.lerp(s1, ease_t)
+					var env_w: float = lerpf(0.88, 1.0, clampf(st / 0.20, 0.0, 1.0)) if st < 0.65 else clampf((1.0 - st) / 0.35, 0.0, 1.0)
+					sp_n.modulate = Color(scol.r, scol.g, scol.b, scol.a * env_w)
+				elif smode == "crag":
+					var rise_t: float = clampf(st / 0.24, 0.0, 1.0)
+					var spring_y: float = sin(rise_t * PI * 0.5)
+					var fade_c: float = 1.0 if st < 0.62 else clampf((1.0 - st) / 0.38, 0.0, 1.0)
+					sp_n.scale = Vector2(lerpf(s0.x, s1.x, rise_t), lerpf(s0.y, s1.y, spring_y))
+					sp_n.modulate = Color(scol.r, scol.g, scol.b, scol.a * fade_c)
+				elif smode == "burst":
+					var pop_t: float = 1.0 - pow(1.0 - st, 2.8)
+					sp_n.scale = s0.lerp(s1, pop_t)
+					sp_n.rotation += float(sp_slot.get("rot_speed", 0.0)) * combat_delta
+					sp_n.modulate = Color(scol.r, scol.g, scol.b, scol.a * pow(1.0 - st, 0.78))
+				elif smode == "afterimage":
+					sp_n.modulate = Color(scol.r, scol.g, scol.b, scol.a * pow(1.0 - st, 1.25))
+
 	queue_redraw()
 
 
@@ -481,9 +562,318 @@ func _dispatch_pending_spawn(pend: Dictionary) -> void:
 			bool(pend.get("flip_v", false)),
 			0.0
 		)
+	elif kind == "ink_burst":
+		spawn_ink_impact_burst(
+			pend["world_pos"] as Vector2,
+			str(pend.get("elem", "metal")),
+			float(pend.get("scale_mult", 0.88)),
+			float(pend.get("duration", 0.28)),
+			0.0
+		)
 
 
 ## ==================== 公开特效生成接口（全类型安全） ====================
+func spawn_cast_seal(world_pos: Vector2, elem: String = "metal", radius_px: float = 82.0, duration: float = 0.68) -> void:
+	if not is_ground_layer:
+		return
+	if _ground_arrays.size() >= 14:
+		_ground_arrays.pop_front()
+	var col: Color = Color(0.86, 0.96, 0.90, 0.88)
+	match elem:
+		"fire":
+			col = Color(1.04, 0.62, 0.42, 0.90)
+		"water":
+			col = Color(0.68, 0.88, 1.04, 0.90)
+		"wood":
+			col = Color(0.66, 0.96, 0.78, 0.90)
+		"earth":
+			col = Color(0.98, 0.82, 0.54, 0.90)
+		"metal":
+			col = Color(1.02, 0.96, 0.82, 0.90)
+	_ground_arrays.append({
+		"kind": "cast_bagua",
+		"pos": world_pos,
+		"radius": radius_px,
+		"elapsed": 0.0,
+		"duration": maxf(0.24, duration),
+		"col": col,
+		"rot_dir": 1.0 if (_ground_arrays.size() % 2 == 0) else -1.0,
+	})
+	queue_redraw()
+
+
+func spawn_ground_healing_lotus(world_pos: Vector2, radius_px: float = 176.0, duration: float = 2.6) -> void:
+	if not is_ground_layer:
+		return
+	if _ground_arrays.size() >= 14:
+		_ground_arrays.pop_front()
+	_ground_arrays.append({
+		"kind": "heal_lotus",
+		"pos": world_pos,
+		"radius": radius_px,
+		"elapsed": 0.0,
+		"duration": maxf(0.5, duration),
+		"col": Color(0.92, 1.02, 0.94, 0.88),
+		"rot_dir": 0.65,
+	})
+	queue_redraw()
+
+
+func spawn_ground_scorch_or_frost(world_pos: Vector2, elem: String = "fire", radius_px: float = 112.0, duration: float = 1.35) -> void:
+	if not is_ground_layer:
+		return
+	if _ground_arrays.size() >= 14:
+		_ground_arrays.pop_front()
+	var col: Color = Color(0.94, 0.46, 0.30, 0.76)
+	if elem == "water":
+		col = Color(0.64, 0.88, 1.02, 0.78)
+	elif elem == "earth":
+		col = Color(0.90, 0.74, 0.48, 0.76)
+	elif elem == "metal":
+		col = Color(0.98, 0.92, 0.76, 0.74)
+	elif elem == "wood":
+		col = Color(0.62, 0.92, 0.74, 0.74)
+	_ground_arrays.append({
+		"kind": "imprint_seal",
+		"pos": world_pos,
+		"radius": radius_px,
+		"elapsed": 0.0,
+		"duration": maxf(0.35, duration),
+		"col": col,
+		"rot_dir": -0.45,
+	})
+	queue_redraw()
+
+
+func spawn_fire_lotus_surge(from_pos: Vector2, to_pos: Vector2, scale_mult: float = 1.0, duration: float = 0.42) -> void:
+	if is_ground_layer:
+		return
+	_init_sky_pools()
+	var tex: Texture2D = _get_vfx_tex("vfx_fire_lotus_wave.png")
+	if tex == null:
+		return
+	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
+	var sp: Sprite2D = slot["sprite"] as Sprite2D
+	var d_vec: Vector2 = to_pos - from_pos
+	var ang: float = d_vec.angle() if d_vec.length_squared() > 1.0 else 0.0
+	sp.region_enabled = false
+	sp.centered = true
+	sp.offset = Vector2.ZERO
+	sp.texture = tex
+	sp.flip_h = false
+	sp.flip_v = absf(ang) > PI * 0.55
+	sp.rotation = ang
+	sp.position = from_pos.lerp(to_pos, 0.25)
+	var s0: Vector2 = Vector2(0.72 * scale_mult, 0.68 * scale_mult)
+	var s1: Vector2 = Vector2(1.26 * scale_mult, 1.12 * scale_mult)
+	sp.scale = s0
+	sp.modulate = Color(1.0, 0.98, 0.95, 0.96)
+	sp.visible = true
+
+	slot["active"] = true
+	slot["mode"] = "wave"
+	slot["from_pos"] = from_pos.lerp(to_pos, 0.22)
+	slot["to_pos"] = to_pos + d_vec.normalized() * 24.0
+	slot["elapsed"] = 0.02
+	slot["duration"] = maxf(0.18, duration)
+	slot["scale_start"] = s0
+	slot["scale_end"] = s1
+	slot["rot_speed"] = 0.0
+	slot["base_col"] = Color(1.0, 0.98, 0.95, 0.98)
+
+
+func spawn_water_dragon_wave(from_pos: Vector2, to_pos: Vector2, scale_mult: float = 1.0, duration: float = 0.44) -> void:
+	if is_ground_layer:
+		return
+	_init_sky_pools()
+	var tex: Texture2D = _get_vfx_tex("vfx_water_dragon_surge.png")
+	if tex == null:
+		return
+	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
+	var sp: Sprite2D = slot["sprite"] as Sprite2D
+	var d_vec: Vector2 = to_pos - from_pos
+	var ang: float = d_vec.angle() if d_vec.length_squared() > 1.0 else 0.0
+	sp.region_enabled = false
+	sp.centered = true
+	sp.offset = Vector2.ZERO
+	sp.texture = tex
+	sp.flip_h = false
+	sp.flip_v = absf(ang) > PI * 0.55
+	sp.rotation = ang
+	sp.position = from_pos.lerp(to_pos, 0.22)
+	var s0: Vector2 = Vector2(0.74 * scale_mult, 0.70 * scale_mult)
+	var s1: Vector2 = Vector2(1.28 * scale_mult, 1.14 * scale_mult)
+	sp.scale = s0
+	sp.modulate = Color(0.96, 1.0, 1.04, 0.96)
+	sp.visible = true
+
+	slot["active"] = true
+	slot["mode"] = "wave"
+	slot["from_pos"] = from_pos.lerp(to_pos, 0.18)
+	slot["to_pos"] = to_pos + d_vec.normalized() * 26.0
+	slot["elapsed"] = 0.02
+	slot["duration"] = maxf(0.18, duration)
+	slot["scale_start"] = s0
+	slot["scale_end"] = s1
+	slot["rot_speed"] = 0.0
+	slot["base_col"] = Color(0.96, 1.0, 1.04, 0.98)
+
+
+func spawn_metal_sword_fan(from_pos: Vector2, to_pos: Vector2, scale_mult: float = 1.0, duration: float = 0.34) -> void:
+	if is_ground_layer:
+		return
+	_init_sky_pools()
+	var tex: Texture2D = _get_vfx_tex("vfx_metal_sword_array.png")
+	if tex == null:
+		return
+	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
+	var sp: Sprite2D = slot["sprite"] as Sprite2D
+	var d_vec: Vector2 = to_pos - from_pos
+	var ang: float = d_vec.angle() if d_vec.length_squared() > 1.0 else 0.0
+	sp.region_enabled = false
+	sp.centered = true
+	sp.offset = Vector2.ZERO
+	sp.texture = tex
+	sp.flip_h = false
+	sp.flip_v = false
+	sp.rotation = ang
+	sp.position = from_pos.lerp(to_pos, 0.15)
+	var s0: Vector2 = Vector2(0.68 * scale_mult, 0.68 * scale_mult)
+	var s1: Vector2 = Vector2(1.16 * scale_mult, 1.08 * scale_mult)
+	sp.scale = s0
+	sp.modulate = Color(1.0, 0.99, 0.95, 0.96)
+	sp.visible = true
+
+	slot["active"] = true
+	slot["mode"] = "wave"
+	slot["from_pos"] = from_pos.lerp(to_pos, 0.15)
+	slot["to_pos"] = to_pos
+	slot["elapsed"] = 0.02
+	slot["duration"] = maxf(0.14, duration)
+	slot["scale_start"] = s0
+	slot["scale_end"] = s1
+	slot["rot_speed"] = 0.0
+	slot["base_col"] = Color(1.0, 0.99, 0.95, 0.98)
+
+
+func spawn_earth_crag_eruption(world_pos: Vector2, scale_mult: float = 1.0, duration: float = 0.56) -> void:
+	if is_ground_layer:
+		return
+	_init_sky_pools()
+	var tex: Texture2D = _get_vfx_tex("vfx_earth_crag_burst.png")
+	if tex == null:
+		return
+	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
+	var sp: Sprite2D = slot["sprite"] as Sprite2D
+	sp.region_enabled = false
+	sp.centered = true
+	sp.offset = Vector2(0.0, -tex.get_height() * 0.36)
+	sp.texture = tex
+	sp.flip_h = false
+	sp.flip_v = false
+	sp.rotation = 0.0
+	sp.position = world_pos + Vector2(0.0, 8.0)
+	var s0: Vector2 = Vector2(0.76 * scale_mult, 0.18 * scale_mult)
+	var s1: Vector2 = Vector2(1.08 * scale_mult, 1.06 * scale_mult)
+	sp.scale = s0
+	sp.modulate = Color(1.0, 0.96, 0.90, 0.98)
+	sp.visible = true
+
+	slot["active"] = true
+	slot["mode"] = "crag"
+	slot["from_pos"] = sp.position
+	slot["to_pos"] = sp.position
+	slot["elapsed"] = 0.02
+	slot["duration"] = maxf(0.24, duration)
+	slot["scale_start"] = s0
+	slot["scale_end"] = s1
+	slot["rot_speed"] = 0.0
+	slot["base_col"] = Color(1.0, 0.96, 0.90, 0.98)
+
+
+func spawn_ink_impact_burst(
+	world_pos: Vector2,
+	elem: String = "metal",
+	scale_mult: float = 0.88,
+	duration: float = 0.28,
+	delay_sec: float = 0.0
+) -> void:
+	if is_ground_layer:
+		return
+	if delay_sec > 0.001:
+		_pending_spawns.append({
+			"kind": "ink_burst",
+			"delay": delay_sec,
+			"world_pos": world_pos,
+			"elem": elem,
+			"scale_mult": scale_mult,
+			"duration": duration,
+		})
+		return
+	_init_sky_pools()
+	var tex: Texture2D = _get_vfx_tex("vfx_ink_impact_burst.png")
+	if tex == null:
+		return
+	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
+	var sp: Sprite2D = slot["sprite"] as Sprite2D
+	var col: Color = _projectile_tint_for_elem(elem)
+	sp.region_enabled = false
+	sp.centered = true
+	sp.offset = Vector2.ZERO
+	sp.texture = tex
+	sp.flip_h = false
+	sp.flip_v = false
+	sp.rotation = float(_spell_sprite_pool.find(slot)) * 0.42
+	sp.position = world_pos
+	var s0: Vector2 = Vector2(0.38 * scale_mult, 0.38 * scale_mult)
+	var s1: Vector2 = Vector2(1.14 * scale_mult, 1.14 * scale_mult)
+	sp.scale = s0
+	sp.modulate = col
+	sp.visible = true
+
+	slot["active"] = true
+	slot["mode"] = "burst"
+	slot["from_pos"] = world_pos
+	slot["to_pos"] = world_pos
+	slot["elapsed"] = 0.02
+	slot["duration"] = maxf(0.14, duration)
+	slot["scale_start"] = s0
+	slot["scale_end"] = s1
+	slot["rot_speed"] = 0.65
+	slot["base_col"] = col
+
+
+func spawn_dash_afterimage(actor: BattleActor, world_pos: Vector2, tint: Color = Color(0.62, 0.94, 0.86, 0.58), duration: float = 0.32) -> void:
+	if is_ground_layer or actor == null or actor._sprite == null or actor._sprite.texture == null:
+		return
+	_init_sky_pools()
+	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
+	var sp: Sprite2D = slot["sprite"] as Sprite2D
+	sp.texture = actor._sprite.texture
+	sp.centered = false
+	sp.region_enabled = true
+	sp.region_rect = actor._sprite.region_rect
+	sp.offset = actor._sprite.offset
+	sp.flip_h = actor._sprite.flip_h
+	sp.flip_v = false
+	sp.rotation = 0.0
+	sp.scale = actor._sprite.scale
+	sp.position = world_pos
+	sp.modulate = tint
+	sp.visible = true
+
+	slot["active"] = true
+	slot["mode"] = "afterimage"
+	slot["from_pos"] = world_pos
+	slot["to_pos"] = world_pos
+	slot["elapsed"] = 0.02
+	slot["duration"] = maxf(0.14, duration)
+	slot["scale_start"] = sp.scale
+	slot["scale_end"] = sp.scale
+	slot["rot_speed"] = 0.0
+	slot["base_col"] = tint
+
+
 func spawn_move_ripple(world_pos: Vector2) -> void:
 	if _move_ripples.size() >= 8:
 		_move_ripples.pop_front()
@@ -805,33 +1195,39 @@ func spawn_synergy_burst(
 	var chest_pos: Vector2 = world_pos + Vector2(0.0, -46.0)
 	match syn_id:
 		"wood_fire":
-			spawn_shockwave_ring(world_pos, 168.0, UIThemeBuilder.COL_CINNABAR_RED, 0.50)
-			spawn_slash_arc(chest_pos, Vector2(0.92, -0.38), "fire_blade", 132.0, 0.30, false)
-			spawn_slash_arc(chest_pos, Vector2(-0.92, 0.38), "fire_blade", 124.0, 0.30, true, 0.04)
-			spawn_particle_burst(chest_pos, "syn_wood_fire", 32)
+			spawn_shockwave_ring(world_pos, 178.0, UIThemeBuilder.COL_CINNABAR_RED, 0.52)
+			spawn_fire_lotus_surge(chest_pos + Vector2(-95.0, 18.0), chest_pos + Vector2(65.0, -16.0), 1.05, 0.44)
+			spawn_ink_impact_burst(chest_pos, "fire", 1.12, 0.32)
+			spawn_particle_burst(chest_pos, "syn_wood_fire", 36)
 		"fire_earth":
-			spawn_shockwave_ring(world_pos, 152.0, UIThemeBuilder.COL_EARTH_AMBER, 0.52)
-			spawn_particle_burst(chest_pos, "syn_fire_earth", 26)
+			spawn_shockwave_ring(world_pos, 168.0, UIThemeBuilder.COL_EARTH_AMBER, 0.54)
+			spawn_earth_crag_eruption(world_pos, 1.05, 0.56)
+			spawn_ink_impact_burst(chest_pos, "earth", 1.05, 0.30)
+			spawn_particle_burst(chest_pos, "syn_fire_earth", 30)
 			if tank_actor != null:
-				spawn_qi_ribbon(tank_actor, tank_actor.get_vfx_origin_world("chest"), "earth", 1.0, 0.62)
+				spawn_qi_ribbon(tank_actor, tank_actor.get_vfx_origin_world("chest"), "earth", 1.05, 0.65)
 		"earth_metal":
-			spawn_shockwave_ring(world_pos, 156.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.48)
-			spawn_sword_projectile(chest_pos + Vector2(-130.0, -90.0), chest_pos + Vector2(30.0, 12.0), "metal", 0.14, 6.0, 1.15, 0.0, true)
-			spawn_sword_projectile(chest_pos + Vector2(130.0, -90.0), chest_pos + Vector2(-30.0, 12.0), "metal", 0.14, 6.0, 1.15, 0.03, false)
-			spawn_particle_burst(chest_pos, "syn_earth_metal", 30)
+			spawn_shockwave_ring(world_pos, 172.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.50)
+			spawn_metal_sword_fan(chest_pos + Vector2(-145.0, -75.0), chest_pos, 1.10, 0.30)
+			spawn_ink_impact_burst(chest_pos, "metal", 1.18, 0.32, 0.10)
+			spawn_particle_burst(chest_pos, "syn_earth_metal", 34)
 		"metal_water":
-			spawn_shockwave_ring(world_pos, 150.0, UIThemeBuilder.COL_WATER_BLUE, 0.50)
-			spawn_particle_burst(chest_pos, "syn_metal_water", 28)
+			spawn_shockwave_ring(world_pos, 164.0, UIThemeBuilder.COL_WATER_BLUE, 0.52)
+			spawn_water_dragon_wave(chest_pos + Vector2(-110.0, 12.0), chest_pos + Vector2(60.0, -10.0), 1.02, 0.42)
+			spawn_ink_impact_burst(chest_pos, "water", 1.05, 0.30)
+			spawn_particle_burst(chest_pos, "syn_metal_water", 32)
 			if attacker_actor != null:
 				spawn_needle_projectile(chest_pos, attacker_actor.get_vfx_origin_world("chest"), "water", 0.22)
 		"water_wood":
-			spawn_shockwave_ring(world_pos, 160.0, UIThemeBuilder.COL_JADE_GREEN, 0.54)
-			spawn_particle_burst(chest_pos, "syn_water_wood", 28)
+			spawn_shockwave_ring(world_pos, 174.0, UIThemeBuilder.COL_JADE_GREEN, 0.56)
+			spawn_ink_impact_burst(chest_pos, "wood", 1.02, 0.30)
+			spawn_particle_burst(chest_pos, "syn_water_wood", 32)
 			if tank_actor != null:
-				spawn_heal_ribbons(tank_actor, "wood", 1.15)
+				spawn_heal_ribbons(tank_actor, "wood", 1.25)
 		_:
-			spawn_shockwave_ring(world_pos, 150.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.45)
-			spawn_particle_burst(chest_pos, "syn_wood_fire", 24)
+			spawn_shockwave_ring(world_pos, 158.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.48)
+			spawn_ink_impact_burst(chest_pos, "metal", 1.0, 0.28)
+			spawn_particle_burst(chest_pos, "syn_wood_fire", 26)
 
 
 ## 兼容聚合转发（彻底废除裸直线/单圆环占位）
@@ -882,6 +1278,56 @@ func _draw() -> void:
 		font = ThemeDB.fallback_font
 
 	if is_ground_layer:
+		# 0. 绘制施法起手太极八卦阵盘、青囊莲华回春阵与五行地面残印（严格位于角色脚下）
+		var cast_bagua_tex: Texture2D = _get_vfx_tex("vfx_cast_bagua_jade.png")
+		var heal_lotus_tex: Texture2D = _get_vfx_tex("vfx_wood_healing_lotus.png")
+		var ring_ink_tex: Texture2D = _get_vfx_tex("vfx_shockwave_ink_ring.png")
+		for ga: Dictionary in _ground_arrays:
+			var g_kind: String = str(ga.get("kind", "cast_bagua"))
+			var g_pos: Vector2 = ga.get("pos", Vector2.ZERO) as Vector2
+			var g_rad: float = float(ga.get("radius", 84.0))
+			var g_el: float = float(ga.get("elapsed", 0.0))
+			var g_dur: float = maxf(0.15, float(ga.get("duration", 0.72)))
+			var gt: float = clampf(g_el / g_dur, 0.0, 1.0)
+			var g_col: Color = ga.get("col", Color.WHITE) as Color
+			var r_dir: float = float(ga.get("rot_dir", 1.0))
+
+			if g_kind == "cast_bagua" and cast_bagua_tex != null:
+				var bloom: float = clampf(gt / 0.22, 0.0, 1.0)
+				var fade_g: float = pow(1.0 - gt, 0.72)
+				var eff_r: float = g_rad * lerpf(0.58, 1.08, bloom)
+				var sc_b: float = (eff_r * 2.0) / maxf(1.0, float(cast_bagua_tex.get_width()))
+				draw_set_transform(g_pos, g_el * 1.65 * r_dir, Vector2(sc_b, sc_b * PERSPECTIVE_Y_RATIO))
+				var bsz: Vector2 = cast_bagua_tex.get_size()
+				draw_texture_rect(cast_bagua_tex, Rect2(-bsz * 0.5, bsz), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_g))
+			elif g_kind == "heal_lotus":
+				var bloom_l: float = clampf(gt / 0.18, 0.0, 1.0)
+				var fade_l: float = 1.0 if gt < 0.72 else clampf((1.0 - gt) / 0.28, 0.0, 1.0)
+				var pulse_l: float = 0.96 + 0.05 * sin(g_el * 4.2)
+				if cast_bagua_tex != null:
+					var outer_sc: float = (g_rad * 2.15 * bloom_l) / maxf(1.0, float(cast_bagua_tex.get_width()))
+					draw_set_transform(g_pos, g_el * 0.75, Vector2(outer_sc, outer_sc * PERSPECTIVE_Y_RATIO))
+					var csz: Vector2 = cast_bagua_tex.get_size()
+					draw_texture_rect(cast_bagua_tex, Rect2(-csz * 0.5, csz), false, Color(0.76, 0.98, 0.84, 0.52 * fade_l))
+				if heal_lotus_tex != null:
+					var lsz: Vector2 = heal_lotus_tex.get_size()
+					var l_sc: float = (g_rad * 1.85 * bloom_l * pulse_l) / maxf(1.0, lsz.x)
+					draw_set_transform(g_pos, 0.0, Vector2(l_sc, l_sc))
+					draw_texture_rect(heal_lotus_tex, Rect2(-lsz * 0.5, lsz), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_l))
+			elif g_kind == "imprint_seal":
+				var fade_i: float = pow(1.0 - gt, 0.90)
+				if ring_ink_tex != null:
+					var rsz_i: Vector2 = ring_ink_tex.get_size()
+					var i_sc: float = (g_rad * 2.0) / maxf(1.0, rsz_i.x)
+					draw_set_transform(g_pos, g_el * 0.25 * r_dir, Vector2(i_sc, i_sc * PERSPECTIVE_Y_RATIO))
+					draw_texture_rect(ring_ink_tex, Rect2(-rsz_i * 0.5, rsz_i), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_i))
+				if cast_bagua_tex != null:
+					var bsz_i: Vector2 = cast_bagua_tex.get_size()
+					var bi_sc: float = (g_rad * 1.48) / maxf(1.0, bsz_i.x)
+					draw_set_transform(g_pos, -g_el * 0.35, Vector2(bi_sc, bi_sc * PERSPECTIVE_Y_RATIO))
+					draw_texture_rect(cast_bagua_tex, Rect2(-bsz_i * 0.5, bsz_i), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * 0.56 * fade_i))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 		# 1. 绘制 2.27:1 斜向透视朱砂八卦危招圆环 / 裂爪扇形阵纹（严格位于角色 FeetOrigin 之下！）
 		for tele: Dictionary in active_telegraphs:
 			var kind: String = str(tele.get("type", "circle"))

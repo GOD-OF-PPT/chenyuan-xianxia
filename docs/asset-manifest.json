@@ -213,6 +213,22 @@
       "license": "Original Procedural Acoustic Foley Synthesis (CC0 / First-Party Commercial)"
     },
     {
+      "path": "project/assets/audio/sfx/sfx_skill_cast_seal.ogg",
+      "source_path": "assets_src/audio/sfx_skill_cast_seal_r9.wav",
+      "category": "sfx",
+      "creation_method": "Procedural acoustic physical-modeling & Butterworth-filtered foley synthesis in tools/build_polish_r9_stride_env_and_vfx.py (D-Yu pentatonic jade-bronze Bagua spell circle activation chime) + oggenc (vorbis-tools -q 5)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "62d8db5fb539690190a29cdf53a80ac3155a614a60e8d9a9b94b00f9057f6de4"
+    },
+    {
+      "path": "project/assets/audio/sfx/sfx_skill_heavy_impact.ogg",
+      "source_path": "assets_src/audio/sfx_skill_heavy_impact_r9.wav",
+      "category": "sfx",
+      "creation_method": "Procedural acoustic physical-modeling & Butterworth-filtered foley synthesis in tools/build_polish_r9_stride_env_and_vfx.py (Tanggu drum, ink-slash burst & bronze sword resonance impact) + oggenc (vorbis-tools -q 5)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "a6284a12cce19e3e4cee0dc2b559204b12a2346906d8bd31094cc6bbd4960f16"
+    },
+    {
       "path": "project/assets/audio/sfx/sfx_stele_activate.ogg",
       "source_path": "assets_src/audio/sfx_stele_activate.wav",
       "category": "sfx",
@@ -221,6 +237,30 @@
       "creation_method": "tools/build_step2_audio.py (Modal acoustic resonator & filtered Foley synthesis mastered at -5.0 dBFS peak.) | Spec: Wayfinding Stele stone-jade harmonic activation",
       "generated_date": "2026-11-26",
       "license": "Original Procedural Acoustic Foley Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/audio/sfx/sfx_step_cave_slate.ogg",
+      "source_path": "assets_src/audio/sfx_step_cave_slate_r9.wav",
+      "category": "sfx",
+      "creation_method": "Procedural acoustic physical-modeling & Butterworth-filtered foley synthesis in tools/build_polish_r9_stride_env_and_vfx.py (cavern slate stone boot tap with short reflection) + oggenc (vorbis-tools -q 5)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "721ab04861b59bc99915101c388f5ee07068fa48e610b44e931b6565e61370de"
+    },
+    {
+      "path": "project/assets/audio/sfx/sfx_step_moss_earth.ogg",
+      "source_path": "assets_src/audio/sfx_step_moss_earth_r9.wav",
+      "category": "sfx",
+      "creation_method": "Procedural acoustic physical-modeling & Butterworth-filtered foley synthesis in tools/build_polish_r9_stride_env_and_vfx.py (damp mossy earth & bamboo leaf footstep foley) + oggenc (vorbis-tools -q 5)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "f8135431dc4839d2558c7990bbfa4bd4a7c626668ea2feefcfb8094ad2e695c9"
+    },
+    {
+      "path": "project/assets/audio/sfx/sfx_step_wet_stone.ogg",
+      "source_path": "assets_src/audio/sfx_step_wet_stone_r9.wav",
+      "category": "sfx",
+      "creation_method": "Procedural acoustic physical-modeling & Butterworth-filtered foley synthesis in tools/build_polish_r9_stride_env_and_vfx.py (wet Jiangnan bluestone boot step & water droplet foley) + oggenc (vorbis-tools -q 5)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "0e87427e07e6f104616075fbc6f3e87d16083b3ac90f7c9fa81294e7d78d1f11"
     },
     {
       "path": "project/assets/audio/sfx/sfx_sword_box_hum.ogg",
@@ -694,43 +734,43 @@
     },
     {
       "path": "project/assets/sprites/enemy_miasma_shaman_sheet.png",
-      "source_path": "assets_src/sprites/r8_enemies_fox_multipose_raw.jpg",
+      "source_path": "assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi creature/enemy multi-pose action sheet assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r8_gait_town_and_hud.py genuine 2-pose stride & lunge splice (enemy_miasma_shaman)",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "3e9e3ee48a09170a6f90e52b2c7ff3cb8b0acd4cbe8d3875aeadce34ae2aa2e2"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (enemy_miasma_shaman)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "5f5b74bb58c24076cf4e14b297fc701bb21acd5e1c1329fb4b2679afacd97e01"
     },
     {
       "path": "project/assets/sprites/enemy_rogue_cultivator_sheet.png",
-      "source_path": "assets_src/sprites/r8_enemies_fox_multipose_raw.jpg",
+      "source_path": "assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi creature/enemy multi-pose action sheet assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r8_gait_town_and_hud.py genuine 2-pose stride & lunge splice (enemy_rogue_cultivator)",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "b96360b0116b32531e1ade314ced86a75ccd549be8e92dc5bedee6c64577aa90"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (enemy_rogue_cultivator)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "857e0d225e3e9cac5694463dc79b17d77bb30e9dd9ede142d2a3e1daf980a061"
     },
     {
       "path": "project/assets/sprites/enemy_rot_wolf_sheet.png",
-      "source_path": "assets_src/sprites/r8_enemies_fox_multipose_raw.jpg",
+      "source_path": "assets_src/sprites/r9_wolf_golem_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi creature/enemy multi-pose action sheet assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r8_gait_town_and_hud.py genuine 2-pose stride & lunge splice (enemy_rot_wolf)",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "ecf2505d7e38cfdee4f8c17f20e243909623fbb00015fb7913e1478dcb35ae01"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (enemy_rot_wolf)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "9dea0e48a6472c4648a725a068a7be76a9bc43e15fecc060d3d35eca0b926bd4"
     },
     {
       "path": "project/assets/sprites/enemy_wood_golem_sheet.png",
-      "source_path": "assets_src/sprites/r8_enemies_fox_multipose_raw.jpg",
+      "source_path": "assets_src/sprites/r9_wolf_golem_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi creature/enemy multi-pose action sheet assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r8_gait_town_and_hud.py genuine 2-pose stride & lunge splice (enemy_wood_golem)",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "9a90dbaf553a3621480f4caae5975e01a6dc3604fec86bd47b0c9e589f02d461"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (enemy_wood_golem)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "afde4c23a59e67ab47610361cf88d51e46977a9e8690c82d8b4e86c9e173b5c2"
     },
     {
       "path": "project/assets/sprites/gu_changqing_sheet.png",
-      "source_path": "assets_src/sprites/r8_gu_walk_combat_raw.jpg",
+      "source_path": "assets_src/sprites/r9_gu_true_alt_stride_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi grounded walk & unified-weapon combat plates assets_src/sprites/r8_gu_walk_combat_raw.jpg, r8_back_walk_raw.jpg, r7_*_multipose_raw.jpg & char_ref_party_*_raw.jpg) + tools/build_polish_r8_gait_town_and_hud.py zero-pinch natural stride & multi-pose combo assembly (gu_changqing)",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "6c86cf9f8ffcf38fc177aa9d1c5ae2edda87941585eef9bb9b3c208ea235b258"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 4-phase scissor-pass walk plates assets_src/sprites/r9_gu_true_alt_stride_raw.jpg, r9_back_true_alt_stride_raw.jpg, r9_calm_opposite_walk_raw.jpg & r8/r7 combat plates) + tools/build_polish_r9_stride_env_and_vfx.py grounded scissor-pass locomotion assembly (gu_changqing)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "0d2f261e443eb1b94075ad9a4dca53f33af608d3928a6aeeb97b9c50cae34599"
     },
     {
       "path": "project/assets/sprites/npc_elder_sheet.png",
@@ -758,19 +798,19 @@
     },
     {
       "path": "project/assets/sprites/pei_zhao_sheet.png",
-      "source_path": "assets_src/sprites/r8_pei_walk_combat_raw.jpg",
+      "source_path": "assets_src/sprites/r9_pei_true_alt_stride_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi grounded walk & unified-weapon combat plates assets_src/sprites/r8_pei_walk_combat_raw.jpg, r8_back_walk_raw.jpg, r7_*_multipose_raw.jpg & char_ref_party_*_raw.jpg) + tools/build_polish_r8_gait_town_and_hud.py zero-pinch natural stride & multi-pose combo assembly (pei_zhao)",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "fcd42894bf1e9fdb5978518e3f2305e6eaf7217cf683562fa969ff4e53567f5d"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 4-phase scissor-pass walk plates assets_src/sprites/r9_pei_true_alt_stride_raw.jpg, r9_back_true_alt_stride_raw.jpg, r9_calm_opposite_walk_raw.jpg & r8/r7 combat plates) + tools/build_polish_r9_stride_env_and_vfx.py grounded scissor-pass locomotion assembly (pei_zhao)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "03c1bcfd7e00734f61c17055bd16afb47f8f6e173aae2ecf165300266e94a2eb"
     },
     {
       "path": "project/assets/sprites/pet_fire_fox_sheet.png",
-      "source_path": "assets_src/sprites/r8_enemies_fox_multipose_raw.jpg",
+      "source_path": "assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi creature/enemy multi-pose action sheet assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r8_gait_town_and_hud.py genuine 2-pose stride & lunge splice (pet_fire_fox)",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "e4757049571e6ff738c56f969778ee1f0cbff75c7d9e817471463c3dfaee3889"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (pet_fire_fox)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "19550c3a3dfa8a2056390bcd71efcfee6d184c7eda71fe303808b0480b800361"
     },
     {
       "path": "project/assets/sprites/pet_spirit_turtle_sheet.png",
@@ -782,11 +822,11 @@
     },
     {
       "path": "project/assets/sprites/shen_qinghe_sheet.png",
-      "source_path": "assets_src/sprites/r8_shen_walk_combat_raw.jpg",
+      "source_path": "assets_src/sprites/r9_shen_true_alt_stride_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi grounded walk & unified-weapon combat plates assets_src/sprites/r8_shen_walk_combat_raw.jpg, r8_back_walk_raw.jpg, r7_*_multipose_raw.jpg & char_ref_party_*_raw.jpg) + tools/build_polish_r8_gait_town_and_hud.py zero-pinch natural stride & multi-pose combo assembly (shen_qinghe)",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "3de9cbf3067598d6976adf1fc700963a2dc88b04900fc71dcbe65e8be43be898"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 4-phase scissor-pass walk plates assets_src/sprites/r9_shen_true_alt_stride_raw.jpg, r9_back_true_alt_stride_raw.jpg, r9_calm_opposite_walk_raw.jpg & r8/r7 combat plates) + tools/build_polish_r9_stride_env_and_vfx.py grounded scissor-pass locomotion assembly (shen_qinghe)",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "ab993083e3a297a1e4379a52374c7a9b2f7a9474384148d848a3d33712b7f49c"
     },
     {
       "path": "project/assets/ui/cursors/cursor_bronze_sword.png",
@@ -1693,6 +1733,14 @@
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
     },
     {
+      "path": "project/assets/vfx/vfx_cast_bagua_jade.png",
+      "source_path": "assets_src/vfx/r9_vfx_spells_a_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_a_raw.jpg: celadon-jade and antique gold-leaf Taiji-Bagua under-foot spellcasting array) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "abf98da39fb77053ad3190092af8a7ea8eeb430f01ad5f93f9d939a8054f5ea0"
+    },
+    {
       "path": "project/assets/vfx/vfx_claw_marks_cone.png",
       "source_path": "assets_src/vfx/r1_vfx_source_sheet.png",
       "category": "vfx",
@@ -1703,6 +1751,22 @@
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
     },
     {
+      "path": "project/assets/vfx/vfx_earth_crag_burst.png",
+      "source_path": "assets_src/vfx/r9_vfx_spells_b_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_b_raw.jpg: 35-degree isometric erupting ochre-gold and Sumi-ink stone crag spikes from cracked bronze ring) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "10218f7cf29f246e4c2cd5a74b7bf4e6a382b8da1dedc0ffcc9cb9a5f082a6b3"
+    },
+    {
+      "path": "project/assets/vfx/vfx_fire_lotus_wave.png",
+      "source_path": "assets_src/vfx/r9_vfx_spells_a_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_a_raw.jpg: cinnabar-vermilion and gold-leaf lotus flame wave with dark Sumi-ink smoke curls) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "cc4fcc44a344d985a43a39f3852c930e9712f74ae49a285fc783317ac7ad8fae"
+    },
+    {
       "path": "project/assets/vfx/vfx_flying_sword_qi.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "vfx",
@@ -1711,6 +1775,30 @@
       "creation_method": "tools/build_polish_r1_assets.py (Hybrid extraction from assets_src/ui/ui_icon_sheet_equips_raw.jpg + +X projectile orientation, Song-Ming mineral qi envelope & sumi-ink feibai refinement) | Spec: Horizontal (+X right) Qingyun flying sword with ice-cyan qi & sumi-ink feibai wisps",
       "generated_date": "2026-11-27",
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/vfx/vfx_ink_impact_burst.png",
+      "source_path": "assets_src/vfx/r9_vfx_spells_b_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_b_raw.jpg: explosive calligraphic dry-brush white-gold X-slash impact burst with Sumi-ink splatters and sparks) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "cc8772402207330a37f50055efb0c9dc61a07cf8eecfae10fb25923e2dfd3aa4"
+    },
+    {
+      "path": "project/assets/vfx/vfx_lotus_aegis_dome.png",
+      "source_path": "assets_src/vfx/r9_vfx_spells_a_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_a_raw.jpg: translucent 8-petal celadon-jade lotus shield dome with orbiting talisman swords) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "3ef9d30d87a606f266ca9e22450a127695b2b50679dbc1dd34198f1f5598edb6"
+    },
+    {
+      "path": "project/assets/vfx/vfx_metal_sword_array.png",
+      "source_path": "assets_src/vfx/r9_vfx_spells_b_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_b_raw.jpg: crescent fan of 6 glowing silver-celadon and bronze-gold flying jian swords with wind-qi brush trails) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "da0e87c8c79a4100dacfe96b1f33b6f6730e39b48760ef868f9d487d7f3f89e1"
     },
     {
       "path": "project/assets/vfx/vfx_particle_ink_drop.png",
@@ -1811,6 +1899,22 @@
       "creation_method": "tools/build_polish_r1_assets.py (2x supersampled Song-Ming calligraphic brush & polar SDF synthesis + Lanczos downsample, aligned to master_b_cangmu_rtwp.png) | Spec: Stretchable white-cyan sword trail ribbon with longitudinal sumi-ink feibai bristles",
       "generated_date": "2026-11-27",
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/vfx/vfx_water_dragon_surge.png",
+      "source_path": "assets_src/vfx/r9_vfx_spells_a_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_a_raw.jpg: coiling indigo-azurite and white-foam frost-water dragon surge wave with ice crystals) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "5447fa65a477fa69f282731402ba977c1127b20708f3847a1c601344d82be67b"
+    },
+    {
+      "path": "project/assets/vfx/vfx_wood_healing_lotus.png",
+      "source_path": "assets_src/vfx/r9_vfx_spells_b_raw.jpg",
+      "category": "vfx",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_b_raw.jpg: 35-degree isometric blooming malachite-jade and warm-gold Qingnang lotus healing array) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "890b03204d1d45c1ff08bc1ba99976c661f801c6c2221eab480824b4c5aa0d6a"
     },
     {
       "path": "project/assets/vfx/vfx_wood_qi_ribbon.png",
@@ -1917,6 +2021,14 @@
       "sha256": "62625682066e2e14a001b475e3f02b42ca950753613e48bf69d9f505148b0ff6"
     },
     {
+      "path": "project/assets/world/prop_cave_glow_moss.png",
+      "source_path": "assets_src/world/r9_world_micro_props_raw.jpg",
+      "category": "world_prop",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 35-degree damp cavern mossy rock cluster with glowing cyan-jade spirit mushrooms and celadon crystal buds) + tools/build_polish_r9_stride_env_and_vfx.py cutout",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "82656d360ce15f901d0a0ded2d5c44821e207c35d27f875d3669107084bd39ac"
+    },
+    {
       "path": "project/assets/world/prop_cave_gnarled_roots.png",
       "source_path": "assets_src/world/r7_cave_grounded_roots_raw.jpg",
       "category": "world_prop",
@@ -1967,6 +2079,14 @@
       "creation_method": "generate_image (prop_peddler_and_yaolu: 35-deg Song-Ming Gongbi woven bamboo discard basket with scorched failed pills & herb stems) + grounded contact shadow",
       "generated_date": "2026-11-26",
       "license": "AI-Assisted First-Party Original Asset (Gemini Imagen + Manual/Programmatic Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/world/prop_fallen_bamboo_scatter.png",
+      "source_path": "assets_src/world/r9_world_micro_props_raw.jpg",
+      "category": "world_prop",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 35-degree scattered wet bamboo leaves, moss tufts & stepping stones) + tools/build_polish_r9_stride_env_and_vfx.py cutout",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "65b8eb68b258fb4a4027e2df697dc6efe9b9782dff6a8df77de9af653f66d71d"
     },
     {
       "path": "project/assets/world/prop_folk_house_a.png",
@@ -2095,6 +2215,14 @@
       "license": "Proprietary Original / Commercial-Permitted First-Party Production"
     },
     {
+      "path": "project/assets/world/prop_street_barrels_baskets.png",
+      "source_path": "assets_src/world/r9_world_micro_props_raw.jpg",
+      "category": "world_prop",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 35-degree clay wine jars, woven medicinal herb basket & oiled-paper bamboo umbrella) + tools/build_polish_r9_stride_env_and_vfx.py grounded cutout",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "0c723818462b5eb2e0f0cd37cdc34164e8a953f39f86b8c955dd2c392af935ae"
+    },
+    {
       "path": "project/assets/world/prop_tea_pavilion.png",
       "source_path": "assets_src/world/prop_sheet_buildings_raw.jpg",
       "category": "world_ysort_building",
@@ -2149,6 +2277,14 @@
       "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Grid cell extraction, alpha cutout, Y-Sort baseline alignment & Song-Ming LUT.) | Prompt: 35-degree Song-Ming Gongbi interactive prop (prop_vine_barrier.png)",
       "generated_date": "2026-11-26",
       "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+    },
+    {
+      "path": "project/assets/world/prop_wet_puddle_decal.png",
+      "source_path": "assets_src/world/r9_world_micro_props_raw.jpg",
+      "category": "world_prop",
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 35-degree rainy bluestone puddle reflecting pale sky with floating bamboo leaves) + tools/build_polish_r9_stride_env_and_vfx.py organic wet-rim alpha feathering",
+      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
+      "sha256": "93ffd9b7ffda18913bb756575e205c7b74c20f170c488a8d682aa38fe56494e9"
     },
     {
       "path": "project/assets/world/prop_yaolu_alchemy_pavilion.png",
