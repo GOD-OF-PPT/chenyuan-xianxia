@@ -2,8 +2,8 @@
   "actor_id": "npc_peddler",
   "cell_w": 224,
   "cell_h": 224,
-  "foot_y": 202,
-  "head_top_px": 164,
+  "foot_y": 198,
+  "head_top_px": 151,
   "cols": 6,
   "rows": {
     "idle_se": {
@@ -70,5 +70,6 @@
       "fps": 4.0,
       "loop": false
     }
-  }
+  },
+  "canonical_base_foot_y": 202
 }

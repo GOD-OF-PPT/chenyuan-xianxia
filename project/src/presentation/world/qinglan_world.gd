@@ -1930,11 +1930,24 @@ func _bind_actor_footstep(actor: BattleActor) -> void:
 
 func _bind_all_actor_footsteps() -> void:
 	for pa_v: Variant in _combat_ctrl.party_actors.values():
-		_bind_actor_footstep(pa_v as BattleActor)
-	if _combat_ctrl.pet_actor != null:
+		var pa_b: BattleActor = pa_v as BattleActor
+		_bind_actor_footstep(pa_b)
+		if pa_b != null and is_instance_valid(pa_b):
+			var surf_p: String = _detect_surface_at(pa_b.global_position)
+			pa_b.wet_ground_reflection = (surf_p == "wet_stone" or surf_p == "puddle")
+	if _combat_ctrl.pet_actor != null and is_instance_valid(_combat_ctrl.pet_actor):
 		_bind_actor_footstep(_combat_ctrl.pet_actor)
+		var surf_pet: String = _detect_surface_at(_combat_ctrl.pet_actor.global_position)
+		_combat_ctrl.pet_actor.wet_ground_reflection = (surf_pet == "wet_stone" or surf_pet == "puddle")
 	for ea: BattleActor in _combat_ctrl.enemy_actors:
-		_bind_actor_footstep(ea)
+		if ea != null and is_instance_valid(ea):
+			_bind_actor_footstep(ea)
+			var surf_e: String = _detect_surface_at(ea.global_position)
+			ea.wet_ground_reflection = (surf_e == "wet_stone" or surf_e == "puddle")
+	for npc_a: BattleActor in _npc_actors:
+		if npc_a != null and is_instance_valid(npc_a):
+			var surf_n: String = _detect_surface_at(npc_a.global_position)
+			npc_a.wet_ground_reflection = (surf_n == "wet_stone" or surf_n == "puddle")
 
 
 func _detect_surface_at(world_pt: Vector2) -> String:

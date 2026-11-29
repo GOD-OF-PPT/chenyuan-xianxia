@@ -500,6 +500,7 @@ func case_t4_w4_01_full_ch01_vertical_slice_playthrough_and_perf() -> void:
 	# Seamless portal -> cangmu_cave (timed)
 	gu = world._combat_ctrl.get_controlled_actor()
 	gu.position = Vector2(2120.0, 625.0)
+	_sync_party_positions_to_leader(world)
 	var t_load2: int = Time.get_ticks_usec()
 	var d_load2_0: int = read_thread_run_delay_ns()
 	world._physics_process(1.0 / 60.0)

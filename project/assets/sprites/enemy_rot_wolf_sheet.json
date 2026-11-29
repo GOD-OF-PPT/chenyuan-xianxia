@@ -2,8 +2,8 @@
   "actor_id": "enemy_rot_wolf",
   "cell_w": 256,
   "cell_h": 192,
-  "foot_y": 170,
-  "head_top_px": 116,
+  "foot_y": 168,
+  "head_top_px": 106,
   "cols": 6,
   "rows": {
     "idle_se": {
@@ -21,13 +21,13 @@
     "run_se": {
       "row": 2,
       "frames": 6,
-      "fps": 10.5,
+      "fps": 10.8,
       "loop": true
     },
     "run_ne": {
       "row": 3,
       "frames": 6,
-      "fps": 10.5,
+      "fps": 10.8,
       "loop": true
     },
     "attack_1": {
@@ -70,5 +70,6 @@
       "fps": 4.0,
       "loop": false
     }
-  }
+  },
+  "canonical_base_foot_y": 170
 }

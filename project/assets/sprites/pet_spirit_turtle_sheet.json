@@ -2,8 +2,8 @@
   "actor_id": "pet_spirit_turtle",
   "cell_w": 208,
   "cell_h": 176,
-  "foot_y": 154,
-  "head_top_px": 81,
+  "foot_y": 150,
+  "head_top_px": 66,
   "cols": 6,
   "rows": {
     "idle_se": {
@@ -70,5 +70,6 @@
       "fps": 4.0,
       "loop": false
     }
-  }
+  },
+  "canonical_base_foot_y": 154
 }

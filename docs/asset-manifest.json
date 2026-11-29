@@ -736,41 +736,41 @@
       "path": "project/assets/sprites/enemy_miasma_shaman_sheet.png",
       "source_path": "assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (enemy_miasma_shaman)",
-      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "5f5b74bb58c24076cf4e14b297fc701bb21acd5e1c1329fb4b2679afacd97e01"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r10_grounded_locomotion.py idempotent uncut 6-phase crossover walk & foot_y=198 (enemy_miasma_shaman)",
+      "license": "Proprietary / First-Party AI-Generated + Python Deterministic Post-Processed for Chenyuan问道",
+      "sha256": "ccaa172362a0ef70a411712331497dcc85b1396b1d68c797b530870dcf721e96"
     },
     {
       "path": "project/assets/sprites/enemy_rogue_cultivator_sheet.png",
       "source_path": "assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (enemy_rogue_cultivator)",
-      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "857e0d225e3e9cac5694463dc79b17d77bb30e9dd9ede142d2a3e1daf980a061"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r10_grounded_locomotion.py idempotent uncut 6-phase crossover walk & foot_y=198 (enemy_rogue_cultivator)",
+      "license": "Proprietary / First-Party AI-Generated + Python Deterministic Post-Processed for Chenyuan问道",
+      "sha256": "eb0bf87f60decff72d06eb0dfa65189de476e9bcc2e6601898f4653c2d6d4627"
     },
     {
       "path": "project/assets/sprites/enemy_rot_wolf_sheet.png",
       "source_path": "assets_src/sprites/r9_wolf_golem_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (enemy_rot_wolf)",
-      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "9dea0e48a6472c4648a725a068a7be76a9bc43e15fecc060d3d35eca0b926bd4"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r10_grounded_locomotion.py idempotent body-proportionate 6-phase quadruped lope & foot_y=168 (enemy_rot_wolf)",
+      "license": "Proprietary / First-Party AI-Generated + Python Deterministic Post-Processed for Chenyuan问道",
+      "sha256": "e4f117f6e8dffc373beaabd128275512cc977420d2fbdecd01a19b97f23e9c1a"
     },
     {
       "path": "project/assets/sprites/enemy_wood_golem_sheet.png",
       "source_path": "assets_src/sprites/r9_wolf_golem_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (enemy_wood_golem)",
-      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "afde4c23a59e67ab47610361cf88d51e46977a9e8690c82d8b4e86c9e173b5c2"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r10_grounded_locomotion.py idempotent uncut mossy-stone 6-phase stride & foot_y=237 (enemy_wood_golem)",
+      "license": "Proprietary / First-Party AI-Generated + Python Deterministic Post-Processed for Chenyuan问道",
+      "sha256": "43271825f7b0ecbbf3564d7543afcf1b69086824d62d8a0e2cbeea716de687a1"
     },
     {
       "path": "project/assets/sprites/gu_changqing_sheet.png",
       "source_path": "assets_src/sprites/r9_gu_true_alt_stride_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 4-phase scissor-pass walk plates assets_src/sprites/r9_gu_true_alt_stride_raw.jpg, r9_back_true_alt_stride_raw.jpg, r9_calm_opposite_walk_raw.jpg & r8/r7 combat plates) + tools/build_polish_r9_stride_env_and_vfx.py grounded scissor-pass locomotion assembly (gu_changqing)",
-      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "0d2f261e443eb1b94075ad9a4dca53f33af608d3928a6aeeb97b9c50cae34599"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 4-phase scissor-pass walk plates assets_src/sprites/r9_gu_true_alt_stride_raw.jpg, r9_back_true_alt_stride_raw.jpg, r9_calm_opposite_walk_raw.jpg & r8/r7 combat plates) + tools/build_polish_r10_grounded_locomotion.py idempotent 3x-supersampled continuous-garment & dual-shade 6-phase biomechanical walk rig + 35-deg midpoint foot_y=241 (gu_changqing)",
+      "license": "Proprietary / First-Party AI-Generated + Python Deterministic Post-Processed for Chenyuan问道",
+      "sha256": "f0286a5af62c0cffc0d02e79dd2c721fc3cb65d70ad33ffa02bc5b2d9949ab17"
     },
     {
       "path": "project/assets/sprites/npc_elder_sheet.png",
@@ -800,17 +800,17 @@
       "path": "project/assets/sprites/pei_zhao_sheet.png",
       "source_path": "assets_src/sprites/r9_pei_true_alt_stride_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 4-phase scissor-pass walk plates assets_src/sprites/r9_pei_true_alt_stride_raw.jpg, r9_back_true_alt_stride_raw.jpg, r9_calm_opposite_walk_raw.jpg & r8/r7 combat plates) + tools/build_polish_r9_stride_env_and_vfx.py grounded scissor-pass locomotion assembly (pei_zhao)",
-      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "03c1bcfd7e00734f61c17055bd16afb47f8f6e173aae2ecf165300266e94a2eb"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 4-phase scissor-pass walk plates assets_src/sprites/r9_pei_true_alt_stride_raw.jpg, r9_back_true_alt_stride_raw.jpg, r9_calm_opposite_walk_raw.jpg & r8/r7 combat plates) + tools/build_polish_r10_grounded_locomotion.py idempotent 3x-supersampled continuous-garment & dual-shade 6-phase biomechanical walk rig + 35-deg midpoint foot_y=241 (pei_zhao)",
+      "license": "Proprietary / First-Party AI-Generated + Python Deterministic Post-Processed for Chenyuan问道",
+      "sha256": "d0568f6b8fbd9b88a08be0fc3f546a0bf4531fdc240ac736267d080f1c9a8e3e"
     },
     {
       "path": "project/assets/sprites/pet_fire_fox_sheet.png",
       "source_path": "assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r9_stride_env_and_vfx.py unified SE/NE gait & attack assembly (pet_fire_fox)",
-      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "19550c3a3dfa8a2056390bcd71efcfee6d184c7eda71fe303808b0480b800361"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi SE & NE 4-phase stride/pass sheets assets_src/sprites/r9_fox_rogue_shaman_gaits_raw.jpg, assets_src/sprites/r9_wolf_golem_gaits_raw.jpg, assets_src/sprites/r9_enemies_fox_trot_raw.jpg & assets_src/sprites/r8_enemies_fox_multipose_raw.jpg) + tools/build_polish_r10_grounded_locomotion.py idempotent body-proportionate 6-phase quadruped trot on foot_y=151 (pet_fire_fox)",
+      "license": "Proprietary / First-Party AI-Generated + Python Deterministic Post-Processed for Chenyuan问道",
+      "sha256": "74e8c851d5fb5f0f2ac0cc491be287781f125ad85e98cd8bec6199d1ddb4781c"
     },
     {
       "path": "project/assets/sprites/pet_spirit_turtle_sheet.png",
@@ -824,9 +824,9 @@
       "path": "project/assets/sprites/shen_qinghe_sheet.png",
       "source_path": "assets_src/sprites/r9_shen_true_alt_stride_raw.jpg",
       "category": "sprite_sheet",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 4-phase scissor-pass walk plates assets_src/sprites/r9_shen_true_alt_stride_raw.jpg, r9_back_true_alt_stride_raw.jpg, r9_calm_opposite_walk_raw.jpg & r8/r7 combat plates) + tools/build_polish_r9_stride_env_and_vfx.py grounded scissor-pass locomotion assembly (shen_qinghe)",
-      "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "ab993083e3a297a1e4379a52374c7a9b2f7a9474384148d848a3d33712b7f49c"
+      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi 4-phase scissor-pass walk plates assets_src/sprites/r9_shen_true_alt_stride_raw.jpg, r9_back_true_alt_stride_raw.jpg, r9_calm_opposite_walk_raw.jpg & r8/r7 combat plates) + tools/build_polish_r10_grounded_locomotion.py idempotent 3x-supersampled continuous-garment & dual-shade 6-phase biomechanical walk rig + 35-deg midpoint foot_y=244 (shen_qinghe)",
+      "license": "Proprietary / First-Party AI-Generated + Python Deterministic Post-Processed for Chenyuan问道",
+      "sha256": "165d6158a76c0363e1779ec46256f37c2c54240ff410a22f34ad35922c338197"
     },
     {
       "path": "project/assets/ui/cursors/cursor_bronze_sword.png",
