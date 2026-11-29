@@ -35,38 +35,52 @@ func _ready() -> void:
 	add_child(_floater_layer)
 	UIThemeBuilder.bind_full_rect(_floater_layer)
 
-	# 顶部偏上战斗核心横幅（P1）
+	# 顶部偏上战斗核心横幅（P1，置于首领匾额 y<=188 正下方 196..242，彻底消除首领读条叠压！）
 	_banner_box = PanelContainer.new()
 	_banner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_banner_box.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.12, 0.10, 0.09, 0.90), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6))
+	var ban_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_formation_plaque.png",
+		32, 6, 32, 6,
+		Color(0.12, 0.10, 0.09, 0.94),
+		UIThemeBuilder.COL_BRONZE_GOLD,
+		2, 6
+	)
+	ban_sb.content_margin_left = 26.0
+	ban_sb.content_margin_right = 26.0
+	ban_sb.content_margin_top = 6.0
+	ban_sb.content_margin_bottom = 6.0
+	_banner_box.add_theme_stylebox_override("panel", ban_sb)
 	_banner_box.anchor_left = 0.5
 	_banner_box.anchor_right = 0.5
-	_banner_box.offset_left = -310.0
-	_banner_box.offset_right = 310.0
-	_banner_box.offset_top = 178.0
-	_banner_box.offset_bottom = 224.0
+	_banner_box.offset_left = -316.0
+	_banner_box.offset_right = 316.0
+	_banner_box.offset_top = 196.0
+	_banner_box.offset_bottom = 242.0
 	_banner_box.visible = false
 	add_child(_banner_box)
 
 	_banner_label = Label.new()
 	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_banner_label.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	_banner_label.add_theme_font_size_override("font_size", UIThemeBuilder.FS_SUBTITLE)
 	_banner_label.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
+	_banner_label.add_theme_constant_override("outline_size", 2)
+	_banner_label.add_theme_color_override("font_outline_color", Color("#0E0B09"))
 	_banner_box.add_child(_banner_label)
 
-	# 右侧偏下宣纸收获轻签容器（P3，最多同屏 2 条）
+	# 右侧偏下檀木轴头绫裱宣纸收获轻签容器（P3，最多同屏 2 条）
 	_slip_vbox = VBoxContainer.new()
 	_slip_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slip_vbox.anchor_left = 1.0
 	_slip_vbox.anchor_right = 1.0
 	_slip_vbox.anchor_top = 1.0
 	_slip_vbox.anchor_bottom = 1.0
-	_slip_vbox.offset_left = -395.0
-	_slip_vbox.offset_right = -24.0
-	_slip_vbox.offset_top = -310.0
-	_slip_vbox.offset_bottom = -175.0
-	_slip_vbox.add_theme_constant_override("separation", 10)
+	_slip_vbox.offset_left = -384.0
+	_slip_vbox.offset_right = -16.0
+	_slip_vbox.offset_top = -312.0
+	_slip_vbox.offset_bottom = -180.0
+	_slip_vbox.add_theme_constant_override("separation", 8)
 	add_child(_slip_vbox)
 
 	_build_crisis_modal()
@@ -252,32 +266,30 @@ func _on_clear_combat_floaters() -> void:
 func _on_explore_slip(payload: Dictionary) -> void:
 	var slip: PanelContainer = PanelContainer.new()
 	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slip.add_theme_stylebox_override("panel", UIThemeBuilder.make_xuan_paper_box(Color("#7D6339"), 2))
+	slip.custom_minimum_size = Vector2(364.0, 58.0)
+	slip.add_theme_stylebox_override("panel", UIThemeBuilder.make_xuan_loot_slip_box())
 
-	var hb: VBoxContainer = VBoxContainer.new()
-	hb.add_theme_constant_override("separation", 2)
-	slip.add_child(hb)
+	var title_s: String = str(payload.get("title", "")).strip_edges()
+	var detail_s: String = str(payload.get("detail", "")).strip_edges()
+	var full_txt: String = ("【%s】%s" % [title_s, detail_s]) if detail_s != "" else ("◆ " + title_s)
 
-	var t_lbl: Label = Label.new()
-	t_lbl.text = "◆ " + str(payload.get("title", ""))
-	t_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	t_lbl.add_theme_color_override("font_color", Color("#6E4826"))
-	hb.add_child(t_lbl)
-
-	var detail: String = str(payload.get("detail", ""))
-	if detail != "":
-		var d_lbl: Label = Label.new()
-		d_lbl.text = detail
-		d_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_BODY)
-		d_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_INK_DARK)
-		hb.add_child(d_lbl)
+	var line_lbl: Label = Label.new()
+	line_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line_lbl.text = full_txt
+	line_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line_lbl.clip_text = true
+	line_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	line_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	line_lbl.add_theme_font_size_override("font_size", 17)
+	line_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_INK_DARK)
+	slip.add_child(line_lbl)
 
 	_slip_vbox.add_child(slip)
 	var tw: Tween = create_tween()
 	slip.modulate.a = 0.0
-	tw.tween_property(slip, "modulate:a", 1.0, 0.25)
+	tw.tween_property(slip, "modulate:a", 1.0, 0.24)
 	tw.tween_interval(2.55)
-	tw.tween_property(slip, "modulate:a", 0.0, 0.35)
+	tw.tween_property(slip, "modulate:a", 0.0, 0.34)
 	tw.tween_callback(slip.queue_free)
 
 

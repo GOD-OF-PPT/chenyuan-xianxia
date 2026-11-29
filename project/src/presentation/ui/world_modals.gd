@@ -266,12 +266,7 @@ func _ready() -> void:
 
 	_card = PanelContainer.new()
 	_card.custom_minimum_size = Vector2(1220.0, 680.0)
-	var card_sb: StyleBoxFlat = UIThemeBuilder.make_xuan_paper_box(Color("#6E5233"), 3)
-	card_sb.content_margin_left = 28.0
-	card_sb.content_margin_right = 28.0
-	card_sb.content_margin_top = 20.0
-	card_sb.content_margin_bottom = 22.0
-	_card.add_theme_stylebox_override("panel", card_sb)
+	_card.add_theme_stylebox_override("panel", UIThemeBuilder.make_modal_scroll_box(34.0, 26.0, 34.0, 26.0))
 	center.add_child(_card)
 
 	_card_vbox = VBoxContainer.new()
@@ -320,12 +315,34 @@ func _open_base(kind: String, min_size: Vector2 = Vector2(1180.0, 740.0)) -> voi
 
 func _add_header(title_txt: String) -> void:
 	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
 	_card_vbox.add_child(hb)
+
+	var seal_tag: PanelContainer = PanelContainer.new()
+	seal_tag.custom_minimum_size = Vector2(34.0, 34.0)
+	var s_sb: StyleBoxFlat = StyleBoxFlat.new()
+	s_sb.bg_color = Color("#982E22")
+	s_sb.border_color = Color("#E8D6BA")
+	s_sb.set_border_width_all(1)
+	s_sb.set_corner_radius_all(3)
+	seal_tag.add_theme_stylebox_override("panel", s_sb)
+	var seal_l: Label = Label.new()
+	seal_l.text = "印"
+	seal_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	seal_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	seal_l.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	seal_l.add_theme_font_size_override("font_size", 16)
+	seal_l.add_theme_color_override("font_color", Color("#F5EDE0"))
+	seal_tag.add_child(seal_l)
+	hb.add_child(seal_tag)
+
 	var tl: Label = Label.new()
 	tl.text = title_txt
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	tl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_HEADER)
-	tl.add_theme_color_override("font_color", Color("#5A3320"))
+	tl.add_theme_color_override("font_color", Color("#4A2818"))
 	hb.add_child(tl)
 
 	var cb: Button = Button.new()
@@ -333,6 +350,12 @@ func _add_header(title_txt: String) -> void:
 	cb.focus_mode = Control.FOCUS_NONE
 	cb.pressed.connect(close_modal)
 	hb.add_child(cb)
+
+	var rule_line: ColorRect = ColorRect.new()
+	rule_line.custom_minimum_size = Vector2(0.0, 2.0)
+	rule_line.color = Color(0.46, 0.35, 0.22, 0.55)
+	rule_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_vbox.add_child(rule_line)
 
 
 ## ==================== 1. 济世药庐青铜丹炉（15s 炉火跳动文武控温 + 速炼） ====================
@@ -718,16 +741,27 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 	_add_header("【%s】随身灵石：%d 枚" % [DataDB.loc(str(sdef.get("name_key", shop_id))), CampaignState.spirit_stones])
 
 	var intro_box: PanelContainer = PanelContainer.new()
-	intro_box.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.15, 0.13, 0.11, 0.94), UIThemeBuilder.COL_BRONZE_DIM, 1, 5))
+	var intro_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_subbar_plaque.png",
+		24, 6, 24, 6,
+		Color(0.15, 0.13, 0.11, 0.95),
+		UIThemeBuilder.COL_BRONZE_DIM,
+		1, 5
+	)
+	intro_sb.content_margin_left = 18.0
+	intro_sb.content_margin_right = 18.0
+	intro_sb.content_margin_top = 6.0
+	intro_sb.content_margin_bottom = 6.0
+	intro_box.add_theme_stylebox_override("panel", intro_sb)
 	_card_vbox.add_child(intro_box)
 	var intro_lbl: Label = Label.new()
 	intro_lbl.text = (
-		"  ◆ 山野散修席地摆摊，旧物真赝混杂。可将鼠标移至器物上逐件掌眼端详，留心器物灵韵……  "
+		"◆ 山野散修席地摆摊，旧物真赝混杂。可将鼠标移至器物上逐件掌眼端详，留心器物灵韵……"
 		if is_peddler
-		else "  ◆ 济世药庐外院药肆，专售青岚灵草、丹药与避瘴灵符；同道声望深厚者可获药资减免。  "
+		else "◆ 济世药庐外院药肆，专售青岚灵草、丹药与避瘴灵符；同道声望深厚者可获药资减免。"
 	)
 	intro_lbl.add_theme_font_size_override("font_size", 17)
-	intro_lbl.add_theme_color_override("font_color", Color("#E6DCC8"))
+	intro_lbl.add_theme_color_override("font_color", Color("#EAE0CE"))
 	intro_box.add_child(intro_lbl)
 
 	if confirm_item_id != "":
@@ -761,17 +795,28 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 	cols.add_theme_constant_override("separation", 18)
 	_card_vbox.add_child(cols)
 
-	# 底部【掌眼端详 · 器物铭鉴】详情栏（消除面板下半截留白，承载含蓄鉴宝体验）
+	# 底部【掌眼端详 · 器物铭鉴】详情栏（雕花花梨乌木铭鉴匣）
 	var inspect_panel: PanelContainer = PanelContainer.new()
-	inspect_panel.custom_minimum_size = Vector2(1060.0, 108.0)
-	inspect_panel.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.12, 0.11, 0.10, 0.97), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6))
+	inspect_panel.custom_minimum_size = Vector2(1060.0, 112.0)
+	var insp_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_minimap_scroll_frame.png",
+		20, 18, 20, 18,
+		Color(0.12, 0.11, 0.10, 0.97),
+		UIThemeBuilder.COL_BRONZE_GOLD,
+		2, 6
+	)
+	insp_sb.content_margin_left = 18.0
+	insp_sb.content_margin_right = 18.0
+	insp_sb.content_margin_top = 12.0
+	insp_sb.content_margin_bottom = 12.0
+	inspect_panel.add_theme_stylebox_override("panel", insp_sb)
 	_card_vbox.add_child(inspect_panel)
 
 	var inspect_hb: HBoxContainer = HBoxContainer.new()
 	inspect_hb.add_theme_constant_override("separation", 16)
 	inspect_panel.add_child(inspect_hb)
 
-	var inspect_icon_frame: PanelContainer = _make_icon_slot("", 64.0)
+	var inspect_icon_frame: PanelContainer = _make_icon_slot("", 68.0)
 	inspect_hb.add_child(inspect_icon_frame)
 	var inspect_icon_rect: TextureRect = inspect_icon_frame.get_child(0) as TextureRect
 
@@ -782,6 +827,7 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 	inspect_hb.add_child(inspect_vb)
 
 	var inspect_title: Label = Label.new()
+	inspect_title.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	inspect_title.add_theme_font_size_override("font_size", 19)
 	inspect_title.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
 	inspect_vb.add_child(inspect_title)
@@ -821,12 +867,12 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 		else:
 			inspect_sense.text = ""
 
-	# 左栏：购入货架（统一乌木错金条目卡 + 48x48 工笔图标，绝不剧透绿框）
+	# 左栏：购入货架（严守 T1-F10-04 统一 COL_BRONZE_DIM StyleBoxFlat 边色，绝不剧透绿框）
 	var left_col: VBoxContainer = VBoxContainer.new()
 	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_col.add_theme_constant_override("separation", 8)
 	cols.add_child(left_col)
-	left_col.add_child(_ink_lbl("◆ 摊席旧物（悬停掌眼鉴宝）：" if is_peddler else "◆ 药庐丹草陈列：", 19, Color("#5A3320")))
+	left_col.add_child(_ink_lbl("◆ 摊席旧物（悬停掌眼鉴宝）：" if is_peddler else "◆ 药庐丹草陈列：", 19, Color("#4A2818")))
 
 	var buy_scroll: ScrollContainer = ScrollContainer.new()
 	buy_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -848,7 +894,12 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 		var owned_cnt: int = CampaignState.get_item_count(sid)
 
 		var row_p: PanelContainer = PanelContainer.new()
-		row_p.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.14, 0.13, 0.12, 0.96), UIThemeBuilder.COL_BRONZE_DIM, 1, 5))
+		var row_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.14, 0.12, 0.11, 0.96), UIThemeBuilder.COL_BRONZE_DIM, 1, 5)
+		row_sb.content_margin_left = 10.0
+		row_sb.content_margin_right = 12.0
+		row_sb.content_margin_top = 7.0
+		row_sb.content_margin_bottom = 7.0
+		row_p.add_theme_stylebox_override("panel", row_sb)
 		row_p.mouse_entered.connect(func() -> void: update_inspector.call(sid))
 		row_p.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
@@ -861,11 +912,11 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 		rhb.add_theme_constant_override("separation", 12)
 		row_p.add_child(rhb)
 
-		rhb.add_child(_make_icon_slot(str(idef.get("icon", "")), 48.0))
+		rhb.add_child(_make_icon_slot(str(idef.get("icon", "")), 52.0))
 
 		var ilbl: Label = Label.new()
 		ilbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ilbl.custom_minimum_size = Vector2(455.0, 0.0)
+		ilbl.custom_minimum_size = Vector2(445.0, 0.0)
 		ilbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		var owned_tag: String = ("  [已有×%d]" % owned_cnt) if owned_cnt > 0 else ""
 		ilbl.text = "【%s】· %d 灵石%s\n%s" % [
@@ -881,7 +932,7 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 		var buy_b: Button = Button.new()
 		buy_b.text = "购入"
 		buy_b.focus_mode = Control.FOCUS_NONE
-		buy_b.custom_minimum_size = Vector2(78.0, 40.0)
+		buy_b.custom_minimum_size = Vector2(82.0, 40.0)
 		buy_b.disabled = CampaignState.spirit_stones < price
 		buy_b.mouse_entered.connect(func() -> void: update_inspector.call(sid))
 		buy_b.pressed.connect(func() -> void:
@@ -892,12 +943,12 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 		)
 		rhb.add_child(buy_b)
 
-	# 右栏：行囊寻常丹草寄售（同样带 48x48 工笔图标与乌木底卡，自动过滤锁护珍品）
+	# 右栏：行囊寻常丹草寄售（同样带 48x48 玄玉图标与乌木底卡，自动过滤锁护珍品）
 	var right_col: VBoxContainer = VBoxContainer.new()
 	right_col.custom_minimum_size = Vector2(465.0, 340.0)
 	right_col.add_theme_constant_override("separation", 8)
 	cols.add_child(right_col)
-	right_col.add_child(_ink_lbl("◆ 行囊寄售（坊市折价收兑寻常丹草）：", 19, Color("#5A3320")))
+	right_col.add_child(_ink_lbl("◆ 行囊寄售（坊市折价收兑寻常丹草）：", 19, Color("#4A2818")))
 
 	var sell_scroll: ScrollContainer = ScrollContainer.new()
 	sell_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -923,7 +974,12 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 		sellable_shown += 1
 
 		var s_card: PanelContainer = PanelContainer.new()
-		s_card.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.15, 0.14, 0.12, 0.94), UIThemeBuilder.COL_BRONZE_DIM, 1, 5))
+		var s_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.15, 0.13, 0.12, 0.95), UIThemeBuilder.COL_BRONZE_DIM, 1, 5)
+		s_sb.content_margin_left = 10.0
+		s_sb.content_margin_right = 10.0
+		s_sb.content_margin_top = 6.0
+		s_sb.content_margin_bottom = 6.0
+		s_card.add_theme_stylebox_override("panel", s_sb)
 		s_card.mouse_entered.connect(func() -> void: update_inspector.call(iid))
 		sell_v.add_child(s_card)
 
@@ -931,7 +987,7 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 		shb.add_theme_constant_override("separation", 10)
 		s_card.add_child(shb)
 
-		shb.add_child(_make_icon_slot(str(idef2.get("icon", "")), 44.0))
+		shb.add_child(_make_icon_slot(str(idef2.get("icon", "")), 48.0))
 
 		var slbl: Label = Label.new()
 		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -943,7 +999,7 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 		var sb_btn: Button = Button.new()
 		sb_btn.text = "售出 1"
 		sb_btn.focus_mode = Control.FOCUS_NONE
-		sb_btn.custom_minimum_size = Vector2(82.0, 38.0)
+		sb_btn.custom_minimum_size = Vector2(84.0, 38.0)
 		sb_btn.mouse_entered.connect(func() -> void: update_inspector.call(iid))
 		sb_btn.pressed.connect(func() -> void:
 			if CampaignState.remove_item(iid, 1):
@@ -963,11 +1019,11 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 func _make_icon_slot(icon_path: String, box_px: float) -> PanelContainer:
 	var frame: PanelContainer = PanelContainer.new()
 	frame.custom_minimum_size = Vector2(box_px, box_px)
-	var sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.09, 0.08, 0.08, 0.98), UIThemeBuilder.COL_BRONZE_DIM, 1, 4)
-	sb.content_margin_left = 3.0
-	sb.content_margin_right = 3.0
-	sb.content_margin_top = 3.0
-	sb.content_margin_bottom = 3.0
+	var sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color("#0F1513"), UIThemeBuilder.COL_BRONZE_DIM, 1, 4)
+	sb.content_margin_left = 2.0
+	sb.content_margin_right = 2.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
 	frame.add_theme_stylebox_override("panel", sb)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -1000,10 +1056,10 @@ func open_stele_modal(stele_id: String, stele_title: String) -> void:
 	if audio_director != null:
 		audio_director.play_sfx("sfx_stele_activate", AudioDirector.TIER_A)
 
-	_open_base("stele", Vector2(920.0, 560.0))
+	_open_base("stele", Vector2(960.0, 580.0))
 	_add_header("【引灵石碑 · %s】全队气血真元已回满、经脉暗伤已涤除！" % stele_title)
 
-	_card_vbox.add_child(_ink_lbl("◆ 篝火夜话（提升同道五阶词牌羁绊，解锁双人合击）：", 20, Color("#5A3320")))
+	_card_vbox.add_child(_ink_lbl("◆ 篝火夜话（提升同道五阶词牌羁绊，解锁双人合击）：", 20, Color("#4A2818")))
 	var talks: Array[Array] = [
 		["night_talk_1", "dlg_night_talk_1", "夜话一 · 温药护脉与故村血誓（沈清禾同在时可叙 · 解锁【青莲引剑】）", CampaignState.recruited_order.has("shen_qinghe")],
 		["night_talk_2", "dlg_night_talk_2", "夜话二 · 青云封卷之疑（裴照入阵后可叙）", CampaignState.recruited_order.has("pei_zhao")],
@@ -1051,51 +1107,114 @@ func open_stele_modal(stele_id: String, stele_title: String) -> void:
 		_card_vbox.add_child(sb)
 
 
-## ==================== 4. 青岚境手绘舆图（M 键，淡墨线索范围圈） ====================
+## ==================== 4. 青岚境《千里江山》手绘青绿长卷舆图（M 键，朱砂淡墨线索范围圈，零自动寻路） ====================
 func open_world_map_modal() -> void:
-	_open_base("map", Vector2(1080.0, 640.0))
+	_open_base("map", Vector2(1112.0, 668.0))
 	_add_header("【青岚境 · 山水风物舆图】淡墨圆圈为《问道手札》线索大致范围（无自动寻路）")
 
-	var canvas: Control = Control.new()
-	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	canvas.draw.connect(func() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, canvas.size)
-		canvas.draw_rect(r, Color("#CEC3B0"), true)
-		canvas.draw_rect(r, Color("#6E5233"), false, 3.0)
+	var map_center: CenterContainer = CenterContainer.new()
+	map_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_card_vbox.add_child(map_center)
+
+	var map_stage: Control = Control.new()
+	map_stage.custom_minimum_size = Vector2(1024.0, 544.0)
+	map_stage.size = Vector2(1024.0, 544.0)
+	map_center.add_child(map_stage)
+
+	var map_tex: TextureRect = TextureRect.new()
+	map_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_tex.stretch_mode = TextureRect.STRETCH_SCALE
+	map_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/ui/frames/ui_qinglan_world_map.png"):
+		map_tex.texture = load("res://assets/ui/frames/ui_qinglan_world_map.png") as Texture2D
+	map_stage.add_child(map_tex)
+
+	var overlay: Control = Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.draw.connect(func() -> void:
 		var font: Font = UIThemeBuilder.get_bold_font()
 		if font == null:
 			font = ThemeDB.fallback_font
 
+		if map_tex.texture == null:
+			overlay.draw_rect(Rect2(Vector2.ZERO, overlay.size), Color("#CEC3B0"), true)
+
+		# 左上留白题跋与朱砂方印
+		var title_box: Rect2 = Rect2(26.0, 24.0, 412.0, 72.0)
+		overlay.draw_rect(title_box, Color(0.87, 0.82, 0.72, 0.88), true)
+		overlay.draw_rect(title_box, Color(0.38, 0.28, 0.18, 0.86), false, 2.0)
+		overlay.draw_rect(Rect2(36.0, 34.0, 46.0, 48.0), Color("#982E22"), true)
+		overlay.draw_rect(Rect2(39.0, 37.0, 40.0, 42.0), Color("#F2E6D2"), false, 1.0)
+		overlay.draw_string(font, Vector2(43.0, 66.0), "青岚", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#F6EFE2"))
+		overlay.draw_string(font, Vector2(94.0, 53.0), "青岚三境 · 千里烟雨风物全卷", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#241B14"))
+		overlay.draw_string(font, Vector2(94.0, 80.0), "朱砂淡墨圈：当前主脉线索指向方位", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#8E2822"))
+
+		# 三大画卷地标锚点与避让留白题牌（零遮挡水镇屋宇、栈桥破庙与古窟树洞！）
 		var zones: Array[Dictionary] = [
-			{"id": "tingyu_town", "pos": Vector2(210.0, 340.0), "title": "① 听雨镇 & 济世药庐", "sub": "茶寮 · 药肆丹炉 · 散修地摊"},
-			{"id": "qinglan_pass", "pos": Vector2(520.0, 240.0), "title": "② 风雨山道 & 青岚破庙", "sub": "巡逻狼群 · 救兽契宠 · 竹林劫修 · 悬崖石匣"},
-			{"id": "cangmu_cave", "pos": Vector2(835.0, 165.0), "title": "③ 苍木灵枢古窟", "sub": "火焚毒棘 · 水净瘴池 · 敛息偷草 · 雾隐狼王"},
+			{
+				"id": "tingyu_town",
+				"pin": Vector2(276.0, 378.0),
+				"plaque": Rect2(28.0, 148.0, 272.0, 62.0),
+				"title": "壹 · 听雨镇与济世药庐",
+				"sub": "茶寮听风 · 药肆丹炉 · 散修地摊",
+			},
+			{
+				"id": "qinglan_pass",
+				"pin": Vector2(588.0, 224.0),
+				"plaque": Rect2(374.0, 444.0, 308.0, 62.0),
+				"title": "贰 · 风雨山道与青岚破庙",
+				"sub": "救兽契宠 · 竹林劫修 · 悬崖石匣",
+			},
+			{
+				"id": "cangmu_cave",
+				"pin": Vector2(892.0, 132.0),
+				"plaque": Rect2(698.0, 444.0, 298.0, 62.0),
+				"title": "叁 · 苍木灵枢古窟",
+				"sub": "焚棘净池 · 敛息采药 · 雾隐狼王",
+			},
 		]
-		canvas.draw_dashed_line(zones[0]["pos"] as Vector2, zones[1]["pos"] as Vector2, Color("#4A3D31"), 3.0, 10.0)
-		canvas.draw_dashed_line(zones[1]["pos"] as Vector2, zones[2]["pos"] as Vector2, Color("#4A3D31"), 3.0, 10.0)
+
+		# 绘制《问道手札》手绘双笔朱砂线索范围圈
+		var main_st: String = str(CampaignState.quest_states.get("q_main_ch01", ""))
+		var hint_pt: Vector2 = zones[0]["pin"] as Vector2
+		if main_st == "stage_go_temple":
+			hint_pt = zones[1]["pin"] as Vector2
+		elif main_st.begins_with("stage_enter") or main_st.begins_with("stage_wolf"):
+			hint_pt = zones[2]["pin"] as Vector2
+		overlay.draw_arc(hint_pt, 66.0, 0.12, TAU - 0.18, 44, Color(0.72, 0.20, 0.15, 0.78), 3.2, true)
+		overlay.draw_arc(hint_pt + Vector2(2.0, -1.5), 71.0, 0.55, TAU - 0.42, 40, Color(0.64, 0.18, 0.14, 0.42), 1.6, true)
 
 		for zd: Dictionary in zones:
-			var zp: Vector2 = zd["pos"] as Vector2
+			var zp: Vector2 = zd["pin"] as Vector2
+			var pr: Rect2 = zd["plaque"] as Rect2
 			var zid: String = str(zd["id"])
 			var is_cur: bool = (CampaignState.current_zone_id == zid)
-			canvas.draw_circle(zp, 68.0, Color("#23483E") if is_cur else Color("#8C7A62"))
-			canvas.draw_arc(zp, 74.0, 0.0, TAU, 36, UIThemeBuilder.COL_BRONZE_GOLD if is_cur else Color("#3E352D"), 3.0)
-			canvas.draw_string(font, zp + Vector2(-95.0, 98.0), str(zd["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#221B16"))
-			canvas.draw_string(font, zp + Vector2(-105.0, 122.0), str(zd["sub"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#4D4238"))
-			if is_cur:
-				canvas.draw_string(font, zp + Vector2(-42.0, 6.0), "【当前所在】", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#FCE49C"))
 
-		# 绘制《问道手札》淡墨搜索范围圈
-		var main_st: String = str(CampaignState.quest_states.get("q_main_ch01", ""))
-		var hint_pt: Vector2 = zones[0]["pos"] as Vector2
-		if main_st == "stage_go_temple":
-			hint_pt = zones[1]["pos"] as Vector2
-		elif main_st.begins_with("stage_enter") or main_st.begins_with("stage_wolf"):
-			hint_pt = zones[2]["pos"] as Vector2
-		canvas.draw_arc(hint_pt, 96.0, 0.0, TAU, 40, Color(0.72, 0.24, 0.18, 0.65), 3.0)
-		canvas.draw_string(font, Vector2(40.0, 48.0), "朱砂淡墨圈：当前主脉线索指向方位", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#8E2822"))
+			# 引线与地脉玉印锚点
+			var anchor_edge: Vector2 = Vector2(
+				clampf(zp.x, pr.position.x + 24.0, pr.end.x - 24.0),
+				pr.end.y if pr.get_center().y < zp.y else pr.position.y
+			)
+			overlay.draw_line(anchor_edge, zp, UIThemeBuilder.COL_BRONZE_GOLD if is_cur else Color(0.24, 0.19, 0.14, 0.76), 2.0, true)
+			overlay.draw_circle(zp, 11.0, Color("#1A3C32") if is_cur else Color("#28211B"))
+			overlay.draw_arc(zp, 11.5, 0.0, TAU, 24, UIThemeBuilder.COL_GILT_BRIGHT if is_cur else UIThemeBuilder.COL_BRONZE_GOLD, 2.2, true)
+			overlay.draw_circle(zp, 5.2, Color("#68D8B2") if is_cur else UIThemeBuilder.COL_BRONZE_GOLD)
+
+			# 乌木镶金地名题签牌
+			overlay.draw_rect(pr, Color(0.12, 0.10, 0.09, 0.92) if is_cur else Color(0.15, 0.13, 0.11, 0.88), true)
+			overlay.draw_rect(pr, UIThemeBuilder.COL_BRONZE_GOLD if is_cur else UIThemeBuilder.COL_BRONZE_DIM, false, 2.0 if is_cur else 1.5)
+			overlay.draw_string(font, pr.position + Vector2(12.0, 26.0), str(zd["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UIThemeBuilder.COL_GILT_BRIGHT if is_cur else UIThemeBuilder.COL_XUAN_WARM)
+			overlay.draw_string(font, pr.position + Vector2(12.0, 50.0), str(zd["sub"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#B9DFD0") if is_cur else Color("#C8BCA6"))
+
+			if is_cur:
+				var badge_r: Rect2 = Rect2(zp.x - 52.0, zp.y - 38.0, 104.0, 24.0)
+				overlay.draw_rect(badge_r, Color(0.11, 0.24, 0.20, 0.94), true)
+				overlay.draw_rect(badge_r, UIThemeBuilder.COL_GILT_BRIGHT, false, 1.5)
+				overlay.draw_string(font, badge_r.position + Vector2(6.0, 18.0), "【当前所在】", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_GILT_BRIGHT)
 	)
-	_card_vbox.add_child(canvas)
+	map_stage.add_child(overlay)
 
 
 ## ==================== 5. 存档读档面板 & 4 总线音频/无障碍/改键设置 ====================

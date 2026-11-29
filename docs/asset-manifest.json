@@ -1000,73 +1000,83 @@
     },
     {
       "path": "project/assets/ui/frames/hud_action_bar_bg.png",
-      "source_path": "assets_src/ui/r1_hud_frames_source.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
       "category": "ui_frame",
-      "dimensions": "512x128",
-      "sha256": "c5f3b8d460f6fe0b0c7efb822d568e00f221d3edfe5ac1074f9d4ec8e40addf4",
-      "creation_method": "tools/build_polish_r1_assets.py (2x supersampled SDF bevel relief, anisotropic ebony woodgrain & gilt-bronze Ruyi filigree, aligned to master_b_cangmu_rtwp.png) | Spec: Carved #292620 ebony & gilt-bronze bottom action bar pedestal",
-      "generated_date": "2026-11-27",
-      "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_ebony_hud_ornaments_raw.jpg) + tools/build_deep_d1_artifact_ui.py carved rosewood & gilt-bronze Ruyi action-bar pedestal extraction",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "03f60117ea811f78c9ab6dcc26d826481d256f3d32f2241321cfa9b912e58b8b"
     },
     {
       "path": "project/assets/ui/frames/hud_avatar_frame.png",
-      "source_path": "assets_src/ui/r1_hud_frames_source.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
       "category": "ui_frame",
-      "dimensions": "128x128",
-      "sha256": "49881a66e8b4a0a16669335e61550d065c9c7344bd5f937c6d772ef22cc5fad8",
-      "creation_method": "tools/build_polish_r1_assets.py (2x supersampled SDF bevel relief, anisotropic ebony woodgrain & gilt-bronze Ruyi filigree, aligned to master_b_cangmu_rtwp.png) | Spec: Double-rimmed gilt-bronze & ebony F1-F3 portrait frame with Ruyi corners",
-      "generated_date": "2026-11-27",
-      "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_ebony_hud_ornaments_raw.jpg) + tools/build_deep_d1_artifact_ui.py 96x96 gilt-bronze & dark-jade portrait frame with transparent inner window",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "8bfaedcc649c128a1cbe50f80e606e57b7f301fd48d1bd71088523387cf6a092"
     },
     {
       "path": "project/assets/ui/frames/hud_bar_wing_l.png",
-      "source_path": "assets_src/ui/r1_hud_frames_source.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
       "category": "ui_frame",
-      "dimensions": "220x108",
-      "sha256": "4e1cc82f4e166be2bcb9c2ba5aba6435a4c19cc241b72c7ba79d8a7f3b12f351",
-      "creation_method": "tools/build_polish_r1_assets.py (2x supersampled SDF bevel relief, anisotropic ebony woodgrain & gilt-bronze Ruyi filigree, aligned to master_b_cangmu_rtwp.png) | Spec: Left cascading Song-Ming Ruyi cloud-scroll ebony-gilt wing",
-      "generated_date": "2026-11-27",
-      "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_ebony_hud_ornaments_raw.jpg) + tools/build_deep_d1_artifact_ui.py sculpted ebony-gilt left cloud wing cutout",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "a7f568e2b99baa82054a357ccd570baf60ecc23441cc8d8d9b82e53a0f552de9"
     },
     {
       "path": "project/assets/ui/frames/hud_bar_wing_r.png",
-      "source_path": "assets_src/ui/r1_hud_frames_source.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
       "category": "ui_frame",
-      "dimensions": "220x108",
-      "sha256": "86d90245a42facc8852ca142bc00a303bb3a8d537ea7b0a978283970f4f3c96a",
-      "creation_method": "tools/build_polish_r1_assets.py (2x supersampled SDF bevel relief, anisotropic ebony woodgrain & gilt-bronze Ruyi filigree, aligned to master_b_cangmu_rtwp.png) | Spec: Right cascading Song-Ming Ruyi cloud-scroll ebony-gilt wing (mask mirrored before top-left lighting)",
-      "generated_date": "2026-11-27",
-      "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_ebony_hud_ornaments_raw.jpg) + tools/build_deep_d1_artifact_ui.py sculpted ebony-gilt right cloud wing cutout",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "866f46342c5ae0191dddd553ce4f2c9c58220c2beb4de5c3f67bbd32b8ccb814"
     },
     {
       "path": "project/assets/ui/frames/hud_boss_plaque_bg.png",
-      "source_path": "assets_src/ui/r1_hud_frames_source.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
       "category": "ui_frame",
-      "dimensions": "640x164",
-      "sha256": "1c9758da8b5a8590ec99e540893f52193d5a44f5c04bb40e425d3b6165061e96",
-      "creation_method": "tools/build_polish_r1_assets.py (2x supersampled SDF bevel relief, anisotropic ebony woodgrain & gilt-bronze Ruyi filigree, aligned to master_b_cangmu_rtwp.png) | Spec: Top-center #181513 ebony & gilt-bronze Boss plaque frame",
-      "generated_date": "2026-11-27",
-      "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_ebony_hud_ornaments_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-ebony & gilt-Ruyi boss plaque",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "3a40977121de920a73a34adbddccda57545619df319bb3c0b77b5711917b30f0"
     },
     {
       "path": "project/assets/ui/frames/hud_formation_plaque.png",
-      "source_path": "assets_src/ui/r1_hud_frames_source.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
       "category": "ui_frame",
-      "dimensions": "340x46",
-      "sha256": "f07932396ec617c70f00f501700be1cf1ea3d6f37e67718fb66a72fcdb064d65",
-      "creation_method": "tools/build_polish_r1_assets.py (2x supersampled SDF bevel relief, anisotropic ebony woodgrain & gilt-bronze Ruyi filigree, aligned to master_b_cangmu_rtwp.png) | Spec: Stepped raised ebony-gilt Qimen formation plaque with cloud ears",
-      "generated_date": "2026-11-27",
-      "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+      "creation_method": "tools/build_deep_d1_artifact_ui.py 2x-supersampled stepped ebony-gilt & celadon Qimen formation plaque",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "3bdadd1d77144254e0146cf2e3737b5455eb22b14714cda3ff5669c6746a00d9"
+    },
+    {
+      "path": "project/assets/ui/frames/hud_minimap_scroll_frame.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "tools/build_deep_d1_artifact_ui.py carved rosewood & gilt-filigree minimap cartography frame",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "4a113ca8821a83212980867b2f2e11bfdcec0ac540d1f2d2bbd7654df020b15b"
+    },
+    {
+      "path": "project/assets/ui/frames/hud_party_card_bg.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "tools/build_deep_d1_artifact_ui.py 2x-supersampled unified ebony-bronze party frame chassis",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "a944fa6991cde49cb90a8a1d9d28bc47daa064948cc8462a3eaceb443eac0235"
     },
     {
       "path": "project/assets/ui/frames/hud_slot_frame.png",
-      "source_path": "assets_src/ui/r1_hud_frames_source.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
       "category": "ui_frame",
-      "dimensions": "96x96",
-      "sha256": "cdc179ebe746433c0508a2f8ee9dc79dedaae9eeb2888d6266bc325240023b6e",
-      "creation_method": "tools/build_polish_r1_assets.py (2x supersampled SDF bevel relief, anisotropic ebony woodgrain & gilt-bronze Ruyi filigree, aligned to master_b_cangmu_rtwp.png) | Spec: Recessed dark-ebony & bronze skill slot frame with celadon-jade corner inlays",
-      "generated_date": "2026-11-27",
-      "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+      "creation_method": "tools/build_deep_d1_artifact_ui.py 2x-supersampled obsidian-jade recessed slot & engraved bronze keycap housing",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "c8efe4218755184ee262b43c79ed058b614558680fd48ab920d8a950728c0844"
+    },
+    {
+      "path": "project/assets/ui/frames/hud_subbar_plaque.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "tools/build_deep_d1_artifact_ui.py 2x-supersampled ebony-jade shoulder sub-plaque",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "4c540ab9df97d06b9b56eeff1b7f35c7f618e60447f054db27d71e6d0f2c5e17"
     },
     {
       "path": "project/assets/ui/frames/narrative_roller_cap_l.png",
@@ -1117,6 +1127,46 @@
       "creation_method": "tools/build_polish_r2_actors.py (2x supersampled Song-Ming ebony/bronze/Xuan procedural relief & master_c stage reconstruction) | Spec: Ghost-free rainy night ruined temple stage backdrop reconstructed from master_c_temple_stage_raw.jpg",
       "generated_date": "2026-11-27",
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/ui/frames/ui_btn_ebony_hover.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "tools/build_deep_d1_artifact_ui.py 2x-supersampled carved ebony-bronze button plate (hover)",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "a836ad4993c204a0838157b8df67d9446f880e3fb684f19340a67bb5a9109ec6"
+    },
+    {
+      "path": "project/assets/ui/frames/ui_btn_ebony_normal.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "tools/build_deep_d1_artifact_ui.py 2x-supersampled carved ebony-bronze button plate (normal)",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "68b3e71056be3246c706499a563787d0b601d7c1a5bd5fd67cddba88910a0d7f"
+    },
+    {
+      "path": "project/assets/ui/frames/ui_modal_scroll_frame.png",
+      "source_path": "assets_src/ui/d1_qinglan_scroll_map_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_qinglan_scroll_map_raw.jpg Xuan texture) + tools/build_deep_d1_artifact_ui.py silk-mounted ebony-and-gilt modal scroll frame",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "3b7775a736aad8beb21f4768990c07806eb592aeb869ba75b836a1c5046a4e03"
+    },
+    {
+      "path": "project/assets/ui/frames/ui_qinglan_world_map.png",
+      "source_path": "assets_src/ui/d1_qinglan_scroll_map_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming Qianli Jiangshan pictorial scroll map: assets_src/ui/d1_qinglan_scroll_map_raw.jpg) + tools/build_deep_d1_artifact_ui.py mineral LUT & silk-border framing",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "8ba53d6be60ff5e1803d98911abd362b73444c715094baa344b872b5afcd7618"
+    },
+    {
+      "path": "project/assets/ui/frames/ui_xuan_loot_slip.png",
+      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
+      "category": "ui_frame",
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_ebony_hud_ornaments_raw.jpg) + tools/build_deep_d1_artifact_ui.py silk-mounted wooden-roller Xuan loot scroll extraction",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "345df323cbd4068c07ccbcd07114540beccdc46d608691f7d6d657d800e0deab"
     },
     {
       "path": "project/assets/ui/icons/avatar_gu_changqing.png",
@@ -1182,187 +1232,153 @@
       "path": "project/assets/ui/icons/eq_boots_mist.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "73978acd1d2c245021bb1dc6c77ccf4362e36504bced207c10e55d830d19f789",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_boots_mist.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "1fa0911c7be3416c7cc75e7aa67085c91558ceb218497e80e5cfb406220335d9"
     },
     {
       "path": "project/assets/ui/icons/eq_boots_wind.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "ccb75984f3ba74bb011ff4f464172e0d4fdb79e4ee76fff1ec4dd28e676c0f43",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_boots_wind.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "aa1d68220e755c9052c4dfee54e5dfacbbef4b0ae2b08a4172e106a4cefbfe30"
     },
     {
       "path": "project/assets/ui/icons/eq_needle_silver.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "e2a41a2bf4dbf40ea2be0f7e12b97eba8a56d3f33eebcdde1937ebd105472697",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_needle_silver.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "af2c322c216f74934b448861b4fb8490a938f0ef8ef6e9f09bbdfa3e9403f11e"
     },
     {
       "path": "project/assets/ui/icons/eq_pendant_jade.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "723bad6438968bd7f3be3f7fb5342d03d0384ff7c3fe7277dcfe43865dab6367",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_pendant_jade.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "79a3871cbc2fb40470825095362e990c6e5b6c3a38b75d195d7428b03c437f9f"
     },
     {
       "path": "project/assets/ui/icons/eq_pendant_tiger.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "2c1504a231e16d617a00dc9a07f3d1f6376574cfb44ef1e1c63810a585ebcf69",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_pendant_tiger.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "bc5377a5d018168dbc0a8590ddd3259f0b40360cc06d70acf0b57745c9c0da08"
     },
     {
       "path": "project/assets/ui/icons/eq_robe_cloud.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "2e52ea5804648485b99e9c9f9a5a1f4c16017b9df84d0507bac4a7343e343636",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_robe_cloud.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "f18c42727046b6ba0c386e0f7fc4f11972a41b4310105524a643e6a3dd5078d6"
     },
     {
       "path": "project/assets/ui/icons/eq_robe_herb.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "892f67173a89bf0daefc9d8fa462bbcd49ad38394fb3ab43b620adff22b28ef6",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_robe_herb.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "4a6ff29fd75202a3a8a0483acc345b42a1f59abb7bd7c05c6f895f44dd635033"
     },
     {
       "path": "project/assets/ui/icons/eq_robe_rain.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "63123e8729e79ff42d533112ae9f76a530a6336d98a0abdfeb0ec96ddb900efe",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_robe_rain.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "5cd34008680fa217bb0b3c935482dfc759b7b20746299b62ca4d6644cf7a6442"
     },
     {
       "path": "project/assets/ui/icons/eq_sword_ancient.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "2004d7e2c46f31fa863c87f87c5acaf08196147f3a1ca92694320c5b97dfd090",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_sword_ancient.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "b2da578ee1fb650b3ff8b1c79aa9b7b06990b0b07f59c62e098ab866ab4dc908"
     },
     {
       "path": "project/assets/ui/icons/eq_sword_iron.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "c31cffcdf8b6efc8bb7df64ce27b5710a8391a3c95879c3938cd26602cc2667c",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_sword_iron.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "7b865d4dddb46ca11fac11caa2b6f24bb094b19abcbe6fcbc0566701532f3a48"
     },
     {
       "path": "project/assets/ui/icons/eq_sword_qingyun.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "6a803d914f3bdc8dd86adc4fe87c43b1f8f3808d7dc347fa70ffc61e26885a9e",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_sword_qingyun.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "bd062bacc42629beb4c26ce5dc5ff459de55581ae34bb8b8742b8ad5a1f1b206"
     },
     {
       "path": "project/assets/ui/icons/eq_wrist_dew.png",
       "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "1f9deb05972681d7dc72f18a776c441524a2e90f21b9a8aab2bcfd88779c882b",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi equipment icon (eq_wrist_dew.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py dark-obsidian-jade harmonization",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "cf2203c5442d2d6d9af7282ae1536f4f1436849ce57d95c5be2cfffb146f7556"
     },
     {
       "path": "project/assets/ui/icons/herb_chiyang.png",
       "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "26bfe5375cc7da990ef972f917db36c5493fdc6b6f64737e7218fa3b56cd8d47",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (herb_chiyang.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_items_skills_raw.jpg) + tools/build_deep_d1_artifact_ui.py cream-card removal & dark-obsidian-jade medallion compositing",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "8be269b3f77d0d8265d72592200559790398cb72199d9e076d78a242653ab654"
     },
     {
       "path": "project/assets/ui/icons/herb_corrupt.png",
       "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "06f6422d3e607252b71dabc78612984d81c55e31c07f9e92d2a6112a268b0dee",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (herb_corrupt.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_items_skills_raw.jpg) + tools/build_deep_d1_artifact_ui.py cream-card removal & dark-obsidian-jade medallion compositing",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "8957ca6003c50271acf3a9bd808ac36bd9dcfe4f7f565c50ab23273c94f6b69f"
     },
     {
       "path": "project/assets/ui/icons/herb_ningqi.png",
       "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "0c96518906eb83ae675a76ea93e2df176597871c2d49a789c1ef50da030a62ac",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (herb_ningqi.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_items_skills_raw.jpg) + tools/build_deep_d1_artifact_ui.py cream-card removal & dark-obsidian-jade medallion compositing",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "1367315538285c084f13c6237e63c2ec25e7f52d58c7f66a886ccfc4b0031dfb"
     },
     {
       "path": "project/assets/ui/icons/herb_qingmu.png",
       "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "55aa67d8c9684e9c1eb6d0a377f505a87edf2eab0021d992c4b352e01b967b77",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Mineral hue tinting & bronze bevel framing.) | Prompt: Derived Song-Ming Gongbi icon (herb_qingmu.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_items_skills_raw.jpg) + tools/build_deep_d1_artifact_ui.py cream-card removal & dark-obsidian-jade medallion compositing",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "a8b0e8096435aefc10a0e7611de62b2bf939d39dfc0030b2839afb2784cb4e63"
     },
     {
       "path": "project/assets/ui/icons/hud_formation_bagua.png",
-      "source_path": "assets_src/ui/r8_hud_xuan_icons_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi warm Xuan-parchment skill/item icon: Z bronze-and-cinnabar Bagua compass) + tools/build_polish_r8_gait_town_and_hud.py 96x96 chamfered bronze framing",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "48fb6d7e7fc29d714f84fa5987692c3ac371764aa2d601b0fd4a9107e7e606d4"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: antique bronze and celadon Yin-Yang Bagua disc) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "9543bc70875071a367a3553b02d560507f434e020981cf663d93bb6b29316637"
     },
     {
       "path": "project/assets/ui/icons/item_dew.png",
-      "source_path": "assets_src/ui/r8_hud_xuan_icons_extra_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi warm Xuan-parchment skill/item icon: 6 celadon-jade double-bulb gourd with luminous spring-dew droplet) + tools/build_polish_r8_gait_town_and_hud.py 96x96 chamfered bronze framing",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "6bc3cdd8162789fcacfa0507c48a28b480fa44b300ee96bb6ccaf8513d89de70"
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_dark_jade_icons_raw.jpg) + tools/build_deep_d1_artifact_ui.py mineral hue variant (celadon-azure marrow-cleansing spring gourd)",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "b910d4ceab7e125f80da77c2f8d2ad4aa64d8593e847de04e4b912fac750a2eb"
     },
     {
       "path": "project/assets/ui/icons/item_pouch.png",
       "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "55309ceef5d9469ecda78978365fffde4b0918daaeea9a9828c440272213eaa9",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (item_pouch.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_items_skills_raw.jpg) + tools/build_deep_d1_artifact_ui.py cream-card removal & dark-obsidian-jade medallion compositing",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "dcb5c058b0185089f181f4c9ccce34db10e2f8a126cc79ee54c2674114c8339a"
     },
     {
       "path": "project/assets/ui/icons/item_scroll_page.png",
@@ -1376,23 +1392,19 @@
     },
     {
       "path": "project/assets/ui/icons/item_sword_shard.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "0c3ab15a4bdb85296a237a19005e47474bc4fbf06fdd734ae1c1ad31250f5aaa",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Mineral hue tinting & bronze bevel framing.) | Prompt: Derived Song-Ming Gongbi icon (item_sword_shard.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py obsidian-jade treasure variant (item_sword_shard.png)",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "244204d07362ea2eb52b6774df489e480dafb3f3723c7138a508c9489a887aca"
     },
     {
       "path": "project/assets/ui/icons/item_talisman_stealth.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "a5947584e3c5b6a505b2cc839eafa0a4d9e41cadefa67da226cd72797c6f8350",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (item_talisman_stealth.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: ochre-gilt stealth talisman with cinnabar runes) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "003dc878e0b0ea3fa7ec747c1c63e5f05a5b0b87def10a8f35daaf2f68c9bf0e"
     },
     {
       "path": "project/assets/ui/icons/mat_wolf_core.png",
@@ -1406,53 +1418,43 @@
     },
     {
       "path": "project/assets/ui/icons/pill_breakthrough.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "6eb1a84cfbf029d09a187efa14ffbd736c1be34c78e27e6ac69f9ea20491fabe",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Mineral hue tinting & bronze bevel framing.) | Prompt: Derived Song-Ming Gongbi icon (pill_breakthrough.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_dark_jade_icons_raw.jpg) + tools/build_deep_d1_artifact_ui.py mineral hue variant (radiant crimson-gold breakthrough pill)",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "468ca968cb5af15568e96733e89d2565451b2ba0f74598690ddee024eade62b7"
     },
     {
       "path": "project/assets/ui/icons/pill_burnt.png",
       "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "67cfcb2d1a43839da8bf560682fcc437c10047d8224adc4ccda1ce1e1e709738",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (pill_burnt.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_items_skills_raw.jpg) + tools/build_deep_d1_artifact_ui.py cream-card removal & dark-obsidian-jade medallion compositing",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "1281610f828a64f55c80bf130b9a96c0384c9ebaf6c98a19797d797edb784512"
     },
     {
       "path": "project/assets/ui/icons/pill_huichun.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "467644a83a452eca8c8a5921d9f19d7c6896753a2d821162fdab589ea1d0fdd3",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (pill_huichun.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: celadon-jade medicine gourd) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "8e118d62bac82922dc7b93c28e0c7ae02fe233915b49d23e53b00c93c888f517"
     },
     {
       "path": "project/assets/ui/icons/pill_juqi.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "c90407f174fd4736b86c061a28b11659664c349dc2299ec9f71435c2f56c345d",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (pill_juqi.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: golden qi-gathering pill in lacquer dish) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "dc01a00b8e355d89ec9e9d08b7910fc7f866a9e4334c925c9bd252c2a059ba47"
     },
     {
       "path": "project/assets/ui/icons/pill_qingmu.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "0939a78fb0094fea161232a21108d58a71d022fe4f6668e4915e42e3c163d418",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Mineral hue tinting & bronze bevel framing.) | Prompt: Derived Song-Ming Gongbi icon (pill_qingmu.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: Qingmu detox herb dispelling miasma) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "8d8040b945eb1af38775c4a450e18b6a304e6931645af7828ace0a02e7d2a5fb"
     },
     {
       "path": "project/assets/ui/icons/seal_earth.png",
@@ -1506,101 +1508,91 @@
     },
     {
       "path": "project/assets/ui/icons/sk_bond_qinglian.png",
-      "source_path": "assets_src/ui/r8_hud_xuan_icons_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi warm Xuan-parchment skill/item icon: R ebony-and-gold sword casket bursting with flying jade swords) + tools/build_polish_r8_gait_town_and_hud.py 96x96 chamfered bronze framing",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "3d619b7c6af5b637d9904b633cd5588f96be155b6a4d7c0c27c4ee67e1627c12"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: twin crossed swords over celadon lotus) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "3a2bbc75243cf7215e031076cd0ef6afff31cb29bf02ed425d070c080c848bab"
     },
     {
       "path": "project/assets/ui/icons/sk_earth_cleave.png",
-      "source_path": "assets_src/ui/r8_hud_xuan_icons_extra_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi warm Xuan-parchment skill/item icon: 2 bronze-gold broadsword cleaving ochre mountain rock waves) + tools/build_polish_r8_gait_town_and_hud.py 96x96 chamfered bronze framing",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "9c45c41d4f11cd0effca059a7f0c1d4fe3791d6bcf9949010be85fa417cbb6a8"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: ochre-bronze heavy mountain greatsword) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "5ead42d8e08b0ff1b3450d258f4a1ccbda1da9ededc5abb0ecf04ef460c653c5"
     },
     {
       "path": "project/assets/ui/icons/sk_fire_blade.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "046e41ba77a589a4daefb121c10e775935b094d4132475ac994fd06c44cdff53",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (sk_fire_blade.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: blazing cinnabar-flame sword) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "10aed44df0d270760d0653a56145d8e863e1382a0f98be9d268cf5b2a288d73e"
     },
     {
       "path": "project/assets/ui/icons/sk_interrupt_seal.png",
-      "source_path": "assets_src/ui/r8_hud_xuan_icons_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi warm Xuan-parchment skill/item icon: Q interrupt bronze sword slicing spell circle) + tools/build_polish_r8_gait_town_and_hud.py 96x96 chamfered bronze framing",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "9e50ad08db44337941ef4721120fb2c3aa0bfc07b750ede06b15dae9c3d6ef1f"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: gilt-bronze sword-mudra interrupt seal) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "55adcfcc1f8596a7ddb77913ebabaa7a2f1eaf46e817e43ffeb5a370221c92c2"
     },
     {
       "path": "project/assets/ui/icons/sk_lotus_shield.png",
-      "source_path": "assets_src/ui/r8_hud_xuan_icons_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi warm Xuan-parchment skill/item icon: E celadon-jade lotus shield talisman) + tools/build_polish_r8_gait_town_and_hud.py 96x96 chamfered bronze framing",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "e9449247c865f9a26182ca9ea867ae4119c58f6c72a7006fe5f9fdcdcc8e6781"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: celadon-gold lotus ward bell) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "ef169904b523239db71cd5c7ad75d608a83f5144fe08b4ce2207f64db3be9723"
     },
     {
       "path": "project/assets/ui/icons/sk_metal_sword.png",
-      "source_path": "assets_src/ui/r8_hud_xuan_icons_extra_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi warm Xuan-parchment skill/item icon: 1 silver-celadon jian slashing pale-jade wind-qi arc) + tools/build_polish_r8_gait_town_and_hud.py 96x96 chamfered bronze framing",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "7b0a9102976e7a10e676959fd1d30e685b0d1b822886abd8dd68f43ba692b899"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: celadon crescent-moon sword) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "7c5a6281f3e26bf756aa4cb035203f4778ae18388e0742200c8d8eb9859e7e14"
     },
     {
       "path": "project/assets/ui/icons/sk_sweet_rain.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "f102383a85b5b10e71aacb9eadea8f3f205d86d6a32d3166ee21cdeb2aa5e6bb",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Mineral hue tinting & bronze bevel framing.) | Prompt: Derived Song-Ming Gongbi icon (sk_sweet_rain.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: celadon sweet-rain porcelain vase) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "5b7bbec34770c4cf56b60dc1594fc95cb7b4cdf17d4e75573eeeeb82606edaa1"
     },
     {
       "path": "project/assets/ui/icons/sk_taunt_bell.png",
-      "source_path": "assets_src/ui/r8_hud_xuan_icons_extra_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi warm Xuan-parchment skill/item icon: Q antique bronze guardian bell radiating amber soundwaves) + tools/build_polish_r8_gait_town_and_hud.py 96x96 chamfered bronze framing",
-      "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
-      "sha256": "82a3961e52525e5d68d63cd2d25c4d2ed9a09026aadb4ceab9bc06d91857826d"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: antique bronze guardian taunt bell) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "be406b44f9e6a9fd07363554fbc07771975fa7000574bf474d72e48670e01a5e"
     },
     {
       "path": "project/assets/ui/icons/sk_water_stream.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "91335dd6f1b70bc0f86ddeef8f145336a379141f64eb4b1598d3cf9ac133f3d6",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (sk_water_stream.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: indigo-celadon surging stream wave) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "54c436fc1eb804703a37c754c5dc8e2f08c3808b21df4e93e98f5e9dd1384db8"
     },
     {
       "path": "project/assets/ui/icons/sk_wood_gale.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "8aadca39ce19ebd2400f357956d4a43639fda91d4418121caa01b390ab0e9e01",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Mineral hue tinting & bronze bevel framing.) | Prompt: Derived Song-Ming Gongbi icon (sk_wood_gale.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: emerald bamboo wind leaves) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "c87cb18b77e54a7b213299e25f9b83beec40f9fb8750de6d562383b1f9ae4cf9"
     },
     {
       "path": "project/assets/ui/icons/sk_wood_heal.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/d1_dark_jade_icons_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "6023341d41fc3b0ce26fb51ed8bca4e0687b54c7120bff1ce6765d792aa14094",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Mineral hue tinting & bronze bevel framing.) | Prompt: Derived Song-Ming Gongbi icon (sk_wood_heal.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming dark-obsidian-jade icon: luminous celadon healing lotus) + tools/build_deep_d1_artifact_ui.py 2x-supersampled bronze-jade bezel",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "e5ab3bc6e0f09306935b06ade96a570603848c7053471860547c47a50ad3f30b"
     },
     {
       "path": "project/assets/ui/icons/slot_silhouette_boots.png",
@@ -1654,33 +1646,27 @@
     },
     {
       "path": "project/assets/ui/icons/tr_qingnang.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "fc826788e491388428914ea6772c5f6499bcb77b038cf4f557482d2768456c58",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Mineral hue tinting & bronze bevel framing.) | Prompt: Derived Song-Ming Gongbi icon (tr_qingnang.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py obsidian-jade treasure variant (tr_qingnang.png)",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "2f813b4e0f36a282787a6b4784acf43ef556b07f45d15f09f3d4a0d86e7d5c2c"
     },
     {
       "path": "project/assets/ui/icons/tr_sword_box.png",
       "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "90c93d25d635729cef5278b87df92aa5f4b970b9e488d7681f9765b013e32ad4",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (96x96 grid crop, Song-Ming LUT & bronze-ebony frame bevel.) | Prompt: Song-Ming Gongbi item/skill icon (tr_sword_box.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_items_skills_raw.jpg) + tools/build_deep_d1_artifact_ui.py cream-card removal & dark-obsidian-jade medallion compositing",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "824f8f34746b585b270e66fccf0100f3d1b9c56b7e1218e572111da2f8a6610d"
     },
     {
       "path": "project/assets/ui/icons/tr_tassel.png",
-      "source_path": "assets_src/ui/ui_icon_sheet_items_skills_raw.jpg",
+      "source_path": "assets_src/ui/ui_icon_sheet_equips_raw.jpg",
       "category": "ui_icon",
-      "dimensions": "96x96",
-      "sha256": "9a53cae3865dea3e43da3637b38e03674e96f2af48245173ce7215624ca8547a",
-      "creation_method": "Gemini Image Generation (Song-Ming Gongbi style-locked) + tools/build_step2_assets.py (Mineral hue tinting & bronze bevel framing.) | Prompt: Derived Song-Ming Gongbi icon (tr_tassel.png)",
-      "generated_date": "2026-11-26",
-      "license": "Proprietary Original / Commercial-Permitted First-Party Production"
+      "creation_method": "Gemini Imagen (assets_src/ui/ui_icon_sheet_equips_raw.jpg) + tools/build_deep_d1_artifact_ui.py obsidian-jade treasure variant (tr_tassel.png)",
+      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
+      "sha256": "0b60502989cb963cc4317db881d939903b80b8c3332ff1b8f5be22b1b505c92f"
     },
     {
       "path": "project/assets/ui/masters/master_a_tingyu_town.png",
