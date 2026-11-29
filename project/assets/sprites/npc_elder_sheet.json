@@ -2,7 +2,7 @@
   "actor_id": "npc_elder",
   "cell_w": 224,
   "cell_h": 224,
-  "foot_y": 202,
+  "foot_y": 198,
   "cols": 6,
   "rows": {
     "idle_se": {
@@ -70,5 +70,6 @@
       "loop": false
     }
   },
-  "head_top_px": 155
+  "head_top_px": 142,
+  "canonical_base_foot_y": 202
 }

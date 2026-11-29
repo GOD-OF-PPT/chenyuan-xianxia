@@ -76,6 +76,11 @@ var _death_dissolve: float = 0.0
 var _visual_root_offset: Vector2 = Vector2.ZERO
 var _gait_lift: float = 0.0
 var _last_step_half: int = -1
+var _cur_col_offset: int = 0
+var _use_back_facing: bool = false
+var _prev_anim_world_pos: Vector2 = Vector2.ZERO
+var _has_prev_anim_pos: bool = false
+var wet_ground_reflection: bool = false
 
 ## Tier 1 头顶轻量宣纸气泡
 var _bark_text: String = ""
@@ -125,6 +130,9 @@ func setup_actor(
 	_visual_root_offset = Vector2.ZERO
 	_gait_lift = 0.0
 	_last_step_half = -1
+	_cur_col_offset = 0
+	_prev_anim_world_pos = position
+	_has_prev_anim_pos = false
 	_death_dissolve = 0.0
 	_hit_flash_timer = 0.0
 	_hit_flash_peak = 0.0
@@ -133,6 +141,7 @@ func setup_actor(
 	if p_sprite_id == "boss_mist_wolf_king":
 		facing_dir = Vector2(-1.0, 0.35).normalized()
 	_flipped_left = facing_dir.x < -0.08
+	_use_back_facing = facing_dir.y < -0.22
 	visible = true
 
 	if not SaveManager.settings_changed.is_connected(_on_comfort_settings_changed):
@@ -396,11 +405,20 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		elif is_moving:
 			next_state = "run"
 
+		var anim_dt: float = combat_delta
+		if next_state == "run" and _has_prev_anim_pos:
+			var dvec: Vector2 = position - _prev_anim_world_pos
+			if dvec.length_squared() < 8100.0:
+				var iso_spd: float = Vector2(dvec.x, dvec.y * 1.46).length() / maxf(0.001, combat_delta)
+				anim_dt = combat_delta * clampf(iso_spd / 215.0, 0.58, 1.34)
+		_prev_anim_world_pos = position
+		_has_prev_anim_pos = true
+
 		if next_state != _anim_state:
 			_anim_state = next_state
 			_anim_timer = 0.0
 		else:
-			_anim_timer += combat_delta
+			_anim_timer += anim_dt
 
 	if _sprite != null:
 		var target_alpha: float = stealth_alpha if alive else 0.72
@@ -421,11 +439,14 @@ func _resolve_effective_lookup_key() -> String:
 		return _one_shot_state
 	if is_casting and _anim_state != "cast_release":
 		return "cast_loop"
-	var use_back: bool = facing_dir.y < -0.22
+	if facing_dir.y < -0.22:
+		_use_back_facing = true
+	elif facing_dir.y > -0.06:
+		_use_back_facing = false
 	if _anim_state == "idle":
-		return "idle_ne" if use_back else "idle_se"
+		return "idle_ne" if _use_back_facing else "idle_se"
 	if _anim_state == "run":
-		return "run_ne" if use_back else "run_se"
+		return "run_ne" if _use_back_facing else "run_se"
 	return _anim_state
 
 
@@ -444,10 +465,11 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 
 	var raw_frame: int = int(floor(_anim_timer * fps))
 	var col_offset: int = (raw_frame % frame_cnt) if loops else mini(frame_cnt - 1, raw_frame)
+	_cur_col_offset = col_offset
 	var final_col: int = start_col + col_offset
 
 	_sprite.region_rect = Rect2(float(final_col * _cell_w), float(row_idx * _cell_h), float(_cell_w), float(_cell_h))
-	# 基础素材默认朝右下（+X）；交战竖向拉扯时启用轻回差防左右频闪，脱战保持即时响应
+	# 基础素材默认朝右下（+X）；交战竖向拉扯时启用轻回差防左右频闪，脱战保持确定性八向响应（契合 T1-F06-04）
 	var flip: bool = facing_dir.x < -0.08
 	if NotifyHub.combat_active:
 		flip = (facing_dir.x < 0.05) if _flipped_left else (facing_dir.x < -0.11)
@@ -478,18 +500,16 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 					if should_emit and is_inside_tree():
 						var is_left_step: bool = (cur_half % 2 == 0)
 						var perp_f: Vector2 = Vector2(-dir_n.y, dir_n.x) * (6.5 if is_left_step else -6.5)
-						footstep_landed.emit(self, global_position + dir_n * 6.5 + perp_f, is_left_step)
-			var sc_y_bob: float = absf(_sprite.scale.y)
-			var bob_y: float = -2.8 * _gait_lift * sc_y_bob
-			var lean_vec: Vector2 = dir_n * (1.6 + 0.9 * (1.0 - _gait_lift))
-			target_root = Vector2(lean_vec.x, lean_vec.y * 0.35 + bob_y)
+						footstep_landed.emit(self, global_position + dir_n * 5.0 + perp_f, is_left_step)
+			# 行走期间精灵原点 100% 锁死 FeetOrigin (0, 0)（骨盆轻微沉降已内嵌于关键帧，支撑靴底绝不离地漂浮！）
+			target_root = Vector2.ZERO
 		elif lookup_key == "attack_1" or lookup_key == "attack_2":
 			var lunge_t: float = sin(clampf(_anim_timer / 0.35, 0.0, 1.0) * PI)
 			target_root = dir_n * lunge_t * (14.0 if is_boss else 6.5)
 		elif lookup_key == "hit":
 			target_root = -dir_n * 4.5
 		if step_dt > 0.0:
-			_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 92.0)
+			_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 96.0)
 	_sprite.position = _visual_root_offset
 	if _occlusion_silhouette != null:
 		_occlusion_silhouette.region_rect = _sprite.region_rect
@@ -513,7 +533,7 @@ func contains_world_point(world_pt: Vector2) -> bool:
 
 func get_vfx_origin_world(slot: String = "weapon") -> Vector2:
 	var sc: Vector2 = _sprite.scale if _sprite != null else Vector2.ONE
-	var sign_x: float = -1.0 if facing_dir.x < -0.08 else 1.0
+	var sign_x: float = -1.0 if _flipped_left else 1.0
 	var lookup_key: String = _resolve_effective_lookup_key()
 	var eff_slot: String = "mouth" if slot == "roar" else slot
 
@@ -575,38 +595,65 @@ func _parse_anchor_offset(raw_val: Variant, fallback: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	# 35° 斜向柔化水墨接地阴影（绘于父节点底层，绝不受 actor_hit_flash.gdshader 闪白污染！）
+	# 三重宋明水墨踏地锚定系统（绘于父节点底层，绝不受 actor_hit_flash.gdshader 闪白污染！）：
+	# 1) 烟雨湿青石足底垂直倒影（对标 master_a_tingyu_town.png）
+	# 2) 收束贴合的环境漫射接地影（绝不外溢成黑滩）
+	# 3) 紧咬双靴底 / 裙摆底边的浓墨接触暗影（Ambient Occlusion）
 	var sh_alpha_mult: float = stealth_alpha
 	if not alive and faction == "enemy":
 		if _death_dissolve >= 1.15:
 			return
 		sh_alpha_mult = clampf(1.0 - (_death_dissolve / 1.15), 0.0, 1.0)
 
-	var sc_s: float = _sprite.scale.x if _sprite != null else 1.0
+	var sc_s: float = absf(_sprite.scale.x) if _sprite != null else 1.0
 	var lookup_s: String = _resolve_effective_lookup_key()
-	var sh_rx: float = 34.0
-	var sh_ry: float = 14.5
+	var is_quad: bool = sprite_id.begins_with("pet_") or sprite_id == "enemy_rot_wolf" or sprite_id == "enemy_wolf_pup"
+	var is_skirted: bool = (sprite_id == "shen_qinghe" or sprite_id == "npc_steward_zhou")
+	var flip_sign: float = -1.0 if _flipped_left else 1.0
+
+	# 1) 户外烟雨区湿青石足底倒影（自靴底无缝向下晕染，对标 master_a_tingyu_town.png）
+	if wet_ground_reflection and not SaveManager.reduced_motion and alive and not is_knocked_down() and _sprite != null and _sprite.texture != null:
+		var reg: Rect2 = _sprite.region_rect
+		var y_top: int = clampi(_foot_y - 52, 0, maxi(0, _cell_h - 6))
+		var y_bot: int = clampi(_foot_y + 9, y_top + 6, _cell_h)
+		var strip_h: float = float(y_bot - y_top)
+		var src_strip: Rect2 = Rect2(reg.position.x, reg.position.y + float(y_top), float(_cell_w), strip_h)
+		draw_set_transform(Vector2(_visual_root_offset.x, 1.0 * sc_s), 0.0, Vector2(flip_sign * sc_s, -sc_s * 0.32))
+		draw_texture_rect_region(
+			_sprite.texture,
+			Rect2(-float(_cell_w) * 0.5, -strip_h, float(_cell_w), strip_h),
+			src_strip,
+			Color(0.06, 0.09, 0.11, 0.25 * sh_alpha_mult)
+		)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# 2) 四阶柔化水墨接地晕影（严格贴合双足重心，不外溢成黑滩、亦无脱离靴底的硬边黑点）
+	var sh_rx: float = 24.5
+	var sh_ry: float = 9.2
 	if is_boss:
-		sh_rx = 186.0
-		sh_ry = 68.0
-	elif sprite_id.begins_with("pet_") or sprite_id == "enemy_rot_wolf" or sprite_id == "enemy_wolf_pup":
-		sh_rx = 44.0
-		sh_ry = 17.0
+		sh_rx = 182.0
+		sh_ry = 66.0
+	elif is_quad:
+		sh_rx = 30.0
+		sh_ry = 10.5
+	elif is_skirted:
+		sh_rx = 21.5
+		sh_ry = 8.0
 	else:
-		sh_rx = 42.0 if (lookup_s == "attack_1" or lookup_s == "attack_2" or lookup_s == "down") else 34.0
-		sh_ry = sh_rx * 0.42
-	if lookup_s == "run_se" or lookup_s == "run_ne":
-		var step_spread: float = 1.07 - 0.15 * _gait_lift
-		sh_rx *= step_spread
-		sh_ry *= (1.03 - 0.08 * _gait_lift)
-		sh_alpha_mult *= (1.08 - 0.14 * _gait_lift)
+		sh_rx = 33.0 if (lookup_s == "attack_1" or lookup_s == "attack_2" or lookup_s == "down") else 24.5
+		sh_ry = sh_rx * 0.38
+	if (lookup_s == "run_se" or lookup_s == "run_ne") and not is_skirted and not is_boss:
+		var idx_sp: int = posmod(_cur_col_offset, 6)
+		var stride_w: float = 1.16 if (idx_sp == 2 or idx_sp == 5) else (0.90 if (idx_sp == 1 or idx_sp == 4) else 1.04)
+		sh_rx *= stride_w
 	sh_rx *= sc_s
 	sh_ry *= sc_s
 
-	var sh_center: Vector2 = Vector2(4.0, 2.0) + Vector2(_visual_root_offset.x * 0.55, 0.0)
-	_draw_filled_ellipse(sh_center, sh_rx * 1.12, sh_ry * 1.12, Color(0.05, 0.05, 0.05, 0.14 * sh_alpha_mult))
-	_draw_filled_ellipse(sh_center, sh_rx * 0.86, sh_ry * 0.86, Color(0.05, 0.05, 0.05, 0.18 * sh_alpha_mult))
-	_draw_filled_ellipse(sh_center, sh_rx * 0.58, sh_ry * 0.58, Color(0.04, 0.04, 0.04, 0.21 * sh_alpha_mult))
+	var sh_center: Vector2 = Vector2(_visual_root_offset.x * 0.55, 0.0)
+	_draw_filled_ellipse(sh_center, sh_rx * 1.14, sh_ry * 1.14, Color(0.04, 0.05, 0.05, 0.10 * sh_alpha_mult))
+	_draw_filled_ellipse(sh_center, sh_rx * 0.88, sh_ry * 0.88, Color(0.03, 0.04, 0.04, 0.16 * sh_alpha_mult))
+	_draw_filled_ellipse(sh_center, sh_rx * 0.62, sh_ry * 0.62, Color(0.02, 0.03, 0.03, 0.23 * sh_alpha_mult))
+	_draw_filled_ellipse(sh_center, sh_rx * 0.38, sh_ry * 0.38, Color(0.02, 0.03, 0.03, 0.30 * sh_alpha_mult))
 
 	# 死怪绝不残留锁定红圈！
 	if not alive and faction == "enemy":

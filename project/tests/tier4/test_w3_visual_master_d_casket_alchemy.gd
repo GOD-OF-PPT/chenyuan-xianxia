@@ -265,7 +265,7 @@ func case_t4_w3_03_r3_cauldron_and_world_interactions() -> void:
 	world._camera.force_update_scroll()
 	await step_frames(2)
 
-	var rmb_world: Vector2 = Vector2(1210.0, 725.0)
+	var rmb_world: Vector2 = Vector2(1310.0, 815.0)
 	var rmb_scr: Vector2 = world.get_canvas_transform() * rmb_world
 	Input.warp_mouse(rmb_scr)
 	dispatch_input(make_mouse_motion_event(rmb_scr))

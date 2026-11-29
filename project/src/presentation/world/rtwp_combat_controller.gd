@@ -782,7 +782,7 @@ func step_world_and_combat(raw_delta: float, zone_bounds: Rect2) -> void:
 		pa.stealth_alpha = 0.52 if (stealth_timer > 0.0 and not in_combat) else 1.0
 		var prev_p: Vector2 = prev_party_pos.get(cid, pa.position) as Vector2
 		var moved_now: bool = (combat_delta > 0.0 and pa.position.distance_to(prev_p) > move_eps)
-		var is_mov: bool = moved_now or (pa == ctrl_actor and ctrl_moving_wasd) or (combat_delta <= 0.0 and pa.has_move_waypoint)
+		var is_mov: bool = moved_now or (combat_delta <= 0.0 and pa.has_move_waypoint)
 		pa.step_visuals(combat_delta, ui_delta, is_mov)
 
 	if pet_actor != null:
@@ -1050,18 +1050,26 @@ func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) ->
 					actor.set_facing(mdir)
 				actor.position = _resolve_move_collision(actor.position, actor.position + mdir * float(sheet.get("move_speed_px", 215.0)) * dt, zone_bounds)
 		elif cid != ctrl_id and not in_combat and ctrl_actor != null:
-			var follow_offset: Vector2 = Vector2(-54.0 * float(idx_slot), 28.0 * float((idx_slot % 2) * 2 - 1))
+			var raw_back: Vector2 = -ctrl_actor.facing_dir.normalized() if ctrl_actor.facing_dir.length_squared() > 0.001 else Vector2(-0.89, -0.45)
+			var prev_back: Vector2 = u.get("follow_back_dir", Vector2(-1.0, 0.0)) as Vector2
+			var trail_back: Vector2 = prev_back.move_toward(raw_back, dt * 3.2).normalized()
+			if trail_back.length_squared() < 0.01:
+				trail_back = Vector2(-1.0, 0.0)
+			u["follow_back_dir"] = trail_back
+			var trail_side: Vector2 = Vector2(-trail_back.y, trail_back.x) * float((idx_slot % 2) * 2 - 1)
+			var follow_offset: Vector2 = trail_back * (46.0 + 18.0 * float(idx_slot)) + trail_side * 24.0
 			var follow_goal: Vector2 = ctrl_actor.position + follow_offset
 			var to_f: Vector2 = follow_goal - actor.position
 			var f_dist: float = to_f.length()
 			var was_following: bool = bool(u.get("is_following", false))
-			var should_follow: bool = (f_dist > 46.0) if was_following else (f_dist > 74.0)
+			var should_follow: bool = (f_dist > 34.0) if was_following else (f_dist > 66.0)
 			u["is_following"] = should_follow
 			if should_follow and f_dist > 1.0:
 				var fdir: Vector2 = to_f / f_dist
 				actor.set_facing(fdir)
 				var prev_fpos: Vector2 = actor.position
-				actor.position = _resolve_move_collision(actor.position, actor.position + fdir * float(sheet.get("move_speed_px", 215.0)) * 1.05 * dt, zone_bounds)
+				var spd_ramp: float = clampf((f_dist - 24.0) / 48.0, 0.54, 1.06)
+				actor.position = _resolve_move_collision(actor.position, actor.position + fdir * float(sheet.get("move_speed_px", 215.0)) * spd_ramp * dt, zone_bounds)
 				if actor.position.distance_to(prev_fpos) < 0.2:
 					u["is_following"] = false
 
