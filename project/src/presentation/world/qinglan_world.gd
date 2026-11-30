@@ -81,6 +81,14 @@ var _env_anim_clock: float = 0.0
 var _tea_spy_actor: BattleActor = null
 var _sick_villager_actor: BattleActor = null
 var _canal_water_canvas: Node2D = null
+var _ink_mist_tex: Texture2D = null
+var _cliff_edge_tex: Texture2D = null
+var _ravine_gorge_tex: Texture2D = null
+var _distant_peak_tex: Texture2D = null
+var _cliff_mist_nodes: Array[Dictionary] = []
+var _pending_auto_interact: Dictionary = {}
+var _zone_fade_rect: ColorRect = null
+var _zone_fade_tween: Tween = null
 
 
 func _ready() -> void:
@@ -98,6 +106,14 @@ func _ready() -> void:
 		_xuan_nameplate_tex = load("res://assets/ui/frames/casket_xuan_nameplate.png") as Texture2D
 	if ResourceLoader.exists("res://assets/vfx/vfx_cast_bagua_jade.png"):
 		_interact_bagua_tex = load("res://assets/vfx/vfx_cast_bagua_jade.png") as Texture2D
+	if ResourceLoader.exists("res://assets/vfx/vfx_ink_cloud_mist.png"):
+		_ink_mist_tex = load("res://assets/vfx/vfx_ink_cloud_mist.png") as Texture2D
+	if ResourceLoader.exists("res://assets/world/prop_cliff_edge_modular.png"):
+		_cliff_edge_tex = load("res://assets/world/prop_cliff_edge_modular.png") as Texture2D
+	if ResourceLoader.exists("res://assets/world/prop_ravine_waterfall_gorge.png"):
+		_ravine_gorge_tex = load("res://assets/world/prop_ravine_waterfall_gorge.png") as Texture2D
+	if ResourceLoader.exists("res://assets/world/prop_distant_sword_peak.png"):
+		_distant_peak_tex = load("res://assets/world/prop_distant_sword_peak.png") as Texture2D
 	_load_custom_cursors()
 	_build_scene_layers()
 	_build_ui_layers()
@@ -235,6 +251,13 @@ func _build_ui_layers() -> void:
 	_notify_overlay.world_camera = _camera
 	_ui_canvas.add_child(_notify_overlay)
 
+	_zone_fade_rect = ColorRect.new()
+	_zone_fade_rect.color = Color(0.04, 0.06, 0.06, 0.0)
+	_zone_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone_fade_rect.visible = false
+	_ui_canvas.add_child(_zone_fade_rect)
+	UIThemeBuilder.bind_full_rect(_zone_fade_rect)
+
 
 func _connect_global_signals() -> void:
 	InputRouter.tactical_pause_toggled.connect(func() -> void: _combat_ctrl.toggle_tactical_pause())
@@ -295,7 +318,7 @@ func _connect_global_signals() -> void:
 		_narrative.start_dialogue(dlg_id, true)
 	)
 	_modals.stele_teleport_selected.connect(func(t_zone: String, t_spawn: String, _sid: String) -> void:
-		load_zone(t_zone, t_spawn, false)
+		load_zone(t_zone, t_spawn, false, true)
 	)
 	_modals.save_loaded_reload_zone.connect(func() -> void:
 		load_zone(CampaignState.current_zone_id, "", true)
@@ -340,7 +363,7 @@ func _on_escape_key() -> void:
 
 
 ## ==================== 三大无缝箱庭加载与装配 ====================
-func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: bool = false) -> void:
+func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: bool = false, fade_transition: bool = false) -> void:
 	var epoch: int = CampaignState.bump_scene_epoch()
 	CampaignState.current_zone_id = zone_id
 	if spawn_tag != "":
@@ -373,6 +396,8 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 	_tea_spy_actor = null
 	_sick_villager_actor = null
 	_canal_water_canvas = null
+	_cliff_mist_nodes.clear()
+	_pending_auto_interact.clear()
 	_zone_point_lights.clear()
 	_wet_road_materials.clear()
 	_puddle_zones.clear()
@@ -418,6 +443,17 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 	_sync_foreground_bamboo_positions(0.0)
 	_hud.bind_combat_controller(_combat_ctrl)
 	_hud.set_minimap_zone_geometry(_mm_roads, _mm_buildings, _mm_steles, _mm_portals, _npc_actors)
+	if fade_transition and _zone_fade_rect != null and not SaveManager.reduced_motion:
+		if _zone_fade_tween != null and _zone_fade_tween.is_valid():
+			_zone_fade_tween.kill()
+		_zone_fade_rect.visible = true
+		_zone_fade_rect.color = Color(0.04, 0.06, 0.06, 0.90)
+		_zone_fade_tween = create_tween()
+		_zone_fade_tween.tween_property(_zone_fade_rect, "color:a", 0.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_zone_fade_tween.tween_callback(func() -> void:
+			if _zone_fade_rect != null:
+				_zone_fade_rect.visible = false
+		)
 	InputRouter.set_mode(InputRouter.MODE_WORLD_COMBAT)
 
 	# 新开局入镇自动触发雨中独白（带纪元守卫防残留！）
@@ -925,17 +961,26 @@ func _physics_process(delta: float) -> void:
 			_tea_spy_actor.step_visuals(delta, delta, false)
 		if _sick_villager_actor != null and is_instance_valid(_sick_villager_actor):
 			_sick_villager_actor.step_visuals(delta, delta, false)
+		_step_pending_auto_interact()
 		_check_dynamic_zone_triggers()
 		_check_portal_overlap()
 		_update_interact_prompt_and_cursor()
 		_step_ambient_world_barks(delta)
 	else:
 		_alt_key_down = false
+		_pending_auto_interact.clear()
 		_clear_all_hover_outlines()
 	if _alt_nameplate_overlay != null:
 		_alt_nameplate_overlay.queue_redraw()
 	if _canal_water_canvas != null and is_instance_valid(_canal_water_canvas) and not SaveManager.reduced_motion:
 		_canal_water_canvas.queue_redraw()
+	if not _cliff_mist_nodes.is_empty() and not SaveManager.reduced_motion:
+		for cm: Dictionary in _cliff_mist_nodes:
+			var csp: Sprite2D = cm.get("sprite", null) as Sprite2D
+			if csp != null and is_instance_valid(csp):
+				var base_mp: Vector2 = cm.get("base_pos", Vector2.ZERO) as Vector2
+				var m_seed: float = float(cm.get("seed", 0.0))
+				csp.position = base_mp + Vector2(sin(_env_anim_clock * 0.24 + m_seed) * 42.0, cos(_env_anim_clock * 0.18 + m_seed) * 6.0)
 
 	# 镜头平滑跟随当前主控角色，远景 0.25x 视差偏移 + Layer 3 前景竹叶视差与动态光源呼吸
 	var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
@@ -962,6 +1007,44 @@ func _physics_process(delta: float) -> void:
 				rp.x = ZONE_BOUNDS.size.x
 			_rain_streaks[i] = rp
 		_rain_overlay.queue_redraw()
+
+
+func _step_pending_auto_interact() -> void:
+	if _pending_auto_interact.is_empty():
+		return
+	if _combat_ctrl.in_combat or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D):
+		_pending_auto_interact.clear()
+		return
+	var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
+	var pkind: String = str(_pending_auto_interact.get("kind", ""))
+	var pid: String = str(_pending_auto_interact.get("id", ""))
+	if pkind == "npc":
+		var target_npc: BattleActor = null
+		for npc: BattleActor in _npc_actors:
+			if is_instance_valid(npc) and npc.actor_id == pid:
+				target_npc = npc
+				break
+		if target_npc == null:
+			_pending_auto_interact.clear()
+			return
+		if target_npc.position.distance_to(ctrl_pos) <= 232.0:
+			_pending_auto_interact.clear()
+			_combat_ctrl.command_move_selected_to(ctrl_pos)
+			_trigger_npc_dialogue(target_npc.actor_id)
+	elif pkind == "inter":
+		var target_inter: Dictionary = {}
+		for inter: Dictionary in _interactables:
+			if str(inter.get("id", "")) == pid:
+				target_inter = inter
+				break
+		if target_inter.is_empty():
+			_pending_auto_interact.clear()
+			return
+		var ipos: Vector2 = target_inter.get("pos", Vector2.ZERO) as Vector2
+		if _interact_distance_to(ctrl_pos, ipos) <= maxf(212.0, float(target_inter.get("radius", 120.0))):
+			_pending_auto_interact.clear()
+			_combat_ctrl.command_move_selected_to(ctrl_pos)
+			_activate_interactable(target_inter)
 
 
 func _update_ysort_occlusion_fade(delta: float) -> void:
@@ -1043,7 +1126,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_left_click_world(world_pt: Vector2) -> void:
-	# 左键仅点选目标或取消框选，绝不绑定挥剑普攻！
+	# 左键仅点选目标、取消框选或脱战直点 NPC/器物趋近交互，绝不绑定挥剑普攻！
 	_combat_ctrl.box_selected_ids.clear()
 	for pa_var: Variant in _combat_ctrl.party_actors.values():
 		(pa_var as BattleActor).is_box_selected = false
@@ -1052,6 +1135,7 @@ func _handle_left_click_world(world_pt: Vector2) -> void:
 
 	for ea: BattleActor in _combat_ctrl.enemy_actors:
 		if is_instance_valid(ea) and ea.alive and ea.contains_world_point(world_pt):
+			_pending_auto_interact.clear()
 			_combat_ctrl.set_locked_enemy(ea.actor_id, false)
 			return
 
@@ -1059,8 +1143,30 @@ func _handle_left_click_world(world_pt: Vector2) -> void:
 		var cid: String = str(cid_var)
 		var pa: BattleActor = _combat_ctrl.party_actors[cid] as BattleActor
 		if pa.contains_world_point(world_pt):
+			_pending_auto_interact.clear()
 			_combat_ctrl.switch_controlled_member(cid, false)
 			return
+
+	if not _combat_ctrl.in_combat:
+		for npc_l: BattleActor in _npc_actors:
+			if is_instance_valid(npc_l) and _is_npc_hit_point(npc_l, world_pt):
+				if npc_l.position.distance_to(_combat_ctrl.get_controlled_actor_pos()) <= 240.0:
+					_pending_auto_interact.clear()
+					_trigger_npc_dialogue(npc_l.actor_id)
+				else:
+					_pending_auto_interact = {"kind": "npc", "id": npc_l.actor_id}
+					_combat_ctrl.command_move_selected_to(npc_l.position)
+				return
+		for inter_l: Dictionary in _interactables:
+			if _is_interactable_hit_point(inter_l, world_pt):
+				var ipos_l: Vector2 = inter_l.get("pos", Vector2.ZERO) as Vector2
+				if _interact_distance_to(_combat_ctrl.get_controlled_actor_pos(), ipos_l) <= maxf(220.0, float(inter_l.get("radius", 120.0))):
+					_pending_auto_interact.clear()
+					_activate_interactable(inter_l)
+				else:
+					_pending_auto_interact = {"kind": "inter", "id": str(inter_l.get("id", ""))}
+					_combat_ctrl.command_move_selected_to(ipos_l)
+				return
 
 
 func _interact_distance_to(pt: Vector2, ipos: Vector2) -> float:
@@ -1142,6 +1248,7 @@ func _handle_right_click_world(world_pt: Vector2) -> void:
 	# 1. 右键敌人：锁定并开启自动平砍（若较远则趋近，绝不误生地面青玉水波）！
 	for ea: BattleActor in _combat_ctrl.enemy_actors:
 		if is_instance_valid(ea) and ea.alive and (ea.contains_world_point(world_pt) or ea.is_hovered):
+			_pending_auto_interact.clear()
 			_combat_ctrl.set_locked_enemy(ea.actor_id, true)
 			if not _combat_ctrl.in_combat:
 				var eu: Dictionary = _combat_ctrl.unit_states.get(ea.actor_id, {}) as Dictionary
@@ -1151,25 +1258,30 @@ func _handle_right_click_world(world_pt: Vector2) -> void:
 					_combat_ctrl.command_move_selected_to(ea.position)
 			return
 
-	# 2. 右键 NPC 或交互器物：近处直接交谈/开启，远处趋近且绝不误生地面青玉水波！
+	# 2. 右键 NPC 或交互器物：近处直接交谈/开启，远处自动趋近并在抵达瞬间触发交互（绝不误生地面青玉水波）！
 	if not _combat_ctrl.in_combat:
 		for npc: BattleActor in _npc_actors:
 			if is_instance_valid(npc) and _is_npc_hit_point(npc, world_pt):
 				if npc.position.distance_to(_combat_ctrl.get_controlled_actor_pos()) <= 240.0:
+					_pending_auto_interact.clear()
 					_trigger_npc_dialogue(npc.actor_id)
 				else:
+					_pending_auto_interact = {"kind": "npc", "id": npc.actor_id}
 					_combat_ctrl.command_move_selected_to(npc.position)
 				return
 		for inter: Dictionary in _interactables:
 			if _is_interactable_hit_point(inter, world_pt):
 				var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
 				if _interact_distance_to(_combat_ctrl.get_controlled_actor_pos(), ipos) <= maxf(220.0, float(inter.get("radius", 120.0))):
+					_pending_auto_interact.clear()
 					_activate_interactable(inter)
 				else:
+					_pending_auto_interact = {"kind": "inter", "id": str(inter.get("id", ""))}
 					_combat_ctrl.command_move_selected_to(ipos)
 				return
 
 	# 3. 右键地面：指挥选中队员或当前主控角色移动走位，并绽放青玉水波落点（敌/NPC/器物已提前返回，绝不误生水波）！
+	_pending_auto_interact.clear()
 	_combat_ctrl.command_move_selected_to(world_pt)
 	if _ground_vfx != null:
 		_ground_vfx.spawn_move_ripple(world_pt)
@@ -1586,7 +1698,7 @@ func _check_portal_overlap() -> void:
 			var tzone: String = str(portal["target_zone"])
 			var tspawn: String = str(portal["target_spawn"])
 			SaveManager.save_rolling_auto()
-			load_zone(tzone, tspawn, false)
+			load_zone(tzone, tspawn, false, true)
 			return
 
 
@@ -1775,12 +1887,12 @@ func _add_road_polygon(pts: PackedVector2Array, tex_path: String) -> void:
 						break
 				if not inside_adj:
 					feather.draw_colored_polygon(
-						PackedVector2Array([sa - fnorm * 2.0, sb - fnorm * 2.0, sb + fnorm * 22.0, sa + fnorm * 22.0]),
-						Color(0.15, 0.21, 0.17, 0.20)
+						PackedVector2Array([sa - fnorm * 2.5, sb - fnorm * 2.5, sb + fnorm * 28.0, sa + fnorm * 28.0]),
+						Color(0.11, 0.17, 0.14, 0.24)
 					)
 					feather.draw_colored_polygon(
-						PackedVector2Array([sa - fnorm * 1.5, sb - fnorm * 1.5, sb + fnorm * 10.0, sa + fnorm * 10.0]),
-						Color(0.14, 0.19, 0.16, 0.28)
+						PackedVector2Array([sa - fnorm * 1.5, sb - fnorm * 1.5, sb + fnorm * 11.0, sa + fnorm * 11.0]),
+						Color(0.06, 0.09, 0.08, 0.36)
 					)
 	)
 	_road_feather_sub.add_child(feather)
@@ -1900,6 +2012,19 @@ func _add_road_polygon(pts: PackedVector2Array, tex_path: String) -> void:
 	_road_curb_sub.add_child(curb)
 
 
+func _add_ground_contact_ao(center_pos: Vector2, width_px: float, height_px: float, alpha_val: float) -> void:
+	if _light_radial_tex == null or width_px <= 8.0 or height_px <= 6.0:
+		return
+	var ao_sp: Sprite2D = Sprite2D.new()
+	ao_sp.texture = _light_radial_tex
+	ao_sp.centered = true
+	ao_sp.position = center_pos
+	var bsz: Vector2 = _light_radial_tex.get_size()
+	ao_sp.scale = Vector2(width_px / maxf(1.0, bsz.x), height_px / maxf(1.0, bsz.y))
+	ao_sp.modulate = Color(0.02, 0.04, 0.04, alpha_val)
+	_ground_decor_layer.add_child(ao_sp)
+
+
 func _add_ysort_structure(tex_path: String, base_pos: Vector2, collision_r: float, can_occlude: bool) -> Sprite2D:
 	var sp: Sprite2D = Sprite2D.new()
 	sp.position = base_pos
@@ -1910,6 +2035,11 @@ func _add_ysort_structure(tex_path: String, base_pos: Vector2, collision_r: floa
 		var tw: float = float(tex.get_width())
 		var th: float = float(tex.get_height())
 		sp.offset = Vector2(-tw * 0.5, -th)
+		if not tex_path.contains("moored_boat"):
+			var ao_w: float = tw * (0.82 if can_occlude else 0.72)
+			var ao_h: float = clampf(th * 0.22, 24.0, 74.0)
+			var ao_a: float = 0.36 if can_occlude else 0.28
+			_add_ground_contact_ao(base_pos + Vector2(0.0, -6.0), ao_w, ao_h, ao_a)
 		if can_occlude:
 			var occ_rect: Rect2 = Rect2(base_pos.x - tw * 0.44, base_pos.y - th * 0.94, tw * 0.88, th * 0.80)
 			if tex_path.contains("alchemy_pavilion") or tex_path.contains("lantern_arch"):
@@ -1952,6 +2082,7 @@ func _add_ysort_wall_module(tex_path: String, mid_ground_pos: Vector2, flip_x: b
 		var th: float = float(tex.get_height())
 		var safe_off_y: float = clampf(offset_y, -th - 2.0, -th * 0.785)
 		sp.offset = Vector2(-tw * 0.5, safe_off_y)
+		_add_ground_contact_ao(mid_ground_pos + Vector2(0.0, 2.0), tw * 0.90, 44.0, 0.34)
 		if tex_path.contains("gatehouse"):
 			_occluder_sprites.append({
 				"sprite": sp,
@@ -2231,6 +2362,25 @@ func _draw_env_ground_fx() -> void:
 						Color(0.88, 0.78, 0.52, (0.55 if n_in else 0.24) * n_wake),
 						2.2 if n_in else 1.5
 					)
+		if not _pending_auto_interact.is_empty():
+			var beacon_pos: Vector2 = Vector2(-9999.0, -9999.0)
+			var p_kind: String = str(_pending_auto_interact.get("kind", ""))
+			var p_id: String = str(_pending_auto_interact.get("id", ""))
+			if p_kind == "npc":
+				for npc_p: BattleActor in _npc_actors:
+					if is_instance_valid(npc_p) and npc_p.actor_id == p_id:
+						beacon_pos = npc_p.position
+						break
+			elif p_kind == "inter":
+				for inter_p: Dictionary in _interactables:
+					if str(inter_p.get("id", "")) == p_id:
+						beacon_pos = inter_p.get("pos", Vector2.ZERO) as Vector2
+						break
+			if beacon_pos.x > -1000.0:
+				var bp: float = 0.86 + 0.14 * sin(_env_anim_clock * 6.0)
+				_env_ground_fx_overlay.draw_set_transform(beacon_pos + Vector2(0.0, 2.0), 0.0, Vector2(1.0, 0.44))
+				_env_ground_fx_overlay.draw_arc(Vector2.ZERO, 44.0 * bp, 0.0, TAU, 36, Color(0.56, 0.94, 0.82, 0.85), 2.5)
+				_env_ground_fx_overlay.draw_arc(Vector2.ZERO, 54.0 / maxf(0.5, bp), 0.0, TAU, 36, Color(0.96, 0.84, 0.48, 0.52), 1.4)
 		_env_ground_fx_overlay.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# 2. 绘制角色落步踩水波纹/飞溅水珠、泥草微尘、古窟石粉与屋檐雨滴同心圆
@@ -2477,7 +2627,9 @@ func _add_interactable(
 		sp.centered = false
 		var tex: Texture2D = load(tex_path) as Texture2D
 		sp.texture = tex
-		sp.offset = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
+		var itw: float = float(tex.get_width())
+		var ith: float = float(tex.get_height())
+		sp.offset = Vector2(-itw * 0.5, -ith)
 		if _hover_outline_shader != null:
 			var sm: ShaderMaterial = ShaderMaterial.new()
 			sm.shader = _hover_outline_shader
@@ -2487,6 +2639,8 @@ func _add_interactable(
 		if is_flat_ground:
 			_ground_decor_layer.add_child(sp)
 		else:
+			if not tex_path.contains("miasma") and not tex_path.contains("water"):
+				_add_ground_contact_ao(pos + Vector2(0.0, -4.0), itw * 0.70, clampf(ith * 0.24, 18.0, 44.0), 0.30)
 			_ysort_root.add_child(sp)
 
 	if kind == "stele":
@@ -2512,7 +2666,7 @@ func _add_zone_portal(rect: Rect2, target_zone: String, target_spawn: String, la
 		"label": label_txt,
 	})
 	_mm_portals.append(rect.get_center())
-	# 走近出口 760px 内平滑浮现古雅路标牌，并实时钳制于当前镜头视口与 HUD 安全区内，彻底根除屏幕边缘半截裁切！
+	# 走近出口 760px 内平滑浮现乌木错金八角路引牌，并实时钳制于当前镜头视口与 HUD 安全区内，彻底根除屏幕边缘半截裁切！
 	var marker: Node2D = Node2D.new()
 	marker.position = rect.get_center()
 	marker.z_index = 2
@@ -2523,7 +2677,7 @@ func _add_zone_portal(rect: Rect2, target_zone: String, target_spawn: String, la
 			return
 		var fade_a: float = clampf((760.0 - dist) / 170.0, 0.0, 1.0)
 		var font: Font = UIThemeBuilder.get_bold_font()
-		var w: float = font.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 18).x + 28.0
+		var w: float = font.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 18).x + 38.0
 		var vp_sz: Vector2 = get_viewport_rect().size / _camera.zoom
 		var cam_c: Vector2 = _camera.get_screen_center_position()
 		var cam_rect: Rect2 = Rect2(cam_c - vp_sz * 0.5, vp_sz)
@@ -2531,91 +2685,81 @@ func _add_zone_portal(rect: Rect2, target_zone: String, target_spawn: String, la
 		var world_y: float = clampf(cpos.y - 22.0, maxf(24.0, cam_rect.position.y + 24.0), minf(ZONE_BOUNDS.size.y - 60.0, cam_rect.end.y - 60.0))
 		if world_x + w > cam_rect.end.x - 368.0 and world_y < cam_rect.position.y + 266.0:
 			world_y = cam_rect.position.y + 268.0
-		if world_x < cam_rect.position.x + 340.0 and world_y + 36.0 > cam_rect.end.y - 428.0:
+		if world_x < cam_rect.position.x + 340.0 and world_y + 38.0 > cam_rect.end.y - 428.0:
 			world_y = cam_rect.end.y - 468.0
-		var box: Rect2 = Rect2(world_x - cpos.x, world_y - cpos.y, w, 36.0)
-		marker.draw_rect(box, Color(0.12, 0.11, 0.10, 0.92 * fade_a), true)
-		marker.draw_rect(box, Color(UIThemeBuilder.COL_BRONZE_GOLD.r, UIThemeBuilder.COL_BRONZE_GOLD.g, UIThemeBuilder.COL_BRONZE_GOLD.b, fade_a), false, 2.0)
-		marker.draw_string(font, Vector2(box.position.x + 14.0, box.position.y + 25.0), label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(UIThemeBuilder.COL_BRONZE_GOLD.r, UIThemeBuilder.COL_BRONZE_GOLD.g, UIThemeBuilder.COL_BRONZE_GOLD.b, fade_a))
+		var box: Rect2 = Rect2(world_x - cpos.x, world_y - cpos.y, w, 38.0)
+		var ch: float = 6.0
+		var oct: PackedVector2Array = PackedVector2Array([
+			Vector2(box.position.x + ch, box.position.y),
+			Vector2(box.end.x - ch, box.position.y),
+			Vector2(box.end.x, box.position.y + ch),
+			Vector2(box.end.x, box.end.y - ch),
+			Vector2(box.end.x - ch, box.end.y),
+			Vector2(box.position.x + ch, box.end.y),
+			Vector2(box.position.x, box.end.y - ch),
+			Vector2(box.position.x, box.position.y + ch),
+		])
+		marker.draw_colored_polygon(oct, Color(0.09, 0.11, 0.10, 0.94 * fade_a))
+		var oct_closed: PackedVector2Array = oct.duplicate()
+		oct_closed.append(oct[0])
+		marker.draw_polyline(oct_closed, Color(UIThemeBuilder.COL_BRONZE_GOLD.r, UIThemeBuilder.COL_BRONZE_GOLD.g, UIThemeBuilder.COL_BRONZE_GOLD.b, fade_a), 2.0)
+		marker.draw_rect(box.grow(-4.0), Color(0.32, 0.64, 0.54, 0.44 * fade_a), false, 1.0)
+		marker.draw_string(font, Vector2(box.position.x + 19.0, box.position.y + 26.0), label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.98, 0.90, 0.66, fade_a))
 	)
 	_ground_decor_layer.add_child(marker)
 	_portal_markers.append(marker)
 
 
 func _build_pass_mountain_ravines() -> void:
-	# 在两座杉木栈桥正下方绘制自然参差的斧劈皴山涧幽壑、溪石飞泉与流岚雾气！
-	var ravine_canvas: Node2D = Node2D.new()
-	ravine_canvas.name = "PassMountainRavines"
-	ravine_canvas.draw.connect(func() -> void:
-		var gorges: Array[Dictionary] = [
-			{"top": Vector2(928.0, 645.0), "bot": Vector2(1062.0, 1025.0), "hw": 78.0, "seed": 1.0},
-			{"top": Vector2(1338.0, 505.0), "bot": Vector2(1468.0, 865.0), "hw": 76.0, "seed": 2.7},
-		]
-		for g: Dictionary in gorges:
-			var p_top: Vector2 = g["top"] as Vector2
-			var p_bot: Vector2 = g["bot"] as Vector2
-			var hw: float = float(g["hw"])
-			var gseed: float = float(g["seed"])
-			var dir_v: Vector2 = (p_bot - p_top).normalized()
-			var perp: Vector2 = Vector2(-dir_v.y, dir_v.x)
-			var left_rim: PackedVector2Array = PackedVector2Array()
-			var right_rim: PackedVector2Array = PackedVector2Array()
-			var left_inner: PackedVector2Array = PackedVector2Array()
-			var right_inner: PackedVector2Array = PackedVector2Array()
-			var n_seg: int = 10
-			for si: int in range(n_seg + 1):
-				var u: float = float(si) / float(n_seg)
-				var taper: float = sin(u * PI) * 0.35 + 0.65
-				var jag_l: float = sin(float(si) * 2.3 + gseed) * 14.0
-				var jag_r: float = cos(float(si) * 2.1 + gseed * 1.4) * 14.0
-				var c_pt: Vector2 = p_top.lerp(p_bot, u)
-				left_rim.append(c_pt - perp * (hw * taper + jag_l))
-				right_rim.append(c_pt + perp * (hw * taper + jag_r))
-				left_inner.append(c_pt - perp * (hw * 0.48 * taper + jag_l * 0.5) + Vector2(0.0, 18.0))
-				right_inner.append(c_pt + perp * (hw * 0.48 * taper + jag_r * 0.5) + Vector2(0.0, 18.0))
+	# 在两座杉木栈桥正下方（且高于青石路面层、低于栈桥与山石层）装配宋明工笔手绘飞瀑深壑与水墨流岚，彻底消除路面斜切水花！
+	var ravine_root: Node2D = Node2D.new()
+	ravine_root.name = "PassMountainRavines"
+	_ground_decor_layer.add_child(ravine_root)
 
-			var outer_poly: PackedVector2Array = PackedVector2Array()
-			outer_poly.append_array(left_rim)
-			for ri: int in range(right_rim.size() - 1, -1, -1):
-				outer_poly.append(right_rim[ri])
-			ravine_canvas.draw_colored_polygon(outer_poly, Color(0.11, 0.15, 0.15, 0.96))
-
-			var stream_poly: PackedVector2Array = PackedVector2Array()
-			stream_poly.append_array(left_inner)
-			for ri2: int in range(right_inner.size() - 1, -1, -1):
-				stream_poly.append(right_inner[ri2])
-			ravine_canvas.draw_colored_polygon(stream_poly, Color(0.15, 0.25, 0.26, 0.92))
-
-			# 斧劈皴崖壁立面裂纹与苔石压边
-			for si2: int in range(n_seg):
-				var lp: Vector2 = left_rim[si2]
-				var rp: Vector2 = right_rim[si2]
-				ravine_canvas.draw_line(lp, lp + Vector2(6.0, 26.0), Color(0.06, 0.08, 0.08, 0.78), 2.2)
-				ravine_canvas.draw_line(rp, rp + Vector2(-6.0, 26.0), Color(0.06, 0.08, 0.08, 0.78), 2.2)
-			ravine_canvas.draw_polyline(left_rim, Color(0.28, 0.36, 0.32, 0.94), 5.0)
-			ravine_canvas.draw_polyline(right_rim, Color(0.28, 0.36, 0.32, 0.94), 5.0)
-
-			# 涧底飞瀑流泉与桥下轻岚云气
-			for fi: int in range(1, n_seg - 1):
-				var t0: float = float(fi) / float(n_seg)
-				var t1: float = float(fi + 1) / float(n_seg)
-				var fa: Vector2 = p_top.lerp(p_bot, t0) + perp * (sin(float(fi) * 1.8 + gseed) * 9.0) + Vector2(0.0, 16.0)
-				var fb: Vector2 = p_top.lerp(p_bot, t1) + perp * (sin(float(fi + 1) * 1.8 + gseed) * 9.0) + Vector2(0.0, 16.0)
-				ravine_canvas.draw_line(fa, fb, Color(0.58, 0.72, 0.70, 0.36), 9.0)
-				ravine_canvas.draw_line(fa - perp * 4.0, fb - perp * 4.0, Color(0.76, 0.86, 0.84, 0.30), 2.5)
-			for mu: float in [0.34, 0.66]:
-				var mc: Vector2 = p_top.lerp(p_bot, mu)
-				var mpts: PackedVector2Array = PackedVector2Array()
-				for mk: int in range(16):
-					var mang: float = TAU * float(mk) / 16.0
-					mpts.append(mc + Vector2(cos(mang) * (hw * 0.82), sin(mang) * 26.0))
-				ravine_canvas.draw_colored_polygon(mpts, Color(0.70, 0.82, 0.80, 0.14))
-	)
-	_ground_base_sub.add_child(ravine_canvas)
+	var bridge_gorges: Array[Dictionary] = [
+		{"center": Vector2(984.0, 824.0), "rot": 0.12, "flip": false, "sc": 0.86},
+		{"center": Vector2(1378.0, 708.0), "rot": 0.10, "flip": true, "sc": 0.80},
+	]
+	for bg: Dictionary in bridge_gorges:
+		var c_pt: Vector2 = bg["center"] as Vector2
+		var b_rot: float = float(bg["rot"])
+		var b_flip: bool = bool(bg["flip"])
+		var b_sc: float = float(bg["sc"])
+		if _light_radial_tex != null:
+			var chasm_ao: Sprite2D = Sprite2D.new()
+			chasm_ao.texture = _light_radial_tex
+			chasm_ao.centered = true
+			chasm_ao.position = c_pt
+			chasm_ao.rotation = b_rot
+			chasm_ao.scale = Vector2(246.0 / 256.0, 392.0 / 256.0) * (b_sc / 0.86)
+			chasm_ao.modulate = Color(0.05, 0.09, 0.08, 0.76)
+			ravine_root.add_child(chasm_ao)
+		if _ravine_gorge_tex != null:
+			for sub_i: int in range(2):
+				var gsp: Sprite2D = Sprite2D.new()
+				gsp.texture = _ravine_gorge_tex
+				gsp.centered = true
+				gsp.flip_h = b_flip if sub_i == 0 else (not b_flip)
+				gsp.position = c_pt + ((Vector2(-22.0, -82.0) if sub_i == 0 else Vector2(22.0, 78.0)) * (b_sc / 0.86))
+				gsp.rotation = b_rot * 0.45
+				gsp.scale = (Vector2(1.0, 1.04) if sub_i == 0 else Vector2(0.95, 1.0)) * b_sc
+				ravine_root.add_child(gsp)
+		if _ink_mist_tex != null:
+			var msp: Sprite2D = Sprite2D.new()
+			msp.texture = _ink_mist_tex
+			msp.centered = true
+			msp.position = c_pt + Vector2(0.0, 24.0)
+			msp.scale = Vector2(0.74, 0.54)
+			msp.modulate = Color(0.86, 0.94, 0.92, 0.28)
+			ravine_root.add_child(msp)
+			_cliff_mist_nodes.append({"sprite": msp, "base_pos": msp.position, "seed": c_pt.x * 0.01})
+	# 在东西两道飞瀑出水口与东桥台护岸压边苔石，令山涧水口浑然融于苍苔泥坡！
+	_add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(1018.0, 996.0), 0.0, false)
+	_add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(1426.0, 846.0), 0.0, false)
 
 
 func _build_pass_cliff_abyss() -> void:
-	# 1. 近岸断崖自然弧形折线与深渊墨色底谷（由南端斜切东北，拉开 430px 云海天堑且无生硬竖切边！）
+	# 1. 近岸断崖自然弧形折线与深渊青黛墨谷基底（由南端斜切东北，拉开 430px 云海天堑）
 	var rim_pts: PackedVector2Array = PackedVector2Array([
 		Vector2(1175.0, 1400.0),
 		Vector2(1230.0, 1170.0),
@@ -2631,87 +2775,112 @@ func _build_pass_cliff_abyss() -> void:
 
 	var abyss_poly: Polygon2D = Polygon2D.new()
 	abyss_poly.polygon = abyss_pts
-	abyss_poly.color = Color(0.06, 0.09, 0.09, 0.98)
+	abyss_poly.color = Color(0.05, 0.08, 0.09, 0.98)
 	_ground_decor_layer.add_child(abyss_poly)
 
-	# 2. 断崖立面皴擦岩壁、青苔崩石边沿、流岚云海与对岸百丈孤峰剑台
-	var cliff_canvas: Node2D = Node2D.new()
-	cliff_canvas.draw.connect(func() -> void:
-		# 近岸断崖陡壁下垂立面（斧劈皴深浅两层）
-		for seg_i: int in range(rim_pts.size() - 1):
-			var a: Vector2 = rim_pts[seg_i]
-			var b: Vector2 = rim_pts[seg_i + 1]
-			var drop_v: Vector2 = Vector2(36.0, 88.0) if seg_i <= 1 else Vector2(0.0, 92.0)
-			var drop_u: Vector2 = Vector2(14.0, 34.0) if seg_i <= 1 else Vector2(0.0, 36.0)
-			var wall_deep: PackedVector2Array = PackedVector2Array([
-				a, b, b + drop_v, a + drop_v
-			])
-			cliff_canvas.draw_colored_polygon(wall_deep, Color(0.12, 0.16, 0.16, 0.96))
-			var wall_upper: PackedVector2Array = PackedVector2Array([
-				a, b, b + drop_u, a + drop_u
-			])
-			cliff_canvas.draw_colored_polygon(wall_upper, Color(0.18, 0.24, 0.22, 0.96))
-			var crags: int = maxi(3, int(floor(a.distance_to(b) / 42.0)))
-			for c_i: int in range(crags):
-				var t: float = (float(c_i) + 0.5) / float(crags)
-				var cp: Vector2 = a.lerp(b, t)
-				cliff_canvas.draw_line(cp + Vector2(0.0, 6.0), cp + Vector2(-8.0, 68.0), Color(0.08, 0.11, 0.11, 0.78), 2.5)
-				cliff_canvas.draw_rect(Rect2(cp - Vector2(16.0, 6.0), Vector2(32.0, 11.0)), Color(0.28, 0.35, 0.32, 0.95), true)
+	# 1.5 悬崖底衬青黛暗岩幕墙（填平相邻崖块下缘 V 形齿隙，绝不露出生硬水平草皮裁切线！）
+	var rock_curtain: Polygon2D = Polygon2D.new()
+	rock_curtain.polygon = PackedVector2Array([
+		Vector2(1165.0, 1400.0),
+		Vector2(1222.0, 1166.0),
+		Vector2(1284.0, 980.0),
+		Vector2(1482.0, 960.0),
+		Vector2(1612.0, 810.0),
+		Vector2(2400.0, 780.0),
+		Vector2(2400.0, 928.0),
+		Vector2(1655.0, 956.0),
+		Vector2(1522.0, 1098.0),
+		Vector2(1345.0, 1126.0),
+		Vector2(1285.0, 1400.0),
+	])
+	rock_curtain.color = Color(0.11, 0.15, 0.14, 0.96)
+	_ground_decor_layer.add_child(rock_curtain)
 
-		# 渊底流岚云气（隔开近岸观景台与对岸孤峰）
-		var mist_bands: Array[Dictionary] = [
-			{"pos": Vector2(1460.0, 1065.0), "rx": 240.0, "ry": 44.0, "a": 0.18},
-			{"pos": Vector2(1620.0, 1005.0), "rx": 210.0, "ry": 38.0, "a": 0.15},
-			{"pos": Vector2(1560.0, 1175.0), "rx": 290.0, "ry": 52.0, "a": 0.14},
-			{"pos": Vector2(1960.0, 960.0), "rx": 260.0, "ry": 46.0, "a": 0.16},
+	# 2. 沿近岸断崖紧密交错叠拼宋明斧劈皴苔岩绝壁模块（草皮上唇上探 68px 完整遮盖多边形切边！）
+	var cliff_root: Node2D = Node2D.new()
+	cliff_root.name = "PassCliffLandscape"
+	_ground_decor_layer.add_child(cliff_root)
+
+	if _cliff_edge_tex != null:
+		var cliff_placements: Array[Dictionary] = [
+			{"pos": Vector2(1202.0, 1335.0), "rot": -0.44, "scale": Vector2(0.72, 0.92), "flip": false},
+			{"pos": Vector2(1245.0, 1165.0), "rot": -0.40, "scale": Vector2(0.74, 0.92), "flip": true},
+			{"pos": Vector2(1292.0, 1020.0), "rot": -0.26, "scale": Vector2(0.72, 0.94), "flip": false},
+			{"pos": Vector2(1412.0, 976.0), "rot": -0.08, "scale": Vector2(0.74, 0.94), "flip": true},
+			{"pos": Vector2(1548.0, 902.0), "rot": -0.34, "scale": Vector2(0.72, 0.92), "flip": false},
+			{"pos": Vector2(1688.0, 818.0), "rot": -0.06, "scale": Vector2(0.78, 0.94), "flip": true},
+			{"pos": Vector2(1885.0, 808.0), "rot": -0.03, "scale": Vector2(0.80, 0.96), "flip": false},
+			{"pos": Vector2(2088.0, 798.0), "rot": -0.04, "scale": Vector2(0.80, 0.94), "flip": true},
+			{"pos": Vector2(2292.0, 790.0), "rot": -0.03, "scale": Vector2(0.82, 0.95), "flip": false},
 		]
-		for mb: Dictionary in mist_bands:
-			var mpos: Vector2 = mb["pos"] as Vector2
-			var mrx: float = float(mb["rx"])
-			var mry: float = float(mb["ry"])
-			var ma: float = float(mb["a"])
-			var mpts: PackedVector2Array = PackedVector2Array()
-			for k: int in range(20):
-				var ang: float = TAU * float(k) / 20.0
-				mpts.append(mpos + Vector2(cos(ang) * mrx, sin(ang) * mry))
-			cliff_canvas.draw_colored_polygon(mpts, Color(0.72, 0.85, 0.83, ma))
+		for cp: Dictionary in cliff_placements:
+			var csp: Sprite2D = Sprite2D.new()
+			csp.texture = _cliff_edge_tex
+			csp.centered = false
+			csp.offset = Vector2(-280.0, -68.0)
+			csp.position = cp["pos"] as Vector2
+			csp.rotation = float(cp["rot"])
+			csp.scale = cp["scale"] as Vector2
+			csp.flip_h = bool(cp["flip"])
+			cliff_root.add_child(csp)
 
-		# 对岸孤峰绝壁石柱与台面（x=1690..1925, y=1025..1130）
-		var pillar_trunk: PackedVector2Array = PackedVector2Array([
-			Vector2(1695.0, 1095.0), Vector2(1915.0, 1090.0),
-			Vector2(1945.0, 1400.0), Vector2(1665.0, 1400.0),
-		])
-		cliff_canvas.draw_colored_polygon(pillar_trunk, Color(0.13, 0.18, 0.17, 0.98))
-		for p_x: int in [1730, 1775, 1825, 1875]:
-			cliff_canvas.draw_line(Vector2(float(p_x), 1105.0), Vector2(float(p_x - 14), 1390.0), Color(0.08, 0.11, 0.11, 0.82), 3.0)
+	# 渊底前半层轻岚云海（衬托于孤峰背后）
+	if _ink_mist_tex != null:
+		for mb_back: Dictionary in [
+			{"pos": Vector2(1515.0, 1055.0), "sc": Vector2(1.06, 0.72), "a": 0.28, "seed": 0.4},
+			{"pos": Vector2(1985.0, 975.0), "sc": Vector2(1.14, 0.76), "a": 0.24, "seed": 2.1},
+		]:
+			var bm_sp: Sprite2D = Sprite2D.new()
+			bm_sp.texture = _ink_mist_tex
+			bm_sp.centered = true
+			bm_sp.position = mb_back["pos"] as Vector2
+			bm_sp.scale = mb_back["sc"] as Vector2
+			bm_sp.modulate = Color(0.82, 0.92, 0.90, float(mb_back["a"]))
+			cliff_root.add_child(bm_sp)
+			_cliff_mist_nodes.append({"sprite": bm_sp, "base_pos": bm_sp.position, "seed": float(mb_back["seed"])})
 
-		var pinnacle_top: PackedVector2Array = PackedVector2Array([
-			Vector2(1715.0, 1035.0), Vector2(1885.0, 1030.0), Vector2(1925.0, 1075.0),
-			Vector2(1895.0, 1122.0), Vector2(1720.0, 1126.0), Vector2(1685.0, 1082.0),
-		])
-		cliff_canvas.draw_colored_polygon(pinnacle_top, Color(0.25, 0.33, 0.29, 0.98))
-		for p_i: int in range(pinnacle_top.size()):
-			var pa: Vector2 = pinnacle_top[p_i]
-			var pb: Vector2 = pinnacle_top[(p_i + 1) % pinnacle_top.size()]
-			cliff_canvas.draw_line(pa, pb, Color(0.42, 0.52, 0.47, 0.90), 3.0)
-	)
-	_ground_decor_layer.add_child(cliff_canvas)
+	# 对岸百丈青绿孤峰石柱（顶部苔台精准承托古修秘匣）
+	if _distant_peak_tex != null:
+		var peak_sp: Sprite2D = Sprite2D.new()
+		peak_sp.texture = _distant_peak_tex
+		peak_sp.centered = false
+		peak_sp.offset = Vector2(-162.0, -88.0)
+		peak_sp.position = Vector2(1785.0, 1085.0)
+		peak_sp.scale = Vector2(1.08, 1.06)
+		cliff_root.add_child(peak_sp)
+
+	# 渊底前景流岚云气（轻拂孤峰山腰，营造百丈深渊纵深感）
+	if _ink_mist_tex != null:
+		for mb_front: Dictionary in [
+			{"pos": Vector2(1445.0, 1165.0), "sc": Vector2(1.18, 0.78), "a": 0.30, "seed": 1.3},
+			{"pos": Vector2(1775.0, 1295.0), "sc": Vector2(1.24, 0.82), "a": 0.34, "seed": 3.2},
+			{"pos": Vector2(2115.0, 1185.0), "sc": Vector2(1.10, 0.74), "a": 0.25, "seed": 4.7},
+		]:
+			var fm_sp: Sprite2D = Sprite2D.new()
+			fm_sp.texture = _ink_mist_tex
+			fm_sp.centered = true
+			fm_sp.position = mb_front["pos"] as Vector2
+			fm_sp.scale = mb_front["sc"] as Vector2
+			fm_sp.modulate = Color(0.84, 0.93, 0.91, float(mb_front["a"]))
+			cliff_root.add_child(fm_sp)
+			_cliff_mist_nodes.append({"sprite": fm_sp, "base_pos": fm_sp.position, "seed": float(mb_front["seed"])})
 
 	# 3. 沿近岸整条弧形悬崖边沿铺设严密物理空气墙圆，100% 阻断徒步下渊！
 	for seg_i2: int in range(rim_pts.size() - 1):
 		_append_wall_segment_obstacles(rim_pts[seg_i2], rim_pts[seg_i2 + 1], 40.0, 44.0)
 
-	# 近岸观景台两侧镇崖巨石 + 对岸孤峰奇石与古修石匣（纯视觉隔渊相望！）
+	# 近岸观景台两侧镇崖巨石 + 对岸孤峰苔台上的古修石匣（纯视觉隔渊相望！）
 	_add_ysort_structure("res://assets/world/prop_cliff_rock.png", Vector2(1255.0, 985.0), 46.0, false)
 	_add_ysort_structure("res://assets/world/prop_cliff_rock.png", Vector2(1540.0, 925.0), 46.0, false)
-	_add_ysort_structure("res://assets/world/prop_cliff_rock.png", Vector2(1855.0, 1105.0), 0.0, false)
 	if ResourceLoader.exists("res://assets/world/prop_treasure_chest.png"):
 		var far_chest: Sprite2D = Sprite2D.new()
-		far_chest.position = Vector2(1765.0, 1095.0)
+		far_chest.position = Vector2(1776.0, 1088.0)
 		far_chest.centered = false
 		var ctex: Texture2D = load("res://assets/world/prop_treasure_chest.png") as Texture2D
 		far_chest.texture = ctex
+		far_chest.scale = Vector2(0.84, 0.84)
 		far_chest.offset = Vector2(-float(ctex.get_width()) * 0.5, -float(ctex.get_height()))
+		_add_ground_contact_ao(Vector2(1776.0, 1084.0), 82.0, 26.0, 0.34)
 		_ysort_root.add_child(far_chest)
 
 
@@ -3028,21 +3197,24 @@ func _build_town_waterfront_canal() -> void:
 func _draw_atmosphere_rain() -> void:
 	if CampaignState.current_zone_id == "cangmu_cave" or SaveManager.reduced_motion:
 		return
-	# 1. 宋明山水低空流岚雨雾（轻柔飘浮于街巷与竹林山腰，不遮挡读写且零荧光像素）
-	var mist_seeds: Array[Vector2] = [
-		Vector2(380.0, 1185.0),
-		Vector2(920.0, 1245.0),
-		Vector2(1540.0, 1165.0),
-		Vector2(680.0, 520.0),
-		Vector2(1780.0, 540.0),
-	]
-	for mi: int in range(mist_seeds.size()):
-		var mp: Vector2 = mist_seeds[mi] + Vector2(sin(_env_anim_clock * 0.28 + float(mi) * 1.7) * 56.0, 0.0)
-		var mpts: PackedVector2Array = PackedVector2Array()
-		for mk: int in range(16):
-			var mang: float = TAU * float(mk) / 16.0
-			mpts.append(mp + Vector2(cos(mang) * 235.0, sin(mang) * 46.0))
-		_rain_overlay.draw_colored_polygon(mpts, Color(0.68, 0.77, 0.78, 0.048))
+	# 1. 宋明山水低空水墨流岚雨雾（轻柔羽毛晕化飘浮于街巷与竹林山腰，彻底淘汰 16 边形硬切灰椭圆！）
+	if _ink_mist_tex != null:
+		var mist_seeds: Array[Vector2] = [
+			Vector2(380.0, 1185.0),
+			Vector2(920.0, 1245.0),
+			Vector2(1540.0, 1165.0),
+			Vector2(680.0, 520.0),
+			Vector2(1780.0, 540.0),
+		]
+		for mi: int in range(mist_seeds.size()):
+			var mp: Vector2 = mist_seeds[mi] + Vector2(sin(_env_anim_clock * 0.28 + float(mi) * 1.7) * 56.0, 0.0)
+			var mw: float = 520.0 if (mi % 2 == 0) else -520.0
+			_rain_overlay.draw_texture_rect(
+				_ink_mist_tex,
+				Rect2(mp.x - absf(mw) * 0.5, mp.y - 96.0, mw, 192.0),
+				false,
+				Color(0.82, 0.90, 0.90, 0.085)
+			)
 
 	# 2. 斜风雨丝双段飞白笔触
 	for idx_r: int in range(_rain_streaks.size()):

@@ -570,6 +570,13 @@ func _dispatch_pending_spawn(pend: Dictionary) -> void:
 			float(pend.get("duration", 0.28)),
 			0.0
 		)
+	elif kind == "clash_spark":
+		spawn_sword_clash_spark(
+			pend["world_pos"] as Vector2,
+			float(pend.get("scale_mult", 0.62)),
+			float(pend.get("duration", 0.22)),
+			0.0
+		)
 	elif kind == "echo_sword":
 		spawn_ancient_echo_sword(
 			pend["from_pos"] as Vector2,
@@ -865,6 +872,55 @@ func spawn_ink_impact_burst(
 	slot["scale_end"] = s1
 	slot["rot_speed"] = 0.65
 	slot["base_col"] = col
+
+
+func spawn_sword_clash_spark(
+	world_pos: Vector2,
+	scale_mult: float = 0.62,
+	duration: float = 0.22,
+	delay_sec: float = 0.0
+) -> void:
+	if is_ground_layer:
+		return
+	if delay_sec > 0.001:
+		_pending_spawns.append({
+			"kind": "clash_spark",
+			"delay": delay_sec,
+			"world_pos": world_pos,
+			"scale_mult": scale_mult,
+			"duration": duration,
+		})
+		return
+	_init_sky_pools()
+	var tex: Texture2D = _get_vfx_tex("vfx_sword_clash_spark.png")
+	if tex == null:
+		return
+	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
+	var sp: Sprite2D = slot["sprite"] as Sprite2D
+	sp.region_enabled = false
+	sp.centered = true
+	sp.offset = Vector2.ZERO
+	sp.texture = tex
+	sp.flip_h = false
+	sp.flip_v = false
+	sp.rotation = float(_spell_sprite_pool.find(slot)) * 0.55
+	sp.position = world_pos
+	var s0: Vector2 = Vector2(0.28 * scale_mult, 0.28 * scale_mult)
+	var s1: Vector2 = Vector2(0.96 * scale_mult, 0.96 * scale_mult)
+	sp.scale = s0
+	sp.modulate = Color(1.0, 0.96, 0.88, 0.96)
+	sp.visible = true
+
+	slot["active"] = true
+	slot["mode"] = "burst"
+	slot["from_pos"] = world_pos
+	slot["to_pos"] = world_pos
+	slot["elapsed"] = 0.02
+	slot["duration"] = maxf(0.12, duration)
+	slot["scale_start"] = s0
+	slot["scale_end"] = s1
+	slot["rot_speed"] = 0.85
+	slot["base_col"] = Color(1.0, 0.96, 0.88, 0.96)
 
 
 func spawn_dash_afterimage(actor: BattleActor, world_pos: Vector2, tint: Color = Color(0.62, 0.94, 0.86, 0.58), duration: float = 0.32) -> void:

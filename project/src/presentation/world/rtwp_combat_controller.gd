@@ -1607,6 +1607,7 @@ func _spawn_party_auto_attack_vfx(cid: String, actor: BattleActor, u: Dictionary
 		var p_style: String = "fire_blade" if is_fire_spec else "metal_gold"
 		var arc_r: float = 132.0 if is_finisher else 112.0
 		sky_vfx.spawn_slash_arc(wpn_pos, dir, p_style, arc_r, 0.25, flip_aa)
+		sky_vfx.spawn_sword_clash_spark(tgt_chest, 0.68 if is_finisher else 0.50, 0.20, 0.02)
 		if is_finisher:
 			sky_vfx.spawn_slash_arc(wpn_pos, dir.rotated(0.22), "ink_cyan", 118.0, 0.24, not flip_aa, 0.04)
 			sky_vfx.spawn_ink_impact_burst(tgt_chest, "fire" if is_fire_spec else "metal", 0.72, 0.24, 0.04)
@@ -1616,6 +1617,7 @@ func _spawn_party_auto_attack_vfx(cid: String, actor: BattleActor, u: Dictionary
 		var has_echo: bool = bool(CampaignState.world_flags.get("peddler_gem_bought", false))
 		if float(sheet.get("attack_range_px", 145.0)) >= 190.0:
 			sky_vfx.spawn_sword_projectile(wpn_pos, tgt_chest, "metal", 0.15, 14.0, 0.96, 0.0, true)
+			sky_vfx.spawn_sword_clash_spark(tgt_chest, 0.64 if is_finisher else 0.48, 0.20, 0.14)
 			if is_finisher:
 				sky_vfx.spawn_sword_projectile(wpn_pos + Vector2(0.0, -18.0), tgt_chest, "water", 0.16, -12.0, 0.88, 0.04, false)
 				if has_echo:
@@ -1623,6 +1625,7 @@ func _spawn_party_auto_attack_vfx(cid: String, actor: BattleActor, u: Dictionary
 				sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.68, 0.24, 0.14)
 		else:
 			sky_vfx.spawn_slash_arc(wpn_pos, dir, "ink_cyan", 124.0 if is_finisher else 108.0, 0.25, flip_aa)
+			sky_vfx.spawn_sword_clash_spark(tgt_chest, 0.68 if is_finisher else 0.52, 0.20, 0.02)
 			if is_finisher:
 				sky_vfx.spawn_slash_arc(wpn_pos, dir.rotated(-0.24), "metal_gold", 116.0, 0.24, not flip_aa, 0.04)
 				if has_echo:

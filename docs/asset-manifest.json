@@ -899,6 +899,15 @@
       "sha256": "0240d2796b7c5b385a25ac924883e99989e77912ac82c1eb35e6e77062cd121c"
     },
     {
+      "path": "project/assets/ui/frames/casket_curio_scroll_card.png",
+      "source_path": "assets_src/ui/p1_casket_curio_trays_raw.jpg",
+      "category": "ui_frame",
+      "dimensions": "416x640",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi aged Xuan-paper double-ruled curio appraisal scroll card: assets_src/ui/p1_casket_curio_trays_raw.jpg) + tools/build_boutique_polish_assets.py",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "26c5d3a65024a931a0b5ff79a459c5a929ebb81e8bca28cb4ff12f50ab1e3af5"
+    },
+    {
       "path": "project/assets/ui/frames/casket_ebony_outer_frame.png",
       "source_path": "assets_src/ui/r3_casket_alchemy_source.png",
       "category": "ui_frame",
@@ -907,6 +916,33 @@
       "creation_method": "tools/build_polish_r3_ui.py (Carved dark-ebony outer casket frame with mitered Ruyi reliefs & recessed header trough aligned to master_d_dao_casket.png)",
       "generated_date": "2026-11-27",
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/ui/frames/casket_grid_brocade_frame.png",
+      "source_path": "assets_src/ui/p1_casket_curio_trays_raw.jpg",
+      "category": "ui_frame",
+      "dimensions": "372x720",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi Song-brocade curio grid cabinet frame: assets_src/ui/p1_casket_curio_trays_raw.jpg) + tools/build_boutique_polish_assets.py",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "678e59f442cb80d362127e983d1027e42cb231f6cf342b201652746e5b436067"
+    },
+    {
+      "path": "project/assets/ui/frames/casket_jade_cell_empty.png",
+      "source_path": "assets_src/ui/p1_casket_curio_trays_raw.jpg",
+      "category": "ui_frame",
+      "dimensions": "96x96",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi recessed dark-celadon jade curio slot: assets_src/ui/p1_casket_curio_trays_raw.jpg) + tools/build_boutique_polish_assets.py",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "adbe3e582162ed0a5262898929431d4dd860091b099d1e9019a7848c90fbef06"
+    },
+    {
+      "path": "project/assets/ui/frames/casket_jade_cell_selected.png",
+      "source_path": "assets_src/ui/p1_casket_curio_trays_raw.jpg",
+      "category": "ui_frame",
+      "dimensions": "96x96",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi gilt-bronze & celadon jade selected curio slot: assets_src/ui/p1_casket_curio_trays_raw.jpg) + tools/build_boutique_polish_assets.py",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "c6cea722dc8382a8003c31e1754895ce47b5daca6e41b4f4b6cb4421052be81d"
     },
     {
       "path": "project/assets/ui/frames/casket_meridian_figure.png",
@@ -968,23 +1004,21 @@
     },
     {
       "path": "project/assets/ui/frames/casket_tab_active.png",
-      "source_path": "assets_src/ui/r3_casket_alchemy_source.png",
+      "source_path": "assets_src/ui/p1_gongbi_ui_controls_raw.jpg",
       "category": "ui_frame",
-      "dimensions": "260x58",
-      "sha256": "6a57f8df9fe558d8627dd8a2c3df3319f63a630b3a07db16ec8aed09bafc54cd",
-      "creation_method": "tools/build_polish_r3_ui.py (Gilt-bordered dark-ebony active casket tab plaque with glowing underline bar)",
-      "generated_date": "2026-11-27",
-      "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+      "dimensions": "340x88",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi active rosewood & gilt cloud-finial tab: assets_src/ui/p1_gongbi_ui_controls_raw.jpg) + tools/build_boutique_polish_assets.py",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "43123268bdc93ee74e83377c0948cd96e8204a9a6400e1d51f063102fc9dd98d"
     },
     {
       "path": "project/assets/ui/frames/casket_tab_inactive.png",
-      "source_path": "assets_src/ui/r3_casket_alchemy_source.png",
+      "source_path": "assets_src/ui/p1_gongbi_ui_controls_raw.jpg",
       "category": "ui_frame",
-      "dimensions": "260x58",
-      "sha256": "7c0aaddc60b332af573bb1508565299fc6343714f48789ce257cc87f42e0a1ff",
-      "creation_method": "tools/build_polish_r3_ui.py (Subdued bronze-hairline dark-ebony inactive casket tab plaque)",
-      "generated_date": "2026-11-27",
-      "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+      "dimensions": "340x88",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi inactive weathered ebony cloud-finial tab: assets_src/ui/p1_gongbi_ui_controls_raw.jpg) + tools/build_boutique_polish_assets.py",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "117ec71d4cc28924681be502cc4ba7f45989a25efbcb8895e6a6c9aee8a0d5a6"
     },
     {
       "path": "project/assets/ui/frames/casket_xuan_nameplate.png",
@@ -1194,19 +1228,30 @@
     },
     {
       "path": "project/assets/ui/frames/ui_btn_ebony_hover.png",
-      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
+      "source_path": "assets_src/ui/p1_gongbi_ui_controls_raw.jpg",
       "category": "ui_frame",
-      "creation_method": "tools/build_deep_d1_artifact_ui.py 2x-supersampled carved ebony-bronze button plate (hover)",
-      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
-      "sha256": "a836ad4993c204a0838157b8df67d9446f880e3fb684f19340a67bb5a9109ec6"
+      "dimensions": "260x48",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi illuminated gold & celadon hover button plaque: assets_src/ui/p1_gongbi_ui_controls_raw.jpg) + tools/build_boutique_polish_assets.py seamless 260x48 profile & mineral clamp",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "7731bc46433f58623bd6ed80014fe0211656c9b0af84d4e6d2b0da584205972b"
     },
     {
       "path": "project/assets/ui/frames/ui_btn_ebony_normal.png",
-      "source_path": "assets_src/ui/d1_ebony_hud_ornaments_raw.jpg",
+      "source_path": "assets_src/ui/p1_gongbi_ui_controls_raw.jpg",
       "category": "ui_frame",
-      "creation_method": "tools/build_deep_d1_artifact_ui.py 2x-supersampled carved ebony-bronze button plate (normal)",
-      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
-      "sha256": "68b3e71056be3246c706499a563787d0b601d7c1a5bd5fd67cddba88910a0d7f"
+      "dimensions": "260x48",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi carved rosewood & gilt-bronze ruyi button plaque: assets_src/ui/p1_gongbi_ui_controls_raw.jpg) + tools/build_boutique_polish_assets.py seamless 260x48 profile & mineral clamp",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "0141035fa7a84bd6572e50bed5700f3f5ccc8fa9b73679538778eab6d86b31d5"
+    },
+    {
+      "path": "project/assets/ui/frames/ui_btn_jade_primary.png",
+      "source_path": "assets_src/ui/p1_gongbi_ui_controls_raw.jpg",
+      "category": "ui_frame",
+      "dimensions": "260x48",
+      "creation_method": "Gemini Imagen (2026-11-29, Song-Ming gongbi carved dark-celadon nephrite jade & gilt-bronze primary button: assets_src/ui/p1_gongbi_ui_controls_raw.jpg) + tools/build_boutique_polish_assets.py seamless 260x48 profile & mineral clamp",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "baf519fe3457ccc927649e9031e4c8fb95b7d2499724c5a36902a449395858aa"
     },
     {
       "path": "project/assets/ui/frames/ui_modal_scroll_frame.png",
@@ -1228,9 +1273,10 @@
       "path": "project/assets/ui/frames/ui_sword_box_apparatus.png",
       "source_path": "assets_src/ui/d1_5_swordbox_icons_raw.jpg",
       "category": "ui_frame",
-      "creation_method": "Gemini Imagen (2026-11-29, Broken Jade Sword Box 3-rune mechanism tray: assets_src/ui/d1_5_swordbox_icons_raw.jpg) + tools/build_deep_d1_5_secondary_ui.py bevel framing",
-      "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
-      "sha256": "945b13edee6da4a304dc30628314023ddf291f75cbb124e42bbce6fac90766ef"
+      "dimensions": "680x248",
+      "creation_method": "Gemini Imagen (assets_src/ui/d1_5_swordbox_icons_raw.jpg) + tools/build_boutique_polish_assets.py border-floodfill dark-frame removal (680x248)",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "4d338850bab8bb0f175bc6668beb2d97ecd47265bbc34d17321ec280a5e04272"
     },
     {
       "path": "project/assets/ui/frames/ui_xuan_loot_slip.png",
@@ -1879,6 +1925,15 @@
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
     },
     {
+      "path": "project/assets/vfx/vfx_ink_cloud_mist.png",
+      "source_path": "assets_src/ui/p1_soft_ink_mist_and_swords_raw.jpg",
+      "category": "vfx_sprite",
+      "dimensions": "512x288",
+      "creation_method": "Gemini Imagen (2026-11-29, feathery Song-Ming ink-wash & celadon mountain cloud mist wisp: assets_src/ui/p1_soft_ink_mist_and_swords_raw.jpg) + tools/build_boutique_polish_assets.py unpremultiplied alpha & mineral clamp",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "4543c523326ee4b416180e547eba06961efba1e0d5ece9a41cce8ff202678106"
+    },
+    {
       "path": "project/assets/vfx/vfx_ink_impact_burst.png",
       "source_path": "assets_src/vfx/r9_vfx_spells_b_raw.jpg",
       "category": "vfx",
@@ -1909,6 +1964,15 @@
       "creation_method": "Gemini Imagen (2026-11-28, Song-Ming Gongbi ink-wash & mineral VFX sheet assets_src/vfx/r9_vfx_spells_b_raw.jpg: crescent fan of 6 glowing silver-celadon and bronze-gold flying jian swords with wind-qi brush trails) + tools/build_polish_r9_stride_env_and_vfx.py zero-halo luminance/ink matte & HSV mineral clamp",
       "license": "Original project artwork & acoustic foley generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
       "sha256": "da0e87c8c79a4100dacfe96b1f33b6f6730e39b48760ef868f9d487d7f3f89e1"
+    },
+    {
+      "path": "project/assets/vfx/vfx_orbit_spirit_sword.png",
+      "source_path": "assets_src/ui/p1_soft_ink_mist_and_swords_raw.jpg",
+      "category": "vfx_sprite",
+      "dimensions": "256x64",
+      "creation_method": "Gemini Imagen (2026-11-29, antique bronze-and-celadon hovering Sword-Box spirit sword: assets_src/ui/p1_soft_ink_mist_and_swords_raw.jpg) + tools/build_boutique_polish_assets.py unpremultiplied alpha & mineral clamp",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "6d4280822b280d79214e7365596d2219d533ab2b3b3404f6eae6cf0d9780999b"
     },
     {
       "path": "project/assets/vfx/vfx_particle_ink_drop.png",
@@ -2007,6 +2071,15 @@
       "creation_method": "Gemini Imagen (2026-11-29, Song-Ming martial-arts spectral open Broken-Jade Sword Box erupting sword rays: assets_src/ui/g1_sword_echo_vfx_raw.jpg) + tools/build_golden_15m_assets.py unpremultiplied luminous alpha extraction & mineral LUT clamp",
       "license": "Project-Generated Song-Ming Gongbi Classical Artifact UI Asset (Gemini Imagen raw source in assets_src/ui/ + deterministic D1 pipeline in tools/build_deep_d1_artifact_ui.py)",
       "sha256": "f6ff45f1b9a9bdfffefa087a341e58b759cbcf19157ad997d4004abd2c944aaa"
+    },
+    {
+      "path": "project/assets/vfx/vfx_sword_clash_spark.png",
+      "source_path": "assets_src/ui/p1_soft_ink_mist_and_swords_raw.jpg",
+      "category": "vfx_sprite",
+      "dimensions": "256x256",
+      "creation_method": "Gemini Imagen (2026-11-29, gilt-gold & cinnabar 4-point metallic sword-clash spark: assets_src/ui/p1_soft_ink_mist_and_swords_raw.jpg) + tools/build_boutique_polish_assets.py unpremultiplied alpha & mineral clamp",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "e590ac87f53048f6bf9d4e49ef40bfc7afb0705d28ceb1a9ac7ebfdf996d9096"
     },
     {
       "path": "project/assets/vfx/vfx_sword_trail_ribbon.png",
@@ -2179,6 +2252,15 @@
       "sha256": "79a3dd43796337995b37461e1d9ec37723d81ad28ef995f529949c0b2efcace2"
     },
     {
+      "path": "project/assets/world/prop_cliff_edge_modular.png",
+      "source_path": "assets_src/world/p1_mountain_cliff_gorge_raw.jpg",
+      "category": "world_prop",
+      "dimensions": "560x240",
+      "creation_method": "Gemini Imagen (2026-11-29, 35-deg Song-Ming axe-cut rocky cliff precipice module: assets_src/world/p1_mountain_cliff_gorge_raw.jpg) + tools/build_boutique_polish_assets.py decontaminated alpha & mineral clamp",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "dd9f24e705c1b388f14e4ce06920ed2eb82ddad430b41433cd0df1109e839dfd"
+    },
+    {
       "path": "project/assets/world/prop_cliff_rock.png",
       "source_path": "assets_src/world/prop_sheet_extra_raw.jpg",
       "category": "world_prop",
@@ -2197,6 +2279,15 @@
       "creation_method": "generate_image (prop_peddler_and_yaolu: 35-deg Song-Ming Gongbi woven bamboo discard basket with scorched failed pills & herb stems) + grounded contact shadow",
       "generated_date": "2026-11-26",
       "license": "AI-Assisted First-Party Original Asset (Gemini Imagen + Manual/Programmatic Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/world/prop_distant_sword_peak.png",
+      "source_path": "assets_src/world/p1_mountain_cliff_gorge_raw.jpg",
+      "category": "world_prop",
+      "dimensions": "340x560",
+      "creation_method": "Gemini Imagen (2026-11-29, distant misty blue-green stone pinnacle peak: assets_src/world/p1_mountain_cliff_gorge_raw.jpg) + tools/build_boutique_polish_assets.py decontaminated alpha & mineral clamp",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "6c967392c616e3c39e9baff22def06710a4e074acf2c30fc750d736d50073af3"
     },
     {
       "path": "project/assets/world/prop_fallen_bamboo_scatter.png",
@@ -2291,6 +2382,15 @@
       "creation_method": "Gemini Imagen (prop_sheet_interactables_raw.jpg + r5_yaolu_walls_lanterns_raw.jpg) + tools/build_polish_r5_town.py portable wind-lantern composite & grounded straw-mat shadow",
       "generated_date": "2026-04-12",
       "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked + tools/build_polish_r5_town.py Cutout, Isometric Plaque Typography & Mineral LUT, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/world/prop_ravine_waterfall_gorge.png",
+      "source_path": "assets_src/world/p1_mountain_cliff_gorge_raw.jpg",
+      "category": "world_prop",
+      "dimensions": "420x300",
+      "creation_method": "Gemini Imagen (2026-11-29, 35-deg mountain ravine waterfall & mossy boulders gorge: assets_src/world/p1_mountain_cliff_gorge_raw.jpg) + tools/build_boutique_polish_assets.py decontaminated alpha & mineral clamp",
+      "license": "Project-Generated Original Art (Gemini Imagen + Deterministic LUT/Alpha Pipeline, Commercial-Safe)",
+      "sha256": "2fe9da6f08e8abe4ea160d8896e47956dd5def4039f0e9f641b4049a9a1f5ebc"
     },
     {
       "path": "project/assets/world/prop_ruined_temple.png",
