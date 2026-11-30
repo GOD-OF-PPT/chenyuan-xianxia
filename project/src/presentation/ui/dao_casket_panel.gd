@@ -263,8 +263,8 @@ class _SwordBoxConduitOverlay extends Control:
 			queue_redraw()
 
 	func _draw() -> void:
-		var left_c: Vector2 = Vector2(119.0, 123.0)
-		var right_c: Vector2 = Vector2(558.0, 116.0)
+		var left_c: Vector2 = Vector2(120.0, 121.0)
+		var right_c: Vector2 = Vector2(560.0, 117.0)
 		var pulse: float = 0.5 + 0.5 * sin(anim_clock * 3.2)
 
 		if not is_occupied:
@@ -581,12 +581,16 @@ func rebuild_current_tab() -> void:
 	CampaignState.recalculate_all_party_stats(false)
 
 	var sb_act: StyleBox = _make_tex_stylebox(
-		TEX_TAB_ACTIVE, 12, 10, 12, 14, 14.0, 6.0, 14.0, 10.0,
-		Color(0.16, 0.13, 0.09, 0.98), UIThemeBuilder.COL_BRONZE_GOLD
+		TEX_TAB_ACTIVE, 44, 10, 44, 16, 26.0, 6.0, 26.0, 11.0,
+		Color(0.22, 0.13, 0.10, 0.98), UIThemeBuilder.COL_BRONZE_GOLD
 	)
 	var sb_idle: StyleBox = _make_tex_stylebox(
-		TEX_TAB_INACTIVE, 12, 10, 12, 14, 14.0, 6.0, 14.0, 10.0,
-		Color(0.11, 0.09, 0.08, 0.94), UIThemeBuilder.COL_BRONZE_DIM
+		TEX_TAB_INACTIVE, 44, 10, 44, 14, 26.0, 6.0, 26.0, 10.0,
+		Color(0.12, 0.10, 0.09, 0.94), UIThemeBuilder.COL_BRONZE_DIM
+	)
+	var sb_hov: StyleBox = _make_tex_stylebox(
+		TEX_TAB_ACTIVE, 44, 10, 44, 16, 26.0, 6.0, 26.0, 11.0,
+		Color(0.18, 0.12, 0.10, 0.96), UIThemeBuilder.COL_BRONZE_GOLD
 	)
 
 	for tid_var: Variant in _tab_buttons.keys():
@@ -595,9 +599,10 @@ func rebuild_current_tab() -> void:
 		var is_cur: bool = (tid == active_tab)
 		var st: StyleBox = sb_act if is_cur else sb_idle
 		b.add_theme_stylebox_override("normal", st)
-		b.add_theme_stylebox_override("hover", sb_act)
+		b.add_theme_stylebox_override("hover", sb_act if is_cur else sb_hov)
 		b.add_theme_stylebox_override("pressed", sb_act)
-		b.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD if is_cur else UIThemeBuilder.COL_XUAN_WARM)
+		b.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT if is_cur else UIThemeBuilder.COL_XUAN_WARM)
+		b.add_theme_color_override("font_hover_color", UIThemeBuilder.COL_GILT_BRIGHT)
 		b.add_theme_font_size_override("font_size", 19 if is_cur else 18)
 
 	var sb_lbl: Label = find_child("StonesBadge", true, false) as Label
@@ -980,7 +985,7 @@ func _build_tab_cultivation() -> void:
 		"niwan": "❖【泥丸神庭】神识凝聚之所，主司仙术清明与破妄灵觉。",
 		"shanzhong": "❖【膻中气府】宗气流转中枢，经脉暗伤淤积时首当其冲。",
 		"zhongwan": "❖【中脘丹枢】受纳灵药精华，化解丹毒温养五脏。",
-		"qihai": "❖【气海灵源】生发先天元炁，辅佐护体罡气绵延不绝。",
+		"qihai": "❖【气海灵源】生发先天元气，辅佐护体罡气绵延不绝。",
 		"dantian": "❖【下丹田炉】周天真元归藏总枢（移至穴位玉环可逐处探脉）。",
 		"laogong_l": "❖【双掌劳宫】炼气贯通双臂后，催发剑气与法印收放自如。",
 	}
@@ -1879,7 +1884,7 @@ func _build_tab_inventory_and_sword_box() -> void:
 		)
 		filter_hb.add_child(fb)
 
-	var sort_b: Button = _make_bronze_action_button("按品阶整理", Vector2(128.0, 34.0))
+	var sort_b: Button = _make_bronze_action_button("按品阶整理", Vector2(154.0, 36.0))
 	sort_b.pressed.connect(func() -> void:
 		CampaignState.sort_inventory_by_grade()
 		rebuild_current_tab()
@@ -1891,22 +1896,23 @@ func _build_tab_inventory_and_sword_box() -> void:
 	split_hb.add_theme_constant_override("separation", 12)
 	lv.add_child(split_hb)
 
-	# 左子栏（364px）：4 列雕花玄玉图标网格（彻底淘汰纯文字列表堆叠！）
+	# 左子栏（372px）：宋锦绫裱博古宝格匣（四周 26x28 内距完整落入 328x672 内凹紫檀底板，零压边框）+ 4×7 内凹青玉格！
 	var grid_tray: PanelContainer = PanelContainer.new()
-	grid_tray.custom_minimum_size = Vector2(364.0, 720.0)
-	var gt_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.13, 0.11, 0.10, 0.94), UIThemeBuilder.COL_BRONZE_DIM, 2, 6)
-	gt_sb.content_margin_left = 10.0
-	gt_sb.content_margin_right = 10.0
-	gt_sb.content_margin_top = 10.0
-	gt_sb.content_margin_bottom = 10.0
-	grid_tray.add_theme_stylebox_override("panel", gt_sb)
+	grid_tray.custom_minimum_size = Vector2(372.0, 720.0)
+	grid_tray.add_theme_stylebox_override("panel", UIThemeBuilder.make_brocade_tray_style(26.0, 28.0, 26.0, 28.0))
 	split_hb.add_child(grid_tray)
+
+	var tray_vb: VBoxContainer = VBoxContainer.new()
+	tray_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tray_vb.add_theme_constant_override("separation", 6)
+	grid_tray.add_child(tray_vb)
 
 	var grid_scroll: ScrollContainer = ScrollContainer.new()
 	grid_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	grid_tray.add_child(grid_scroll)
+	tray_vb.add_child(grid_scroll)
 
 	var bag_grid: GridContainer = GridContainer.new()
 	bag_grid.columns = 4
@@ -1942,17 +1948,10 @@ func _build_tab_inventory_and_sword_box() -> void:
 	elif not visible_inv_ids.has(selected_item_id):
 		selected_item_id = visible_inv_ids[0]
 
-	var grade_border_map: Dictionary = {
-		"mortal": UIThemeBuilder.COL_BRONZE_DIM,
-		"spirit": Color("#4E9A82"),
-		"mystic": Color("#6CA8C8"),
-		"earth": UIThemeBuilder.COL_BRONZE_GOLD,
-	}
-
-	var total_cells: int = maxi(16, int(ceil(float(filtered_entries.size()) / 4.0)) * 4)
+	var total_cells: int = maxi(28, int(ceil(float(filtered_entries.size()) / 4.0)) * 4)
 	for cell_i: int in range(total_cells):
 		var cell_p: PanelContainer = PanelContainer.new()
-		cell_p.custom_minimum_size = Vector2(78.0, 78.0)
+		cell_p.custom_minimum_size = Vector2(74.0, 74.0)
 
 		if cell_i < filtered_entries.size():
 			var fentry: Dictionary = filtered_entries[cell_i]
@@ -1960,30 +1959,33 @@ func _build_tab_inventory_and_sword_box() -> void:
 			var cnt: int = int(fentry["count"])
 			var idef: Dictionary = fentry["idef"] as Dictionary
 			var is_sel_cell: bool = (selected_item_id == iid)
-			var g_col: Color = grade_border_map.get(str(idef.get("grade", "mortal")), UIThemeBuilder.COL_BRONZE_DIM) as Color
 			var can_pur: bool = (str(idef.get("purify_into_item_id", "")) != "")
 
-			var csb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(
-				Color(0.14, 0.22, 0.19, 0.98) if is_sel_cell else Color("#101614"),
-				UIThemeBuilder.COL_GILT_BRIGHT if is_sel_cell else g_col,
-				3 if is_sel_cell else 1, 5
-			)
-			csb.content_margin_left = 4.0
-			csb.content_margin_right = 4.0
-			csb.content_margin_top = 4.0
-			csb.content_margin_bottom = 4.0
-			cell_p.add_theme_stylebox_override("panel", csb)
-			cell_p.tooltip_text = "%s ×%d%s" % [
+			cell_p.add_theme_stylebox_override("panel", UIThemeBuilder.make_jade_slot_style(is_sel_cell, 5.0))
+			cell_p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			cell_p.tooltip_text = "%s ×%d%s\n（双击或右键可快捷穿戴 / 服用 / 入匣）" % [
 				DataDB.loc(str(idef.get("name_key", iid))),
 				cnt,
-				"（可置断玉剑匣提纯）" if can_pur else ""
+				" · 可置断玉剑匣提纯" if can_pur else ""
 			]
+			cell_p.mouse_entered.connect(func() -> void:
+				cell_p.modulate = Color(1.14, 1.13, 1.08, 1.0)
+			)
+			cell_p.mouse_exited.connect(func() -> void:
+				cell_p.modulate = Color.WHITE
+			)
 			cell_p.gui_input.connect(func(ev: InputEvent) -> void:
-				if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
-					selected_item_id = iid
-					if audio_director != null:
-						audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
-					rebuild_current_tab()
+				if ev is InputEventMouseButton:
+					var mb: InputEventMouseButton = ev as InputEventMouseButton
+					if mb.pressed:
+						if mb.button_index == MOUSE_BUTTON_RIGHT or (mb.button_index == MOUSE_BUTTON_LEFT and mb.double_click):
+							selected_item_id = iid
+							_execute_smart_bag_item_action(iid, idef)
+						elif mb.button_index == MOUSE_BUTTON_LEFT:
+							selected_item_id = iid
+							if audio_director != null:
+								audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
+							rebuild_current_tab()
 			)
 
 			var cell_layer: Control = Control.new()
@@ -1992,82 +1994,113 @@ func _build_tab_inventory_and_sword_box() -> void:
 
 			var ico_r: TextureRect = TextureRect.new()
 			ico_r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			ico_r.offset_left = 3.0
+			ico_r.offset_top = 3.0
+			ico_r.offset_right = -3.0
+			ico_r.offset_bottom = -3.0
 			ico_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ico_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ico_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ico_r.texture = _get_cached_tex(str(idef.get("icon", "")))
 			cell_layer.add_child(ico_r)
 
-			var badge_pad: MarginContainer = MarginContainer.new()
-			badge_pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			badge_pad.add_theme_constant_override("margin_left", 5)
-			badge_pad.add_theme_constant_override("margin_right", 5)
-			badge_pad.add_theme_constant_override("margin_top", 4)
-			badge_pad.add_theme_constant_override("margin_bottom", 4)
-			badge_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cell_layer.add_child(badge_pad)
-
-			var badge_inner: Control = Control.new()
-			badge_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			badge_pad.add_child(badge_inner)
-
 			if can_pur:
 				var pur_pip: Label = Label.new()
-				pur_pip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-				pur_pip.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-				pur_pip.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-				pur_pip.text = "❖"
+				pur_pip.position = Vector2(2.0, 0.0)
+				pur_pip.text = "◆"
 				pur_pip.add_theme_font_size_override("font_size", 16)
 				pur_pip.add_theme_color_override("font_color", Color("#7AE8C2"))
 				pur_pip.add_theme_constant_override("outline_size", 3)
-				pur_pip.add_theme_color_override("font_outline_color", Color("#0B0F0D"))
+				pur_pip.add_theme_color_override("font_outline_color", Color("#0A100E"))
 				pur_pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				badge_inner.add_child(pur_pip)
+				cell_layer.add_child(pur_pip)
 
 			if CampaignState.quick_pill_5_id == iid or CampaignState.quick_pill_6_id == iid:
+				var q_chip: PanelContainer = PanelContainer.new()
+				q_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				q_chip.anchor_left = 1.0
+				q_chip.anchor_right = 1.0
+				q_chip.offset_left = -30.0
+				q_chip.offset_right = -1.0
+				q_chip.offset_top = 1.0
+				q_chip.offset_bottom = 21.0
+				var q_sb: StyleBoxFlat = StyleBoxFlat.new()
+				q_sb.bg_color = Color(0.10, 0.08, 0.07, 0.92)
+				q_sb.border_color = UIThemeBuilder.COL_BRONZE_GOLD
+				q_sb.set_border_width_all(1)
+				q_sb.set_corner_radius_all(3)
+				q_chip.add_theme_stylebox_override("panel", q_sb)
+				cell_layer.add_child(q_chip)
+
 				var q_lbl: Label = Label.new()
-				q_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-				q_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-				q_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-				q_lbl.text = "[5]" if CampaignState.quick_pill_5_id == iid else "[6]"
+				q_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				q_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				q_lbl.text = "5" if CampaignState.quick_pill_5_id == iid else "6"
 				q_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 				q_lbl.add_theme_font_size_override("font_size", 16)
 				q_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT)
-				q_lbl.add_theme_constant_override("outline_size", 3)
-				q_lbl.add_theme_color_override("font_outline_color", Color("#0C0907"))
 				q_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				badge_inner.add_child(q_lbl)
+				q_chip.add_child(q_lbl)
 
 			if cnt > 1:
+				var cnt_chip: PanelContainer = PanelContainer.new()
+				cnt_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cnt_chip.anchor_left = 1.0
+				cnt_chip.anchor_right = 1.0
+				cnt_chip.anchor_top = 1.0
+				cnt_chip.anchor_bottom = 1.0
+				cnt_chip.offset_left = -36.0
+				cnt_chip.offset_right = -1.0
+				cnt_chip.offset_top = -21.0
+				cnt_chip.offset_bottom = -1.0
+				var c_sb: StyleBoxFlat = StyleBoxFlat.new()
+				c_sb.bg_color = Color(0.07, 0.09, 0.08, 0.88)
+				c_sb.set_corner_radius_all(3)
+				cnt_chip.add_theme_stylebox_override("panel", c_sb)
+				cell_layer.add_child(cnt_chip)
+
 				var cnt_l: Label = Label.new()
-				cnt_l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-				cnt_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-				cnt_l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+				cnt_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				cnt_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 				cnt_l.text = "×%d" % cnt
 				cnt_l.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 				cnt_l.add_theme_font_size_override("font_size", 16)
 				cnt_l.add_theme_color_override("font_color", Color("#FAF2DF"))
-				cnt_l.add_theme_constant_override("outline_size", 3)
-				cnt_l.add_theme_color_override("font_outline_color", Color("#0C0907"))
 				cnt_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				badge_inner.add_child(cnt_l)
+				cnt_chip.add_child(cnt_l)
 		else:
-			# 空置宝格凹槽质感
-			var empty_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.08, 0.10, 0.09, 0.68), Color(0.32, 0.26, 0.19, 0.45), 1, 5)
-			cell_p.add_theme_stylebox_override("panel", empty_sb)
+			var empty_slot: StyleBox = UIThemeBuilder.make_jade_slot_style(false, 5.0)
+			if empty_slot is StyleBoxTexture:
+				(empty_slot as StyleBoxTexture).modulate_color = Color(0.76, 0.78, 0.76, 0.72)
+			cell_p.add_theme_stylebox_override("panel", empty_slot)
 
 		bag_grid.add_child(cell_p)
 
-	# 右子栏（412px）：选中宝物详鉴匣（大图标头卡 + 增减对比 + 动作按钮）
+	var hint_pill: PanelContainer = PanelContainer.new()
+	var hp_sb: StyleBoxFlat = StyleBoxFlat.new()
+	hp_sb.bg_color = Color(0.11, 0.09, 0.08, 0.88)
+	hp_sb.border_color = Color(0.56, 0.46, 0.30, 0.55)
+	hp_sb.set_border_width_all(1)
+	hp_sb.set_corner_radius_all(4)
+	hp_sb.content_margin_left = 8.0
+	hp_sb.content_margin_right = 8.0
+	hp_sb.content_margin_top = 3.0
+	hp_sb.content_margin_bottom = 3.0
+	hint_pill.add_theme_stylebox_override("panel", hp_sb)
+	tray_vb.add_child(hint_pill)
+
+	var bag_hint: Label = Label.new()
+	bag_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bag_hint.text = "左键检视 · 双击或右键快捷穿戴 / 服用 / 入匣"
+	bag_hint.add_theme_font_size_override("font_size", 16)
+	bag_hint.add_theme_color_override("font_color", Color("#EAE0CC"))
+	hint_pill.add_child(bag_hint)
+
+	# 右子栏（392px）：熟宣乌丝栏鉴宝笺（彻底废除生硬大黑框，融于古籍书页且留白底托祥云暗纹！）
 	var detail_box: PanelContainer = PanelContainer.new()
-	detail_box.custom_minimum_size = Vector2(412.0, 720.0)
+	detail_box.custom_minimum_size = Vector2(392.0, 720.0)
 	detail_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb_detail: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.14, 0.13, 0.12, 0.96), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6)
-	sb_detail.content_margin_left = 16.0
-	sb_detail.content_margin_right = 16.0
-	sb_detail.content_margin_top = 14.0
-	sb_detail.content_margin_bottom = 14.0
-	detail_box.add_theme_stylebox_override("panel", sb_detail)
+	detail_box.add_theme_stylebox_override("panel", UIThemeBuilder.make_curio_scroll_card_style(30.0, 28.0, 30.0, 26.0))
 	split_hb.add_child(detail_box)
 
 	var detail_scroll: ScrollContainer = ScrollContainer.new()
@@ -2078,53 +2111,100 @@ func _build_tab_inventory_and_sword_box() -> void:
 
 	var dv: VBoxContainer = VBoxContainer.new()
 	dv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dv.add_theme_constant_override("separation", 10)
+	dv.add_theme_constant_override("separation", 11)
 	detail_scroll.add_child(dv)
 
 	if selected_item_id != "" and CampaignState.get_item_count(selected_item_id) > 0:
 		var sel_def: Dictionary = DataDB.get_any_item_or_equip(selected_item_id)
 		var is_sel_eq: bool = DataDB.equipment.has(selected_item_id)
 		var has_blue: bool = (str(sel_def.get("blue_stunt_id", "")) != "")
+		var grade_key: String = str(sel_def.get("grade", "mortal"))
+		var grade_cn_map: Dictionary = {"mortal": "凡品", "spirit": "灵品", "mystic": "玄品", "earth": "地品"}
+		var grade_cn: String = str(grade_cn_map.get(grade_key, "凡品"))
 
 		var d_hdr: HBoxContainer = HBoxContainer.new()
 		d_hdr.add_theme_constant_override("separation", 12)
 		dv.add_child(d_hdr)
-		d_hdr.add_child(_make_casket_icon_box(str(sel_def.get("icon", "")), 64.0, true))
+		d_hdr.add_child(_make_casket_icon_box(str(sel_def.get("icon", "")), 68.0, true))
 
 		var d_hdr_vb: VBoxContainer = VBoxContainer.new()
 		d_hdr_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		d_hdr_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		d_hdr_vb.add_theme_constant_override("separation", 4)
 		d_hdr.add_child(d_hdr_vb)
 
 		var dtitle: Label = Label.new()
 		dtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dtitle.text = "【%s】" % DataDB.loc(str(sel_def.get("name_key", selected_item_id)))
 		dtitle.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
-		dtitle.add_theme_font_size_override("font_size", 20)
-		dtitle.add_theme_color_override("font_color", UIThemeBuilder.COL_BLUE_STUNT if has_blue else UIThemeBuilder.COL_BRONZE_GOLD)
+		dtitle.add_theme_font_size_override("font_size", 21)
+		dtitle.add_theme_color_override("font_color", Color("#174C6B") if has_blue else Color("#5C2318"))
 		d_hdr_vb.add_child(dtitle)
+
+		var meta_row: HBoxContainer = HBoxContainer.new()
+		meta_row.add_theme_constant_override("separation", 10)
+		d_hdr_vb.add_child(meta_row)
+
+		var seal_stamp: PanelContainer = PanelContainer.new()
+		var st_sb: StyleBoxFlat = StyleBoxFlat.new()
+		st_sb.bg_color = Color("#8E2C22") if grade_key != "mortal" else Color("#5C4A38")
+		st_sb.set_corner_radius_all(3)
+		st_sb.content_margin_left = 7.0
+		st_sb.content_margin_right = 7.0
+		st_sb.content_margin_top = 1.0
+		st_sb.content_margin_bottom = 1.0
+		seal_stamp.add_theme_stylebox_override("panel", st_sb)
+		var seal_l: Label = Label.new()
+		seal_l.text = grade_cn
+		seal_l.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+		seal_l.add_theme_font_size_override("font_size", 16)
+		seal_l.add_theme_color_override("font_color", Color("#FAF2E4"))
+		seal_stamp.add_child(seal_l)
+		meta_row.add_child(seal_stamp)
 
 		var cnt_meta: Label = Label.new()
 		cnt_meta.text = "行囊现存：%d 件" % CampaignState.get_item_count(selected_item_id)
 		cnt_meta.add_theme_font_size_override("font_size", 16)
-		cnt_meta.add_theme_color_override("font_color", Color("#9EE0C4"))
-		d_hdr_vb.add_child(cnt_meta)
+		cnt_meta.add_theme_color_override("font_color", Color("#245242"))
+		meta_row.add_child(cnt_meta)
+
+		var div_line: ColorRect = ColorRect.new()
+		div_line.custom_minimum_size = Vector2(0.0, 2.0)
+		div_line.color = Color(0.54, 0.36, 0.24, 0.42)
+		dv.add_child(div_line)
 
 		var ddesc: Label = Label.new()
 		ddesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ddesc.text = DataDB.loc(str(sel_def.get("desc_key", "")))
-		ddesc.add_theme_font_size_override("font_size", 17)
-		ddesc.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+		ddesc.add_theme_font_size_override("font_size", 18)
+		ddesc.add_theme_color_override("font_color", UIThemeBuilder.COL_INK_DARK)
 		dv.add_child(ddesc)
 
 		if is_sel_eq:
 			var slot_s: String = str(sel_def.get("slot", "weapon"))
+			var cmp_card: PanelContainer = PanelContainer.new()
+			var cmp_sb: StyleBoxFlat = StyleBoxFlat.new()
+			cmp_sb.bg_color = Color(0.16, 0.22, 0.19, 0.94)
+			cmp_sb.border_color = UIThemeBuilder.COL_BRONZE_DIM
+			cmp_sb.set_border_width_all(1)
+			cmp_sb.set_corner_radius_all(4)
+			cmp_sb.content_margin_left = 12.0
+			cmp_sb.content_margin_right = 12.0
+			cmp_sb.content_margin_top = 8.0
+			cmp_sb.content_margin_bottom = 8.0
+			cmp_card.add_theme_stylebox_override("panel", cmp_sb)
+			dv.add_child(cmp_card)
+
+			var cmp_vb: VBoxContainer = VBoxContainer.new()
+			cmp_vb.add_theme_constant_override("separation", 6)
+			cmp_card.add_child(cmp_vb)
+
 			var cmp_lbl: Label = Label.new()
 			cmp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			cmp_lbl.text = _format_equip_comparison(selected_char_id, sel_def, slot_s)
 			cmp_lbl.add_theme_font_size_override("font_size", 16)
-			cmp_lbl.add_theme_color_override("font_color", Color("#A4DEC4"))
-			dv.add_child(cmp_lbl)
+			cmp_lbl.add_theme_color_override("font_color", Color("#C8EFE0"))
+			cmp_vb.add_child(cmp_lbl)
 
 			var stunt_id_inv: String = str(sel_def.get("blue_stunt_id", ""))
 			if stunt_id_inv != "":
@@ -2137,16 +2217,22 @@ func _build_tab_inventory_and_sword_box() -> void:
 				]
 				st_lbl_inv.add_theme_font_size_override("font_size", 16)
 				st_lbl_inv.add_theme_color_override("font_color", UIThemeBuilder.COL_BLUE_STUNT)
-				dv.add_child(st_lbl_inv)
+				cmp_vb.add_child(st_lbl_inv)
 
-			for target_cid: String in CampaignState.recruited_order:
+			for eq_idx: int in range(CampaignState.recruited_order.size()):
+				var target_cid: String = CampaignState.recruited_order[eq_idx]
 				var tname: String = DataDB.loc(str(DataDB.get_character(target_cid).get("name_key", target_cid)))
 				var eq_b: Button = Button.new()
+				eq_b.custom_minimum_size = Vector2(0.0, 42.0)
 				eq_b.text = "由【%s】穿戴此器物" % tname
 				eq_b.focus_mode = Control.FOCUS_NONE
 				eq_b.disabled = NotifyHub.combat_active
+				if eq_idx == 0:
+					UIThemeBuilder.apply_jade_primary_button(eq_b, 18.0, 8.0)
 				eq_b.pressed.connect(func() -> void:
 					if not NotifyHub.combat_active and CampaignState.equip_item_on_member(target_cid, selected_item_id):
+						if audio_director != null:
+							audio_director.play_sfx("sfx_ui_seal_stamp", AudioDirector.TIER_B, true)
 						rebuild_current_tab()
 				)
 				dv.add_child(eq_b)
@@ -2154,12 +2240,16 @@ func _build_tab_inventory_and_sword_box() -> void:
 			var icat: String = str(sel_def.get("category", ""))
 			if ["elixir", "instant_pill", "storage_pouch"].has(icat):
 				var use_b: Button = Button.new()
+				use_b.custom_minimum_size = Vector2(0.0, 44.0)
 				use_b.text = "开启搜刮【储物袋】" if icat == "storage_pouch" else "立即服用此丹药"
 				use_b.focus_mode = Control.FOCUS_NONE
 				use_b.disabled = NotifyHub.combat_active
+				UIThemeBuilder.apply_jade_primary_button(use_b, 18.0, 8.0)
 				use_b.pressed.connect(func() -> void:
 					if not NotifyHub.combat_active:
 						CampaignState.use_out_of_combat_item(selected_item_id)
+						if audio_director != null:
+							audio_director.play_sfx("sfx_ui_seal_stamp", AudioDirector.TIER_B, true)
 						rebuild_current_tab()
 				)
 				dv.add_child(use_b)
@@ -2170,6 +2260,7 @@ func _build_tab_inventory_and_sword_box() -> void:
 				dv.add_child(slot_hb)
 				for qslot: String in ["5", "6"]:
 					var bind_b: Button = Button.new()
+					bind_b.custom_minimum_size = Vector2(0.0, 40.0)
 					bind_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 					bind_b.text = "装入槽 [%s]" % qslot
 					bind_b.focus_mode = Control.FOCUS_NONE
@@ -2187,9 +2278,11 @@ func _build_tab_inventory_and_sword_box() -> void:
 
 			if str(sel_def.get("purify_into_item_id", "")) != "":
 				var pur_b: Button = Button.new()
+				pur_b.custom_minimum_size = Vector2(0.0, 44.0)
 				pur_b.text = "置入右页【断玉剑匣】蕴灵提纯"
 				pur_b.focus_mode = Control.FOCUS_NONE
 				pur_b.disabled = (not CampaignState.sword_box_slot.is_empty()) or NotifyHub.combat_active
+				UIThemeBuilder.apply_jade_primary_button(pur_b, 18.0, 8.0)
 				pur_b.pressed.connect(func() -> void:
 					if not NotifyHub.combat_active and CampaignState.start_sword_box_purify(selected_item_id):
 						if audio_director != null:
@@ -2198,7 +2291,7 @@ func _build_tab_inventory_and_sword_box() -> void:
 				)
 				dv.add_child(pur_b)
 	else:
-		dv.add_child(_dark_label("（点选左侧宝格即可查阅器物详情）", 17, Color("#B8B0A0")))
+		dv.add_child(_dark_label("（点选左侧青玉宝格即可品鉴器物详情）", 17, Color("#5C4C3A")))
 
 	# ==================== 右页：可视机关暗格【断玉剑匣】装置 + 图标化丹方图谱 ====================
 	var sb_hdr: Label = _dark_label("◆ 本命古宝【断玉剑匣 · 混元提纯机关格】", 21, Color("#1F4E3D"))
@@ -2206,7 +2299,6 @@ func _build_tab_inventory_and_sword_box() -> void:
 	rv.add_child(sb_hdr)
 	rv.add_child(_dark_label("左格纳废丹、灵草或残铁，历 3 战（或石碑调息）贯通三道混沌剑纹，右格化生无瑕至宝：", 16, UIThemeBuilder.COL_INK_DARK))
 
-	# 可视机关暗格装置（680x248 实绘开匣底座 + 左右八角玉槽镶嵌图标 + 中央三剑纹充能动画）
 	var sb_stage_center: CenterContainer = CenterContainer.new()
 	rv.add_child(sb_stage_center)
 
@@ -2234,6 +2326,8 @@ func _build_tab_inventory_and_sword_box() -> void:
 	conduit_fx.lit_runes = lit_cnt
 	sb_stage.add_child(conduit_fx)
 
+	var oct_sh: Shader = load("res://src/presentation/shaders/octagonal_socket_clip.gdshader") as Shader if ResourceLoader.exists("res://src/presentation/shaders/octagonal_socket_clip.gdshader") else null
+
 	if is_box_busy:
 		var in_id: String = str(CampaignState.sword_box_slot.get("input_item_id", ""))
 		var out_id: String = str(CampaignState.sword_box_slot.get("output_item_id", ""))
@@ -2241,41 +2335,65 @@ func _build_tab_inventory_and_sword_box() -> void:
 		var out_def: Dictionary = DataDB.get_any_item_or_equip(out_id)
 
 		var in_ico: TextureRect = TextureRect.new()
-		in_ico.position = Vector2(137.0 - 33.0, 120.0 - 33.0)
-		in_ico.size = Vector2(66.0, 66.0)
+		in_ico.position = Vector2(120.0 - 29.0, 121.0 - 29.0)
+		in_ico.size = Vector2(58.0, 58.0)
 		in_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		in_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		in_ico.texture = _get_cached_tex(str(in_def.get("icon", "")))
+		if oct_sh != null:
+			var sm_in: ShaderMaterial = ShaderMaterial.new()
+			sm_in.shader = oct_sh
+			sm_in.set_shader_parameter("bevel_tint", Color(0.56, 0.86, 0.74, 0.48))
+			in_ico.material = sm_in
 		sb_stage.add_child(in_ico)
 
 		var out_ico: TextureRect = TextureRect.new()
-		out_ico.position = Vector2(554.0 - 33.0, 120.0 - 33.0)
-		out_ico.size = Vector2(66.0, 66.0)
+		out_ico.position = Vector2(560.0 - 29.0, 117.0 - 29.0)
+		out_ico.size = Vector2(58.0, 58.0)
 		out_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		out_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		out_ico.texture = _get_cached_tex(str(out_def.get("icon", "")))
-		out_ico.modulate = Color.WHITE if rem_battles <= 0 else Color(0.85, 0.90, 0.86, 0.56)
+		out_ico.modulate = Color.WHITE if rem_battles <= 0 else Color(0.86, 0.90, 0.86, 0.58)
+		if oct_sh != null:
+			var sm_out: ShaderMaterial = ShaderMaterial.new()
+			sm_out.shader = oct_sh
+			sm_out.set_shader_parameter("bevel_tint", Color(0.92, 0.76, 0.42, 0.52))
+			out_ico.material = sm_out
+		if rem_battles <= 0 and not NotifyHub.combat_active:
+			out_ico.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			out_ico.tooltip_text = "点击直接收取提纯至宝"
+			out_ico.gui_input.connect(func(ev_o: InputEvent) -> void:
+				if ev_o is InputEventMouseButton and (ev_o as InputEventMouseButton).pressed and (ev_o as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+					if CampaignState.claim_sword_box_output():
+						if audio_director != null:
+							audio_director.play_sfx("sfx_alchemy_success", AudioDirector.TIER_A, true)
+						rebuild_current_tab()
+			)
 		sb_stage.add_child(out_ico)
 	else:
 		var idle_in_l: Label = Label.new()
-		idle_in_l.position = Vector2(137.0 - 36.0, 120.0 - 14.0)
-		idle_in_l.size = Vector2(72.0, 28.0)
+		idle_in_l.position = Vector2(120.0 - 36.0, 121.0 - 13.0)
+		idle_in_l.size = Vector2(72.0, 26.0)
 		idle_in_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		idle_in_l.text = "待纳物"
 		idle_in_l.add_theme_font_size_override("font_size", 16)
-		idle_in_l.add_theme_color_override("font_color", Color("#9EE0C4"))
+		idle_in_l.add_theme_color_override("font_color", Color("#C8EFE0"))
+		idle_in_l.add_theme_constant_override("outline_size", 2)
+		idle_in_l.add_theme_color_override("font_outline_color", Color("#11211B"))
 		sb_stage.add_child(idle_in_l)
 
 		var idle_out_l: Label = Label.new()
-		idle_out_l.position = Vector2(554.0 - 36.0, 120.0 - 14.0)
-		idle_out_l.size = Vector2(72.0, 28.0)
+		idle_out_l.position = Vector2(560.0 - 36.0, 117.0 - 13.0)
+		idle_out_l.size = Vector2(72.0, 26.0)
 		idle_out_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		idle_out_l.text = "化极品"
 		idle_out_l.add_theme_font_size_override("font_size", 16)
-		idle_out_l.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
+		idle_out_l.add_theme_color_override("font_color", Color("#FAE6B4"))
+		idle_out_l.add_theme_constant_override("outline_size", 2)
+		idle_out_l.add_theme_color_override("font_outline_color", Color("#261B0D"))
 		sb_stage.add_child(idle_out_l)
 
-	# 本命古宝【剑魄神通谱】三阶觉醒印谱（悬停详览实战流派质变，无需新增独立系统即可体验古宝成长爽感！）
+	# 本命古宝【剑魄神通谱】三阶觉醒印谱（零缺字：采用标准 ◆ 菱印！）
 	var echo_unlocked: bool = bool(CampaignState.world_flags.get("peddler_gem_bought", false))
 	var syn_unlocked: bool = bool(CampaignState.world_flags.get("met_pei_zhao", false))
 	var trait_row: HBoxContainer = HBoxContainer.new()
@@ -2286,17 +2404,17 @@ func _build_tab_inventory_and_sword_box() -> void:
 	var sword_traits: Array[Dictionary] = [
 		{
 			"lit": true,
-			"title": "✦ 一阶 · 蕴灵洗丹 [已通]",
+			"title": "◆ 一阶·蕴灵洗丹 [已通]",
 			"tip": "【混元蕴灵】将焦黑废丹、灵草或残铁置入剑匣，历 3 战涤尽杂质化生无瑕极品至宝。",
 		},
 		{
 			"lit": echo_unlocked,
-			"title": "✦ 二阶 · 吞铁分光 [%s]" % ("已醒" if echo_unlocked else "散修摊寻机缘"),
+			"title": "◆ 二阶·吞铁分光 [%s]" % ("已醒" if echo_unlocked else "散修摊寻机缘"),
 			"tip": "【剑魄 · 吞铁分光】于听雨镇散修地摊掌眼购得古剑魄残铁后立时觉醒：顾长青施展主动剑诀或普攻三连终式时，分化双道追踪古剑魄裂斩敌阵并额外削减护体灵罡！",
 		},
 		{
 			"lit": syn_unlocked,
-			"title": "✦ 三阶 · 三才归元 [%s]" % ("已醒" if syn_unlocked else "破庙入道待醒"),
+			"title": "◆ 三阶·三才归元 [%s]" % ("已醒" if syn_unlocked else "破庙入道待醒"),
 			"tip": "【三才 · 归元剑脉】于青岚破庙引气入道结成三才战阵后觉醒：全队每次触发【五行相生连携】引爆，立即缩减全员主动技能冷却 0.45 秒并额外回补 +5 点同调气机！",
 		},
 	]
@@ -2305,34 +2423,43 @@ func _build_tab_inventory_and_sword_box() -> void:
 		var t_badge: PanelContainer = PanelContainer.new()
 		t_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var tb_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(
-			Color(0.11, 0.19, 0.16, 0.96) if t_lit else Color(0.16, 0.14, 0.12, 0.88),
+			Color("#1D3930") if t_lit else Color("#241F1B"),
 			UIThemeBuilder.COL_BRONZE_GOLD if t_lit else UIThemeBuilder.COL_BRONZE_DIM,
-			2 if t_lit else 1, 4
+			2 if t_lit else 1,
+			4
 		)
 		tb_sb.content_margin_left = 8.0
 		tb_sb.content_margin_right = 8.0
-		tb_sb.content_margin_top = 5.0
-		tb_sb.content_margin_bottom = 5.0
+		tb_sb.content_margin_top = 6.0
+		tb_sb.content_margin_bottom = 6.0
 		t_badge.add_theme_stylebox_override("panel", tb_sb)
 		t_badge.tooltip_text = str(tr_info["tip"])
 		trait_row.add_child(t_badge)
 
 		var t_lbl: Label = Label.new()
 		t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t_lbl.clip_text = true
+		t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		t_lbl.text = str(tr_info["title"])
 		t_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font() if t_lit else UIThemeBuilder.get_regular_font())
 		t_lbl.add_theme_font_size_override("font_size", 16)
-		t_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT if t_lit else Color("#A89E8E"))
+		t_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT if t_lit else Color("#B8B0A0"))
+		t_lbl.add_theme_constant_override("outline_size", 2)
+		t_lbl.add_theme_color_override("font_outline_color", Color("#0C1210"))
 		t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t_badge.add_child(t_lbl)
 
-	# 剑匣下方互动控制条（空匣时一键点选行囊可提纯物直接入匣；满溢时一键开匣取宝！）
+	# 剑匣下方熟宣镶边互动签（空匣一键入匣；满溢一键开匣取宝！）
 	var sb_ctrl_card: PanelContainer = PanelContainer.new()
-	var sc_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.11, 0.16, 0.14, 0.96), UIThemeBuilder.COL_JADE_GREEN, 1, 5)
-	sc_sb.content_margin_left = 14.0
-	sc_sb.content_margin_right = 14.0
-	sc_sb.content_margin_top = 10.0
-	sc_sb.content_margin_bottom = 10.0
+	var sc_sb: StyleBoxFlat = StyleBoxFlat.new()
+	sc_sb.bg_color = Color(0.85, 0.80, 0.70, 0.90)
+	sc_sb.border_color = Color("#7A5E3A")
+	sc_sb.set_border_width_all(2)
+	sc_sb.set_corner_radius_all(5)
+	sc_sb.content_margin_left = 12.0
+	sc_sb.content_margin_right = 12.0
+	sc_sb.content_margin_top = 8.0
+	sc_sb.content_margin_bottom = 8.0
 	sb_ctrl_card.add_theme_stylebox_override("panel", sc_sb)
 	rv.add_child(sb_ctrl_card)
 
@@ -2342,13 +2469,14 @@ func _build_tab_inventory_and_sword_box() -> void:
 
 	if not is_box_busy:
 		if purifiable_bag_items.is_empty():
-			var empty_feed: Label = _dark_label("【蕴灵格空置】行囊暂无废丹、凝气草、腐骨幽花或残铁片可投入。", 16, Color("#9EE0C4"))
+			var empty_feed: Label = _dark_label("【蕴灵格空置】行囊暂无废丹、凝气草、腐骨幽花或残铁片可投入。", 16, Color("#245242"))
 			empty_feed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			sc_vb.add_child(empty_feed)
 		else:
-			sc_vb.add_child(_dark_label("❖ 点击下方器物直接投入剑匣左格（无需翻找行囊）：", 16, Color("#9EE0C4")))
-			var feed_hb: HBoxContainer = HBoxContainer.new()
-			feed_hb.add_theme_constant_override("separation", 8)
+			sc_vb.add_child(_dark_label("◆ 点击下方器物直接置入剑匣左格（或于左页行囊右键直投）：", 16, Color("#1F4E3D")))
+			var feed_hb: HFlowContainer = HFlowContainer.new()
+			feed_hb.add_theme_constant_override("h_separation", 8)
+			feed_hb.add_theme_constant_override("v_separation", 8)
 			sc_vb.add_child(feed_hb)
 			for p_ent: Dictionary in purifiable_bag_items:
 				var pid: String = str(p_ent["id"])
@@ -2359,7 +2487,7 @@ func _build_tab_inventory_and_sword_box() -> void:
 				fbtn.text = "投入【%s】" % DataDB.loc(str(pdef.get("name_key", pid)))
 				fbtn.icon = _get_cached_tex(str(pdef.get("icon", "")))
 				fbtn.expand_icon = true
-				fbtn.custom_minimum_size = Vector2(180.0, 40.0)
+				fbtn.custom_minimum_size = Vector2(172.0, 40.0)
 				fbtn.pressed.connect(func() -> void:
 					if not NotifyHub.combat_active and CampaignState.start_sword_box_purify(pid):
 						if audio_director != null:
@@ -2374,24 +2502,29 @@ func _build_tab_inventory_and_sword_box() -> void:
 		var out_nm: String = DataDB.loc(str(DataDB.get_any_item_or_equip(out_id2).get("name_key", out_id2)))
 
 		var st_hb: HBoxContainer = HBoxContainer.new()
-		st_hb.add_theme_constant_override("separation", 12)
+		st_hb.add_theme_constant_override("separation", 10)
 		sc_vb.add_child(st_hb)
 
 		var st_lbl: Label = Label.new()
 		st_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		st_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		st_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		st_lbl.text = "【%s】──▶【%s】（剑纹充能 %d/3 · %s）" % [
 			in_nm, out_nm, lit_cnt,
 			"已圆满可开匣！" if rem_battles <= 0 else ("余 %d 战或石碑休整" % rem_battles)
 		]
-		st_lbl.add_theme_font_size_override("font_size", 17)
-		st_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT if rem_battles <= 0 else Color("#C8EAE0"))
+		st_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+		st_lbl.add_theme_font_size_override("font_size", 16)
+		st_lbl.add_theme_color_override("font_color", Color("#6B2418") if rem_battles <= 0 else Color("#1D4A3A"))
 		st_hb.add_child(st_lbl)
 
 		var claim_b: Button = Button.new()
-		claim_b.text = "开匣收取提纯至宝"
+		claim_b.text = "开匣取宝"
 		claim_b.focus_mode = Control.FOCUS_NONE
-		claim_b.custom_minimum_size = Vector2(196.0, 40.0)
+		claim_b.custom_minimum_size = Vector2(142.0, 42.0)
+		claim_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		claim_b.disabled = (rem_battles > 0) or NotifyHub.combat_active
+		UIThemeBuilder.apply_jade_primary_button(claim_b, 16.0, 8.0)
 		claim_b.pressed.connect(func() -> void:
 			if not NotifyHub.combat_active and CampaignState.claim_sword_box_output():
 				if audio_director != null:
@@ -2400,7 +2533,7 @@ func _build_tab_inventory_and_sword_box() -> void:
 		)
 		st_hb.add_child(claim_b)
 
-	# 右页下半：图标化【已悟丹道图谱】紧凑横牌（告别段落式文字堆砌）
+	# 右页下半：熟宣绢边【已悟丹道图谱】紧凑横牌（融于书页，告别突兀黑条！）
 	var rec_hdr: Label = _dark_label("◆ 已参悟丹道配伍谱（赴济世药庐青铜丹鼎即可开炉）：", 19, Color("#4A2818"))
 	rec_hdr.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	rv.add_child(rec_hdr)
@@ -2412,7 +2545,11 @@ func _build_tab_inventory_and_sword_box() -> void:
 		var out_p_def: Dictionary = DataDB.get_any_item_or_equip(out_p_id)
 
 		var rstrip: PanelContainer = PanelContainer.new()
-		var rssb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.14, 0.13, 0.11, 0.94), UIThemeBuilder.COL_BRONZE_GOLD if is_qb else UIThemeBuilder.COL_BRONZE_DIM, 1, 5)
+		var rssb: StyleBoxFlat = StyleBoxFlat.new()
+		rssb.bg_color = Color(0.86, 0.81, 0.72, 0.88)
+		rssb.border_color = Color("#8E5A2B") if is_qb else Color("#8A7354")
+		rssb.set_border_width_all(2 if is_qb else 1)
+		rssb.set_corner_radius_all(4)
 		rssb.content_margin_left = 12.0
 		rssb.content_margin_right = 12.0
 		rssb.content_margin_top = 6.0
@@ -2428,37 +2565,55 @@ func _build_tab_inventory_and_sword_box() -> void:
 		var ings_r: Array = rdef.get("ingredients", []) as Array
 		for i_idx: int in range(ings_r.size()):
 			if i_idx > 0:
-				rhb_r.add_child(_inline_dark_label("+", 18, UIThemeBuilder.COL_BRONZE_GOLD))
+				rhb_r.add_child(_inline_dark_label("+", 18, Color("#6E3D1E")))
 			var ing_d: Dictionary = ings_r[i_idx] as Dictionary
 			var mid_r: String = str(ing_d.get("item_id", ""))
 			var mdef_r: Dictionary = DataDB.get_any_item_or_equip(mid_r)
-			rhb_r.add_child(_make_casket_icon_box(str(mdef_r.get("icon", "")), 40.0, false))
-			rhb_r.add_child(_inline_dark_label("×%d(存%d)" % [int(ing_d.get("count", 1)), CampaignState.get_item_count(mid_r)], 16, UIThemeBuilder.COL_XUAN_WARM))
+			rhb_r.add_child(_make_casket_icon_box(str(mdef_r.get("icon", "")), 42.0, false))
+			rhb_r.add_child(_inline_dark_label("×%d(存%d)" % [int(ing_d.get("count", 1)), CampaignState.get_item_count(mid_r)], 16, UIThemeBuilder.COL_INK_DARK))
 
-		rhb_r.add_child(_inline_dark_label("──▶", 17, UIThemeBuilder.COL_BRONZE_GOLD))
-		rhb_r.add_child(_make_casket_icon_box(str(out_p_def.get("icon", "")), 42.0, is_qb))
+		rhb_r.add_child(_inline_dark_label("──▶", 17, Color("#6E3D1E")))
+		rhb_r.add_child(_make_casket_icon_box(str(out_p_def.get("icon", "")), 44.0, is_qb))
 
 		var rname_l: Label = _inline_dark_label(
-			"【%s】%s" % [DataDB.loc(str(rdef.get("name_key", rid))), " ★速炼" if is_qb else ""],
-			17, Color("#8EE0C0") if is_qb else UIThemeBuilder.COL_XUAN_WARM
+			"【%s】%s" % [DataDB.loc(str(rdef.get("name_key", rid))), " ★无瑕速炼" if is_qb else ""],
+			17, Color("#1D5642") if is_qb else UIThemeBuilder.COL_INK_DARK
 		)
+		rname_l.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 		rname_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rhb_r.add_child(rname_l)
+
+
+func _execute_smart_bag_item_action(iid: String, idef: Dictionary) -> void:
+	if NotifyHub.combat_active or iid == "" or CampaignState.get_item_count(iid) <= 0:
+		rebuild_current_tab()
+		return
+	if DataDB.equipment.has(iid):
+		var target_c: String = selected_char_id if CampaignState.party_members.has(selected_char_id) else "gu_changqing"
+		if CampaignState.equip_item_on_member(target_c, iid):
+			if audio_director != null:
+				audio_director.play_sfx("sfx_ui_seal_stamp", AudioDirector.TIER_B, true)
+	else:
+		var cat: String = str(idef.get("category", ""))
+		if ["elixir", "instant_pill", "storage_pouch"].has(cat):
+			CampaignState.use_out_of_combat_item(iid)
+			if audio_director != null:
+				audio_director.play_sfx("sfx_ui_seal_stamp", AudioDirector.TIER_B, true)
+		elif str(idef.get("purify_into_item_id", "")) != "" and CampaignState.sword_box_slot.is_empty():
+			if CampaignState.start_sword_box_purify(iid) and audio_director != null:
+				audio_director.play_sfx("sfx_sword_box_hum", AudioDirector.TIER_A, true)
+		elif cat == "talisman":
+			CampaignState.quick_pill_6_id = iid
+			CampaignState.inventory_updated.emit()
+			if audio_director != null:
+				audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
+	rebuild_current_tab()
 
 
 func _make_casket_icon_box(icon_path: String, px: float, highlight: bool) -> PanelContainer:
 	var box: PanelContainer = PanelContainer.new()
 	box.custom_minimum_size = Vector2(px, px)
-	var sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(
-		Color("#0F1614"),
-		UIThemeBuilder.COL_BRONZE_GOLD if highlight else UIThemeBuilder.COL_BRONZE_DIM,
-		1, 4
-	)
-	sb.content_margin_left = 2.0
-	sb.content_margin_right = 2.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
-	box.add_theme_stylebox_override("panel", sb)
+	box.add_theme_stylebox_override("panel", UIThemeBuilder.make_jade_slot_style(highlight, 3.0))
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tr_i: TextureRect = TextureRect.new()
 	tr_i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -2876,27 +3031,44 @@ func _make_xuan_slip_button(txt: String, is_selected: bool) -> Button:
 	var b: Button = Button.new()
 	b.text = txt
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(118.0, 34.0)
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color("#2C231A") if is_selected else Color("#C8B99E")
-	sb.border_color = UIThemeBuilder.COL_BRONZE_GOLD if is_selected else Color("#7E6849")
-	sb.set_border_width_all(2 if is_selected else 1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 12.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-
-	var sb_d: StyleBoxFlat = sb.duplicate() as StyleBoxFlat
-	sb_d.bg_color = Color("#1F1914") if is_selected else Color("#CEC1AB")
-	sb_d.border_color = UIThemeBuilder.COL_BRONZE_GOLD if is_selected else Color("#8A7658")
-
-	b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_stylebox_override("hover", sb)
-	b.add_theme_stylebox_override("pressed", sb)
-	b.add_theme_stylebox_override("disabled", sb_d)
-	b.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD if is_selected else UIThemeBuilder.COL_INK_DARK)
-	b.add_theme_color_override("font_disabled_color", UIThemeBuilder.COL_BRONZE_GOLD if is_selected else Color("#3E3225"))
+	b.custom_minimum_size = Vector2(118.0, 36.0)
+	if is_selected:
+		var sb_act: StyleBox = UIThemeBuilder.make_ebony_button_style(true, 14.0, 6.0)
+		b.add_theme_stylebox_override("normal", sb_act)
+		b.add_theme_stylebox_override("hover", sb_act)
+		b.add_theme_stylebox_override("pressed", sb_act)
+		b.add_theme_stylebox_override("disabled", sb_act)
+		b.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT)
+		b.add_theme_color_override("font_hover_color", UIThemeBuilder.COL_GILT_BRIGHT)
+		b.add_theme_color_override("font_disabled_color", UIThemeBuilder.COL_GILT_BRIGHT)
+		b.add_theme_constant_override("outline_size", 2)
+		b.add_theme_color_override("font_outline_color", Color("#120E0B"))
+	else:
+		var sb_n: StyleBoxFlat = StyleBoxFlat.new()
+		sb_n.bg_color = Color("#DFD4BE")
+		sb_n.border_color = Color("#876D4B")
+		sb_n.set_border_width_all(1)
+		sb_n.border_width_bottom = 2
+		sb_n.set_corner_radius_all(4)
+		sb_n.content_margin_left = 12.0
+		sb_n.content_margin_right = 12.0
+		sb_n.content_margin_top = 5.0
+		sb_n.content_margin_bottom = 5.0
+		sb_n.shadow_color = Color(0.14, 0.10, 0.06, 0.18)
+		sb_n.shadow_size = 3
+		var sb_h: StyleBoxFlat = sb_n.duplicate() as StyleBoxFlat
+		sb_h.bg_color = Color("#ECE2CE")
+		sb_h.border_color = Color("#B58942")
+		sb_h.set_border_width_all(2)
+		var sb_d: StyleBoxFlat = sb_n.duplicate() as StyleBoxFlat
+		sb_d.bg_color = Color("#CFC4B0")
+		b.add_theme_stylebox_override("normal", sb_n)
+		b.add_theme_stylebox_override("hover", sb_h)
+		b.add_theme_stylebox_override("pressed", sb_h)
+		b.add_theme_stylebox_override("disabled", sb_d)
+		b.add_theme_color_override("font_color", Color("#261E18"))
+		b.add_theme_color_override("font_hover_color", Color("#5C2618"))
+		b.add_theme_color_override("font_disabled_color", Color("#5B4E3F"))
 	b.add_theme_font_size_override("font_size", 16)
 	return b
 
@@ -2906,32 +3078,44 @@ func _make_bronze_action_button(txt: String, min_sz: Vector2) -> Button:
 	b.text = txt
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = min_sz
-	var sb_n: StyleBoxFlat = StyleBoxFlat.new()
-	sb_n.bg_color = Color("#74634A")
-	sb_n.border_color = Color("#433524")
-	sb_n.set_border_width_all(2)
-	sb_n.set_corner_radius_all(3)
-	sb_n.content_margin_left = 10.0
-	sb_n.content_margin_right = 10.0
-	sb_n.content_margin_top = 4.0
-	sb_n.content_margin_bottom = 4.0
-
-	var sb_h: StyleBoxFlat = sb_n.duplicate() as StyleBoxFlat
-	sb_h.bg_color = Color("#8D7858")
-	sb_h.border_color = UIThemeBuilder.COL_BRONZE_GOLD
-
-	var sb_d: StyleBoxFlat = sb_n.duplicate() as StyleBoxFlat
-	sb_d.bg_color = Color("#C4B79F")
-	sb_d.border_color = Color("#857256")
-	sb_d.set_border_width_all(1)
-
-	b.add_theme_stylebox_override("normal", sb_n)
-	b.add_theme_stylebox_override("hover", sb_h)
-	b.add_theme_stylebox_override("pressed", sb_h)
-	b.add_theme_stylebox_override("disabled", sb_d)
-	b.add_theme_color_override("font_color", Color("#201B18"))
-	b.add_theme_color_override("font_hover_color", Color("#14100D"))
-	b.add_theme_color_override("font_disabled_color", Color("#3A2F23"))
+	if min_sz.x >= 112.0:
+		var sb_n: StyleBox = UIThemeBuilder.make_ebony_button_style(false, 30.0, 6.0)
+		var sb_h: StyleBox = UIThemeBuilder.make_ebony_button_style(true, 30.0, 6.0)
+		var sb_p: StyleBox = UIThemeBuilder.make_jade_primary_button_style(false, 30.0, 7.0)
+		var sb_d: StyleBox = UIThemeBuilder.make_ebony_button_style(false, 30.0, 6.0)
+		if sb_d is StyleBoxTexture:
+			(sb_d as StyleBoxTexture).modulate_color = Color(0.58, 0.56, 0.54, 0.72)
+		b.add_theme_stylebox_override("normal", sb_n)
+		b.add_theme_stylebox_override("hover", sb_h)
+		b.add_theme_stylebox_override("pressed", sb_p)
+		b.add_theme_stylebox_override("disabled", sb_d)
+	else:
+		var cpad: float = 10.0 if min_sz.x >= 68.0 else 6.0
+		var sb_cn: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color("#221C18"), UIThemeBuilder.COL_BRONZE_DIM, 2, 4)
+		sb_cn.content_margin_left = cpad
+		sb_cn.content_margin_right = cpad
+		sb_cn.content_margin_top = 4.0
+		sb_cn.content_margin_bottom = 4.0
+		var sb_ch: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color("#30261E"), UIThemeBuilder.COL_GILT_BRIGHT, 2, 4)
+		sb_ch.content_margin_left = cpad
+		sb_ch.content_margin_right = cpad
+		sb_ch.content_margin_top = 4.0
+		sb_ch.content_margin_bottom = 4.0
+		var sb_cd: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color("#36312C"), Color("#6C5F4E"), 1, 4)
+		sb_cd.content_margin_left = cpad
+		sb_cd.content_margin_right = cpad
+		sb_cd.content_margin_top = 4.0
+		sb_cd.content_margin_bottom = 4.0
+		b.add_theme_stylebox_override("normal", sb_cn)
+		b.add_theme_stylebox_override("hover", sb_ch)
+		b.add_theme_stylebox_override("pressed", sb_ch)
+		b.add_theme_stylebox_override("disabled", sb_cd)
+	b.add_theme_color_override("font_color", Color("#F5EDE0"))
+	b.add_theme_color_override("font_hover_color", UIThemeBuilder.COL_GILT_BRIGHT)
+	b.add_theme_color_override("font_pressed_color", Color.WHITE)
+	b.add_theme_color_override("font_disabled_color", Color("#9E9484"))
+	b.add_theme_constant_override("outline_size", 2)
+	b.add_theme_color_override("font_outline_color", Color("#120E0B"))
 	b.add_theme_font_size_override("font_size", 17 if txt.length() <= 2 else 16)
 	return b
 

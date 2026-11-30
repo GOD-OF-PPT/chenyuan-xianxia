@@ -724,6 +724,7 @@ func open_alchemy_furnace(selected_rid: String = "") -> void:
 	start_fire_btn.custom_minimum_size = Vector2(0.0, 48.0)
 	start_fire_btn.text = "起火开炉 · 15秒丹道控火仪轨"
 	start_fire_btn.focus_mode = Control.FOCUS_NONE
+	UIThemeBuilder.apply_jade_primary_button(start_fire_btn, 22.0, 10.0)
 	start_fire_btn.disabled = max_craftable <= 0
 	start_fire_btn.pressed.connect(func() -> void: _start_15s_fire_minigame(selected_rid))
 	rv.add_child(start_fire_btn)
@@ -756,6 +757,7 @@ func open_alchemy_furnace(selected_rid: String = "") -> void:
 		qb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		qb_btn.text = "一键完美速炼 ×1 枚无瑕极品"
 		qb_btn.focus_mode = Control.FOCUS_NONE
+		UIThemeBuilder.apply_jade_primary_button(qb_btn, 18.0, 8.0)
 		qb_btn.disabled = max_craftable <= 0
 		slider.value_changed.connect(func(val: float) -> void:
 			qb_btn.text = "一键完美速炼 ×%d 枚无瑕极品" % int(val)
@@ -935,6 +937,7 @@ func _start_15s_fire_minigame(recipe_id: String) -> void:
 	_brew_mudra_btn.custom_minimum_size = Vector2(286.0, 46.0)
 	_brew_mudra_btn.text = "❖ 掐诀凝丹印 · 稳脉归中 (E)"
 	_brew_mudra_btn.focus_mode = Control.FOCUS_NONE
+	UIThemeBuilder.apply_jade_primary_button(_brew_mudra_btn, 18.0, 8.0)
 	UIThemeBuilder.apply_active_seal_disabled_style(_brew_mudra_btn)
 	if ResourceLoader.exists("res://assets/ui/icons/ui_alchemy_mudra_seal.png"):
 		_brew_mudra_btn.icon = load("res://assets/ui/icons/ui_alchemy_mudra_seal.png") as Texture2D
@@ -1005,6 +1008,8 @@ func _refresh_brew_phase_badges(cur_stage: int) -> void:
 func _process(delta: float) -> void:
 	if not visible or not _brew_running:
 		return
+	if delta < 4.5:
+		delta = minf(delta, 0.12)
 
 	_brew_mudra_calm_timer = maxf(0.0, _brew_mudra_calm_timer - delta)
 	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
@@ -1184,6 +1189,8 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 		var yes_b: Button = Button.new()
 		yes_b.text = tr("UI_BTN_CONFIRM")
 		yes_b.focus_mode = Control.FOCUS_NONE
+		yes_b.custom_minimum_size = Vector2(96.0, 38.0)
+		UIThemeBuilder.apply_jade_primary_button(yes_b, 16.0, 7.0)
 		yes_b.pressed.connect(func() -> void: _execute_shop_purchase(shop_id, confirm_item_id, c_price))
 		chb.add_child(yes_b)
 		var no_b: Button = Button.new()
@@ -1413,7 +1420,8 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 			var buy_b: Button = Button.new()
 			buy_b.text = "购入"
 			buy_b.focus_mode = Control.FOCUS_NONE
-			buy_b.custom_minimum_size = Vector2(84.0, 38.0)
+			buy_b.custom_minimum_size = Vector2(88.0, 38.0)
+			UIThemeBuilder.apply_jade_primary_button(buy_b, 14.0, 7.0)
 			buy_b.disabled = CampaignState.spirit_stones < price
 			buy_b.mouse_entered.connect(func() -> void: apply_appraisal_step.call(sid, 0))
 			buy_b.pressed.connect(func() -> void:
@@ -1479,12 +1487,7 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 func _make_icon_slot(icon_path: String, box_px: float) -> PanelContainer:
 	var frame: PanelContainer = PanelContainer.new()
 	frame.custom_minimum_size = Vector2(box_px, box_px)
-	var sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color("#0F1513"), UIThemeBuilder.COL_BRONZE_DIM, 1, 4)
-	sb.content_margin_left = 2.0
-	sb.content_margin_right = 2.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
-	frame.add_theme_stylebox_override("panel", sb)
+	frame.add_theme_stylebox_override("panel", UIThemeBuilder.make_jade_slot_style(false, 4.0))
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var tr_icon: TextureRect = TextureRect.new()
@@ -1627,7 +1630,7 @@ func open_stele_modal(stele_id: String, stele_title: String) -> void:
 		sb.custom_minimum_size = Vector2(0.0, 46.0)
 		sb.focus_mode = Control.FOCUS_NONE
 		sb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		sb.text = ("● 当前驻足 · " if sid == stele_id else "▸ 缩地前往 · ") + sname
+		sb.text = ("● 当前驻足 · " if sid == stele_id else "▶ 缩地前往 · ") + sname
 		sb.disabled = (sid == stele_id)
 		sb.pressed.connect(func() -> void:
 			close_modal()
@@ -1836,6 +1839,8 @@ func _render_save_load_internal(allow_save: bool, filter_mode: String) -> void:
 			var save_b: Button = Button.new()
 			save_b.text = "写入此卷"
 			save_b.focus_mode = Control.FOCUS_NONE
+			save_b.custom_minimum_size = Vector2(108.0, 38.0)
+			UIThemeBuilder.apply_jade_primary_button(save_b, 14.0, 7.0)
 			save_b.disabled = (not can_write) or (status == "corrupted")
 			save_b.pressed.connect(func() -> void:
 				SaveManager.save_manual_slot(num_idx)

@@ -91,6 +91,7 @@ var _pulse_clock: float = 0.0
 var _seal_textures: Dictionary = {}
 var _shield_dome_tex: Texture2D = null
 var _bagua_aura_tex: Texture2D = null
+var _orbit_sword_tex: Texture2D = null
 var _hit_flash_shader: Shader = null
 var _occ_silhouette_shader: Shader = null
 
@@ -98,6 +99,9 @@ var _hit_flash_mat: ShaderMaterial = null
 var _hit_flash_timer: float = 0.0
 var _hit_flash_duration: float = 0.12
 var _hit_flash_peak: float = 0.0
+var _hit_shake_timer: float = 0.0
+var _hp_trail_ratio: float = 1.0
+var _ward_trail_ratio: float = 1.0
 var _flipped_left: bool = false
 
 
@@ -136,6 +140,9 @@ func setup_actor(
 	_death_dissolve = 0.0
 	_hit_flash_timer = 0.0
 	_hit_flash_peak = 0.0
+	_hit_shake_timer = 0.0
+	_hp_trail_ratio = 1.0
+	_ward_trail_ratio = 1.0
 	is_occluded = false
 	occlusion_silhouette_alpha = 0.0
 	if p_sprite_id == "boss_mist_wolf_king":
@@ -222,6 +229,8 @@ func _ensure_seal_icons() -> void:
 		_shield_dome_tex = load("res://assets/vfx/vfx_lotus_aegis_dome.png") as Texture2D
 	if _bagua_aura_tex == null and ResourceLoader.exists("res://assets/vfx/vfx_cast_bagua_jade.png"):
 		_bagua_aura_tex = load("res://assets/vfx/vfx_cast_bagua_jade.png") as Texture2D
+	if _orbit_sword_tex == null and ResourceLoader.exists("res://assets/vfx/vfx_orbit_spirit_sword.png"):
+		_orbit_sword_tex = load("res://assets/vfx/vfx_orbit_spirit_sword.png") as Texture2D
 	if not _seal_textures.is_empty():
 		return
 	for elem: String in ["metal", "wood", "water", "fire", "earth"]:
@@ -292,6 +301,7 @@ func clear_hit_flash() -> void:
 	_hit_flash_timer = 0.0
 	_hit_flash_duration = 0.0
 	_hit_flash_peak = 0.0
+	_hit_shake_timer = 0.0
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("hit_flash", 0.0)
 
@@ -307,6 +317,8 @@ func trigger_hit_flash(duration: float = 0.12, intensity: float = 1.0) -> void:
 		_hit_flash_duration = dur
 		_hit_flash_timer = dur
 		_hit_flash_peak = pk
+	if pk >= 0.60:
+		_hit_shake_timer = maxf(_hit_shake_timer, minf(0.16, dur * 1.15))
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("hit_flash", _compute_hit_flash_value())
 
@@ -343,6 +355,7 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		_bark_timer = maxf(0.0, _bark_timer - ui_delta)
 	if SaveManager.reduced_motion:
 		_hit_flash_timer = 0.0
+		_hit_shake_timer = 0.0
 	elif _hit_flash_timer > 0.0:
 		_hit_flash_timer = maxf(0.0, _hit_flash_timer - ui_delta)
 	if _hit_flash_mat != null:
@@ -386,9 +399,20 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		if _occlusion_silhouette != null and _occlusion_silhouette.visible:
 			_occlusion_silhouette.visible = false
 
+	var live_hp_r: float = clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
+	if live_hp_r > _hp_trail_ratio or SaveManager.reduced_motion:
+		_hp_trail_ratio = live_hp_r
+	var live_ward_r: float = clampf(ward_current / maxf(1.0, ward_max), 0.0, 1.0) if ward_max > 0.0 else 0.0
+	if live_ward_r > _ward_trail_ratio or SaveManager.reduced_motion:
+		_ward_trail_ratio = live_ward_r
+
 	# 关键帧与脉冲计时严格绑定 combat_delta（Space 凝时与顿帧期间 combat_delta == 0，100% 像素级定格！）
 	if combat_delta > 0.0:
 		_pulse_clock += combat_delta
+		if _hit_shake_timer > 0.0:
+			_hit_shake_timer = maxf(0.0, _hit_shake_timer - combat_delta)
+		_hp_trail_ratio = move_toward(_hp_trail_ratio, live_hp_r, combat_delta * 0.56)
+		_ward_trail_ratio = move_toward(_ward_trail_ratio, live_ward_r, combat_delta * 0.64)
 		var next_state: String = "idle"
 		if is_knocked_down():
 			next_state = "down"
@@ -503,13 +527,31 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 						footstep_landed.emit(self, global_position + dir_n * 5.0 + perp_f, is_left_step)
 			# 行走期间精灵原点 100% 锁死 FeetOrigin (0, 0)（骨盆轻微沉降已内嵌于关键帧，支撑靴底绝不离地漂浮！）
 			target_root = Vector2.ZERO
-		elif lookup_key == "attack_1" or lookup_key == "attack_2":
-			var lunge_t: float = sin(clampf(_anim_timer / 0.35, 0.0, 1.0) * PI)
-			target_root = dir_n * lunge_t * (14.0 if is_boss else 6.5)
-		elif lookup_key == "hit":
-			target_root = -dir_n * 4.5
-		if step_dt > 0.0:
-			_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 96.0)
+			if step_dt > 0.0:
+				_visual_root_offset = Vector2.ZERO
+		elif lookup_key == "attack_1" or lookup_key == "attack_2" or lookup_key == "cast_release":
+			var u_atk: float = clampf(_anim_timer / 0.36, 0.0, 1.0)
+			var lunge_curve: float = 0.0
+			if u_atk < 0.18:
+				lunge_curve = -0.22 * sin((u_atk / 0.18) * PI * 0.5)
+			elif u_atk < 0.52:
+				lunge_curve = sin(((u_atk - 0.18) / 0.34) * PI * 0.5)
+			else:
+				lunge_curve = cos(((u_atk - 0.52) / 0.48) * PI * 0.5)
+			var max_lunge: float = 28.0 if is_boss else (14.0 if lookup_key == "cast_release" else 22.0)
+			target_root = dir_n * lunge_curve * max_lunge
+			if step_dt > 0.0:
+				_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 280.0)
+		elif lookup_key == "hit" or _hit_shake_timer > 0.0:
+			var perp_h: Vector2 = Vector2(-dir_n.y, dir_n.x)
+			var sh_amp: float = clampf(_hit_shake_timer / 0.16, 0.0, 1.0)
+			var knock: float = (5.5 if is_boss else 10.0) * (1.0 if lookup_key == "hit" else sh_amp * 0.65)
+			target_root = -dir_n * knock + perp_h * (sin(_pulse_clock * 54.0) * 4.5 * sh_amp)
+			if step_dt > 0.0:
+				_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 260.0)
+		else:
+			if step_dt > 0.0:
+				_visual_root_offset = _visual_root_offset.move_toward(Vector2.ZERO, step_dt * 180.0)
 	_sprite.position = _visual_root_offset
 	if _occlusion_silhouette != null:
 		_occlusion_silhouette.region_rect = _sprite.region_rect
@@ -662,14 +704,56 @@ func _draw() -> void:
 	var ring_rx: float = 34.0 if not is_boss else 178.0
 	var ring_ry: float = 15.0 if not is_boss else 70.0
 	if is_controlled:
-		_draw_ellipse(Vector2.ZERO, ring_rx, ring_ry, Color(0.35, 0.82, 0.65, 0.88), 3.0)
+		_draw_compass_foot_ring(Vector2.ZERO, ring_rx, ring_ry, Color(0.35, 0.84, 0.68, 0.90), 2.8, true)
 	elif is_box_selected:
-		_draw_ellipse(Vector2.ZERO, ring_rx, ring_ry, Color(0.52, 0.78, 0.92, 0.85), 2.5)
+		_draw_compass_foot_ring(Vector2.ZERO, ring_rx, ring_ry, Color(0.52, 0.78, 0.92, 0.86), 2.4, true)
 	elif is_targeted and faction == "enemy":
 		var pulse: float = 0.78 + 0.22 * sin(_pulse_clock * 6.0)
-		_draw_ellipse(Vector2.ZERO, ring_rx + 4.0, ring_ry + 2.0, Color(0.86, 0.28, 0.22, pulse), 3.0)
+		_draw_compass_foot_ring(Vector2.ZERO, ring_rx + 4.0, ring_ry + 2.0, Color(0.88, 0.28, 0.22, pulse), 3.0, true)
 	elif is_hovered:
-		_draw_ellipse(Vector2.ZERO, ring_rx, ring_ry, Color(0.88, 0.74, 0.44, 0.65), 2.0)
+		_draw_compass_foot_ring(Vector2.ZERO, ring_rx, ring_ry, Color(0.88, 0.74, 0.44, 0.68), 2.0, false)
+
+	# 3) 破空突刺青碧残影（仅在攻击/施法前冲幅度 > 6px 且未开启减弱动态效果时绘于本体背后，增强武学速度感！）
+	if (
+		not SaveManager.reduced_motion
+		and alive
+		and (lookup_s == "attack_1" or lookup_s == "attack_2" or lookup_s == "cast_release")
+		and _visual_root_offset.length_squared() > 36.0
+		and _sprite != null
+		and _sprite.texture != null
+	):
+		var ghost_col: Color = Color(0.92, 0.76, 0.44, 0.30 * sh_alpha_mult) if sprite_id == "pei_zhao" else Color(0.52, 0.88, 0.82, 0.30 * sh_alpha_mult)
+		if faction == "enemy":
+			ghost_col = Color(0.76, 0.36, 0.34, 0.26 * sh_alpha_mult)
+		var ghost_pos: Vector2 = _visual_root_offset * 0.28
+		draw_set_transform(ghost_pos, 0.0, Vector2(flip_sign * sc_s, sc_s))
+		draw_texture_rect_region(
+			_sprite.texture,
+			Rect2(-float(_cell_w) * 0.5, -float(_foot_y), float(_cell_w), float(_cell_h)),
+			_sprite.region_rect,
+			ghost_col
+		)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_compass_foot_ring(center: Vector2, rx: float, ry: float, col: Color, width: float, show_chevron: bool) -> void:
+	_draw_ellipse(center, rx, ry, col, width)
+	_draw_ellipse(center, rx * 0.82, ry * 0.82, Color(col.r, col.g, col.b, col.a * 0.38), 1.1)
+	for tick_a: float in [0.0, PI * 0.5, PI, PI * 1.5]:
+		var p_in: Vector2 = center + Vector2(cos(tick_a) * rx * 0.84, sin(tick_a) * ry * 0.84)
+		var p_out: Vector2 = center + Vector2(cos(tick_a) * rx * 1.05, sin(tick_a) * ry * 1.05)
+		draw_line(p_in, p_out, Color(col.r, col.g, col.b, col.a * 0.75), 1.6, true)
+	if show_chevron:
+		var fdir: Vector2 = facing_dir.normalized() if facing_dir.length_squared() > 0.001 else Vector2(1.0, 0.4)
+		var fang: float = atan2(fdir.y / maxf(0.25, ry / maxf(1.0, rx)), fdir.x)
+		var rim_c: Vector2 = center + Vector2(cos(fang) * rx * 1.04, sin(fang) * ry * 1.04)
+		var out_n: Vector2 = Vector2(cos(fang), sin(fang) * 0.52).normalized()
+		var tan_n: Vector2 = Vector2(-out_n.y, out_n.x) * (10.0 if is_boss else 5.2)
+		var tip_pt: Vector2 = rim_c + out_n * (14.0 if is_boss else 7.2)
+		draw_colored_polygon(
+			PackedVector2Array([tip_pt, rim_c + tan_n, rim_c - tan_n]),
+			Color(minf(1.0, col.r + 0.14), minf(1.0, col.g + 0.12), minf(1.0, col.b + 0.10), col.a)
+		)
 
 
 func _draw_persistent_aura() -> void:
@@ -677,6 +761,50 @@ func _draw_persistent_aura() -> void:
 		return
 	var sc_y: float = absf(_sprite.scale.y) if _sprite != null else 1.0
 	var used_xform: bool = false
+
+	# 0. 顾长青本命古剑匣【御剑悬空】随身灵剑（战斗中或挥剑施法时悬于背后双肩，随第1章古剑匣一/二/三阶渐次苏醒 1柄 -> 2柄 -> 3柄！）
+	if actor_id == "gu_changqing" and _orbit_sword_tex != null and (NotifyHub.combat_active or has_active_attack_or_cast()):
+		var sword_cnt: int = 1
+		if bool(CampaignState.world_flags.get("peddler_gem_bought", false)) or not CampaignState.sword_box_slot.is_empty():
+			sword_cnt = 2
+		if bool(CampaignState.world_flags.get("met_pei_zhao", false)) or CampaignState.cleared_encounters.has("enc_temple_wolves"):
+			sword_cnt = 3
+		var back_x: float = 1.0 if _flipped_left else -1.0
+		var aim_dir: Vector2 = facing_dir.normalized() if facing_dir.length_squared() > 0.001 else Vector2(0.89, 0.45)
+		var aim_ang: float = aim_dir.angle()
+		var ssz: Vector2 = _orbit_sword_tex.get_size()
+		var is_striking: bool = (_one_shot_remaining > 0.0 and (_one_shot_state == "attack_1" or _one_shot_state == "attack_2" or _one_shot_state == "cast_release"))
+		for s_idx: int in range(sword_cnt):
+			var phase_s: float = _pulse_clock * 2.8 + float(s_idx) * 2.09
+			var bob_y: float = sin(phase_s) * 4.5
+			var arc_u: float = 0.0 if sword_cnt == 1 else (float(s_idx) / float(sword_cnt - 1) - 0.5)
+			var anchor_s: Vector2 = Vector2(
+				_visual_root_offset.x + back_x * 36.0 + arc_u * 44.0,
+				_visual_root_offset.y - (108.0 + (1.0 - absf(arc_u)) * 18.0) * sc_y + bob_y
+			)
+			# 背负悬剑阵：平时剑尖斜扬护肩（如青莲剑翼折扇悬空），挥剑瞬间首剑化虹直指敌阵！
+			var rot_s: float = -PI * 0.5 + arc_u * 0.54 - back_x * 0.18 + sin(phase_s * 0.7) * 0.04
+			var alpha_s: float = 0.96 * stealth_alpha
+			if is_striking and s_idx == 0:
+				anchor_s = Vector2(_visual_root_offset.x, _visual_root_offset.y - 84.0 * sc_y) + aim_dir * 34.0
+				rot_s = aim_ang
+				alpha_s = 1.0 * stealth_alpha
+			var sc_sw: float = 0.48 * sc_y
+			_aura_canvas.draw_set_transform(anchor_s, rot_s, Vector2(sc_sw * 1.16, sc_sw * 1.38))
+			used_xform = true
+			_aura_canvas.draw_texture_rect(
+				_orbit_sword_tex,
+				Rect2(-ssz * 0.5, ssz),
+				false,
+				Color(0.46, 0.98, 0.84, 0.36 * alpha_s)
+			)
+			_aura_canvas.draw_set_transform(anchor_s, rot_s, Vector2(sc_sw, sc_sw))
+			_aura_canvas.draw_texture_rect(
+				_orbit_sword_tex,
+				Rect2(-ssz * 0.5, ssz),
+				false,
+				Color(1.0, 1.0, 0.98, alpha_s)
+			)
 
 	# 1. 敌方挂载五行母印期间：脚下旋转八卦母印法环，令相生连携清晰可辨！
 	if faction == "enemy" and mother_seal_element != "" and mother_seal_timer > 0.0 and _bagua_aura_tex != null:
@@ -826,40 +954,54 @@ func _draw_overhead_ui() -> void:
 			border_col = Color(0.92, 0.26, 0.20, flash)
 			border_w = 3.0
 
-		# 名字黑底轻衬 + >=16px 文字，始终随 bx 居中对齐
+		# 名字乌木金边底衬 + >=16px 文字，始终随 bx 居中对齐
 		var name_w: float = font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var name_x: float = bx + (bar_w - name_w) * 0.5
-		_overlay_canvas.draw_rect(Rect2(name_x - 5.0, by - 23.0, name_w + 10.0, 19.0), Color(0.07, 0.07, 0.06, 0.76), true)
-		_overlay_canvas.draw_string(font, Vector2(name_x, by - 7.0), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_XUAN_WARM)
+		_overlay_canvas.draw_rect(Rect2(name_x - 7.0, by - 24.0, name_w + 14.0, 20.0), Color(0.08, 0.07, 0.06, 0.86), true)
+		_overlay_canvas.draw_rect(Rect2(name_x - 7.0, by - 24.0, name_w + 14.0, 20.0), Color(0.54, 0.44, 0.28, 0.52), false, 1.0)
+		_overlay_canvas.draw_string(font, Vector2(name_x, by - 8.0), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_XUAN_WARM)
 
-		# 气血条 + 杀意变色外框
+		# 气血条 + 泥金掉血缓降残影条 + 顶部矿物反光高光 + 杀意变色外框
 		var hp_ratio: float = clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
-		_overlay_canvas.draw_rect(Rect2(bx - 2.0, by - 2.0, bar_w + 4.0, bar_h + 4.0), Color(0.08, 0.07, 0.07, 0.94), true)
+		var trail_r: float = maxf(hp_ratio, _hp_trail_ratio)
+		_overlay_canvas.draw_rect(Rect2(bx - 2.0, by - 2.0, bar_w + 4.0, bar_h + 4.0), Color(0.08, 0.07, 0.07, 0.95), true)
+		if trail_r > hp_ratio + 0.005:
+			_overlay_canvas.draw_rect(Rect2(bx, by, bar_w * trail_r, bar_h), Color("#F2D99B"), true)
 		_overlay_canvas.draw_rect(Rect2(bx, by, bar_w * hp_ratio, bar_h), UIThemeBuilder.COL_CINNABAR_RED, true)
+		if hp_ratio > 0.01:
+			_overlay_canvas.draw_rect(Rect2(bx, by, bar_w * hp_ratio, 2.5), Color(1.0, 0.84, 0.76, 0.26), true)
 		_overlay_canvas.draw_rect(Rect2(bx - 2.0, by - 2.0, bar_w + 4.0, bar_h + 4.0), border_col, false, border_w)
 
-		# 护体灵罡条（若拥有护罡）
+		# 护体灵罡条（含破罡缓降残影条）
 		var next_y: float = by + bar_h + 5.0
 		if ward_max > 0.0:
 			var w_ratio: float = clampf(ward_current / ward_max, 0.0, 1.0)
-			_overlay_canvas.draw_rect(Rect2(bx, next_y, bar_w, 7.0), Color(0.10, 0.12, 0.11, 0.90), true)
+			var w_trail: float = maxf(w_ratio, _ward_trail_ratio)
+			_overlay_canvas.draw_rect(Rect2(bx, next_y, bar_w, 7.0), Color(0.10, 0.12, 0.11, 0.92), true)
 			if stagger_timer > 0.0:
 				_overlay_canvas.draw_rect(Rect2(bx, next_y, bar_w, 7.0), Color(0.92, 0.72, 0.32, 0.85), true)
 			else:
+				if w_trail > w_ratio + 0.005:
+					_overlay_canvas.draw_rect(Rect2(bx, next_y, bar_w * w_trail, 7.0), Color(0.96, 0.92, 0.78, 0.85), true)
 				_overlay_canvas.draw_rect(Rect2(bx, next_y, bar_w * w_ratio, 7.0), UIThemeBuilder.get_element_color(ward_element), true)
-			_overlay_canvas.draw_rect(Rect2(bx, next_y, bar_w, 7.0), Color(0.45, 0.42, 0.36, 0.8), false, 1.0)
+			_overlay_canvas.draw_rect(Rect2(bx, next_y, bar_w, 7.0), Color(0.55, 0.48, 0.36, 0.85), false, 1.0)
 			next_y += 11.0
 
-		# 吟唱读条（琥珀金 = 可打断，暗红锁链 = 不可常规打断）
+		# 吟唱读条（自动适配招式文字总宽，绝不越界溢出！）
 		if is_casting and cast_duration > 0.0:
 			var c_ratio: float = clampf(cast_progress / cast_duration, 0.0, 1.0)
 			var c_col: Color = Color("#D6A85A") if cast_interruptible else Color("#8E2822")
 			var c_border: Color = Color("#FCE29C") if cast_interruptible else Color("#D45A52")
-			_overlay_canvas.draw_rect(Rect2(bx, next_y, bar_w, 16.0), Color(0.10, 0.09, 0.08, 0.94), true)
-			_overlay_canvas.draw_rect(Rect2(bx + 1.0, next_y + 1.0, (bar_w - 2.0) * c_ratio, 14.0), c_col, true)
-			_overlay_canvas.draw_rect(Rect2(bx, next_y, bar_w, 16.0), c_border, false, 1.8)
 			var prefix: String = "[Q断] " if cast_interruptible else "[危] "
-			_overlay_canvas.draw_string(font, Vector2(bx + 4.0, next_y + 13.0), prefix + cast_skill_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+			var full_cast_txt: String = prefix + cast_skill_name
+			var cast_txt_w: float = font.get_string_size(full_cast_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			var cast_w: float = maxf(bar_w, cast_txt_w + 14.0)
+			var cast_x: float = bx + (bar_w - cast_w) * 0.5
+			_overlay_canvas.draw_rect(Rect2(cast_x, next_y, cast_w, 18.0), Color(0.10, 0.09, 0.08, 0.95), true)
+			_overlay_canvas.draw_rect(Rect2(cast_x + 1.0, next_y + 1.0, (cast_w - 2.0) * c_ratio, 16.0), c_col, true)
+			_overlay_canvas.draw_rect(Rect2(cast_x, next_y, cast_w, 18.0), c_border, false, 1.8)
+			_overlay_canvas.draw_string_outline(font, Vector2(cast_x + 6.0, next_y + 14.0), full_cast_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0.08, 0.06, 0.05, 0.96))
+			_overlay_canvas.draw_string(font, Vector2(cast_x + 6.0, next_y + 14.0), full_cast_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 		elif lockout_timer > 0.0:
 			_overlay_canvas.draw_string(font, Vector2(bx, next_y + 13.0), "【破功封脉 %.1fs】" % lockout_timer, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_BRONZE_GOLD)
 
@@ -873,13 +1015,17 @@ func _draw_overhead_ui() -> void:
 				_overlay_canvas.draw_rect(Rect2(seal_pos, Vector2(34.0, 34.0)), UIThemeBuilder.get_element_color(mother_seal_element), true)
 			_overlay_canvas.draw_string(font, seal_pos + Vector2(36.0, 23.0), "%.1fs" % mother_seal_timer, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.get_element_color(mother_seal_element))
 	else:
-		# 我方小队/灵宠头顶精简血条与护盾条（战斗中或受伤时显示）
+		# 我方小队/灵宠头顶精简血条与护盾条（含泥金掉血缓降残影条）
 		if NotifyHub.combat_active or hp < max_hp or is_hovered:
 			var ally_ratio: float = clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
-			var a_w: float = 78.0
+			var ally_trail: float = maxf(ally_ratio, _hp_trail_ratio)
+			var a_w: float = 82.0
 			var a_x: float = -a_w * 0.5
-			_overlay_canvas.draw_rect(Rect2(a_x - 1.0, by - 1.0, a_w + 2.0, 9.0), Color(0.08, 0.08, 0.08, 0.88), true)
+			_overlay_canvas.draw_rect(Rect2(a_x - 1.5, by - 1.5, a_w + 3.0, 10.0), Color(0.08, 0.08, 0.08, 0.90), true)
+			if ally_trail > ally_ratio + 0.005:
+				_overlay_canvas.draw_rect(Rect2(a_x, by, a_w * ally_trail, 7.0), Color("#F2D99B"), true)
 			_overlay_canvas.draw_rect(Rect2(a_x, by, a_w * ally_ratio, 7.0), Color("#499B6E") if alive else Color("#7A322C"), true)
+			_overlay_canvas.draw_rect(Rect2(a_x - 1.5, by - 1.5, a_w + 3.0, 10.0), Color(0.56, 0.48, 0.34, 0.65), false, 1.0)
 			if shield > 0.5:
 				var sh_ratio: float = clampf(shield / float(maxi(1, max_hp)), 0.0, 1.0)
 				_overlay_canvas.draw_rect(Rect2(a_x, by - 4.0, a_w * sh_ratio, 3.0), Color("#8CE0D4"), true)
