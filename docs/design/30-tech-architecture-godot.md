@@ -98,5 +98,8 @@ project/
 |---|---|---|
 | TA-01 | 引擎语言与分层架构 | Godot 4.3+ 纯强类型 GDScript + `core_rules / game_state / presentation` 三层物理隔离，兼顾毫秒级无头仿真与 PC/Web 双端无痛导出 |
 | TA-02 | 存档安全架构 | 纯数据版本化 JSON 信封（SHA-256 校验 + `.tmp` 原子写入 + `.bak` 备份 + 损坏零覆盖保护 + 20 手动槽/3 自动槽） |
-| TA-03 | 原生 Godot 3D API 渲染底座升级（v0.5.0） | 在严守 `core_rules` 零引擎节点引用与 `gl_compatibility` WebGL2/Linux/Windows 三端兼容前提下，`presentation` 层全面采用 Godot 4.3 原生 3D API（`SubViewport` + `Camera3D` + `SurfaceTool` / `ArrayMesh` / `MultiMeshInstance3D` / `Skeleton3D` / `Skin` / `DirectionalLight3D` / `OmniLight3D` / `CPUParticles3D` + `shaders_3d/*.gdshader`）实时构建三维角色、古建园林与立体刀光 |
+| TA-03 | 原生 Godot 3D API 渲染底座升级（v0.5.0） | 在严守 `core_rules` 零引擎节点引用与 `gl_compatibility` WebGL2/Linux/Windows 三端兼容前提下，`presentation` 层全面采用 Godot 4.3 原生 3D API 实时构建三维角色、古建园林与立体刀光 |
+| TA-04 | `world3d/` 十单元细粒度精工解耦架构（v0.6.0） | 废除单文件粗放建模，将第一章全量 3D 美术拆分为职责单一、可独立微距核验并带静态 `ArrayMesh` 缓存的 10 个原子模块：`tex_atelier_3d.gd`（程序化笔触枝叶、差异化五官神态、泥金匾额与飞白剑气贴图工坊）、`arch_song_builder_3d.gd`（20 构件宋明古建单元）、`botany_builder_3d.gd`（贝塞尔分枝古树与球面法线叶簇/修竹/叠石单元）、`waterfront_props_3d.gd`（水巷驳岸、石拱桥、乌篷船、车削铜鼎与市井器物单元）、`actor_regalia_3d.gd`（角色冠冕发型、银髯傩面、断玉剑匣、采药背篓、曲面披风蓑衣与菱形双刃神兵单元）、`beast_sculptor_3d.gd`（雾隐狼王、腐木妖狼、赤焰三尾灵狐、玄水灵龟与悬浮灵核木傀儡解剖精模单元）、`procedural_actor_3d.gd`（14 骨人形 / 9 骨异兽蒙皮姿态驱动总成）、`mountain_pass_builder_3d.gd`（青岚山道斧劈皴断崖奇松、飞瀑流泉、挑梁木栈桥、石灯笼与古剑冢单元）、`cavern_altar_builder_3d.gd`（苍木古窟盘根灵脉巨木、六棱灵晶石笋、云纹石阶火盆、瘴棘断龙石门与八角镇妖古祭坛单元）、`combat_vfx_builder_3d.gd`（水墨飞白三维剑弧、菱刃御剑流光与莲华协战阵单元），由 `qinglan_stage_3d.gd` 统一调度光影与无头（`headless`）零开销快路径 |
+
+
 
