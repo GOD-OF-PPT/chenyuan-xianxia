@@ -739,6 +739,166 @@
       "license": "AI-Assisted & Procedural First-Party Original Asset (Song-Ming Gongbi Refinement, Commercial Rights Cleared)"
     },
     {
+      "path": "project/assets/rigs/rig_enemy_miasma_shaman_atlas.png",
+      "source_path": "assets_src/rigs/enemies_humanoid_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x736",
+      "sha256": "39e570ea35f58f72d093788eea4ed07908274f1f968bb38a7a2f680508358bb9",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/enemies_humanoid_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, bamboo-hat rogue cultivator assassin in charcoal robe with dual short blades and hooded miasma shaman in woven straw cloak with gnarled staff, crisp iron-wire ink outlines, zero neon\") | Manual/Script Refinement (diffuse atlas): Alpha cutout of straw-cloaked shaman parts & tall gnarled miasma staff, earthy-brown trouser LUT tint, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_enemy_miasma_shaman_atlas_n.png",
+      "source_path": "assets_src/rigs/enemies_humanoid_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x736",
+      "sha256": "3e6f4b71b08a73b45cde9fa690b0dfde9c78d827a23d194dad9083148d5d746d",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/enemies_humanoid_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, bamboo-hat rogue cultivator assassin in charcoal robe with dual short blades and hooded miasma shaman in woven straw cloak with gnarled staff, crisp iron-wire ink outlines, zero neon\") | Manual/Script Refinement (normal atlas): Alpha cutout of straw-cloaked shaman parts & tall gnarled miasma staff, earthy-brown trouser LUT tint, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_enemy_rogue_cultivator_atlas.png",
+      "source_path": "assets_src/rigs/enemies_humanoid_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x592",
+      "sha256": "7d99fd7dd07c0795447fa83df3eaea27c427d8cd553c27ae4736a903b879ba10",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/enemies_humanoid_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, bamboo-hat rogue cultivator assassin in charcoal robe with dual short blades and hooded miasma shaman in woven straw cloak with gnarled staff, crisp iron-wire ink outlines, zero neon\") | Manual/Script Refinement (diffuse atlas): Alpha cutout, rotated angled short blade +25 deg CCW to align horizontal grip pivot, darkened stealth cloth trousers & boot soles, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_enemy_rogue_cultivator_atlas_n.png",
+      "source_path": "assets_src/rigs/enemies_humanoid_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x592",
+      "sha256": "34e99ab8b4fd6e25d6aa648ff12a4c6de5b7a0ec38563bb0d438b1ef70906791",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/enemies_humanoid_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, bamboo-hat rogue cultivator assassin in charcoal robe with dual short blades and hooded miasma shaman in woven straw cloak with gnarled staff, crisp iron-wire ink outlines, zero neon\") | Manual/Script Refinement (normal atlas): Alpha cutout, rotated angled short blade +25 deg CCW to align horizontal grip pivot, darkened stealth cloth trousers & boot soles, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_gu_changqing_atlas.png",
+      "source_path": "assets_src/rigs/gu_skeletal_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x736",
+      "sha256": "215572e7cdc9d62f064ae25b1565030a0c0cd98a9384ed065d4b2160aa91ed9e",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/gu_skeletal_parts_raw.jpg + assets_src/rigs/party_back_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE front-oblique & NE back-oblique views, 5-head-tall young Taoist swordsman Gu Changqing in slate-cyan martial robe, jade hair-crown, dark bronze-jade sword-box, straight leg boot & steel sword, crisp iron-wire ink outlines, traditional mineral pigments, zero neon\") | Manual/Script Refinement (diffuse atlas): Alpha cutout & border flood-fill cleanup, slate-cyan trouser mineral LUT tint, SE+NE dual-quadrant torso/head/skirt height normalization, Euclidean/luma 2.5D normal synthesis, and 0-fluorescent clamp via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_gu_changqing_atlas_n.png",
+      "source_path": "assets_src/rigs/gu_skeletal_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x736",
+      "sha256": "3be540ba8e461a80bcca56c2ce23f894770e13ba54f4355ffa649858b9ffb5fc",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/gu_skeletal_parts_raw.jpg + assets_src/rigs/party_back_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE front-oblique & NE back-oblique views, 5-head-tall young Taoist swordsman Gu Changqing in slate-cyan martial robe, jade hair-crown, dark bronze-jade sword-box, straight leg boot & steel sword, crisp iron-wire ink outlines, traditional mineral pigments, zero neon\") | Manual/Script Refinement (normal atlas): Alpha cutout & border flood-fill cleanup, slate-cyan trouser mineral LUT tint, SE+NE dual-quadrant torso/head/skirt height normalization, Euclidean/luma 2.5D normal synthesis, and 0-fluorescent clamp via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_npc_elder_atlas.png",
+      "source_path": "assets_src/rigs/npcs_town_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x384",
+      "sha256": "6432fcb5cedc2061d7b545630d6c33e51f52457ea183884eb61926fb20b2ef5c",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/npcs_town_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, three Tingyu Town folk NPCs: elderly white-haired woodcutter in patched tan coat, bamboo-hat wandering curio peddler with gourd, and portly shop steward Zhou with abacus, crisp ink lines, zero neon\") | Manual/Script Refinement (diffuse atlas): Alpha cutout of elderly woodcutter head/coat/skirt, warm ochre-brown trouser & cloth-shoe LUT tint, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_npc_elder_atlas_n.png",
+      "source_path": "assets_src/rigs/npcs_town_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x384",
+      "sha256": "3d969aa847b94946a0eb7250dfb3fc691089d8c39268841d6cf3189a24934679",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/npcs_town_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, three Tingyu Town folk NPCs: elderly white-haired woodcutter in patched tan coat, bamboo-hat wandering curio peddler with gourd, and portly shop steward Zhou with abacus, crisp ink lines, zero neon\") | Manual/Script Refinement (normal atlas): Alpha cutout of elderly woodcutter head/coat/skirt, warm ochre-brown trouser & cloth-shoe LUT tint, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_npc_peddler_atlas.png",
+      "source_path": "assets_src/rigs/npcs_town_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x544",
+      "sha256": "edcfcfaac18eafc14b46a3da78ac0a1117299ff250854fa7d1c9861848e702ea",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/npcs_town_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, three Tingyu Town folk NPCs: elderly white-haired woodcutter in patched tan coat, bamboo-hat wandering curio peddler with gourd, and portly shop steward Zhou with abacus, crisp ink lines, zero neon\") | Manual/Script Refinement (diffuse atlas): Trimmed right-shoulder sleeve stub at x=656 for clean arm_l attachment,slate-grey trouser LUT tint, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_npc_peddler_atlas_n.png",
+      "source_path": "assets_src/rigs/npcs_town_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x544",
+      "sha256": "4525e84e8f015c99b6ed3d90126a4372216891c46017d5ac124c655ebf3a3c40",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/npcs_town_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, three Tingyu Town folk NPCs: elderly white-haired woodcutter in patched tan coat, bamboo-hat wandering curio peddler with gourd, and portly shop steward Zhou with abacus, crisp ink lines, zero neon\") | Manual/Script Refinement (normal atlas): Trimmed right-shoulder sleeve stub at x=656 for clean arm_l attachment,slate-grey trouser LUT tint, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_npc_steward_zhou_atlas.png",
+      "source_path": "assets_src/rigs/npcs_town_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x384",
+      "sha256": "0924c149a79c7013085d7ea97c6d5f4975657901440ac01c1420af0d487be2b6",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/npcs_town_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, three Tingyu Town folk NPCs: elderly white-haired woodcutter in patched tan coat, bamboo-hat wandering curio peddler with gourd, and portly shop steward Zhou with abacus, crisp ink lines, zero neon\") | Manual/Script Refinement (diffuse atlas): Alpha cutout of shop steward Zhou & abacus arms, rotated left arm -18 deg CW for natural resting pose, olive-cloth trouser LUT tint, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_npc_steward_zhou_atlas_n.png",
+      "source_path": "assets_src/rigs/npcs_town_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x384",
+      "sha256": "a56f99729e67ba3af3cf69440456ffdae217af484f4db66e3500cee0a057c2db",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/npcs_town_parts_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE view, three Tingyu Town folk NPCs: elderly white-haired woodcutter in patched tan coat, bamboo-hat wandering curio peddler with gourd, and portly shop steward Zhou with abacus, crisp ink lines, zero neon\") | Manual/Script Refinement (normal atlas): Alpha cutout of shop steward Zhou & abacus arms, rotated left arm -18 deg CW for natural resting pose, olive-cloth trouser LUT tint, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_pei_zhao_atlas.png",
+      "source_path": "assets_src/rigs/pei_skeletal_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x1024",
+      "sha256": "873405f470f17a6c2969799897c2fd4779f70f790066def7b04090ced973c753",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/pei_skeletal_parts_raw.jpg + assets_src/rigs/party_back_clean_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE front-oblique & NE back-oblique views, noble Qingyun Sect senior swordsman Pei Zhao in ivory-white & gold-cloud brocade martial robe, bronze leather bracers, white-gold cloud cape & broadsword, crisp iron-wire ink outlines, traditional mineral pigments, zero neon\") | Manual/Script Refinement (diffuse atlas): Sealed open shoulder/waist ink seam mouths on ivory silk sleeves/torso/skirt to preserve 100% opaque cream cloth, spliced vertical gold-trimmed Qingyun boot onto straight thigh, matched NE skull/torso height to SE, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_pei_zhao_atlas_n.png",
+      "source_path": "assets_src/rigs/pei_skeletal_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x1024",
+      "sha256": "f6452f370b1c3d220450e6144346afa832e03e0e46dc8fecd05422bf27b88441",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/pei_skeletal_parts_raw.jpg + assets_src/rigs/party_back_clean_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE front-oblique & NE back-oblique views, noble Qingyun Sect senior swordsman Pei Zhao in ivory-white & gold-cloud brocade martial robe, bronze leather bracers, white-gold cloud cape & broadsword, crisp iron-wire ink outlines, traditional mineral pigments, zero neon\") | Manual/Script Refinement (normal atlas): Sealed open shoulder/waist ink seam mouths on ivory silk sleeves/torso/skirt to preserve 100% opaque cream cloth, spliced vertical gold-trimmed Qingyun boot onto straight thigh, matched NE skull/torso height to SE, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_shen_qinghe_atlas.png",
+      "source_path": "assets_src/rigs/shen_skeletal_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x976",
+      "sha256": "e0077cc84f5744cd7eb61e7c51e36daa9a53797a2adf2503cf39ce1ea2946821",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/shen_skeletal_parts_raw.jpg + assets_src/rigs/party_back_clean_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE front-oblique & NE back-oblique views, Jishi Pharmacy healer Shen Qinghe in ivory silk top & celadon-green pleated skirt, braided bun with jade hairpin, woven bamboo herb basket & celadon vial, crisp iron-wire ink outlines, traditional mineral pigments, zero neon\") | Manual/Script Refinement (diffuse atlas): Sealed open shoulder ink seam mouths on ivory wide sleeves for 100% solid silk opacity, anchored celadon sashes to waist behind torso/skirt, matched NE braided head & torso height to SE, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/rigs/rig_shen_qinghe_atlas_n.png",
+      "source_path": "assets_src/rigs/shen_skeletal_parts_raw.jpg",
+      "category": "character_skeletal_rig",
+      "dimensions": "1024x976",
+      "sha256": "9d1cb1701b7d633fe4b2b1e6b167fb82f82f58bfbde7840ac033c13578f06ab3",
+      "creation_method": "AI Tool: Gemini Imagen (generated 2026-11-30; sources: assets_src/rigs/shen_skeletal_parts_raw.jpg + assets_src/rigs/party_back_clean_raw.jpg; prompt: \"Song-Ming Gongbi ink-and-mineral heavy-color 2D skeletal rig exploded parts sheet on warm Xuan parchment, 35-deg isometric SE front-oblique & NE back-oblique views, Jishi Pharmacy healer Shen Qinghe in ivory silk top & celadon-green pleated skirt, braided bun with jade hairpin, woven bamboo herb basket & celadon vial, crisp iron-wire ink outlines, traditional mineral pigments, zero neon\") | Manual/Script Refinement (normal atlas): Sealed open shoulder ink seam mouths on ivory wide sleeves for 100% solid silk opacity, anchored celadon sashes to waist behind torso/skirt, matched NE braided head & torso height to SE, synthesized 2.5D normal map & clamped 0 fluorescent pixels via tools/build_v040_skeletal_rigs.py",
+      "generated_date": "2026-11-30",
+      "license": "AI-Assisted First-Party Original Asset (Gemini Imagen Song-Ming Gongbi Style-Locked in assets_src/rigs/ + tools/build_v040_skeletal_rigs.py Alpha Cutout, Mineral LUT, 2.5D Normal Synthesis & Joint Calibration, Commercial Rights Cleared)"
+    },
+    {
       "path": "project/assets/sprites/boss_mist_wolf_king_sheet.png",
       "source_path": "assets_src/sprites/r2_wolf_king_parts_sheet.png",
       "category": "sprite_sheet",
