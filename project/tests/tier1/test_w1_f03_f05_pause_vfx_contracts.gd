@@ -319,7 +319,6 @@ func case_t1_f03_03_unpause_executes_queued_orders() -> void:
 
 
 func case_t1_f03_04_companion_ai_presets() -> void:
-	allow_expected_engine_error("unsupported format character")
 	CampaignState.recruit_companion("pei_zhao", 2)
 	CampaignState.recruit_companion("shen_qinghe", 3)
 	var world: QinglanWorld = _spawn_clean_arena("qinglan_pass")
@@ -328,69 +327,63 @@ func case_t1_f03_04_companion_ai_presets() -> void:
 	var gu: BattleActor = ctrl.party_actors["gu_changqing"] as BattleActor
 	var pei: BattleActor = ctrl.party_actors["pei_zhao"] as BattleActor
 	var shen: BattleActor = ctrl.party_actors["shen_qinghe"] as BattleActor
+	var u_gu: Dictionary = ctrl.unit_states["gu_changqing"] as Dictionary
 	var u_pei: Dictionary = ctrl.unit_states["pei_zhao"] as Dictionary
 	var u_shen: Dictionary = ctrl.unit_states["shen_qinghe"] as Dictionary
 
-	var shaman: BattleActor = ctrl.spawn_enemy_unit("miasma_shaman", gu.position + Vector2(130.0, 0.0), "enc_ai")
+	assert_true(pei.is_assist_standby and shen.is_assist_standby, "Companions remain in standby off-field during solo lead exploration/combat")
+
+	var shaman: BattleActor = ctrl.spawn_enemy_unit("miasma_shaman", gu.position + Vector2(140.0, 0.0), "enc_ai")
 	var eu_sh: Dictionary = ctrl.unit_states[shaman.actor_id] as Dictionary
 	eu_sh["max_hp"] = 2000
 	eu_sh["hp"] = 2000
+	eu_sh["ward_max"] = 260.0
+	eu_sh["ward_current"] = 260.0
 	shaman.max_hp = 2000
 	shaman.hp = 2000
+	shaman.ward_max = 260.0
+	shaman.ward_current = 260.0
 	ctrl.engage_enemy_group("enc_ai", "gu_changqing", false)
 	ctrl.set_locked_enemy(shaman.actor_id, false)
 
-	# 1) Shen AI cleanses miasma via sk_shen_sweet_rain
-	(CampaignState.party_members["shen_qinghe"] as Dictionary)["ai_preset_index"] = 0
-	u_pei["miasma_stacks"] = 1
-	pei.miasma_stacks = 1
-	u_shen["gcd_timer"] = 0.0
+	# 1) E Companion Assist (Shen Qinghe): cleanses Gu's miasma, heals HP, plants 6s Wood Mother-Seal & spawns 3D assist
+	gu.hp = int(round(float(gu.max_hp) * 0.52))
+	var gu_hp_low: int = gu.hp
+	u_gu["miasma_stacks"] = 2
+	gu.miasma_stacks = 2
 	(u_shen["cooldowns"] as Dictionary).clear()
-	_step_combat_at_least(ctrl, 0.049, 0.05, 6)
-	assert_eq(str(u_shen.get("cast_skill_id", "")), "sk_shen_sweet_rain", "Shen AI starts sk_shen_sweet_rain when ally has miasma")
-	_step_combat_at_least(ctrl, 1.50, 0.10, 22)
-	assert_eq(pei.miasma_stacks, 0, "Shen AI completed cast and cleansed Pei Zhao miasma")
+	var assists_0: int = world._stage_3d.total_assists_spawned
+	ctrl.trigger_hotkey_slot("E")
+	assert_eq(gu.miasma_stacks, 0, "E Shen Qinghe assist cleansed Gu's miasma stacks")
+	assert_gt(float(gu.hp), float(gu_hp_low), "E Shen Qinghe assist healed Gu Changqing")
+	assert_eq(shaman.mother_seal_element, "wood", "E Shen Qinghe assist planted 6s Wood Mother-Seal")
+	assert_gt(float(world._stage_3d.total_assists_spawned), float(assists_0), "QinglanStage3D spawned 3D Shen Qinghe emerald lotus assist")
 
-	# 2) Shen AI preset 2 (conserve_mana, threshold 0.52) vs preset 0 (mercy_healer, threshold 0.72) at 62% HP
-	pei.hp = int(round(float(pei.max_hp) * 0.62))
-	gu.hp = gu.max_hp
-	shen.hp = shen.max_hp
-	shen.mp = shen.max_mp
-	u_shen["gcd_timer"] = 0.0
-	(u_shen["cooldowns"] as Dictionary).clear()
-	(CampaignState.party_members["shen_qinghe"] as Dictionary)["ai_preset_index"] = 2
-	var pei_hp_62: int = pei.hp
-	_step_combat_at_least(ctrl, 0.049, 0.05, 6)
-	assert_eq(pei.hp, pei_hp_62, "Shen preset 2 (conserve_mana, <52%) conserves mana at 62% ally HP")
-
-	(CampaignState.party_members["shen_qinghe"] as Dictionary)["ai_preset_index"] = 0
-	u_shen["gcd_timer"] = 0.0
-	(u_shen["cooldowns"] as Dictionary).clear()
-	_step_combat_at_least(ctrl, 0.049, 0.05, 6)
-	assert_gt(float(pei.hp), float(pei_hp_62), "Shen preset 0 (mercy_healer, <72%) immediately heals 62% HP ally")
-
-	# 3) Pei AI preset 0 (ward_breaker) auto-interrupts shaman Amber-Gold cast at >= 42% progress
-	(CampaignState.party_members["pei_zhao"] as Dictionary)["ai_preset_index"] = 0
+	# 2) Q Companion Assist (Pei Zhao): fires off-GCD while Gu is on GCD, interrupts Amber-Gold cast & shreds heavy Ward
+	u_gu["gcd_timer"] = 1.10
 	(u_pei["cooldowns"] as Dictionary).clear()
-	pei.mp = pei.max_mp
 	eu_sh["lockout_timer"] = 0.0
+	var ward_pre_q: float = shaman.ward_current
 	ctrl._start_enemy_cast(eu_sh, shaman, "sk_enemy_miasma_bolt", DataDB.get_skill("sk_enemy_miasma_bolt"), gu)
-	eu_sh["cast_progress"] = 1.15 # > 2.10 * 0.42
-	shaman.cast_progress = 1.15
-	_step_combat_at_least(ctrl, 0.049, 0.05, 6)
-	assert_false(shaman.is_casting, "Pei preset 0 (ward_breaker) auto-interrupted shaman cast via Q")
-	assert_gt(shaman.lockout_timer, 2.8, "Pei auto-interrupt applied ~3.0s lockout")
+	var assists_1: int = world._stage_3d.total_assists_spawned
+	ctrl.trigger_hotkey_slot("Q")
+	assert_approx(float(u_gu["gcd_timer"]), 1.10, 0.001, "Off-GCD Q Pei Zhao assist preserved active Gu GCD")
+	assert_false(shaman.is_casting, "Q Pei Zhao leaping assist interrupted Amber-Gold cast")
+	assert_gt(shaman.lockout_timer, 2.8, "Q Pei Zhao assist applied ~3.0s spell lockout")
+	assert_lt(shaman.ward_current, ward_pre_q - 50.0, "Q Pei Zhao assist shredded heavy enemy Ward")
+	assert_gt(float(world._stage_3d.total_assists_spawned), float(assists_1), "QinglanStage3D spawned 3D Pei Zhao leaping broadsword assist")
 
-	# 4) Pei AI preset 1 (tank_anchor) auto-Taunts when enemy targets Shen Qinghe
-	(CampaignState.party_members["pei_zhao"] as Dictionary)["ai_preset_index"] = 1
-	(u_pei["cooldowns"] as Dictionary).clear()
-	pei.mp = pei.max_mp
-	eu_sh["target_id"] = "shen_qinghe"
-	eu_sh["taunt_timer"] = 0.0
-	(eu_sh["threat_table"] as Dictionary)["shen_qinghe"] = 400.0
-	_step_combat_at_least(ctrl, 0.049, 0.05, 6)
-	assert_eq(str(eu_sh.get("taunt_target_id", "")), "pei_zhao", "Pei preset 1 auto-fired sk_pei_qingyun_challenge Taunt")
-	assert_eq(str(eu_sh.get("target_id", "")), "pei_zhao", "Enemy target snapped to Pei Zhao after AI Taunt")
+	# 3) Shift Sword-Shadow Dash (trigger_dash_evade): 0.26s i-frames + 3D afterimages + Perfect Dodge +6 Qi
+	ctrl.dash_cd_timer = 0.0
+	ctrl.team_attunement = 20.0
+	var ghosts_0: int = world._stage_3d.total_afterimages_spawned
+	var hp_pre_dash: int = gu.hp
+	assert_true(ctrl.trigger_dash_evade(gu.position + Vector2(180.0, 0.0), QinglanWorld.ZONE_BOUNDS), "Shift Sword-Shadow Dash triggered")
+	assert_gt(ctrl.dash_iframe_timer, 0.20, "Sword-Shadow Dash granted 0.26s i-frames")
+	assert_ge(float(world._stage_3d.total_afterimages_spawned - ghosts_0), 2.0, "QinglanStage3D spawned >= 2 3D sword-shadow afterimages")
+	ctrl.call("_apply_damage_to_ally", "gu_changqing", gu, 95, "腐瘴巫祝", "瘴毒暗箭", "wood", true, false, false)
+	assert_eq(gu.hp, hp_pre_dash, "Active 0.26s dash i-frames negated incoming hit 100%")
+	assert_approx(ctrl.team_attunement, 26.0, 0.05, "Perfect Dodge restored +6.0 Team Qi")
 
 
 func case_t1_f03_05_bond_ultimate_qinglian() -> void:
@@ -515,7 +508,10 @@ func case_t1_f05_02_gpu_particles_synergy_burst() -> void:
 	assert_ge(float(valid_unshaded_particles), 1.0, "Active 5-element GPUParticles2D has process_material != null and unshaded material")
 
 	var img: Image = await capture_1080p_frame(18)
-	var impact_roi: Dictionary = sample_image_roi_stats(img, Rect2i(860, 420, 220, 220))
+	var boss_scr: Vector2 = (boss.position - world._camera.get_screen_center_position()) * world._camera.zoom + Vector2(960.0, 540.0)
+	var roi_x: int = clampi(int(boss_scr.x) - 110, 0, 1700)
+	var roi_y: int = clampi(int(boss_scr.y) - 120, 0, 860)
+	var impact_roi: Dictionary = sample_image_roi_stats(img, Rect2i(roi_x, roi_y, 220, 220))
 	assert_gt(float(impact_roi.get("max_luma", 0.0)), 0.45, "1920x1080 viewport shows bright mineral-fire burst luminance at Boss impact center")
 
 

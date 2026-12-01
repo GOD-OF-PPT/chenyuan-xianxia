@@ -112,6 +112,12 @@ var _hp_trail_ratio: float = 1.0
 var _ward_trail_ratio: float = 1.0
 var _flipped_left: bool = false
 
+## v0.5.0 纯正 Godot 3D 舞台桥接与协战待命态
+var use_3d_stage: bool = false
+var stage_3d_ref: Node2D = null
+var is_assist_standby: bool = false
+var combo_stage_visual: int = 1
+
 
 func _ready() -> void:
 	if not SaveManager.settings_changed.is_connected(_on_comfort_settings_changed):
@@ -369,7 +375,7 @@ func set_occlusion_state(p_occluded: bool, delta: float) -> void:
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("occlusion_alpha", occlusion_silhouette_alpha)
 	if _occlusion_silhouette != null:
-		var vis_sil: bool = alive and (occlusion_silhouette_alpha > 0.02)
+		var vis_sil: bool = (not use_3d_stage) and alive and (occlusion_silhouette_alpha > 0.02)
 		_occlusion_silhouette.visible = vis_sil
 		if vis_sil:
 			_occlusion_silhouette.modulate = Color(1.0, 1.0, 1.0, occlusion_silhouette_alpha * 0.85 * stealth_alpha)
@@ -643,7 +649,19 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 	_sprite.position = _visual_root_offset
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("flip_nx", 1.0 if _use_skeletal_rig else (-1.0 if flip else 1.0))
-	if _use_skeletal_rig and _skeletal_rig != null:
+	if use_3d_stage:
+		# 3D 舞台接管全部实体渲染与真实阴影；隐藏 2D 纸片与假阴影，仅保留材质参数供契约探针读取
+		if _sprite != null:
+			_sprite.visible = false
+		if _rig_display_sprite != null:
+			_rig_display_sprite.visible = false
+		if _rig_shadow_sprite != null:
+			_rig_shadow_sprite.visible = false
+		if _rig_reflect_sprite != null:
+			_rig_reflect_sprite.visible = false
+		if _occlusion_silhouette != null:
+			_occlusion_silhouette.visible = false
+	elif _use_skeletal_rig and _skeletal_rig != null:
 		_skeletal_rig.apply_state(
 			lookup_key,
 			_anim_timer,
@@ -679,6 +697,10 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 
 
 func get_hit_rect_local() -> Rect2:
+	if use_3d_stage:
+		var w3: float = 290.0 if is_boss else 74.0
+		var h3: float = 195.0 if is_boss else 98.0
+		return Rect2(-w3 * 0.5, -h3, w3, h3 + 14.0)
 	var sc_x: float = absf(_sprite.scale.x) if _sprite != null else 1.0
 	var sc_y: float = absf(_sprite.scale.y) if _sprite != null else 1.0
 	var base_w: float = 524.0 if is_boss else maxf(104.0, float(_cell_w) * 0.58)
@@ -689,10 +711,21 @@ func get_hit_rect_local() -> Rect2:
 
 
 func contains_world_point(world_pt: Vector2) -> bool:
+	if is_assist_standby:
+		return false
 	return get_hit_rect_local().has_point(to_local(world_pt))
 
 
 func get_vfx_origin_world(slot: String = "weapon") -> Vector2:
+	if use_3d_stage and stage_3d_ref != null and is_instance_valid(stage_3d_ref):
+		if slot == "weapon" or slot == "hand" or slot == "cast" or slot == "chest" or slot == "body" or slot == "center" or slot == "hit":
+			return stage_3d_ref.call("get_actor_socket_2d", self, slot) as Vector2
+		if slot == "feet" or slot == "ground":
+			return global_position
+		if slot == "overhead" or slot == "head":
+			var h3_px: float = 185.0 if is_boss else 94.0
+			return global_position + Vector2(0.0, -h3_px)
+
 	var sc: Vector2 = _sprite.scale if _sprite != null else Vector2.ONE
 	var sign_x: float = -1.0 if _flipped_left else 1.0
 	var lookup_key: String = _resolve_effective_lookup_key()
@@ -761,9 +794,22 @@ func _parse_anchor_offset(raw_val: Variant, fallback: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	# 方案 B 实时无缝斜影与踏地接触 AO 系统（20-art-bible.md §4.1 / AB-07）：
-	# - 骨骼角色由 _rig_shadow_sprite 与 _rig_reflect_sprite 投射 2× 超采样无缝单通道斜投影与水面倒影，此处仅补足底接触 AO
-	# - 灵宠/妖狼/木傀儡/雾隐狼王由当前帧纹理矩阵实时斜切投射左上 45° 兽形斜投影，全面废除呆板圆盘黑影！
+	if is_assist_standby:
+		return
+	if use_3d_stage:
+		if not alive and faction == "enemy":
+			return
+		var rx3: float = 24.0 if not is_boss else 118.0
+		var ry3: float = 11.0 if not is_boss else 52.0
+		if is_controlled:
+			_draw_compass_foot_ring(Vector2.ZERO, rx3, ry3, Color(0.35, 0.78, 0.68, 0.58), 1.8, true)
+		elif is_targeted and faction == "enemy":
+			var p3: float = 0.72 + 0.22 * sin(_pulse_clock * 6.0)
+			_draw_compass_foot_ring(Vector2.ZERO, rx3 + 3.0, ry3 + 1.5, Color(0.84, 0.28, 0.22, p3), 2.2, false)
+		elif is_hovered:
+			_draw_compass_foot_ring(Vector2.ZERO, rx3, ry3, Color(0.82, 0.70, 0.42, 0.52), 1.6, false)
+		return
+
 	var sh_alpha_mult: float = stealth_alpha
 	if not alive and faction == "enemy":
 		if _death_dissolve >= 1.15:
@@ -817,14 +863,14 @@ func _draw() -> void:
 		_draw_filled_ellipse(sh_center, ao_rx * sc_s, ao_ry * sc_s, Color(0.02, 0.04, 0.04, 0.18 * sh_alpha_mult))
 		_draw_filled_ellipse(sh_center, ao_rx * 0.58 * sc_s, ao_ry * 0.58 * sc_s, Color(0.02, 0.03, 0.03, 0.22 * sh_alpha_mult))
 
-	# 死怪绝不残留锁定红圈！
 	if not alive and faction == "enemy":
 		return
 
 	var ring_rx: float = 34.0 if not is_boss else 178.0
 	var ring_ry: float = 15.0 if not is_boss else 70.0
 	if is_controlled:
-		_draw_compass_foot_ring(Vector2.ZERO, ring_rx, ring_ry, Color(0.35, 0.84, 0.68, 0.90), 2.8, true)
+		var ring_a: float = 0.88 if NotifyHub.combat_active else 0.34
+		_draw_compass_foot_ring(Vector2.ZERO, ring_rx, ring_ry, Color(0.35, 0.80, 0.68, ring_a), 2.6 if NotifyHub.combat_active else 1.8, NotifyHub.combat_active)
 	elif is_box_selected:
 		_draw_compass_foot_ring(Vector2.ZERO, ring_rx, ring_ry, Color(0.52, 0.78, 0.92, 0.86), 2.4, true)
 	elif is_targeted and faction == "enemy":
@@ -832,38 +878,6 @@ func _draw() -> void:
 		_draw_compass_foot_ring(Vector2.ZERO, ring_rx + 4.0, ring_ry + 2.0, Color(0.88, 0.28, 0.22, pulse), 3.0, true)
 	elif is_hovered:
 		_draw_compass_foot_ring(Vector2.ZERO, ring_rx, ring_ry, Color(0.88, 0.74, 0.44, 0.68), 2.0, false)
-
-	# 3) 破空突刺青碧残影（仅在攻击/施法前冲幅度 > 6px 且未开启减弱动态效果时绘于本体背后，增强武学速度感！）
-	if (
-		not SaveManager.reduced_motion
-		and alive
-		and (lookup_s == "attack_1" or lookup_s == "attack_2" or lookup_s == "cast_release")
-		and _visual_root_offset.length_squared() > 36.0
-		and _sprite != null
-		and _sprite.texture != null
-	):
-		var ghost_col: Color = Color(0.92, 0.76, 0.44, 0.28 * sh_alpha_mult) if sprite_id == "pei_zhao" else Color(0.52, 0.88, 0.82, 0.28 * sh_alpha_mult)
-		if faction == "enemy":
-			ghost_col = Color(0.76, 0.36, 0.34, 0.24 * sh_alpha_mult)
-		var ghost_pos: Vector2 = _visual_root_offset * 0.28
-		if _use_skeletal_rig and _rig_display_sprite != null and _rig_display_sprite.texture != null:
-			var g_sc: float = SkeletalActorRig2DScript.INV_SS * sc_s
-			draw_set_transform(ghost_pos, 0.0, Vector2(g_sc, g_sc))
-			draw_texture(
-				_rig_display_sprite.texture,
-				Vector2(-SkeletalActorRig2DScript.ORIGIN_X, -SkeletalActorRig2DScript.ORIGIN_Y),
-				ghost_col
-			)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		else:
-			draw_set_transform(ghost_pos, 0.0, Vector2(flip_sign * sc_s, sc_s))
-			draw_texture_rect_region(
-				_sprite.texture,
-				Rect2(-float(_cell_w) * 0.5, -float(_foot_y), float(_cell_w), float(_cell_h)),
-				_sprite.region_rect,
-				ghost_col
-			)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_compass_foot_ring(center: Vector2, rx: float, ry: float, col: Color, width: float, show_chevron: bool) -> void:
@@ -887,13 +901,13 @@ func _draw_compass_foot_ring(center: Vector2, rx: float, ry: float, col: Color, 
 
 
 func _draw_persistent_aura() -> void:
-	if _aura_canvas == null or not alive or faction == "npc":
+	if _aura_canvas == null or not alive or faction == "npc" or is_assist_standby:
 		return
 	var sc_y: float = absf(_sprite.scale.y) if _sprite != null else 1.0
 	var used_xform: bool = false
 
-	# 0. 顾长青本命古剑匣【御剑悬空】随身灵剑（战斗中或挥剑施法时悬于背后双肩，随第1章古剑匣一/二/三阶渐次苏醒 1柄 -> 2柄 -> 3柄！）
-	if actor_id == "gu_changqing" and _orbit_sword_tex != null and (NotifyHub.combat_active or has_active_attack_or_cast()):
+	# 0. 顾长青本命古剑匣【御剑悬空】随身灵剑（3D 模式下由 ProceduralActor3D 真三维飞剑渲染，此处仅非 3D 回退使用）
+	if not use_3d_stage and actor_id == "gu_changqing" and _orbit_sword_tex != null and (NotifyHub.combat_active or has_active_attack_or_cast()):
 		var sword_cnt: int = 1
 		if bool(CampaignState.world_flags.get("peddler_gem_bought", false)) or not CampaignState.sword_box_slot.is_empty():
 			sword_cnt = 2
@@ -984,6 +998,14 @@ func _draw_persistent_aura() -> void:
 
 
 func _get_current_overhead_top_px() -> float:
+	if use_3d_stage:
+		if is_boss:
+			return 182.0
+		if sprite_id.begins_with("pet_") or sprite_id == "wolf_pup":
+			return 54.0
+		if sprite_id == "corrupt_wolf":
+			return 68.0
+		return 94.0
 	var top_px: float = float(_head_top_px)
 	var state_anchors_raw: Variant = _sheet_meta.get("state_anchors", null)
 	if state_anchors_raw is Dictionary:
@@ -997,7 +1019,10 @@ func _get_current_overhead_top_px() -> float:
 
 
 func _draw_overhead_ui() -> void:
-	if _overlay_canvas == null:
+	if _overlay_canvas == null or is_assist_standby:
+		return
+	# 极简去噪（21-ui-ux-spec.md §3.1.2）：脱战巡逻且未锁定未悬停的普通小怪隐藏头顶血条框，仅在交战/瞄准/悬停或有气泡时浮现！
+	if use_3d_stage and faction == "enemy" and alive and not is_boss and not NotifyHub.combat_active and not is_targeted and not is_hovered and not has_active_bark() and hp >= max_hp:
 		return
 
 	# 战败妖物化瘴青紫墨烟升腾消散演出
@@ -1145,8 +1170,8 @@ func _draw_overhead_ui() -> void:
 				_overlay_canvas.draw_rect(Rect2(seal_pos, Vector2(34.0, 34.0)), UIThemeBuilder.get_element_color(mother_seal_element), true)
 			_overlay_canvas.draw_string(font, seal_pos + Vector2(36.0, 23.0), "%.1fs" % mother_seal_timer, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.get_element_color(mother_seal_element))
 	else:
-		# 我方小队/灵宠头顶精简血条与护盾条（含泥金掉血缓降残影条）
-		if NotifyHub.combat_active or hp < max_hp or is_hovered:
+		# 我方小队/灵宠头顶精简血条与护盾条（脱战满血零毒瘴时自动隐去，还古镇澄澈画面）
+		if NotifyHub.combat_active or hp < max_hp or miasma_stacks > 0 or shield > 0.5:
 			var ally_ratio: float = clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
 			var ally_trail: float = maxf(ally_ratio, _hp_trail_ratio)
 			var a_w: float = 82.0

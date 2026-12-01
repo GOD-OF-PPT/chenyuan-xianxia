@@ -487,80 +487,74 @@ func _make_framed_bar_row(
 	}
 
 
-## ==================== 2. 右上绢本水墨飞檐舆图卷与错金印钮簇 ====================
+## ==================== 2. 右上极简无框宣纸水墨题名与灵石角标（UX-07：废除程序员小地图方框与7钮矩阵） ====================
 func _build_top_right_cluster() -> void:
-	var tr_panel: PanelContainer = PanelContainer.new()
-	tr_panel.anchor_left = 1.0
-	tr_panel.anchor_right = 1.0
-	tr_panel.offset_left = -386.0
-	tr_panel.offset_right = -12.0
-	tr_panel.offset_top = 12.0
-	tr_panel.offset_bottom = 262.0
-	var tr_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
-		"res://assets/ui/frames/hud_minimap_scroll_frame.png",
-		20, 18, 20, 18,
-		Color(0.11, 0.10, 0.09, 0.94),
-		UIThemeBuilder.COL_BRONZE_GOLD,
-		2, 6
-	)
-	tr_sb.content_margin_left = 15.0
-	tr_sb.content_margin_right = 15.0
-	tr_sb.content_margin_top = 10.0
-	tr_sb.content_margin_bottom = 11.0
-	tr_panel.add_theme_stylebox_override("panel", tr_sb)
-	add_child(tr_panel)
+	_minimap_canvas = null
+	var tr_vb: VBoxContainer = VBoxContainer.new()
+	tr_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ink_wash_bg: Panel = Panel.new()
+	ink_wash_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ink_wash_bg.anchor_left = 1.0
+	ink_wash_bg.anchor_right = 1.0
+	ink_wash_bg.offset_left = -456.0
+	ink_wash_bg.offset_right = -14.0
+	ink_wash_bg.offset_top = 10.0
+	ink_wash_bg.offset_bottom = 106.0
+	var tr_sb: StyleBoxFlat = StyleBoxFlat.new()
+	tr_sb.bg_color = Color(0.04, 0.07, 0.08, 0.46)
+	tr_sb.set_corner_radius_all(6)
+	ink_wash_bg.add_theme_stylebox_override("panel", tr_sb)
+	add_child(ink_wash_bg)
 
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 5)
-	tr_panel.add_child(vb)
+	tr_vb.anchor_left = 1.0
+	tr_vb.anchor_right = 1.0
+	tr_vb.offset_left = -468.0
+	tr_vb.offset_right = -24.0
+	tr_vb.offset_top = 16.0
+	tr_vb.offset_bottom = 108.0
+	tr_vb.add_theme_constant_override("separation", 3)
+	add_child(tr_vb)
 
 	_top_right_zone_lbl = Label.new()
-	_top_right_zone_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_top_right_zone_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_right_zone_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_top_right_zone_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
-	_top_right_zone_lbl.add_theme_font_size_override("font_size", 17)
-	_top_right_zone_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
-	_top_right_zone_lbl.add_theme_constant_override("outline_size", 2)
-	_top_right_zone_lbl.add_theme_color_override("font_outline_color", Color("#0E0C0A"))
-	vb.add_child(_top_right_zone_lbl)
+	_top_right_zone_lbl.add_theme_font_size_override("font_size", 21)
+	_top_right_zone_lbl.add_theme_color_override("font_color", Color("#F2DFBA"))
+	_top_right_zone_lbl.add_theme_constant_override("outline_size", 3)
+	_top_right_zone_lbl.add_theme_color_override("font_outline_color", Color("#080B0C"))
+	tr_vb.add_child(_top_right_zone_lbl)
 
-	_minimap_canvas = Control.new()
-	_minimap_canvas.custom_minimum_size = Vector2(342.0, 114.0)
-	_minimap_canvas.draw.connect(_draw_minimap)
-	vb.add_child(_minimap_canvas)
+	var rule_hb: HBoxContainer = HBoxContainer.new()
+	rule_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_hb.alignment = BoxContainer.ALIGNMENT_END
+	var ink_rule: ColorRect = ColorRect.new()
+	ink_rule.custom_minimum_size = Vector2(248.0, 1.0)
+	ink_rule.color = Color(0.84, 0.70, 0.44, 0.48)
+	ink_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_hb.add_child(ink_rule)
+	tr_vb.add_child(rule_hb)
 
 	_stones_lbl = Label.new()
-	_stones_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stones_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stones_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_stones_lbl.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
 	_stones_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	_stones_lbl.add_theme_color_override("font_color", Color("#E6DCC8"))
-	vb.add_child(_stones_lbl)
+	_stones_lbl.add_theme_color_override("font_color", Color("#EAE0CD"))
+	_stones_lbl.add_theme_constant_override("outline_size", 2)
+	_stones_lbl.add_theme_color_override("font_outline_color", Color("#080B0C"))
+	tr_vb.add_child(_stones_lbl)
 
-	var menu_row1: HBoxContainer = HBoxContainer.new()
-	menu_row1.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu_row1.add_theme_constant_override("separation", 6)
-	vb.add_child(menu_row1)
-
-	for pair: Array in [["修行(C)", "cultivation"], ["道途(N)", "specialization"], ["剑匣(B)", "inventory"], ["手札(J)", "journal"]]:
-		var b: Button = _make_compact_btn(str(pair[0]))
-		var tab_key: String = str(pair[1])
-		b.pressed.connect(func() -> void: open_casket_requested.emit(tab_key))
-		menu_row1.add_child(b)
-
-	var menu_row2: HBoxContainer = HBoxContainer.new()
-	menu_row2.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu_row2.add_theme_constant_override("separation", 8)
-	vb.add_child(menu_row2)
-
-	var map_btn: Button = _make_compact_btn("青岚舆图(M)")
-	map_btn.pressed.connect(func() -> void: open_map_requested.emit())
-	menu_row2.add_child(map_btn)
-
-	var save_btn: Button = _make_compact_btn("留存道卷")
-	save_btn.pressed.connect(func() -> void: open_save_modal_requested.emit())
-	menu_row2.add_child(save_btn)
-
-	var set_btn: Button = _make_compact_btn("器物设置")
-	set_btn.pressed.connect(func() -> void: open_settings_requested.emit())
-	menu_row2.add_child(set_btn)
+	var hint_lbl: Label = Label.new()
+	hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint_lbl.text = "C 修行 · N 道途 · B 剑匣 · J 手札 · M 舆图 · Esc"
+	hint_lbl.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
+	hint_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
+	hint_lbl.add_theme_color_override("font_color", Color(0.82, 0.88, 0.86, 0.82))
+	hint_lbl.add_theme_constant_override("outline_size", 2)
+	hint_lbl.add_theme_color_override("font_outline_color", Color("#080B0C"))
+	tr_vb.add_child(hint_lbl)
 
 
 func _make_compact_btn(label_txt: String) -> Button:
@@ -631,18 +625,18 @@ func _build_tactical_pause_watermark() -> void:
 	add_child(_status_buff_lbl)
 
 
-## ==================== 3. 左下连体乌木嵌金小队人物牌（F1→F2→F3 · 工笔头像 + 釉面气血真元槽 + Mouseover） ====================
+## ==================== 3. 左下无框水墨剑主佩印与 Q/E 协战友方简条（UX-07：废除厚重棕框与冗杂 AI 钮） ====================
 func _build_party_frames() -> void:
 	_party_box = VBoxContainer.new()
 	_party_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_party_box.anchor_top = 1.0
 	_party_box.anchor_bottom = 1.0
-	_party_box.offset_left = 16.0
-	_party_box.offset_right = 424.0
-	_party_box.offset_top = -396.0
-	_party_box.offset_bottom = -14.0
+	_party_box.offset_left = 18.0
+	_party_box.offset_right = 342.0
+	_party_box.offset_top = -326.0
+	_party_box.offset_bottom = -16.0
 	_party_box.alignment = BoxContainer.ALIGNMENT_END
-	_party_box.add_theme_constant_override("separation", 8)
+	_party_box.add_theme_constant_override("separation", 6)
 	add_child(_party_box)
 
 	var frame_tex: Texture2D = _load_tex("res://assets/ui/frames/hud_avatar_frame.png")
@@ -650,42 +644,41 @@ func _build_party_frames() -> void:
 	for i: int in range(4):
 		var slot_num: int = i + 1
 		var card: PanelContainer = PanelContainer.new()
-		card.custom_minimum_size = Vector2(408.0, 88.0)
-		var card_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
-			"res://assets/ui/frames/hud_party_card_bg.png",
-			92, 12, 18, 12,
-			Color(0.11, 0.10, 0.09, 0.94),
-			UIThemeBuilder.COL_BRONZE_DIM,
-			2, 6
-		)
-		card_sb.content_margin_left = 7.0
-		card_sb.content_margin_right = 9.0
-		card_sb.content_margin_top = 5.0
-		card_sb.content_margin_bottom = 5.0
+		card.custom_minimum_size = Vector2(322.0, 72.0)
+		var card_sb: StyleBoxFlat = StyleBoxFlat.new()
+		card_sb.bg_color = Color(0.05, 0.08, 0.09, 0.48 if i == 0 else 0.36)
+		card_sb.border_color = Color("#C8A464") if i == 0 else Color("#4C726A")
+		card_sb.border_width_left = 2
+		card_sb.border_width_bottom = 1
+		card_sb.set_corner_radius_all(3)
+		card_sb.content_margin_left = 6.0
+		card_sb.content_margin_right = 8.0
+		card_sb.content_margin_top = 4.0
+		card_sb.content_margin_bottom = 4.0
 		card.add_theme_stylebox_override("panel", card_sb)
 		_party_box.add_child(card)
 
 		var row_hb: HBoxContainer = HBoxContainer.new()
 		row_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row_hb.add_theme_constant_override("separation", 10)
+		row_hb.add_theme_constant_override("separation", 8)
 		card.add_child(row_hb)
 
-		# 左侧 76x76 雕花鎏金碧玉方框工笔半身头像（内窗 62x62 严格处于 54..98 E2E 采样区间）
+		# 左侧 68x68 鎏金青玉头像佩（内窗 58x58 严格落于 54..98px 采样区间）
 		var av_wrap: Control = Control.new()
-		av_wrap.custom_minimum_size = Vector2(76.0, 76.0)
+		av_wrap.custom_minimum_size = Vector2(68.0, 68.0)
 		av_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row_hb.add_child(av_wrap)
 
 		var av_bg: ColorRect = ColorRect.new()
-		av_bg.position = Vector2(7.0, 7.0)
-		av_bg.size = Vector2(62.0, 62.0)
-		av_bg.color = Color("#1D2420")
+		av_bg.position = Vector2(5.0, 5.0)
+		av_bg.size = Vector2(58.0, 58.0)
+		av_bg.color = Color("#161E1C")
 		av_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		av_wrap.add_child(av_bg)
 
 		var av_tex: TextureRect = TextureRect.new()
-		av_tex.position = Vector2(7.0, 7.0)
-		av_tex.size = Vector2(62.0, 62.0)
+		av_tex.position = Vector2(5.0, 5.0)
+		av_tex.size = Vector2(58.0, 58.0)
 		av_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		av_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		av_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -693,31 +686,30 @@ func _build_party_frames() -> void:
 
 		var av_frame: TextureRect = TextureRect.new()
 		av_frame.position = Vector2.ZERO
-		av_frame.size = Vector2(76.0, 76.0)
+		av_frame.size = Vector2(68.0, 68.0)
 		av_frame.texture = frame_tex
 		av_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		av_frame.stretch_mode = TextureRect.STRETCH_SCALE
 		av_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		av_wrap.add_child(av_frame)
 
-		# 右侧 304px 嵌金铭牌行 + 釉面朱砂气血 + 天青真元
+		# 右侧极简无框题名行 + 纤薄朱砂气血 / 天青真元细槽
 		var rvb: VBoxContainer = VBoxContainer.new()
-		rvb.custom_minimum_size = Vector2(304.0, 76.0)
+		rvb.custom_minimum_size = Vector2(232.0, 64.0)
 		rvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rvb.alignment = BoxContainer.ALIGNMENT_CENTER
-		rvb.add_theme_constant_override("separation", 3)
+		rvb.add_theme_constant_override("separation", 2)
 		row_hb.add_child(rvb)
 
 		var banner_pnl: PanelContainer = PanelContainer.new()
-		banner_pnl.custom_minimum_size = Vector2(304.0, 26.0)
+		banner_pnl.custom_minimum_size = Vector2(232.0, 22.0)
 		banner_pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var banner_sb: StyleBoxFlat = StyleBoxFlat.new()
-		banner_sb.bg_color = Color(0.14, 0.12, 0.10, 0.82)
-		banner_sb.border_color = Color("#7D6339")
+		banner_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		banner_sb.border_color = Color(0.78, 0.64, 0.38, 0.45)
 		banner_sb.border_width_bottom = 1
-		banner_sb.set_corner_radius_all(2)
-		banner_sb.content_margin_left = 5.0
-		banner_sb.content_margin_right = 3.0
+		banner_sb.content_margin_left = 2.0
+		banner_sb.content_margin_right = 2.0
 		banner_sb.content_margin_top = 0.0
 		banner_sb.content_margin_bottom = 1.0
 		banner_pnl.add_theme_stylebox_override("panel", banner_sb)
@@ -725,7 +717,7 @@ func _build_party_frames() -> void:
 
 		var top_hb: HBoxContainer = HBoxContainer.new()
 		top_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_hb.add_theme_constant_override("separation", 4)
+		top_hb.add_theme_constant_override("separation", 3)
 		banner_pnl.add_child(top_hb)
 
 		var name_l: Label = Label.new()
@@ -736,7 +728,7 @@ func _build_party_frames() -> void:
 		name_l.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
 		name_l.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
 		name_l.add_theme_constant_override("outline_size", 2)
-		name_l.add_theme_color_override("font_outline_color", Color("#0D0B09"))
+		name_l.add_theme_color_override("font_outline_color", Color("#0A0C0D"))
 		top_hb.add_child(name_l)
 
 		var buff_hb: HBoxContainer = HBoxContainer.new()
@@ -748,11 +740,11 @@ func _build_party_frames() -> void:
 		var buff_badges: Array[Dictionary] = []
 		for _b_i: int in range(3):
 			var bp: PanelContainer = PanelContainer.new()
-			bp.custom_minimum_size = Vector2(20.0, 20.0)
+			bp.custom_minimum_size = Vector2(18.0, 18.0)
 			bp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			bp.visible = false
 			var bsb: StyleBoxFlat = StyleBoxFlat.new()
-			bsb.bg_color = Color(0.08, 0.11, 0.10, 0.96)
+			bsb.bg_color = Color(0.08, 0.11, 0.10, 0.92)
 			bsb.border_color = UIThemeBuilder.COL_BRONZE_GOLD
 			bsb.set_border_width_all(1)
 			bsb.set_corner_radius_all(2)
@@ -770,18 +762,18 @@ func _build_party_frames() -> void:
 			buff_badges.append({"panel": bp, "sb": bsb, "icon": b_ico})
 
 		var ai_btn: Button = _make_compact_btn("AI")
-		ai_btn.custom_minimum_size = Vector2(76.0, 22.0)
+		ai_btn.visible = false
 		top_hb.add_child(ai_btn)
 
-		var hp_info_p: Dictionary = _make_framed_bar_row(304.0, 22.0, Color("#22100E"), Color("#7A563C"), 1, 16, true)
+		var hp_info_p: Dictionary = _make_framed_bar_row(232.0, 19.0, Color(0.14, 0.06, 0.06, 0.84), Color(0.52, 0.36, 0.24, 0.65), 1, 16, true)
 		var hp_fill: ColorRect = hp_info_p["fill"] as ColorRect
-		hp_fill.color = Color("#A8372B")
+		hp_fill.color = Color("#9F352A")
 		var hp_l: Label = hp_info_p["label"] as Label
 		rvb.add_child(hp_info_p["panel"] as PanelContainer)
 
-		var mp_info_p: Dictionary = _make_framed_bar_row(304.0, 20.0, Color("#0E1923"), Color("#46657A"), 1, 16, true)
+		var mp_info_p: Dictionary = _make_framed_bar_row(232.0, 17.0, Color(0.06, 0.11, 0.15, 0.84), Color(0.28, 0.44, 0.52, 0.65), 1, 16, true)
 		var mp_fill: ColorRect = mp_info_p["fill"] as ColorRect
-		mp_fill.color = Color("#326E88")
+		mp_fill.color = Color("#2E667E")
 		var mp_l: Label = mp_info_p["label"] as Label
 		rvb.add_child(mp_info_p["panel"] as PanelContainer)
 
@@ -790,6 +782,7 @@ func _build_party_frames() -> void:
 			"formation_slot": slot_num,
 			"char_id": "",
 			"card": card,
+			"card_sb": card_sb,
 			"avatar_tex": av_tex,
 			"avatar_frame": av_frame,
 			"banner_sb": banner_sb,
@@ -805,7 +798,6 @@ func _build_party_frames() -> void:
 		}
 		_party_cards.append(card_info)
 
-		# Hardened Mouseover Cast (card + ai_btn share global_rect guard so hovering AI pill never drops hovered_ally_id!)
 		var on_enter: Callable = func() -> void:
 			_hud_hovered = true
 			if combat_ctrl != null:
@@ -819,8 +811,6 @@ func _build_party_frames() -> void:
 
 		card.mouse_entered.connect(on_enter)
 		card.mouse_exited.connect(on_exit)
-		ai_btn.mouse_entered.connect(on_enter)
-		ai_btn.mouse_exited.connect(on_exit)
 
 		card.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton:
@@ -828,19 +818,9 @@ func _build_party_frames() -> void:
 				if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and combat_ctrl != null:
 					combat_ctrl.switch_controlled_party_slot(slot_num, false)
 		)
-		ai_btn.pressed.connect(func() -> void:
-			var cid_a: String = str(card_info.get("char_id", ""))
-			if cid_a != "" and CampaignState.party_members.has(cid_a):
-				var m: Dictionary = CampaignState.party_members[cid_a] as Dictionary
-				var cdef: Dictionary = DataDB.get_character(cid_a)
-				var presets: Array = cdef.get("ai_presets", []) as Array
-				if not presets.is_empty():
-					m["ai_preset_index"] = (int(m.get("ai_preset_index", 0)) + 1) % presets.size()
-					refresh_static_bindings()
-		)
 
 
-## ==================== 4. 底部雕花花梨乌木如意云翅快捷栏 + 奇门匾额 + 左右肩灵宠/同调副牌 ====================
+## ==================== 4. 底部低矮青墨漆器符箓快捷栏 + 奇门匾额 + 交战态灵宠/同调副牌 ====================
 func _build_bottom_action_bar() -> void:
 	_bottom_cluster = Control.new()
 	_bottom_cluster.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -848,32 +828,30 @@ func _build_bottom_action_bar() -> void:
 	_bottom_cluster.anchor_right = 0.5
 	_bottom_cluster.anchor_top = 1.0
 	_bottom_cluster.anchor_bottom = 1.0
-	_bottom_cluster.offset_left = -552.0
-	_bottom_cluster.offset_right = 552.0
-	_bottom_cluster.offset_top = -176.0
+	_bottom_cluster.offset_left = -540.0
+	_bottom_cluster.offset_right = 540.0
+	_bottom_cluster.offset_top = -162.0
 	_bottom_cluster.offset_bottom = 0.0
 	add_child(_bottom_cluster)
 
-	# 左肩青铜兽符灵宠匣（严守至多 1 只出战灵宠，screen x=440..845, y=880..916，与奇门匾额及小队框 100% 零重叠！）
+	# 左肩紧凑灵宠控制条（仅在交战时浮现，平时逛镇 100% 隐藏零杂音！）
 	_pet_bar = PanelContainer.new()
-	_pet_bar.position = Vector2(32.0, -24.0)
-	var pet_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
-		"res://assets/ui/frames/hud_subbar_plaque.png",
-		22, 5, 22, 5,
-		Color(0.12, 0.11, 0.10, 0.95),
-		UIThemeBuilder.COL_BRONZE_GOLD,
-		1, 5
-	)
-	pet_sb.content_margin_left = 12.0
-	pet_sb.content_margin_right = 12.0
-	pet_sb.content_margin_top = 4.0
-	pet_sb.content_margin_bottom = 4.0
+	_pet_bar.position = Vector2(28.0, -18.0)
+	var pet_sb: StyleBoxFlat = StyleBoxFlat.new()
+	pet_sb.bg_color = Color(0.06, 0.09, 0.10, 0.72)
+	pet_sb.border_color = Color(0.72, 0.58, 0.34, 0.55)
+	pet_sb.border_width_bottom = 1
+	pet_sb.set_corner_radius_all(3)
+	pet_sb.content_margin_left = 8.0
+	pet_sb.content_margin_right = 8.0
+	pet_sb.content_margin_top = 2.0
+	pet_sb.content_margin_bottom = 2.0
 	_pet_bar.add_theme_stylebox_override("panel", pet_sb)
 	_pet_bar.visible = false
 	_bottom_cluster.add_child(_pet_bar)
 
 	var pet_hb: HBoxContainer = HBoxContainer.new()
-	pet_hb.add_theme_constant_override("separation", 5)
+	pet_hb.add_theme_constant_override("separation", 4)
 	_pet_bar.add_child(pet_hb)
 
 	_pet_stance_btn = _make_compact_btn("灵宠:协助")
@@ -899,22 +877,22 @@ func _build_bottom_action_bar() -> void:
 	)
 	pet_hb.add_child(_pet_sk2_btn)
 
-	# 右肩嵌合青莲同调气机玉槽（screen x=1136..1448, y=922..952，与奇门匾额对称嵌于快捷栏右肩）
-	var att_info: Dictionary = _make_framed_bar_row(312.0, 30.0, Color(0.07, 0.13, 0.11, 0.96), Color("#B89250"), 2, 16, true)
+	# 右肩青莲同调气机玉槽（仅交战或满气时浮现）
+	var att_info: Dictionary = _make_framed_bar_row(304.0, 26.0, Color(0.06, 0.11, 0.10, 0.88), Color("#B89250"), 1, 16, true)
 	_attunement_wrap = att_info["panel"] as PanelContainer
 	_attunement_sb = att_info["stylebox"] as StyleBoxFlat
 	_attunement_fill = att_info["fill"] as ColorRect
 	_attunement_fill.color = UIThemeBuilder.COL_JADE_GREEN
 	_attunement_lbl = att_info["label"] as Label
-	_attunement_wrap.position = Vector2(728.0, 18.0)
+	_attunement_wrap.position = Vector2(716.0, 14.0)
 	_attunement_wrap.visible = false
 	_bottom_cluster.add_child(_attunement_wrap)
 
-	# 主雕花花梨乌木如意底座 + 左右对称鎏金祥云翅（全12槽位总宽 <= 1030px，距左下小队框 >=24px！）
+	# 低矮半透青墨漆器底座 + 轻盈云纹侧翼
 	var bar_center: CenterContainer = CenterContainer.new()
 	bar_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar_center.position = Vector2(0.0, 56.0)
-	bar_center.custom_minimum_size = Vector2(1104.0, 112.0)
+	bar_center.position = Vector2(0.0, 46.0)
+	bar_center.custom_minimum_size = Vector2(1080.0, 104.0)
 	_bottom_cluster.add_child(bar_center)
 
 	var pedestal_hb: HBoxContainer = HBoxContainer.new()
@@ -924,12 +902,13 @@ func _build_bottom_action_bar() -> void:
 	bar_center.add_child(pedestal_hb)
 
 	var wing_l_wrap: Control = Control.new()
-	wing_l_wrap.custom_minimum_size = Vector2(126.0, 108.0)
+	wing_l_wrap.custom_minimum_size = Vector2(88.0, 96.0)
 	wing_l_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var wing_l_tex: TextureRect = TextureRect.new()
-	wing_l_tex.position = Vector2(2.0, 30.0)
-	wing_l_tex.size = Vector2(124.0, 72.0)
+	wing_l_tex.position = Vector2(2.0, 28.0)
+	wing_l_tex.size = Vector2(84.0, 56.0)
 	wing_l_tex.texture = _load_tex("res://assets/ui/frames/hud_bar_wing_l.png")
+	wing_l_tex.modulate = Color(1.0, 1.0, 1.0, 0.52)
 	wing_l_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	wing_l_tex.stretch_mode = TextureRect.STRETCH_SCALE
 	wing_l_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -937,30 +916,32 @@ func _build_bottom_action_bar() -> void:
 	pedestal_hb.add_child(wing_l_wrap)
 
 	var main_bar: PanelContainer = PanelContainer.new()
-	main_bar.custom_minimum_size = Vector2(0.0, 108.0)
-	var main_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
-		"res://assets/ui/frames/hud_action_bar_bg.png",
-		56, 12, 56, 12,
-		UIThemeBuilder.COL_CARVED_EBONY,
-		Color("#C8A055"),
-		2, 6
-	)
-	main_sb.content_margin_left = 24.0
-	main_sb.content_margin_right = 24.0
-	main_sb.content_margin_top = 11.0
-	main_sb.content_margin_bottom = 9.0
+	main_bar.custom_minimum_size = Vector2(0.0, 96.0)
+	var main_sb: StyleBoxFlat = StyleBoxFlat.new()
+	main_sb.bg_color = Color(0.06, 0.08, 0.09, 0.72)
+	main_sb.border_color = Color(0.76, 0.62, 0.36, 0.68)
+	main_sb.border_width_top = 1
+	main_sb.border_width_bottom = 2
+	main_sb.border_width_left = 1
+	main_sb.border_width_right = 1
+	main_sb.set_corner_radius_all(5)
+	main_sb.content_margin_left = 14.0
+	main_sb.content_margin_right = 14.0
+	main_sb.content_margin_top = 7.0
+	main_sb.content_margin_bottom = 6.0
 	main_bar.add_theme_stylebox_override("panel", main_sb)
 	main_bar.mouse_entered.connect(func() -> void: _hud_hovered = true)
 	main_bar.mouse_exited.connect(func() -> void: _hud_hovered = false)
 	pedestal_hb.add_child(main_bar)
 
 	var wing_r_wrap: Control = Control.new()
-	wing_r_wrap.custom_minimum_size = Vector2(126.0, 108.0)
+	wing_r_wrap.custom_minimum_size = Vector2(88.0, 96.0)
 	wing_r_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var wing_r_tex: TextureRect = TextureRect.new()
-	wing_r_tex.position = Vector2(0.0, 30.0)
-	wing_r_tex.size = Vector2(124.0, 72.0)
+	wing_r_tex.position = Vector2(2.0, 28.0)
+	wing_r_tex.size = Vector2(84.0, 56.0)
 	wing_r_tex.texture = _load_tex("res://assets/ui/frames/hud_bar_wing_r.png")
+	wing_r_tex.modulate = Color(1.0, 1.0, 1.0, 0.52)
 	wing_r_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	wing_r_tex.stretch_mode = TextureRect.STRETCH_SCALE
 	wing_r_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -979,15 +960,15 @@ func _build_bottom_action_bar() -> void:
 		var tile: PanelContainer = _create_action_tile(code)
 		hb.add_child(tile)
 
-	# 顶部正中凸起奇门常驻阵图匾额（对标 master_b `地载阵 · 调息流转`，screen x=802..1118, y=918..960）
+	# 顶部正中轻薄奇门阵图匾额
 	_formation_plaque = Button.new()
 	_formation_plaque.focus_mode = Control.FOCUS_NONE
 	_formation_plaque.z_index = 2
-	_formation_plaque.position = Vector2(394.0, 14.0)
-	_formation_plaque.size = Vector2(316.0, 42.0)
-	_formation_plaque.custom_minimum_size = Vector2(316.0, 42.0)
+	_formation_plaque.position = Vector2(390.0, 8.0)
+	_formation_plaque.size = Vector2(300.0, 36.0)
+	_formation_plaque.custom_minimum_size = Vector2(300.0, 36.0)
 	_formation_plaque.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
-	_formation_plaque.add_theme_font_size_override("font_size", 17)
+	_formation_plaque.add_theme_font_size_override("font_size", 16)
 	_formation_plaque.add_theme_color_override("font_color", Color("#EFE5D2"))
 	_formation_plaque.add_theme_color_override("font_hover_color", UIThemeBuilder.COL_GILT_BRIGHT)
 	_formation_plaque.add_theme_constant_override("outline_size", 2)
@@ -995,9 +976,9 @@ func _build_bottom_action_bar() -> void:
 	var fp_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
 		"res://assets/ui/frames/hud_formation_plaque.png",
 		28, 6, 28, 6,
-		Color("#24201B"),
+		Color(0.10, 0.12, 0.12, 0.84),
 		Color("#C8A055"),
-		2, 5
+		1, 4
 	)
 	_formation_plaque.add_theme_stylebox_override("normal", fp_sb)
 	_formation_plaque.add_theme_stylebox_override("hover", fp_sb)
@@ -1006,15 +987,15 @@ func _build_bottom_action_bar() -> void:
 	_formation_plaque.pressed.connect(toggle_quick_drawer)
 	_bottom_cluster.add_child(_formation_plaque)
 
-	# Z 键奇门变阵小抽屉（screen x=914..1174, y=768..912，避开左肩灵宠条与上方凝时横幅）
+	# Z 键奇门变阵小抽屉
 	_quick_drawer = PanelContainer.new()
 	_quick_drawer.z_index = 4
-	_quick_drawer.position = Vector2(506.0, -136.0)
+	_quick_drawer.position = Vector2(496.0, -140.0)
 	_quick_drawer.custom_minimum_size = Vector2(260.0, 142.0)
 	var qd_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
 		"res://assets/ui/frames/hud_minimap_scroll_frame.png",
 		20, 18, 20, 18,
-		Color(0.12, 0.11, 0.10, 0.97),
+		Color(0.10, 0.11, 0.11, 0.96),
 		UIThemeBuilder.COL_BRONZE_GOLD,
 		2, 6
 	)
@@ -1373,27 +1354,27 @@ func refresh_static_bindings() -> void:
 		cinfo["formation_slot"] = f_slot
 
 		var cdef: Dictionary = DataDB.get_character(cid)
-		var m: Dictionary = CampaignState.party_members.get(cid, {}) as Dictionary
 		var smod: Dictionary = FormationRules.get_slot_modifiers(fdef, f_slot)
 		var cname: String = DataDB.loc(str(cdef.get("name_key", cid)))
 		var is_ctrl: bool = (CampaignState.controlled_slot == f_slot)
 		var display_f_num: int = card_idx + 1
 		var role_str: String = str(smod.get("role_title", ""))
-		(cinfo["name_lbl"] as Label).text = "%sF%d %s · %s" % ["▶" if is_ctrl else "", display_f_num, cname, role_str]
+		var assist_tag: String = ""
+		if combat_ctrl.assist_companion_mode and not is_ctrl:
+			if cid == "pei_zhao":
+				assist_tag = " [Q]"
+			elif cid == "shen_qinghe":
+				assist_tag = " [E]"
+		(cinfo["name_lbl"] as Label).text = "%sF%d %s · %s%s" % ["▶" if is_ctrl else "", display_f_num, cname, role_str, assist_tag]
 
 		var portrait_id: String = str(cdef.get("portrait_id", cid))
 		var av_path: String = "res://assets/ui/icons/avatar_%s.png" % portrait_id
 		var av_tex_r: TextureRect = cinfo["avatar_tex"] as TextureRect
 		av_tex_r.texture = _load_avatar_or_fallback(av_path, portrait_id)
 
-		var presets: Array = cdef.get("ai_presets", []) as Array
-		var pidx: int = int(m.get("ai_preset_index", 0))
-		if pidx < presets.size() and presets[pidx] is Dictionary:
-			(cinfo["ai_btn"] as Button).text = DataDB.loc(str((presets[pidx] as Dictionary).get("name_key", "AI")))
-
-	# 2. 更新灵宠迷你控制条（严守至多 1 只出战灵宠）
+	# 2. 更新灵宠迷你控制条（仅在交战时浮现，平时逛镇零干扰！）
 	if CampaignState.active_pet_id != "":
-		_pet_bar.visible = true
+		_pet_bar.visible = combat_ctrl.in_combat
 		var pdef: Dictionary = DataDB.get_pet(CampaignState.active_pet_id)
 		var stance_cn: String = "协助" if CampaignState.pet_stance == "assist" else ("跟随" if CampaignState.pet_stance == "follow" else "坚守")
 		_pet_stance_btn.text = "%s:%s" % [DataDB.loc(str(pdef.get("name_key", ""))), stance_cn]
@@ -1402,7 +1383,7 @@ func refresh_static_bindings() -> void:
 	else:
 		_pet_bar.visible = false
 
-	# 3. 更新主控角色快捷栏图标与标准键位说明（全宣纸工笔图标 + 顶部避让自定义提示框，彻底根除原生 Tooltip 叠压！）
+	# 3. 更新主控角色快捷栏图标与 Q/E 协战破招绑定
 	var ctrl_id: String = combat_ctrl.get_controlled_char_id()
 	var bar: Dictionary = CampaignState.get_member_active_skills(ctrl_id)
 
@@ -1413,6 +1394,7 @@ func refresh_static_bindings() -> void:
 		var icon_r: TextureRect = w["icon"] as TextureRect
 		var key_l: Label = w["key_lbl"] as Label
 		tile.tooltip_text = ""
+		w["assist_mode"] = ""
 
 		if code == "Z":
 			w["skill_id"] = "Z"
@@ -1462,6 +1444,24 @@ func refresh_static_bindings() -> void:
 				w["stunt_owner_id"] = ""
 				w["tip_title"] = ""
 				w["tip_body"] = ""
+			continue
+		elif code == "Q" and combat_ctrl.assist_companion_mode and ctrl_id == "gu_changqing" and combat_ctrl.party_actors.has("pei_zhao"):
+			var q_sdef: Dictionary = DataDB.get_skill("sk_pei_sword_interrupt")
+			w["skill_id"] = str(bar.get("Q", "sk_gu_throat_seal"))
+			w["assist_mode"] = ""
+			key_l.text = "Q"
+			icon_r.texture = _load_tex(str(q_sdef.get("icon", "")))
+			w["tip_title"] = "【裴照协战 · 断岳破招】（Q · 无共冷）"
+			w["tip_body"] = "唤裴照天降玄铁重剑震击目标，瞬断琥珀金吟唱并重削护体灵罡。"
+			continue
+		elif code == "E" and combat_ctrl.assist_companion_mode and ctrl_id == "gu_changqing" and combat_ctrl.party_actors.has("shen_qinghe"):
+			var e_sdef: Dictionary = DataDB.get_skill("sk_shen_rejuvenate")
+			w["skill_id"] = str(bar.get("E", "sk_gu_ward_guard"))
+			w["assist_mode"] = ""
+			key_l.text = "E"
+			icon_r.texture = _load_tex(str(e_sdef.get("icon", "")))
+			w["tip_title"] = "【清禾协战 · 青莲净脉】（E）"
+			w["tip_body"] = "唤沈清禾凝结碧玉青莲涤净腐瘴、恢复主控气血，并向周围妖物挂上 6 秒❖木灵母印。"
 			continue
 
 		var sk_id: String = str(bar.get(code, ""))
@@ -1530,7 +1530,7 @@ func _process(delta: float) -> void:
 	var fname_cur: String = DataDB.loc(str(DataDB.get_formation(fid_cur).get("name_key", fid_cur)))
 	_formation_plaque.text = _get_formation_plaque_text(fid_cur, fname_cur)
 
-	# 1. 实时刷新左下小队框气血/真元、头像高亮与至多 3 枚状态图标
+	# 1. 实时刷新左下剑主佩印与 Q/E 协战简条气血/真元
 	var all_healthy: bool = true
 	for cinfo: Dictionary in _party_cards:
 		var cid: String = str(cinfo.get("char_id", ""))
@@ -1558,22 +1558,30 @@ func _process(delta: float) -> void:
 		var av_tex_r: TextureRect = cinfo["avatar_tex"] as TextureRect
 		var av_frame_r: TextureRect = cinfo["avatar_frame"] as TextureRect
 		var banner_sb: StyleBoxFlat = cinfo["banner_sb"] as StyleBoxFlat
+		var card_sb_live: StyleBoxFlat = cinfo.get("card_sb", null) as StyleBoxFlat
 		av_tex_r.modulate = Color.WHITE if pa.alive else Color(0.45, 0.42, 0.40, 0.90)
 		var is_mo: bool = (combat_ctrl.hovered_ally_id == cid)
 		var is_leader: bool = (int(cinfo.get("formation_slot", 0)) == CampaignState.controlled_slot)
 		if is_mo:
 			av_frame_r.modulate = Color("#74F0C2")
 			banner_sb.border_color = Color("#74F0C2")
+			if card_sb_live != null:
+				card_sb_live.border_color = Color("#74F0C2")
 		elif is_leader:
 			av_frame_r.modulate = Color("#FCE6A4")
-			banner_sb.border_color = Color("#D6A85A")
+			banner_sb.border_color = Color(0.84, 0.68, 0.36, 0.65)
+			if card_sb_live != null:
+				card_sb_live.border_color = Color("#D6A85A")
 		else:
 			av_frame_r.modulate = Color.WHITE
-			banner_sb.border_color = Color("#7D6339")
+			banner_sb.border_color = Color(0.45, 0.56, 0.54, 0.42)
+			if card_sb_live != null:
+				card_sb_live.border_color = Color("#4C726A")
 
 		_refresh_party_buff_badges(cinfo["buff_badges"] as Array[Dictionary], pa, pu, pm)
 
-	# 2. 灵宠 Ctrl+1 / Ctrl+2 实时冷却更新
+	# 2. 灵宠 Ctrl+1 / Ctrl+2 实时冷却更新（仅在交战时展示）
+	_pet_bar.visible = (CampaignState.active_pet_id != "" and combat_ctrl.in_combat)
 	if _pet_bar.visible and combat_ctrl.pet_actor != null:
 		var pdef_live: Dictionary = DataDB.get_pet(CampaignState.active_pet_id)
 		var p_u: Dictionary = combat_ctrl.unit_states.get(combat_ctrl.pet_actor.actor_id, {}) as Dictionary
@@ -1587,15 +1595,15 @@ func _process(delta: float) -> void:
 		_pet_sk1_btn.text = ("Ctrl+1 %s(%.0fs)" % [sk1_nm, rem1]) if rem1 > 0.05 else ("Ctrl+1 " + sk1_nm)
 		_pet_sk2_btn.text = ("Ctrl+2 %s(%.0fs)" % [sk2_nm, rem2]) if rem2 > 0.05 else ("Ctrl+2 " + sk2_nm)
 
-	# 3. 脱战保持高对比清晰度（最低 0.92）
+	# 3. 脱战微隐呼吸（0.88~1.0）
 	var target_alpha: float = 1.0
-	if not combat_ctrl.in_combat and combat_ctrl.out_of_combat_sec >= 5.0 and all_healthy and not _hud_hovered and not _quick_drawer.visible:
-		target_alpha = 0.92
+	if not combat_ctrl.in_combat and combat_ctrl.out_of_combat_sec >= 4.0 and all_healthy and not _hud_hovered and not _quick_drawer.visible:
+		target_alpha = 0.88
 	_fade_alpha = move_toward(_fade_alpha, target_alpha, delta * 2.2)
 	_party_box.modulate.a = _fade_alpha
 	_bottom_cluster.modulate.a = _fade_alpha
 
-	# 4. 实时刷新快捷栏金色扇形 GCD/CD 转圈与【五行相生连携 / Q 键截脉】边框高亮
+	# 4. 实时刷新快捷栏金色扇形 GCD/CD 转圈与【五行相生连携 / Q,E 协战】边框高亮
 	var ctrl_id: String = combat_ctrl.get_controlled_char_id()
 	var cu: Dictionary = combat_ctrl.unit_states.get(ctrl_id, {}) as Dictionary
 	var gcd_rem: float = float(cu.get("gcd_timer", 0.0))
@@ -1617,10 +1625,27 @@ func _process(delta: float) -> void:
 		var code: String = str(code_var)
 		var w: Dictionary = _slot_widgets[code] as Dictionary
 		var sk_id: String = str(w.get("skill_id", ""))
+		var assist_mode: String = str(w.get("assist_mode", ""))
 		var cd_rad: RadialCooldownOverlay = w["cd_radial"] as RadialCooldownOverlay
 		var cd_l: Label = w["cd_lbl"] as Label
 		var rim_sb: StyleBoxFlat = w["rim_sb"] as StyleBoxFlat
 		cd_rad.step_gleam(delta)
+
+		if assist_mode == "Q" or assist_mode == "E":
+			var a_rem: float = combat_ctrl.assist_q_cd if assist_mode == "Q" else combat_ctrl.assist_e_cd
+			var a_tot: float = maxf(0.001, combat_ctrl.assist_q_cd_total if assist_mode == "Q" else combat_ctrl.assist_e_cd_total)
+			cd_rad.set_sweep((a_rem / a_tot) if a_rem > 0.05 else 0.0, false)
+			cd_l.text = ("%.1fs" % a_rem) if a_rem > 0.05 else ""
+			if assist_mode == "Q" and any_interruptible_cast and a_rem <= 0.05:
+				rim_sb.border_color = Color("#E2A84B")
+				rim_sb.set_border_width_all(3)
+			elif a_rem <= 0.05 and combat_ctrl.in_combat:
+				rim_sb.border_color = Color("#62B89C") if assist_mode == "E" else Color("#C8A464")
+				rim_sb.set_border_width_all(2)
+			else:
+				rim_sb.border_color = UIThemeBuilder.COL_BRONZE_DIM
+				rim_sb.set_border_width_all(1)
+			continue
 
 		if code == "5" or code == "6":
 			var p_idef: Dictionary = DataDB.get_any_item_or_equip(sk_id)
@@ -1699,7 +1724,7 @@ func _process(delta: float) -> void:
 	_attunement_wrap.visible = combat_ctrl.in_combat or (combat_ctrl.out_of_combat_sec < 2.5 and combat_ctrl.team_attunement >= 0.5)
 	if _attunement_wrap.visible:
 		var att_r: float = clampf(combat_ctrl.team_attunement / RtwpSimStep.MAX_ATTUNEMENT, 0.0, 1.0)
-		_attunement_fill.size.x = 308.0 * att_r
+		_attunement_fill.size.x = 300.0 * att_r
 		var att_suffix: String = ""
 		if combat_ctrl.team_attunement >= 100.0:
 			_attunement_sb.border_color = Color("#74F0C2")
@@ -1760,7 +1785,8 @@ func _process(delta: float) -> void:
 	else:
 		_boss_panel.visible = false
 
-	_minimap_canvas.queue_redraw()
+	if _minimap_canvas != null:
+		_minimap_canvas.queue_redraw()
 
 
 func _refresh_party_buff_badges(

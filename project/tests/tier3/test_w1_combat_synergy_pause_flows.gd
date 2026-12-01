@@ -241,6 +241,7 @@ func case_t3_w1_03_ai_heal_threat_taunt_and_mouseover_pill() -> void:
 	var world: QinglanWorld = _spawn_clean_arena("cangmu_cave")
 	await step_frames(2)
 	var ctrl: RtwpCombatController = world._combat_ctrl
+	ctrl.set_assist_companion_mode(false)
 	var gu: BattleActor = ctrl.party_actors["gu_changqing"] as BattleActor
 	var pei: BattleActor = ctrl.party_actors["pei_zhao"] as BattleActor
 	var shen: BattleActor = ctrl.party_actors["shen_qinghe"] as BattleActor

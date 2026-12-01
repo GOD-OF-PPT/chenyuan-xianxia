@@ -16,6 +16,15 @@ var ground_vfx: CombatVfxOverlay = null
 var sky_vfx: CombatVfxOverlay = null
 var ysort_root: Node2D = null
 var world_camera: Camera2D = null
+var stage_3d: QinglanStage3D = null
+
+## v0.5.0 主控剑修 3D 动作连斩 + 御风瞬身 + Q/E 同伴协战状态
+var assist_companion_mode: bool = true
+var combo_step: int = 0
+var combo_reset_timer: float = 0.0
+var combo_swing_cd: float = 0.0
+var dash_cd_timer: float = 0.0
+var dash_iframe_timer: float = 0.0
 
 ## 战场实体注册表
 var party_actors: Dictionary = {} # char_id -> BattleActor
@@ -197,6 +206,37 @@ func reset_for_zone(p_ysort: Node2D, p_ground_vfx: CombatVfxOverlay, p_sky_vfx: 
 	auto_attack_enabled = false
 	combat_clock_sec = 0.0
 	out_of_combat_sec = 10.0
+	combo_step = 0
+	combo_reset_timer = 0.0
+	combo_swing_cd = 0.0
+	dash_cd_timer = 0.0
+	dash_iframe_timer = 0.0
+
+
+func _bind_actor_to_3d(actor: BattleActor, scale_mult: float = 1.0) -> void:
+	if stage_3d != null and is_instance_valid(stage_3d):
+		actor.use_3d_stage = true
+		actor.stage_3d_ref = stage_3d
+		if not actor.is_assist_standby:
+			stage_3d.ensure_actor_3d(actor, scale_mult)
+			stage_3d.sync_actor_state_3d(actor, 0.0, 1, 0.0, 1.0, 0)
+
+
+func set_assist_companion_mode(enabled: bool) -> void:
+	assist_companion_mode = enabled
+	for cid_v: Variant in party_actors.keys():
+		var cid: String = str(cid_v)
+		var pa: BattleActor = party_actors[cid] as BattleActor
+		if pa != null:
+			pa.is_assist_standby = enabled and (cid != "gu_changqing")
+			pa.visible = not pa.is_assist_standby
+			if not pa.is_assist_standby:
+				_bind_actor_to_3d(pa, 1.0)
+	if enabled and party_actors.has("gu_changqing"):
+		CampaignState.controlled_slot = CampaignState.get_member_formation_slot("gu_changqing")
+		for cid2_v: Variant in party_actors.keys():
+			var k2: String = str(cid2_v)
+			(party_actors[k2] as BattleActor).is_controlled = (k2 == "gu_changqing")
 
 
 func spawn_party_at(origin_pos: Vector2) -> void:
@@ -215,21 +255,30 @@ func spawn_party_at(origin_pos: Vector2) -> void:
 		Vector2(-52.0, 26.0),
 		Vector2(-24.0, -42.0),
 	]
+	var init_lead_id: String = active_ids[0] if not active_ids.is_empty() else "gu_changqing"
+	var c_slot_idx: int = clampi(CampaignState.controlled_slot - 1, 0, 3)
+	var saved_slot_cid: String = CampaignState.formation_slots[c_slot_idx]
+	if saved_slot_cid != "" and active_ids.has(saved_slot_cid):
+		init_lead_id = saved_slot_cid
+
 	for idx: int in range(active_ids.size()):
 		var cid: String = active_ids[idx]
 		var cdef: Dictionary = DataDB.get_character(cid)
 		var mstate: Dictionary = CampaignState.party_members.get(cid, {}) as Dictionary
 		var sheet: Dictionary = mstate.get("sheet", {}) as Dictionary
 		var actor: BattleActor = BattleActor.new()
-		actor.position = origin_pos + offsets[mini(idx, offsets.size() - 1)]
+		actor.position = origin_pos if (assist_companion_mode and cid != init_lead_id) else (origin_pos + offsets[0 if assist_companion_mode else mini(idx, offsets.size() - 1)])
 		actor.setup_actor(cid, "party", DataDB.loc(str(cdef.get("name_key", cid))), str(cdef.get("sprite_id", cid)), 1.0)
-		actor.is_controlled = (idx == 0)
+		actor.is_assist_standby = assist_companion_mode and (cid != init_lead_id)
+		actor.visible = not actor.is_assist_standby
+		actor.is_controlled = (cid == init_lead_id)
 		ysort_root.add_child(actor)
+		_bind_actor_to_3d(actor, 1.0)
 		party_actors[cid] = actor
 		_init_party_unit_state(cid, actor, mstate, sheet)
 
-	CampaignState.controlled_slot = CampaignState.get_member_formation_slot(active_ids[0]) if not active_ids.is_empty() else 1
-	sync_pet_actor(origin_pos + Vector2(36.0, 38.0))
+	CampaignState.controlled_slot = CampaignState.get_member_formation_slot(init_lead_id)
+	sync_pet_actor(origin_pos + Vector2(46.0, 42.0))
 
 
 func sync_party_roster_in_place() -> void:
@@ -245,13 +294,15 @@ func sync_party_roster_in_place() -> void:
 		if not party_actors.has(cid):
 			var cdef: Dictionary = DataDB.get_character(cid)
 			var actor: BattleActor = BattleActor.new()
-			actor.position = leader_pos + Vector2(-42.0 * float(idx), 28.0 * float(idx))
+			actor.position = leader_pos
 			actor.setup_actor(cid, "party", DataDB.loc(str(cdef.get("name_key", cid))), str(cdef.get("sprite_id", cid)), 1.0)
 			ysort_root.add_child(actor)
+			_bind_actor_to_3d(actor, 1.0)
 			party_actors[cid] = actor
 			_init_party_unit_state(cid, actor, mstate, sheet)
 		else:
 			var existing: BattleActor = party_actors[cid] as BattleActor
+			_bind_actor_to_3d(existing, 1.0)
 			_refresh_party_unit_sheet(cid, existing, mstate, sheet, true)
 
 	_ensure_valid_controlled_slot()
@@ -260,8 +311,10 @@ func sync_party_roster_in_place() -> void:
 		var cid2: String = str(cid2_var)
 		var pa: BattleActor = party_actors[cid2] as BattleActor
 		pa.is_controlled = (cid2 == ctrl_id)
+		pa.is_assist_standby = assist_companion_mode and (cid2 != ctrl_id)
+		pa.visible = not pa.is_assist_standby
 
-	sync_pet_actor(leader_pos + Vector2(38.0, 34.0))
+	sync_pet_actor(leader_pos + Vector2(46.0, 42.0))
 	combat_hud_dirty.emit()
 
 
@@ -298,6 +351,7 @@ func sync_pet_actor(spawn_pos: Vector2) -> void:
 		pet_actor.position = spawn_pos
 		pet_actor.setup_actor(uid, "pet", DataDB.loc(str(pdef.get("name_key", pid))), str(pdef.get("sprite_id", pid)), 1.0)
 		ysort_root.add_child(pet_actor)
+	_bind_actor_to_3d(pet_actor, 1.0)
 
 	pet_actor.max_hp = max_hp
 	if same_pet_exists and in_combat:
@@ -354,6 +408,7 @@ func spawn_enemy_unit(enemy_def_id: String, pos: Vector2, group_id: String, patr
 	actor.ward_element = str(edef.get("ward_element", "none"))
 
 	ysort_root.add_child(actor)
+	_bind_actor_to_3d(actor, scale_m)
 	enemy_actors.append(actor)
 
 	unit_states[uid] = {
@@ -515,11 +570,17 @@ func switch_controlled_party_slot(slot_num: int, center_camera: bool = false) ->
 	var cid: String = CampaignState.formation_slots[resolved_slot - 1]
 	if cid == "" or not party_actors.has(cid):
 		return
+	var prev_pos: Vector2 = get_controlled_actor_pos()
 	CampaignState.controlled_slot = resolved_slot
 	for k_var: Variant in party_actors.keys():
 		var k: String = str(k_var)
 		var pa: BattleActor = party_actors[k] as BattleActor
 		pa.is_controlled = (k == cid)
+		if assist_companion_mode:
+			pa.is_assist_standby = (k != cid)
+			pa.visible = not pa.is_assist_standby
+			if k == cid:
+				pa.position = prev_pos
 	if center_camera and world_camera != null:
 		world_camera.position = (party_actors[cid] as BattleActor).position
 	combat_hud_dirty.emit()
@@ -679,7 +740,228 @@ func trigger_hotkey_slot(slot_code: String) -> void:
 		combat_hud_dirty.emit()
 		return
 
+	if assist_companion_mode and ctrl_id == "gu_changqing" and (slot_code == "Q" or slot_code == "E"):
+		if _try_trigger_companion_assist(slot_code):
+			return
+
 	_try_execute_party_skill(caster_id, skill_id, target_id, true)
+
+
+## v0.5.0 鼠标左键指向三段三维流云剑招（惊鸿斜劈 -> 流云旋斩 -> 破竹突刺）
+func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(0.0, 0.0, 2400.0, 1400.0)) -> bool:
+	if tactical_paused or _hitstop_timer > 0.0:
+		return false
+	var gu: BattleActor = get_controlled_actor()
+	if gu == null or not gu.alive or combo_swing_cd > 0.0:
+		return false
+	var gu_u: Dictionary = unit_states.get(gu.actor_id, {}) as Dictionary
+	if bool(gu_u.get("casting", false)):
+		gu_u["casting"] = false
+		gu.is_casting = false
+
+	combo_step = (combo_step % 3) + 1
+	combo_reset_timer = 1.45
+	combo_swing_cd = 0.26 if combo_step < 3 else 0.36
+
+	var dir: Vector2 = aim_world_pos - gu.position
+	if dir.length_squared() < 9.0:
+		var locked_e: BattleActor = _find_enemy_actor(locked_enemy_id)
+		if locked_e != null and locked_e.alive:
+			dir = locked_e.position - gu.position
+		else:
+			dir = gu.facing_dir
+	dir = dir.normalized() if dir.length_squared() > 0.001 else Vector2(1.0, 0.4).normalized()
+	gu.set_facing(dir)
+	gu.has_move_waypoint = false
+	gu.combo_stage_visual = combo_step
+	gu.play_action_anim("attack_2" if combo_step == 2 else "attack_1", 0.34 if combo_step < 3 else 0.42)
+
+	# 踏步微突进（身随剑走，绝不卡进障碍墙）
+	var lunge_px: float = 20.0 if combo_step < 3 else 34.0
+	gu.position = _resolve_move_collision(gu.position, gu.position + dir * lunge_px, zone_bounds)
+
+	if stage_3d != null:
+		stage_3d.spawn_slash_arc_3d(gu.position, dir, combo_step, "metal")
+		if combo_step == 3:
+			stage_3d.spawn_flying_sword_3d(gu.position + dir * 24.0, gu.position + dir * 210.0, "metal")
+	if sky_vfx != null:
+		sky_vfx.spawn_slash_arc(gu.get_vfx_origin_world("weapon"), dir, "ink_cyan", 122.0 if combo_step < 3 else 148.0, 0.24, combo_step == 2)
+	if audio_director != null:
+		audio_director.play_sfx("sfx_aa_sword_hit", AudioDirector.TIER_A)
+
+	var sheet: Dictionary = gu_u.get("sheet", {}) as Dictionary
+	var pwr: float = float(sheet.get("power", 26.0))
+	var crit_r: float = float(sheet.get("crit_pct", 0.12))
+	var crit_m: float = float(sheet.get("crit_mult", 1.55))
+	var w_mult: float = float(sheet.get("ward_break_mult", 1.0))
+	var coeff: float = 0.92 if combo_step == 1 else (1.14 if combo_step == 2 else 1.48)
+	var reach_px: float = 172.0 if combo_step < 3 else 218.0
+	var arc_cos: float = -0.15 if combo_step == 2 else 0.18
+
+	var hit_any: bool = false
+	for ea: BattleActor in enemy_actors:
+		if not is_instance_valid(ea) or not ea.alive:
+			continue
+		var to_e: Vector2 = ea.position - gu.position
+		var dist: float = to_e.length()
+		var eff_reach: float = reach_px + _get_actor_body_pad(ea)
+		if dist <= eff_reach:
+			var d_norm: Vector2 = to_e / maxf(1.0, dist)
+			if dist < 56.0 or dir.dot(d_norm) >= arc_cos:
+				hit_any = true
+				if locked_enemy_id == "" or not _is_enemy_alive(locked_enemy_id):
+					set_locked_enemy(ea.actor_id, true)
+				_deal_damage_to_enemy(
+					gu.actor_id, gu.position, ea, pwr, coeff, "metal",
+					18.0 if combo_step < 3 else 34.0, crit_r, crit_m, combo_step == 3,
+					0.0, w_mult, float(sheet.get("synergy_damage_mult", 1.0)),
+					combo_step == 3, 1.0, 0.0, "lmb_%d" % combo_step
+				)
+				# 真实三维方向击退张力（非首领单位）
+				if ea.alive and not ea.is_boss:
+					var kb: float = 22.0 if combo_step < 3 else 40.0
+					ea.position = _resolve_move_collision(ea.position, ea.position + dir * kb, zone_bounds)
+
+	if hit_any:
+		gu.mp = mini(gu.max_mp, gu.mp + (3 if combo_step < 3 else 6))
+		team_attunement = minf(RtwpSimStep.MAX_ATTUNEMENT, team_attunement + (3.0 if combo_step < 3 else 6.0))
+		trigger_hitstop(0.038 if combo_step < 3 else 0.068, combo_step == 3)
+		trigger_camera_shake(3.2 if combo_step < 3 else 6.2, 0.12, dir)
+	return true
+
+
+## v0.5.0 Shift 御风瞬身（0.24s 无敌帧 + 三维青玉残影 + 危招看破回气）
+func trigger_dash_evade(aim_world_pos: Vector2 = Vector2.INF, zone_bounds: Rect2 = Rect2(0.0, 0.0, 2400.0, 1400.0)) -> bool:
+	if tactical_paused or dash_cd_timer > 0.0:
+		return false
+	var gu: BattleActor = get_controlled_actor()
+	if gu == null or not gu.alive:
+		return false
+
+	var move_v: Vector2 = InputRouter.get_movement_vector()
+	var dash_dir: Vector2 = move_v
+	if dash_dir.length_squared() < 0.01:
+		if aim_world_pos.is_finite() and aim_world_pos.distance_to(gu.position) > 8.0:
+			dash_dir = (aim_world_pos - gu.position).normalized()
+		else:
+			dash_dir = gu.facing_dir.normalized() if gu.facing_dir.length_squared() > 0.001 else Vector2.RIGHT
+
+	var gu_u: Dictionary = unit_states.get(gu.actor_id, {}) as Dictionary
+	if bool(gu_u.get("casting", false)):
+		gu_u["casting"] = false
+		gu.is_casting = false
+
+	var start_pos: Vector2 = gu.position
+	var end_pos: Vector2 = _resolve_move_collision(start_pos, start_pos + dash_dir * 162.0, zone_bounds)
+	gu.set_facing(dash_dir)
+	gu.has_move_waypoint = false
+	gu.position = end_pos
+	gu.play_action_anim("dash", 0.24)
+
+	dash_cd_timer = 0.85
+	dash_iframe_timer = 0.26
+
+	if stage_3d != null:
+		stage_3d.spawn_dash_afterimage_3d(start_pos, dash_dir, gu.sprite_id)
+		stage_3d.spawn_dash_afterimage_3d(start_pos.lerp(end_pos, 0.52), dash_dir, gu.sprite_id)
+	if audio_director != null:
+		audio_director.play_sfx("sfx_ui_page_turn", AudioDirector.TIER_A, true)
+
+	# 检测是否在敌方高危读条圈内触发【剑心看破】完美闪避
+	for ea: BattleActor in enemy_actors:
+		if ea.alive and ea.is_casting and start_pos.distance_to(ea.position) <= 240.0:
+			gu.mp = mini(gu.max_mp, gu.mp + 16)
+			team_attunement = minf(RtwpSimStep.MAX_ATTUNEMENT, team_attunement + 12.0)
+			NotifyHub.push_combat_banner("【剑心看破】瞬身避锋，真元+16 · 同调+12！", "stunt", "water")
+			break
+	combat_hud_dirty.emit()
+	return true
+
+
+## v0.5.0 Q（裴照破罡断法）/ E（沈清禾青囊净世）三维天降同伴破招协战
+func _try_trigger_companion_assist(slot_code: String) -> bool:
+	var gu: BattleActor = party_actors.get("gu_changqing", null) as BattleActor
+	if gu == null or not gu.alive:
+		return false
+	var gu_u: Dictionary = unit_states.get("gu_changqing", {}) as Dictionary
+	var gu_bar: Dictionary = CampaignState.get_member_active_skills("gu_changqing")
+
+	if slot_code == "Q" and party_actors.has("pei_zhao"):
+		var pei_u: Dictionary = unit_states.get("pei_zhao", {}) as Dictionary
+		var q_sk_id: String = str(gu_bar.get("Q", "sk_gu_throat_seal"))
+		var gu_cds: Dictionary = gu_u.get("cooldowns", {}) as Dictionary
+		if gu_cds.has(q_sk_id):
+			return true
+		# 优先锁定正在琥珀金读条的敌人！
+		var best_e: BattleActor = null
+		for ea: BattleActor in enemy_actors:
+			if ea.alive and ea.is_casting and ea.cast_interruptible and ea.position.distance_to(gu.position) <= 420.0:
+				best_e = ea
+				break
+		if best_e == null:
+			best_e = _find_enemy_actor(locked_enemy_id)
+		if best_e == null or not best_e.alive:
+			best_e = _pick_ai_enemy_target(gu.position)
+		if best_e == null:
+			return false
+
+		# 先执行顾长青原 Q 打断技契约结算（确保冷却、打断封脉与 T1-F01-03 100% 一致），再叠加裴照天降震岳协战！
+		var ok_q: bool = _try_execute_party_skill("gu_changqing", q_sk_id, best_e.actor_id, true)
+		if ok_q:
+			var pei_sh: Dictionary = pei_u.get("sheet", {}) as Dictionary
+			var pei_pwr: float = float(pei_sh.get("power", 30.0))
+			if stage_3d != null:
+				stage_3d.spawn_companion_assist_3d("pei_zhao", gu.position, best_e.position)
+			for ea2: BattleActor in enemy_actors:
+				if ea2.alive and ea2.position.distance_to(best_e.position) <= 155.0 + _get_actor_body_pad(ea2):
+					var eu2: Dictionary = unit_states.get(ea2.actor_id, {}) as Dictionary
+					if bool(eu2.get("casting", false)) and bool(eu2.get("cast_interruptible", false)):
+						var i_res: Dictionary = RtwpSimStep.try_interrupt_cast(
+							true,
+							true,
+							float(eu2.get("ward_max", 0.0)),
+							float(eu2.get("ward_current", 0.0))
+						)
+						if bool(i_res.get("interrupted", false)):
+							eu2["casting"] = false
+							ea2.is_casting = false
+							eu2["lockout_timer"] = float(i_res.get("lockout_sec", 3.0))
+							ea2.lockout_timer = float(eu2["lockout_timer"])
+							_apply_ward_damage_only(eu2, ea2, float(i_res.get("bonus_ward_damage", 35.0)))
+					_deal_damage_to_enemy("pei_zhao", best_e.position, ea2, pei_pwr, 1.25, "metal", 52.0, 0.20, 1.6, false, 0.15, 1.35, 1.0, true, 1.5, 40.0, "pei_assist")
+			trigger_hitstop(0.065, true)
+			trigger_camera_shake(6.8, 0.18, Vector2.DOWN)
+			NotifyHub.push_combat_banner("【裴照协战 · 玄武震岳】破罡断法！", "stunt", "metal")
+		return true
+
+	if slot_code == "E" and party_actors.has("shen_qinghe"):
+		var shen_u: Dictionary = unit_states.get("shen_qinghe", {}) as Dictionary
+		var e_sk_id: String = str(gu_bar.get("E", "sk_gu_ward_guard"))
+		var gu_cds2: Dictionary = gu_u.get("cooldowns", {}) as Dictionary
+		if gu_cds2.has(e_sk_id):
+			return true
+		var ok_e: bool = _try_execute_party_skill("gu_changqing", e_sk_id, "gu_changqing", true)
+		if ok_e:
+			var shen_sh: Dictionary = shen_u.get("sheet", {}) as Dictionary
+			var shen_pwr: float = float(shen_sh.get("power", 28.0))
+			var heal_v: int = maxi(42, int(round(float(gu.max_hp) * 0.28 + shen_pwr * 1.15)))
+			_apply_ally_heal("gu_changqing", gu, heal_v, true, "shen_qinghe")
+			var lotus_pos: Vector2 = gu.position + Vector2(-38.0, 22.0)
+			if stage_3d != null:
+				stage_3d.spawn_companion_assist_3d("shen_qinghe", gu.position, lotus_pos)
+			# 为周围敌人附着 6 秒【苍木母印】，令顾长青接火系剑诀瞬间引爆【木生火·燎原】！
+			for ea3: BattleActor in enemy_actors:
+				if ea3.alive and ea3.position.distance_to(gu.position) <= 260.0 + _get_actor_body_pad(ea3):
+					_deal_damage_to_enemy("shen_qinghe", lotus_pos, ea3, shen_pwr, 0.85, "wood", 28.0, 0.12, 1.5, false, 0.0, 1.0, 1.15, true, 0.5, 0.0, "shen_assist")
+			NotifyHub.push_combat_banner("【沈清禾协战 · 青囊灵枢】净瘴回春 · 苍木挂印！", "synergy", "wood")
+		return true
+
+	return false
+
+
+func _is_enemy_alive(uid: String) -> bool:
+	var e: BattleActor = _find_enemy_actor(uid)
+	return e != null and e.alive
 
 
 func trigger_pet_manual_skill(pet_slot_idx: int) -> void:
@@ -765,31 +1047,60 @@ func step_world_and_combat(raw_delta: float, zone_bounds: Rect2) -> void:
 
 	# 2. 步进所有战斗时钟、明雷视野、AI 与技能结算
 	if combat_delta > 0.0:
+		if combo_swing_cd > 0.0:
+			combo_swing_cd = maxf(0.0, combo_swing_cd - combat_delta)
+		if combo_reset_timer > 0.0:
+			combo_reset_timer = maxf(0.0, combo_reset_timer - combat_delta)
+			if combo_reset_timer <= 0.0:
+				combo_step = 0
+		if dash_cd_timer > 0.0:
+			dash_cd_timer = maxf(0.0, dash_cd_timer - combat_delta)
+		if dash_iframe_timer > 0.0:
+			dash_iframe_timer = maxf(0.0, dash_iframe_timer - combat_delta)
+
 		_step_global_timers(combat_delta)
 		_check_overwatch_aggro_and_leash(combat_delta, zone_bounds)
 		_step_party_units(combat_delta, ctrl_moving_wasd, zone_bounds)
 		_step_pet_unit(combat_delta, zone_bounds)
 		_step_enemy_units(combat_delta, zone_bounds)
+		_enforce_enemy_surround_spacing(combat_delta, zone_bounds)
 		_check_combat_resolution()
 
 	# 3. 同步地面危招阵纹与凝时走位预览线（即使 Space 凝时也 60fps 实时刷新，同时把粒子锁定为 0.0！）
 	_refresh_vfx_overlays(combat_delta, ui_delta)
 
-	# 4. 步进所有实体关键帧与头顶姓名板显示（真实位移阈值 > 15px/s 自动触发交叉迈步 run 动画）
+	# 4. 步进所有实体关键帧与 3D 骨骼状态同步
 	var move_eps: float = maxf(0.18, 15.0 * combat_delta)
+	var gu_orbit_swords: int = 0
+	if in_combat or (ctrl_actor != null and ctrl_actor.has_active_attack_or_cast()):
+		gu_orbit_swords = 1
+		if bool(CampaignState.world_flags.get("peddler_gem_bought", false)) or not CampaignState.sword_box_slot.is_empty():
+			gu_orbit_swords = 2
+		if bool(CampaignState.world_flags.get("met_pei_zhao", false)) or CampaignState.cleared_encounters.has("enc_temple_wolves"):
+			gu_orbit_swords = 3
+
 	for cid_var: Variant in party_actors.keys():
 		var cid: String = str(cid_var)
 		var pa: BattleActor = party_actors[cid] as BattleActor
+		if pa.is_assist_standby:
+			if ctrl_actor != null and not pa.has_move_waypoint:
+				pa.position = ctrl_actor.position
+			pa.visible = false
+			continue
 		pa.stealth_alpha = 0.52 if (stealth_timer > 0.0 and not in_combat) else 1.0
 		var prev_p: Vector2 = prev_party_pos.get(cid, pa.position) as Vector2
 		var moved_now: bool = (combat_delta > 0.0 and pa.position.distance_to(prev_p) > move_eps)
 		var is_mov: bool = moved_now or (combat_delta <= 0.0 and pa.has_move_waypoint)
 		pa.step_visuals(combat_delta, ui_delta, is_mov)
+		if stage_3d != null:
+			stage_3d.sync_actor_state_3d(pa, combat_delta, pa.combo_stage_visual, pa._compute_hit_flash_value(), pa.stealth_alpha, gu_orbit_swords if cid == "gu_changqing" else 0)
 
 	if pet_actor != null:
 		pet_actor.stealth_alpha = 0.52 if (stealth_timer > 0.0 and not in_combat) else 1.0
 		var pet_moved: bool = (combat_delta > 0.0 and pet_actor.position.distance_to(prev_pet_pos) > move_eps) or (combat_delta <= 0.0 and pet_actor.has_move_waypoint)
 		pet_actor.step_visuals(combat_delta, ui_delta, pet_moved)
+		if stage_3d != null:
+			stage_3d.sync_actor_state_3d(pet_actor, combat_delta, 1, pet_actor._compute_hit_flash_value(), pet_actor.stealth_alpha, 0)
 
 	for ea: BattleActor in enemy_actors:
 		if is_instance_valid(ea):
@@ -797,6 +1108,14 @@ func step_world_and_combat(raw_delta: float, zone_bounds: Rect2) -> void:
 			var prev_ep: Vector2 = prev_enemy_pos.get(ea.actor_id, ea.position) as Vector2
 			var ea_moved: bool = bool(eu.get("is_moving", false)) or (combat_delta > 0.0 and ea.position.distance_to(prev_ep) > move_eps)
 			ea.step_visuals(combat_delta, ui_delta, ea_moved)
+			if stage_3d != null:
+				var e_alpha: float = 1.0 if ea.alive else clampf(1.0 - (ea._death_dissolve / 1.15), 0.0, 1.0)
+				stage_3d.sync_actor_state_3d(ea, combat_delta, 1, ea._compute_hit_flash_value(), e_alpha, 0)
+
+	if stage_3d != null:
+		var lpos: Vector2 = ctrl_actor.position if ctrl_actor != null else Vector2(960.0, 540.0)
+		var lalive: bool = ctrl_actor != null and ctrl_actor.alive
+		stage_3d.step_stage_3d(combat_delta, ui_delta, lpos, lalive, tactical_paused or in_hitstop)
 
 	if ctrl_actor != null:
 		CampaignState.saved_player_pos = ctrl_actor.position
@@ -846,7 +1165,7 @@ func _check_overwatch_aggro_and_leash(dt: float, zone_bounds: Rect2) -> void:
 	var active_party_list: Array[BattleActor] = []
 	for cid_var: Variant in party_actors.keys():
 		var pa: BattleActor = party_actors[str(cid_var)] as BattleActor
-		if pa.alive:
+		if pa.alive and not pa.is_assist_standby:
 			active_party_list.append(pa)
 	if active_party_list.is_empty():
 		return
@@ -1112,7 +1431,7 @@ func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) ->
 						actor.position = _resolve_move_collision(actor.position, actor.position + chase_dir * float(sheet.get("move_speed_px", 220.0)) * dt, zone_bounds)
 					elif dist_e <= atk_rng + 12.0 and float(u.get("attack_timer", 0.0)) <= 0.0:
 						_perform_party_auto_attack(cid, actor, u, tgt_ea)
-		elif in_combat:
+		elif in_combat and not actor.is_assist_standby:
 			_run_companion_ai(cid, actor, u, dt, zone_bounds)
 
 		# 实时回写气血真元至 CampaignState
@@ -1431,6 +1750,45 @@ func _step_enemy_units(dt: float, zone_bounds: Rect2) -> void:
 					sky_vfx.spawn_slash_arc(ea.get_vfx_origin_world("weapon"), tgt_actor.position - ea.position, e_style, 142.0 if ea.is_boss else 84.0, 0.24, false)
 			var raw_hit: int = maxi(4, int(round(float(eu.get("power", 16.0)))))
 			_apply_damage_to_ally(tgt_id, tgt_actor, raw_hit, ea.display_name, "利爪重击", str((eu.get("edef", {}) as Dictionary).get("element", "none")), false, false)
+
+
+func _enforce_enemy_surround_spacing(dt: float, zone_bounds: Rect2) -> void:
+	if not in_combat:
+		return
+	var lead: BattleActor = get_controlled_actor()
+	var n: int = enemy_actors.size()
+	for i: int in range(n):
+		var a: BattleActor = enemy_actors[i]
+		if not is_instance_valid(a) or not a.alive:
+			continue
+		var ua: Dictionary = unit_states.get(a.actor_id, {}) as Dictionary
+		if not bool(ua.get("engaged", false)) or bool(ua.get("casting", false)):
+			continue
+		var push: Vector2 = Vector2.ZERO
+		# Keep clean >= 64px personal standoff from lead swordsman so models never overlap on one pixel!
+		if lead != null and lead.alive:
+			var min_lead_d: float = 115.0 if a.is_boss else 64.0
+			var diff_l: Vector2 = a.position - lead.position
+			var dl: float = diff_l.length()
+			if dl < min_lead_d:
+				var dir_l: Vector2 = (diff_l / dl) if dl > 0.1 else Vector2(cos(float(i) * 2.1), sin(float(i) * 2.1))
+				push += dir_l * (min_lead_d - dl) * 5.5
+		# Keep >= 76px pairwise separation between enemies (surround ring!)
+		for j: int in range(i + 1, n):
+			var b: BattleActor = enemy_actors[j]
+			if not is_instance_valid(b) or not b.alive:
+				continue
+			var min_pair_d: float = 128.0 if (a.is_boss or b.is_boss) else 76.0
+			var diff_p: Vector2 = a.position - b.position
+			var dp: float = diff_p.length()
+			if dp < min_pair_d:
+				var dir_p: Vector2 = (diff_p / dp) if dp > 0.1 else Vector2(cos(float(i + j)), sin(float(i + j)))
+				var sep: Vector2 = dir_p * (min_pair_d - dp) * 4.2
+				push += sep
+				if not b.is_boss:
+					b.position = _resolve_move_collision(b.position, b.position - sep * dt, zone_bounds)
+		if push.length_squared() > 0.01:
+			a.position = _resolve_move_collision(a.position, a.position + push * dt, zone_bounds)
 
 
 func _start_enemy_cast(eu: Dictionary, ea: BattleActor, sk_id: String, sdef: Dictionary, tgt_actor: BattleActor) -> void:
@@ -1810,7 +2168,11 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 		actor.play_action_anim("cast_release", 0.38)
 		if audio_director != null:
 			audio_director.play_sfx("sfx_skill_cast_seal" if float(sdef.get("shield_coeff", 0.0)) > 0.0 else "sfx_heal_chime", sfx_tier)
-		var targets: Array[BattleActor] = [actor] if ttype == "self" else _get_all_living_allies_and_pet()
+		var targets: Array[BattleActor] = []
+		if ttype == "self":
+			targets.append(actor)
+		else:
+			targets = _get_all_living_allies_and_pet()
 		var h_coeff: float = float(sdef.get("heal_coeff", 0.0))
 		var h_pct: float = float(sdef.get("heal_max_hp_pct", 0.0))
 		var sh_coeff: float = float(sdef.get("shield_coeff", 0.0))
@@ -1988,13 +2350,20 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 			_apply_ward_damage_only(eu_ec, e_tgt, 8.0 * ward_mult_total)
 			_apply_direct_enemy_hp_loss(eu_ec, e_tgt, echo_dmg, "metal", false, "echo_%d_%d" % [e_idx, int(combat_clock_sec * 10.0)])
 
-	# 合击附带全队回血护盾与净化
+	# 合击附带全队回血护盾与净化（含待命协战同伴）
 	if float(sdef.get("party_heal_coeff", 0.0)) > 0.0:
 		var p_heal: int = int(round(base_pwr * float(sdef.get("party_heal_coeff", 1.5))))
 		var p_sh: float = base_pwr * float(sdef.get("party_shield_coeff", 1.0))
-		for ally_u: BattleActor in _get_all_living_allies_and_pet():
+		var full_roster: Array[BattleActor] = []
+		for pa_all_v: Variant in party_actors.values():
+			var pa_all: BattleActor = pa_all_v as BattleActor
+			if pa_all != null and pa_all.alive:
+				full_roster.append(pa_all)
+		if pet_actor != null and pet_actor.alive:
+			full_roster.append(pet_actor)
+		for ally_u: BattleActor in full_roster:
 			_apply_ally_heal(ally_u.actor_id, ally_u, p_heal, true, cid)
-			if sky_vfx != null:
+			if sky_vfx != null and not ally_u.is_assist_standby:
 				sky_vfx.spawn_heal_ribbons(ally_u, "wood", 1.15)
 			if p_sh > 0.0 and unit_states.has(ally_u.actor_id):
 				var au2: Dictionary = unit_states[ally_u.actor_id] as Dictionary
@@ -2010,13 +2379,21 @@ func _spawn_party_skill_vfx(
 	main_ea: BattleActor,
 	pre_dash_pos: Vector2
 ) -> void:
+	var elem: String = str(sdef.get("element", "metal"))
+	var dir: Vector2 = main_ea.position - actor.position
+	if stage_3d != null:
+		var dir_n: Vector2 = dir.normalized() if dir.length_squared() > 0.01 else Vector2.RIGHT
+		if float(sdef.get("range_px", 165.0)) >= 210.0 or skill_id == "sk_gu_sword_box_burst" or skill_id == "ult_qinglian_sword":
+			stage_3d.spawn_flying_sword_3d(actor.position, main_ea.position, elem)
+			if skill_id == "sk_gu_sword_box_burst" or skill_id == "ult_qinglian_sword":
+				stage_3d.spawn_slash_arc_3d(main_ea.position, dir_n, 2, elem)
+		else:
+			stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 2 if float(sdef.get("aoe_radius_px", 0.0)) > 0.0 else 1, elem)
 	if sky_vfx == null:
 		return
-	var elem: String = str(sdef.get("element", "metal"))
 	var wpn: Vector2 = actor.get_vfx_origin_world("weapon")
 	var cast_p: Vector2 = actor.get_vfx_origin_world("cast")
 	var tgt_chest: Vector2 = main_ea.get_vfx_origin_world("chest")
-	var dir: Vector2 = main_ea.position - actor.position
 	var aoe_r: float = float(sdef.get("aoe_radius_px", 0.0))
 
 	match skill_id:
@@ -2377,7 +2754,10 @@ func _execute_synergy_detonation(attacker_id: String, eu: Dictionary, ea: Battle
 	var bonus_dmg: int = maxi(8, int(round(float(syn_res.get("bonus_damage", 24.0)))))
 	team_attunement = minf(RtwpSimStep.MAX_ATTUNEMENT, team_attunement + float(syn_res.get("attunement_gain", 15.0)))
 
-	ea.trigger_hit_flash(0.16, 1.0)
+	ea.trigger_hit_flash(0.24, 1.0)
+	if stage_3d != null:
+		stage_3d.sync_actor_state_3d(ea, 0.0, 1, 1.0, 1.0, 0)
+		stage_3d.spawn_slash_arc_3d(ea.position, Vector2(1.0, 0.25).normalized(), 2, "fire" if syn_id.contains("fire") else "wood")
 	trigger_hitstop(0.080, true)
 	trigger_camera_shake(8.0, 0.22, Vector2.ZERO)
 
@@ -2524,6 +2904,13 @@ func _apply_damage_to_ally(
 ) -> void:
 	if not actor.alive or not unit_states.has(uid):
 		return
+	if actor.is_assist_standby and skill_name == "腐瘴侵脉":
+		return
+	if dash_iframe_timer > 0.0 and actor.is_controlled and skill_name != "腐瘴侵脉":
+		team_attunement = minf(RtwpSimStep.MAX_ATTUNEMENT, team_attunement + 6.0)
+		NotifyHub.push_combat_banner("【剑影瞬身 · 化劲】无伤避锋，气机 +6！", "dodge", "water")
+		combat_hud_dirty.emit()
+		return
 	var u: Dictionary = unit_states[uid] as Dictionary
 	var taken_mult: float = 0.80
 	if u.get("faction", "party") == "party":
@@ -2654,7 +3041,7 @@ func _check_combat_resolution() -> void:
 	var any_party_alive: bool = false
 	for cid_var: Variant in party_actors.keys():
 		var pa: BattleActor = party_actors[str(cid_var)] as BattleActor
-		if pa.alive:
+		if pa.alive and not pa.is_assist_standby:
 			any_party_alive = true
 			break
 
@@ -2797,7 +3184,14 @@ func _refresh_vfx_overlays(combat_delta: float, ui_delta: float = 0.0) -> void:
 					"interruptible": is_intr,
 				})
 
-	for ally: BattleActor in _get_all_living_allies_and_pet():
+	var preview_roster: Array[BattleActor] = []
+	for pa_pr_v: Variant in party_actors.values():
+		var pa_pr: BattleActor = pa_pr_v as BattleActor
+		if pa_pr != null and pa_pr.alive:
+			preview_roster.append(pa_pr)
+	if pet_actor != null and pet_actor.alive:
+		preview_roster.append(pet_actor)
+	for ally: BattleActor in preview_roster:
 		if ally.has_move_waypoint:
 			ground_vfx.move_previews.append({
 				"from": ally.position,
@@ -2893,6 +3287,8 @@ func _build_ally_threat_candidates(enemy_pos: Vector2, body_pad: float = 0.0) ->
 	for cid_var: Variant in party_actors.keys():
 		var cid: String = str(cid_var)
 		var pa: BattleActor = party_actors[cid] as BattleActor
+		if pa.is_assist_standby:
+			continue
 		var pu: Dictionary = unit_states[cid] as Dictionary
 		list.append({
 			"id": cid,
@@ -3024,7 +3420,7 @@ func _get_all_living_allies_and_pet() -> Array[BattleActor]:
 	var out: Array[BattleActor] = []
 	for cid_var: Variant in party_actors.keys():
 		var pa: BattleActor = party_actors[str(cid_var)] as BattleActor
-		if pa.alive:
+		if pa.alive and not pa.is_assist_standby:
 			out.append(pa)
 	if pet_actor != null and pet_actor.alive:
 		out.append(pet_actor)

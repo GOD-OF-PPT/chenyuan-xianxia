@@ -16,12 +16,14 @@ var _road_feather_sub: Node2D
 var _road_stone_sub: Node2D
 var _road_curb_sub: Node2D
 var _ground_decor_layer: Node2D
+var _stage_3d: QinglanStage3D = null
 var _ysort_root: Node2D
 var _ground_vfx: CombatVfxOverlay
 var _sky_vfx: CombatVfxOverlay
 var _rain_overlay: Node2D
 var _mood_modulate: CanvasModulate
 var _combat_ctrl: RtwpCombatController
+var _lmb_combo_hold_timer: float = 0.0
 
 ## UI 层（挂载在 CanvasLayer 10）
 var _ui_canvas: CanvasLayer
@@ -148,7 +150,7 @@ func _build_scene_layers() -> void:
 	_audio = AudioDirector.new()
 	add_child(_audio)
 
-	# Layer 0：远景青绿云海视差底图
+	# Layer 0：远景底图（3D 舞台启用时由 WorldEnvironment 与 3D 远景承接）
 	var bg_canvas: CanvasLayer = CanvasLayer.new()
 	bg_canvas.layer = -2
 	add_child(bg_canvas)
@@ -157,17 +159,24 @@ func _build_scene_layers() -> void:
 	if ResourceLoader.exists("res://assets/cg/title_qianli_jiangshan.png"):
 		_parallax_bg.texture = load("res://assets/cg/title_qianli_jiangshan.png") as Texture2D
 	_parallax_bg.scale = Vector2(1.12, 1.12)
+	_parallax_bg.visible = false
 	bg_canvas.add_child(_parallax_bg)
 
-	# Layer 1：无缝矿物地表与道路绘制层
+	# Layer 1 / 1.5：保留逻辑多边形供表面材质判定与路径查询，视觉完全由 QinglanStage3D 100% 接管
 	_ground_layer = Node2D.new()
+	_ground_layer.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	add_child(_ground_layer)
 
-	# Layer 1.5：贴地平铺器物层（地摊草席、潭面、低矮灵草——永远处于角色脚下，绝不腰斩立面人物！）
 	_ground_decor_layer = Node2D.new()
+	_ground_decor_layer.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	add_child(_ground_decor_layer)
 
-	# Layer 1.6：独立地表互动水波/屋檐滴水/落步尘烟/器物近距灵韵阵环层（UNSHADED，与 _ground_vfx 物理隔离）
+	# 原生 Godot 4.3 全代码 3D 三渲二仙侠世界主舞台
+	_stage_3d = QinglanStage3D.new()
+	_stage_3d.name = "QinglanStage3D"
+	add_child(_stage_3d)
+
+	# Layer 1.6：独立地表互动水波/屋檐滴水/落步尘烟/器物近距灵韵阵环层（UNSHADED，叠映于 3D 地面之上）
 	_env_ground_fx_overlay = Node2D.new()
 	_env_ground_fx_overlay.name = "EnvGroundFxOverlay"
 	var env_fx_mat: CanvasItemMaterial = CanvasItemMaterial.new()
@@ -181,7 +190,7 @@ func _build_scene_layers() -> void:
 	_ground_vfx.is_ground_layer = true
 	add_child(_ground_vfx)
 
-	# Layer 2：核心 Y-Sort 实体深度排序层（立面建筑、古树、石碑、小队、灵宠、妖物同层排序！）
+	# Layer 2：核心 Y-Sort 实体深度排序与头顶题签/气泡挂载层
 	_ysort_root = Node2D.new()
 	_ysort_root.y_sort_enabled = true
 	add_child(_ysort_root)
@@ -200,15 +209,17 @@ func _build_scene_layers() -> void:
 	_alt_nameplate_overlay.draw.connect(_draw_alt_xuan_nameplates)
 	add_child(_alt_nameplate_overlay)
 
-	# Layer 3：近景斜风雨丝与区域色彩 LUT
+	# Layer 3：由 QinglanStage3D 内 CPUParticles3D 立体斜风雨丝与飘叶承接
 	_rain_overlay = Node2D.new()
 	_rain_overlay.z_index = 20
+	_rain_overlay.visible = false
 	_rain_overlay.draw.connect(_draw_atmosphere_rain)
 	add_child(_rain_overlay)
 	for _i: int in range(95):
 		_rain_streaks.append(Vector2(randf_range(0.0, 2400.0), randf_range(0.0, 1400.0)))
 
 	_mood_modulate = CanvasModulate.new()
+	_mood_modulate.color = Color.WHITE
 	add_child(_mood_modulate)
 
 	_camera = Camera2D.new()
@@ -221,6 +232,7 @@ func _build_scene_layers() -> void:
 	add_child(_camera)
 
 	_combat_ctrl = RtwpCombatController.new()
+	_combat_ctrl.stage_3d = _stage_3d
 	add_child(_combat_ctrl)
 
 
@@ -261,6 +273,7 @@ func _build_ui_layers() -> void:
 
 func _connect_global_signals() -> void:
 	InputRouter.tactical_pause_toggled.connect(func() -> void: _combat_ctrl.toggle_tactical_pause())
+	InputRouter.dash_evade_pressed.connect(func() -> void: _combat_ctrl.trigger_dash_evade(get_global_mouse_position(), ZONE_BOUNDS))
 	InputRouter.skill_hotkey_pressed.connect(func(code: String) -> void: _combat_ctrl.trigger_hotkey_slot(code))
 	InputRouter.party_select_pressed.connect(func(slot_n: int, dbl: bool) -> void: _combat_ctrl.switch_controlled_party_slot(slot_n, dbl))
 	InputRouter.pet_skill_pressed.connect(func(pslot: int) -> void: _combat_ctrl.trigger_pet_manual_skill(pslot))
@@ -388,6 +401,9 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 	_ground_layer.add_child(_road_stone_sub)
 	_ground_layer.add_child(_road_curb_sub)
 
+	for pm_old: Node2D in _portal_markers:
+		if is_instance_valid(pm_old):
+			pm_old.queue_free()
 	_occluder_sprites.clear()
 	_interactables.clear()
 	_zone_portals.clear()
@@ -422,21 +438,31 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 	match zone_id:
 		"tingyu_town":
 			_assemble_tingyu_town()
-			_mood_modulate.color = Color(0.76, 0.81, 0.84, 1.0)
-			_parallax_bg.modulate = Color(0.75, 0.82, 0.80, 1.0)
+			_mood_modulate.color = Color(0.94, 0.95, 0.96, 1.0)
 			_audio.start_qinglan_dual_stem(true)
 		"qinglan_pass":
 			_assemble_qinglan_pass()
-			_mood_modulate.color = Color(0.74, 0.80, 0.83, 1.0)
-			_parallax_bg.modulate = Color(0.62, 0.70, 0.72, 1.0)
+			_mood_modulate.color = Color(0.93, 0.95, 0.96, 1.0)
 			_audio.start_qinglan_dual_stem(true)
 		"cangmu_cave":
 			_assemble_cangmu_cave()
-			_mood_modulate.color = Color(0.70, 0.76, 0.76, 1.0)
-			_parallax_bg.modulate = Color(0.28, 0.34, 0.32, 1.0)
+			_mood_modulate.color = Color(0.90, 0.93, 0.95, 1.0)
 			_audio.start_qinglan_dual_stem(false)
 
 	_combat_ctrl.spawn_party_at(spawn_pos)
+	if _stage_3d != null:
+		_stage_3d.build_zone_3d(zone_id, _zone_point_lights)
+		for inter_3d: Dictionary in _interactables:
+			_stage_3d.spawn_interactable_prop_3d(
+				str(inter_3d.get("id", "")),
+				str(inter_3d.get("kind", "")),
+				inter_3d.get("pos", Vector2.ZERO) as Vector2
+			)
+		if zone_id == "cangmu_cave":
+			_stage_3d.set_cave_pool_cleansed_3d(bool(CampaignState.world_flags.get("miasma_pool_cleansed", false)))
+			_stage_3d.set_shortcut_gate_open_3d(bool(CampaignState.world_flags.get("shortcut_gate_opened", false)))
+		_sync_all_world_actors_into_3d(0.0)
+		_stage_3d.sync_camera_2d(spawn_pos, _camera.zoom)
 	_bind_all_actor_footsteps()
 	_camera.position = spawn_pos
 	_rebuild_foreground_bamboo_leaves(zone_id != "cangmu_cave")
@@ -951,22 +977,68 @@ func _input(event: InputEvent) -> void:
 				_alt_nameplate_overlay.queue_redraw()
 
 
+func _sync_single_ambient_actor_3d(act: BattleActor, dt: float) -> void:
+	if _stage_3d == null or act == null or not is_instance_valid(act):
+		return
+	act.use_3d_stage = true
+	act.stage_3d_ref = _stage_3d
+	if act._sprite != null:
+		act._sprite.visible = false
+	if act._skeletal_rig != null:
+		act._skeletal_rig.visible = false
+	_stage_3d.ensure_actor_3d(act, 0.96)
+	_stage_3d.sync_actor_state_3d(act, dt, 1, 0.0, act.modulate.a if act.visible else 0.0, 0)
+
+
+func _sync_all_world_actors_into_3d(dt: float) -> void:
+	if _stage_3d == null:
+		return
+	for pa_v: Variant in _combat_ctrl.party_actors.values():
+		var pa_3d: BattleActor = pa_v as BattleActor
+		if pa_3d != null and is_instance_valid(pa_3d):
+			_stage_3d.ensure_actor_3d(pa_3d, 1.0)
+			var orb_cnt: int = 0
+			if pa_3d.actor_id == "gu_changqing" and _combat_ctrl.in_combat:
+				orb_cnt = 3 if bool(CampaignState.world_flags.get("met_pei_zhao", false)) else (2 if bool(CampaignState.world_flags.get("peddler_gem_bought", false)) else 1)
+			_stage_3d.sync_actor_state_3d(pa_3d, dt, pa_3d.combo_stage_visual, 0.0, 0.0 if pa_3d.is_assist_standby else 1.0, orb_cnt)
+	if _combat_ctrl.pet_actor != null and is_instance_valid(_combat_ctrl.pet_actor):
+		_stage_3d.ensure_actor_3d(_combat_ctrl.pet_actor, 0.95)
+		_stage_3d.sync_actor_state_3d(_combat_ctrl.pet_actor, dt, 1, 0.0, 1.0, 0)
+	for ea_3d: BattleActor in _combat_ctrl.enemy_actors:
+		if ea_3d != null and is_instance_valid(ea_3d):
+			_stage_3d.ensure_actor_3d(ea_3d, 1.55 if ea_3d.is_boss else 1.0)
+			_stage_3d.sync_actor_state_3d(ea_3d, dt, 1, 0.0, 1.0 if ea_3d.alive else 0.0, 0)
+	for npc_3d: BattleActor in _npc_actors:
+		_sync_single_ambient_actor_3d(npc_3d, dt)
+	_sync_single_ambient_actor_3d(_tea_spy_actor, dt)
+	_sync_single_ambient_actor_3d(_sick_villager_actor, dt)
+
+
 func _physics_process(delta: float) -> void:
 	if InputRouter.current_mode == InputRouter.MODE_WORLD_COMBAT:
 		_combat_ctrl.step_world_and_combat(delta, ZONE_BOUNDS)
+		if _lmb_down and not _is_dragging_box and not _combat_ctrl.tactical_paused:
+			_lmb_combo_hold_timer -= delta
+			if _lmb_combo_hold_timer <= 0.0:
+				_lmb_combo_hold_timer = 0.25
+				_combat_ctrl.trigger_lmb_sword_combo(get_global_mouse_position(), ZONE_BOUNDS)
 		for npc_step: BattleActor in _npc_actors:
 			if is_instance_valid(npc_step):
 				npc_step.step_visuals(delta, delta, false)
+				_sync_single_ambient_actor_3d(npc_step, delta)
 		if _tea_spy_actor != null and is_instance_valid(_tea_spy_actor):
 			_tea_spy_actor.step_visuals(delta, delta, false)
+			_sync_single_ambient_actor_3d(_tea_spy_actor, delta)
 		if _sick_villager_actor != null and is_instance_valid(_sick_villager_actor):
 			_sick_villager_actor.step_visuals(delta, delta, false)
+			_sync_single_ambient_actor_3d(_sick_villager_actor, delta)
 		_step_pending_auto_interact()
 		_check_dynamic_zone_triggers()
 		_check_portal_overlap()
 		_update_interact_prompt_and_cursor()
 		_step_ambient_world_barks(delta)
 	else:
+		_lmb_down = false
 		_alt_key_down = false
 		_pending_auto_interact.clear()
 		_clear_all_hover_outlines()
@@ -974,6 +1046,14 @@ func _physics_process(delta: float) -> void:
 		_alt_nameplate_overlay.queue_redraw()
 	if _canal_water_canvas != null and is_instance_valid(_canal_water_canvas) and not SaveManager.reduced_motion:
 		_canal_water_canvas.queue_redraw()
+	if not SaveManager.reduced_motion and not _combat_ctrl.tactical_paused and CampaignState.current_zone_id != "cangmu_cave":
+		for r_i: int in range(_rain_streaks.size()):
+			var rp: Vector2 = _rain_streaks[r_i] + Vector2(-210.0, 520.0) * delta
+			if rp.x < 0.0:
+				rp.x += ZONE_BOUNDS.size.x
+			if rp.y > ZONE_BOUNDS.size.y:
+				rp.y -= ZONE_BOUNDS.size.y
+			_rain_streaks[r_i] = rp
 	if not _cliff_mist_nodes.is_empty() and not SaveManager.reduced_motion:
 		for cm: Dictionary in _cliff_mist_nodes:
 			var csp: Sprite2D = cm.get("sprite", null) as Sprite2D
@@ -982,10 +1062,12 @@ func _physics_process(delta: float) -> void:
 				var m_seed: float = float(cm.get("seed", 0.0))
 				csp.position = base_mp + Vector2(sin(_env_anim_clock * 0.24 + m_seed) * 42.0, cos(_env_anim_clock * 0.18 + m_seed) * 6.0)
 
-	# 镜头平滑跟随当前主控角色，远景 0.25x 视差偏移 + Layer 3 前景竹叶视差与动态光源呼吸
+	# 镜头平滑跟随当前主控角色，并实时驱动 3D 正交镜头双射同步
 	var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
 	if not _combat_ctrl.tactical_paused:
 		_camera.position = ctrl_pos
+	if _stage_3d != null:
+		_stage_3d.sync_camera_2d(_camera.get_screen_center_position(), _camera.zoom)
 	_parallax_bg.position = -_camera.get_screen_center_position() * 0.08 - Vector2(60.0, 40.0)
 	_step_m4_lighting_and_foreground(delta)
 	_step_r9_world_interactions(delta)
@@ -995,18 +1077,6 @@ func _physics_process(delta: float) -> void:
 
 	# Layer 2 屋檐与古树树冠 55% 遮挡半透平滑过渡 + 角色淡青墨剪影（20-art-bible.md 第 5.3 节）
 	_update_ysort_occlusion_fade(delta)
-
-	# 雨丝飘落动效（支持减弱动态效果开关）
-	if CampaignState.current_zone_id != "cangmu_cave" and not SaveManager.reduced_motion:
-		for i: int in range(_rain_streaks.size()):
-			var rp: Vector2 = _rain_streaks[i] + Vector2(-210.0, 560.0) * delta
-			if rp.y > ZONE_BOUNDS.size.y:
-				rp.y = 0.0
-				rp.x = randf_range(0.0, ZONE_BOUNDS.size.x)
-			if rp.x < 0.0:
-				rp.x = ZONE_BOUNDS.size.x
-			_rain_streaks[i] = rp
-		_rain_overlay.queue_redraw()
 
 
 func _step_pending_auto_interact() -> void:
@@ -1052,7 +1122,7 @@ func _update_ysort_occlusion_fade(delta: float) -> void:
 	for cid_var: Variant in _combat_ctrl.party_actors.keys():
 		var pa: BattleActor = _combat_ctrl.party_actors[str(cid_var)] as BattleActor
 		if pa != null and is_instance_valid(pa):
-			if pa.alive:
+			if pa.alive and not pa.is_assist_standby:
 				living_actors.append(pa)
 			else:
 				pa.set_occlusion_state(false, delta)
@@ -1099,57 +1169,38 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				_lmb_down = true
 				_lmb_start_screen = mb.position
 				_is_dragging_box = false
+				if _combat_ctrl.tactical_paused:
+					_lmb_down = true
+				_handle_left_click_world(world_pt)
 			else:
 				_lmb_down = false
 				if _is_dragging_box:
 					_finish_box_selection(mb.position)
 					_is_dragging_box = false
 					_hud.set_box_selection_visual(false, Rect2())
-				else:
-					_handle_left_click_world(world_pt)
 
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			_handle_right_click_world(world_pt)
 
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
-		if _lmb_down and mm.position.distance_to(_lmb_start_screen) > 14.0:
-			_is_dragging_box = true
-			var r_pos: Vector2 = Vector2(minf(_lmb_start_screen.x, mm.position.x), minf(_lmb_start_screen.y, mm.position.y))
-			var r_size: Vector2 = (mm.position - _lmb_start_screen).abs()
-			_hud.set_box_selection_visual(true, Rect2(r_pos, r_size))
+		if _lmb_down and _combat_ctrl.tactical_paused:
+			if (mm.position - _lmb_start_screen).length() >= 18.0:
+				_is_dragging_box = true
+				var r_pos: Vector2 = Vector2(minf(_lmb_start_screen.x, mm.position.x), minf(_lmb_start_screen.y, mm.position.y))
+				_hud.set_box_selection_visual(true, Rect2(r_pos, (mm.position - _lmb_start_screen).abs()))
 		var w_override: Vector2 = get_canvas_transform().affine_inverse() * mm.position
 		_update_interact_prompt_and_cursor(true, w_override)
 
 
 func _handle_left_click_world(world_pt: Vector2) -> void:
-	# 左键仅点选目标、取消框选或脱战直点 NPC/器物趋近交互，绝不绑定挥剑普攻！
-	_combat_ctrl.box_selected_ids.clear()
-	for pa_var: Variant in _combat_ctrl.party_actors.values():
-		(pa_var as BattleActor).is_box_selected = false
-	if _combat_ctrl.pet_actor != null:
-		_combat_ctrl.pet_actor.is_box_selected = false
-
-	for ea: BattleActor in _combat_ctrl.enemy_actors:
-		if is_instance_valid(ea) and ea.alive and ea.contains_world_point(world_pt):
-			_pending_auto_interact.clear()
-			_combat_ctrl.set_locked_enemy(ea.actor_id, false)
-			return
-
-	for cid_var: Variant in _combat_ctrl.party_actors.keys():
-		var cid: String = str(cid_var)
-		var pa: BattleActor = _combat_ctrl.party_actors[cid] as BattleActor
-		if pa.contains_world_point(world_pt):
-			_pending_auto_interact.clear()
-			_combat_ctrl.switch_controlled_member(cid, false)
-			return
-
+	# 1. 脱战状态下直点城镇 NPC 或可交互器物：保持就近交谈或自动趋近交互（EL-06）
 	if not _combat_ctrl.in_combat:
 		for npc_l: BattleActor in _npc_actors:
 			if is_instance_valid(npc_l) and _is_npc_hit_point(npc_l, world_pt):
+				_lmb_down = false
 				if npc_l.position.distance_to(_combat_ctrl.get_controlled_actor_pos()) <= 240.0:
 					_pending_auto_interact.clear()
 					_trigger_npc_dialogue(npc_l.actor_id)
@@ -1159,6 +1210,7 @@ func _handle_left_click_world(world_pt: Vector2) -> void:
 				return
 		for inter_l: Dictionary in _interactables:
 			if _is_interactable_hit_point(inter_l, world_pt):
+				_lmb_down = false
 				var ipos_l: Vector2 = inter_l.get("pos", Vector2.ZERO) as Vector2
 				if _interact_distance_to(_combat_ctrl.get_controlled_actor_pos(), ipos_l) <= maxf(220.0, float(inter_l.get("radius", 120.0))):
 					_pending_auto_interact.clear()
@@ -1167,6 +1219,16 @@ func _handle_left_click_world(world_pt: Vector2) -> void:
 					_pending_auto_interact = {"kind": "inter", "id": str(inter_l.get("id", ""))}
 					_combat_ctrl.command_move_selected_to(ipos_l)
 				return
+
+	# 2. 若点击到敌方目标则顺带锁定目标，并立即朝鼠标方位挥出三段式 3D 青莲剑诀普攻（按住可流畅连段）！
+	_pending_auto_interact.clear()
+	for ea: BattleActor in _combat_ctrl.enemy_actors:
+		if is_instance_valid(ea) and ea.alive and ea.contains_world_point(world_pt):
+			_combat_ctrl.set_locked_enemy(ea.actor_id, false)
+			break
+	_lmb_down = true
+	_lmb_combo_hold_timer = 0.26
+	_combat_ctrl.trigger_lmb_sword_combo(world_pt, ZONE_BOUNDS)
 
 
 func _interact_distance_to(pt: Vector2, ipos: Vector2) -> float:
@@ -1618,6 +1680,8 @@ func _activate_interactable(inter: Dictionary) -> void:
 				var sp_p: Sprite2D = inter.get("sprite", null) as Sprite2D
 				if sp_p != null and ResourceLoader.exists("res://assets/world/prop_miasma_pool_clean.png"):
 					sp_p.texture = load("res://assets/world/prop_miasma_pool_clean.png") as Texture2D
+				if _stage_3d != null:
+					_stage_3d.set_cave_pool_cleansed_3d(true)
 				inter["title"] = "清冽灵泉池（已由沈清禾玄水净化）"
 				CampaignState.add_item("item_marrow_dew", 1, false)
 				NotifyHub.push_explore_slip("五行破禁 · 玄水净池", "死水化作清泉，池畔古修遗刻显露真容！", "unlock")
@@ -1643,6 +1707,8 @@ func _activate_interactable(inter: Dictionary) -> void:
 					var obs_i: int = int(inter.get("obstacle_idx", -1))
 					if obs_i >= 0 and obs_i < _combat_ctrl.obstacle_circles.size():
 						_combat_ctrl.obstacle_circles[obs_i] = {"pos": Vector2(-9999.0, -9999.0), "radius": 1.0}
+					if _stage_3d != null:
+						_stage_3d.set_shortcut_gate_open_3d(true)
 					inter["title"] = "回环捷径石门（已贯通）"
 		"boss_intro":
 			_narrative.start_dialogue("dlg_ch01_wolf_king_intro")
@@ -2062,6 +2128,8 @@ func _add_ysort_structure(tex_path: String, base_pos: Vector2, collision_r: floa
 		)
 		if is_arch_bldg or collision_r >= 85.0:
 			_mm_buildings.append(Rect2(base_pos.x - tw * 0.36, base_pos.y - th * 0.55, tw * 0.72, th * 0.48))
+	if _stage_3d != null:
+		sp.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
 	_ysort_root.add_child(sp)
 	if collision_r > 0.0:
 		_combat_ctrl.obstacle_circles.append({"pos": base_pos + Vector2(0.0, -24.0), "radius": collision_r})
@@ -2089,6 +2157,8 @@ func _add_ysort_wall_module(tex_path: String, mid_ground_pos: Vector2, flip_x: b
 				"rect": Rect2(mid_ground_pos.x - tw * 0.36, mid_ground_pos.y + safe_off_y + 10.0, tw * 0.72, th * 0.46),
 			})
 			_mm_buildings.append(Rect2(mid_ground_pos.x - tw * 0.32, mid_ground_pos.y - th * 0.32, tw * 0.64, th * 0.30))
+	if _stage_3d != null:
+		sp.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
 	_ysort_root.add_child(sp)
 	return sp
 
@@ -2636,6 +2706,8 @@ func _add_interactable(
 			sm.set_shader_parameter("use_uv_border_clamp", true)
 			sm.set_shader_parameter("outline_intensity", 0.0)
 			sp.material = sm
+		if _stage_3d != null:
+			sp.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
 		if is_flat_ground:
 			_ground_decor_layer.add_child(sp)
 		else:
@@ -2669,7 +2741,10 @@ func _add_zone_portal(rect: Rect2, target_zone: String, target_spawn: String, la
 	# 走近出口 760px 内平滑浮现乌木错金八角路引牌，并实时钳制于当前镜头视口与 HUD 安全区内，彻底根除屏幕边缘半截裁切！
 	var marker: Node2D = Node2D.new()
 	marker.position = rect.get_center()
-	marker.z_index = 2
+	marker.z_index = 6
+	var mk_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+	mk_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	marker.material = mk_mat
 	marker.draw.connect(func() -> void:
 		var cpos: Vector2 = marker.position
 		var dist: float = _combat_ctrl.get_controlled_actor_pos().distance_to(cpos)
@@ -2706,7 +2781,7 @@ func _add_zone_portal(rect: Rect2, target_zone: String, target_spawn: String, la
 		marker.draw_rect(box.grow(-4.0), Color(0.32, 0.64, 0.54, 0.44 * fade_a), false, 1.0)
 		marker.draw_string(font, Vector2(box.position.x + 19.0, box.position.y + 26.0), label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.98, 0.90, 0.66, fade_a))
 	)
-	_ground_decor_layer.add_child(marker)
+	add_child(marker)
 	_portal_markers.append(marker)
 
 
@@ -2880,6 +2955,8 @@ func _build_pass_cliff_abyss() -> void:
 		far_chest.texture = ctex
 		far_chest.scale = Vector2(0.84, 0.84)
 		far_chest.offset = Vector2(-float(ctex.get_width()) * 0.5, -float(ctex.get_height()))
+		if _stage_3d != null:
+			far_chest.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
 		_add_ground_contact_ao(Vector2(1776.0, 1084.0), 82.0, 26.0, 0.34)
 		_ysort_root.add_child(far_chest)
 
@@ -3025,6 +3102,8 @@ func _remove_interactable_by_id(id_str: String) -> void:
 
 
 func _remove_interactable_visual(inter: Dictionary) -> void:
+	if _stage_3d != null:
+		_stage_3d.remove_interactable_prop_3d(str(inter.get("id", "")))
 	var sp: Sprite2D = inter.get("sprite", null) as Sprite2D
 	if sp != null and is_instance_valid(sp):
 		sp.queue_free()

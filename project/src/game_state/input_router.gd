@@ -3,9 +3,10 @@ extends Node
 ## 严格对齐 docs/design/21-ui-ux-spec.md 第 3.4 节与 AGENTS.md 铁律：
 ## - Space 唯一绑定战斗【战术凝时】，在对话与一切模态框内 100% 拦截屏蔽！
 ## - 对话推进唯一锁定为 Enter 或鼠标左键点击对话栏，并强制执行 400ms 防连点保护锁！
-## - 左键绝不绑定挥剑普攻。
+## - 世界交战态（MODE_WORLD_COMBAT）鼠标左键轻点触发三段指向剑招（拖拽自动分流框选），Shift 触发剑影瞬身。
 
 signal tactical_pause_toggled()
+signal dash_evade_pressed()
 signal skill_hotkey_pressed(slot_code: String)
 signal party_select_pressed(party_slot: int, double_tap: bool)
 signal pet_skill_pressed(pet_slot: int)
@@ -33,6 +34,7 @@ const DEFAULT_KEYBINDS: Dictionary = {
 	"move_down": KEY_S,
 	"move_left": KEY_A,
 	"move_right": KEY_D,
+	"dash_evade": KEY_SHIFT,
 	"tactical_pause": KEY_SPACE,
 	"cycle_target": KEY_TAB,
 	"skill_1": KEY_1,
@@ -181,6 +183,11 @@ func _input(event: InputEvent) -> void:
 		_last_f_slot = slot_num
 		_last_f_tap_time = _clock
 		party_select_pressed.emit(slot_num, is_double)
+		get_viewport().set_input_as_handled()
+		return
+
+	if int(code) == int(keybinds.get("dash_evade", KEY_SHIFT)):
+		dash_evade_pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
 
