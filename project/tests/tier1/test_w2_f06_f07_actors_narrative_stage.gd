@@ -625,10 +625,23 @@ func case_t1_f06_06_skeletal_rig_2d_contracts() -> void:
 	assert_true(gu._skeletal_rig._head_spr.region_rect != se_head_rect, "NE swaps to genuine head_ne region")
 	assert_eq(gu._skeletal_rig._back_prop_spr.get_parent(), gu._skeletal_rig._over_back_layer, "NE reparents sword-box onto over-back layer")
 
+	# Verify natural relaxed hanging offhand sleeve in Idle/Run vs mudra arm_l_cast strictly in Cast
+	assert_not_null(gu._skeletal_rig._mesh_arm_l_cast, "Party hero mounts dedicated Cast-only mudra arm")
+	gu.set_facing(Vector2(-0.85, 0.50))
+	gu.is_casting = false
+	gu.step_visuals(0.05, 0.05, false)
+	assert_true(gu._skeletal_rig._mesh_arm_l.visible and not gu._skeletal_rig._mesh_arm_l_cast.visible, "Idle uses relaxed downward-hanging sleeve (zero raised mudra fingers)")
+	gu.is_casting = true
+	gu.step_visuals(0.05, 0.05, false)
+	assert_true(gu._skeletal_rig._mesh_arm_l_cast.visible and not gu._skeletal_rig._mesh_arm_l.visible, "Cast_loop activates raised mudra arm_l_cast")
+	gu.is_casting = false
+	gu.step_visuals(0.05, 0.05, true)
+
 	# Space Tactical Pause (combat_delta == 0.0) locks SubViewport to UPDATE_DISABLED & freezes mesh vertices
 	var frozen_poly: PackedVector2Array = gu._skeletal_rig._mesh_leg_front.polygon
 	gu.step_visuals(0.0, 0.16, true)
 	gu.step_visuals(0.0, 0.16, true)
 	assert_eq(gu._skeletal_rig._sub_vp.render_target_update_mode, SubViewport.UPDATE_DISABLED, "Tactical Pause sets SubViewport to UPDATE_DISABLED")
 	assert_eq(gu._skeletal_rig._mesh_leg_front.polygon[12], frozen_poly[12], "Tactical Pause freezes deformed leg mesh vertices")
+
 

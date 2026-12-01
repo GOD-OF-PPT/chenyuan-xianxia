@@ -249,8 +249,9 @@ void fragment() {
 	_sprite.scale = Vector2(p_scale_mult, p_scale_mult)
 	_sprite.self_modulate = Color(1.0, 1.0, 1.0, 0.0) if _use_skeletal_rig else Color.WHITE
 	if _hit_flash_mat != null:
-		_hit_flash_mat.set_shader_parameter("rim_strength", 0.05 if _use_skeletal_rig else 0.12)
-		_hit_flash_mat.set_shader_parameter("relief_strength", 0.06 if _use_skeletal_rig else 0.15)
+		_hit_flash_mat.set_shader_parameter("rim_strength", 0.025 if _use_skeletal_rig else 0.08)
+		_hit_flash_mat.set_shader_parameter("relief_strength", 0.045 if _use_skeletal_rig else 0.11)
+		_hit_flash_mat.set_shader_parameter("ground_ao_strength", 0.14 if _use_skeletal_rig else 0.06)
 	if _use_skeletal_rig:
 		var vp_tex: ViewportTexture = _skeletal_rig.get_viewport_texture()
 		var disp_sc: float = SkeletalActorRig2DScript.INV_SS * p_scale_mult

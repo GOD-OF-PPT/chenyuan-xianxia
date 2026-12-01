@@ -34,6 +34,7 @@ var _head_pivot: Node2D
 var _mesh_ribbons: Polygon2D = null
 var _back_prop_spr: Sprite2D = null
 var _mesh_arm_l: Polygon2D = null
+var _mesh_arm_l_cast: Polygon2D = null
 var _offhand_weapon_spr: Sprite2D = null
 var _mesh_leg_back: Polygon2D = null
 var _mesh_leg_front: Polygon2D = null
@@ -48,8 +49,8 @@ var _last_pose_sig: String = ""
 var _warmup_frames: int = 4
 var _live_weapon_tip: Vector2 = Vector2(44.0, -68.0)
 var _live_hand_pos: Vector2 = Vector2(28.0, -82.0)
-var front_sole_local: Vector2 = Vector2(3.0, 0.0)
-var back_sole_local: Vector2 = Vector2(-4.5, 0.0)
+var front_sole_local: Vector2 = Vector2(5.5, 0.0)
+var back_sole_local: Vector2 = Vector2(-6.5, -2.0)
 
 
 static func has_rig_for(p_sprite_id: String) -> bool:
@@ -96,18 +97,10 @@ uniform vec4 part_tint : source_color = vec4(1.0);
 uniform float flip_nx = 1.0;
 
 void fragment() {
+	// Keep internal limb joins 100% seamless & free of per-piece balloon highlights (20-art-bible.md §4.1);
+	// whole-character 2.5D volumetric normal & ground AO are applied once on the composite silhouette.
 	vec4 base = texture(TEXTURE, UV) * part_tint;
-	vec3 rgb = base.rgb;
-	if (has_norm) {
-		vec3 nt = texture(norm_tex, UV).rgb;
-		vec3 n = normalize(vec3((nt.x * 2.0 - 1.0) * flip_nx, -(nt.y * 2.0 - 1.0), max(0.34, nt.z * 2.0 - 1.0)));
-		vec3 sky_l = normalize(vec3(-0.52, 0.60, 0.76));
-		float ndl = clamp(dot(n, sky_l), -1.0, 1.0);
-		float relief = mix(0.88, 1.06, smoothstep(-0.35, 0.55, ndl));
-		float rim = pow(clamp(1.0 - n.z, 0.0, 1.0), 2.5) * 0.10;
-		rgb = clamp(rgb * relief + vec3(0.66, 0.86, 0.82) * rim * base.a, vec3(0.0), vec3(1.0));
-	}
-	COLOR = vec4(rgb, base.a);
+	COLOR = base;
 }
 """
 	return _part_shader
@@ -159,6 +152,7 @@ func _clear_existing() -> void:
 	_mesh_ribbons = null
 	_back_prop_spr = null
 	_mesh_arm_l = null
+	_mesh_arm_l_cast = null
 	_offhand_weapon_spr = null
 	_mesh_leg_back = null
 	_mesh_leg_front = null
@@ -302,22 +296,28 @@ func _build_viewport_and_tree() -> void:
 		_back_torso_layer.add_child(_back_prop_spr)
 
 	if _parts_meta.has("arm_l"):
-		_mesh_arm_l = _create_part_polygon("arm_l", 10, 8, Color(0.88, 0.91, 0.93))
-		var al_sc: float = float((_parts_meta["arm_l"] as Dictionary).get("scale", 0.20))
+		_mesh_arm_l = _create_part_polygon("arm_l", 9, 12, Color(0.90, 0.92, 0.94))
+		var al_sc: float = float((_parts_meta["arm_l"] as Dictionary).get("scale", 0.16))
 		_mesh_arm_l.scale = Vector2(al_sc, al_sc)
 		if _parts_meta.has("weapon") and bool((_parts_meta["weapon"] as Dictionary).get("dual_offhand", false)):
 			_offhand_weapon_spr = _create_part_sprite("weapon", Color(0.90, 0.92, 0.94))
 			_back_torso_layer.add_child(_offhand_weapon_spr)
 		elif _style == "staff" and _parts_meta.has("weapon"):
-			# Shaman holds tall gnarled miasma staff out in lead far hand!
 			_offhand_weapon_spr = _create_part_sprite("weapon", Color.WHITE)
 			_back_torso_layer.add_child(_offhand_weapon_spr)
 		_back_torso_layer.add_child(_mesh_arm_l)
 
-	# 2. Legs & Pleated Martial Skirt
+	if _parts_meta.has("arm_l_cast"):
+		_mesh_arm_l_cast = _create_part_polygon("arm_l_cast", 10, 8, Color(0.92, 0.94, 0.95))
+		var alc_sc: float = float((_parts_meta["arm_l_cast"] as Dictionary).get("scale", 0.19))
+		_mesh_arm_l_cast.scale = Vector2(alc_sc, alc_sc)
+		_mesh_arm_l_cast.visible = false
+		_back_torso_layer.add_child(_mesh_arm_l_cast)
+
+	# 2. Legs & Pleated Martial Skirt (back leg depth-tinted & 4% foreshortened for 35-deg isometric 丁字步)
 	var leg_sc: float = float((_parts_meta["leg"] as Dictionary).get("scale", 0.24))
-	_mesh_leg_back = _create_part_polygon("leg", 7, 16, Color(0.75, 0.79, 0.82))
-	_mesh_leg_back.scale = Vector2(leg_sc, leg_sc)
+	_mesh_leg_back = _create_part_polygon("leg", 7, 16, Color(0.72, 0.76, 0.80))
+	_mesh_leg_back.scale = Vector2(leg_sc, leg_sc * 0.96)
 	_pelvis.add_child(_mesh_leg_back)
 
 	_mesh_leg_front = _create_part_polygon("leg", 7, 16, Color.WHITE)
@@ -575,20 +575,29 @@ func apply_state(
 			_over_back_layer.move_child(_mesh_ribbons, 0)
 
 	var tmeta: Dictionary = _parts_meta[torso_key] as Dictionary
-	var t_sc: float = float(tmeta["scale"])
+	var t_sc_val: Variant = tmeta["scale"]
+	var t_scx: float = 0.22
+	var t_scy: float = 0.22
+	if t_sc_val is Array:
+		var tsa: Array = t_sc_val as Array
+		t_scx = float(tsa[0])
+		t_scy = float(tsa[1])
+	else:
+		t_scx = float(t_sc_val)
+		t_scy = t_scx
 	var t_piv: Array = tmeta["pivot"] as Array
 	var t_neck: Array = tmeta["neck"] as Array
 	var t_shr: Array = tmeta["sh_r"] as Array
 	var t_shl: Array = tmeta["sh_l"] as Array
 
-	var neck_pos: Vector2 = Vector2((float(t_neck[0]) - float(t_piv[0])) * t_sc, (float(t_neck[1]) - float(t_piv[1])) * t_sc)
-	var shr_pos: Vector2 = Vector2((float(t_shr[0]) - float(t_piv[0])) * t_sc, (float(t_shr[1]) - float(t_piv[1])) * t_sc)
-	var shl_pos: Vector2 = Vector2((float(t_shl[0]) - float(t_piv[0])) * t_sc, (float(t_shl[1]) - float(t_piv[1])) * t_sc)
+	var neck_pos: Vector2 = Vector2((float(t_neck[0]) - float(t_piv[0])) * t_scx, (float(t_neck[1]) - float(t_piv[1])) * t_scy)
+	var shr_pos: Vector2 = Vector2((float(t_shr[0]) - float(t_piv[0])) * t_scx, (float(t_shr[1]) - float(t_piv[1])) * t_scy)
+	var shl_pos: Vector2 = Vector2((float(t_shl[0]) - float(t_piv[0])) * t_scx, (float(t_shl[1]) - float(t_piv[1])) * t_scy)
 	if eff_back:
 		# Viewed from behind (NE), anatomical right shoulder is on +X (t_shl) and left shoulder is on -X (t_shr)!
 		var tmp_sh: Vector2 = shr_pos
 		shr_pos = shl_pos
-		shl_pos = tmp_sh + Vector2(5.0, 2.0)
+		shl_pos = tmp_sh + Vector2(3.0, 1.5)
 		if rig_id == "pei_zhao" and _head_pivot.get_index() < _over_back_layer.get_index():
 			_front_torso_layer.move_child(_head_pivot, _over_back_layer.get_index())
 	elif _head_pivot.get_index() > _over_back_layer.get_index():
@@ -600,41 +609,47 @@ func apply_state(
 	_head_pivot.rotation_degrees = 0.0
 
 	var torso_rot: float = 0.0
-	var f_hip: float = -5.0
+	var f_hip: float = -8.0
 	var f_knee: float = 6.0
 	var f_ank: float = -2.0
-	var b_hip: float = 5.0
-	var b_knee: float = 4.0
-	var b_ank: float = -5.0
+	var b_hip: float = 9.0
+	var b_knee: float = 5.0
+	var b_ank: float = -6.0
+	var leg_back_origin: Vector2 = Vector2(-6.5, -2.5)
+	var leg_front_origin: Vector2 = Vector2(5.5, 2.0)
 
-	var ar_sh: float = 3.0
+	var ar_sh: float = 2.0
 	var ar_elb: float = 2.0
-	var al_sh: float = -3.0
-	var al_elb: float = -4.0
+	var al_sh: float = -2.0
+	var al_elb: float = 4.0
 
-	var wp_base_rot: float = float((_parts_meta["weapon"] as Dictionary).get("base_rot", 24.0)) if _parts_meta.has("weapon") else 0.0
+	var wp_base_rot: float = float((_parts_meta["weapon"] as Dictionary).get("base_rot", 32.0)) if _parts_meta.has("weapon") else 0.0
 	var wp_rot: float = wp_base_rot
-	var sk_front: float = 7.0
-	var sk_back: float = 6.0
-	var rib_trail: float = 16.0
+	var sk_front: float = 8.0
+	var sk_back: float = 7.0
+	var rib_trail: float = 14.0
 	var wave_t: float = 0.0 if reduced_motion else pulse_clock * 0.55
 
 	var is_idle: bool = lookup_key.begins_with("idle")
 	var is_run: bool = lookup_key.begins_with("run")
+	var is_cast_pose: bool = (lookup_key == "cast_loop" or lookup_key == "cast_release") and not eff_back
 
 	if is_idle:
-		var br: float = 0.0 if reduced_motion else sin(pulse_clock * 2.3)
-		_pelvis.position.y = _base_pelvis_y - br * 0.85
-		torso_rot = br * 1.0
-		_head_pivot.rotation_degrees = -br * 0.85
-		ar_sh = 3.0 + br * 1.8
-		ar_elb = 2.0 - br * 1.4
-		al_sh = -3.0 - br * 2.0
-		al_elb = -4.0 - br * 1.6
-		wp_rot = wp_base_rot + br * 1.6
-		sk_front = 7.0 + br * 2.5
-		sk_back = 6.0 - br * 2.0
-		rib_trail = 16.0 + br * 4.5
+		# Subtle phase offset by rig style so party trio breathes asynchronously & naturally
+		var ph_off: float = 1.1 if _style == "greatsword" else (2.3 if _style == "healer" else 0.0)
+		var br: float = 0.0 if reduced_motion else sin(pulse_clock * 2.2 + ph_off)
+		var base_lean: float = -1.2 if _style == "greatsword" else (1.0 if _style == "healer" else 0.4)
+		_pelvis.position.y = _base_pelvis_y - br * 0.75
+		torso_rot = base_lean + br * 0.85
+		_head_pivot.rotation_degrees = -base_lean * 0.6 - br * 0.75
+		ar_sh = (0.0 if _style == "greatsword" else 2.5) + br * 1.5
+		ar_elb = 2.0 - br * 1.2
+		al_sh = -3.0 - br * 1.6
+		al_elb = 4.0 + br * 1.2
+		wp_rot = wp_base_rot + br * 1.4
+		sk_front = 8.0 + br * 2.0
+		sk_back = 7.0 - br * 1.8
+		rib_trail = 14.0 + br * 4.0
 
 	elif is_run:
 		# Synchronize stride cycle 1:1 with BattleActor 6-frame run cycle (6 frames / 10.6 fps = 0.566s)
@@ -644,6 +659,8 @@ func apply_state(
 		var sw_opp: float = sin(ph + PI)
 		var bounce: float = 0.0 if reduced_motion else absf(cos(ph)) * 2.6
 
+		leg_back_origin = Vector2(-4.5, -1.0)
+		leg_front_origin = Vector2(3.5, 1.8)
 		_pelvis.position = Vector2(0.0, _base_pelvis_y + 1.4 - bounce)
 		_pelvis.rotation_degrees = 1.8 + sw * 1.6
 		torso_rot = 3.8 - sw * 2.2
@@ -657,16 +674,16 @@ func apply_state(
 		b_knee = (maxf(5.0, -cos(ph + PI) * 43.0) if cos(ph + PI) < 0.0 else 6.0 + absf(sw_opp) * 7.0)
 		b_ank = clampf(-b_hip * 0.35 - b_knee * 0.25, -18.0, 18.0)
 
-		var arm_amp: float = 10.0 if _style.begins_with("npc") else 19.0
+		var arm_amp: float = 10.0 if _style.begins_with("npc") else 22.0
 		al_sh = -sw * arm_amp
-		al_elb = -6.0 - maxf(0.0, sw) * 12.0
-		ar_sh = 8.0 + sw * arm_amp
+		al_elb = 6.0 + maxf(0.0, -sw) * 14.0
+		ar_sh = 6.0 + sw * arm_amp
 		ar_elb = 6.0 + maxf(0.0, -sw) * 12.0
-		wp_rot = wp_base_rot + 6.0 + sw * 13.0
+		wp_rot = wp_base_rot + 4.0 + sw * 12.0
 
-		sk_front = 13.0 + maxf(0.0, maxf(-f_hip, -b_hip)) * 1.55
-		sk_back = 14.0 + maxf(0.0, maxf(f_hip, b_hip)) * 1.40
-		rib_trail = 38.0
+		sk_front = 12.0 + maxf(0.0, maxf(-f_hip, -b_hip)) * 1.40
+		sk_back = 13.0 + maxf(0.0, maxf(f_hip, b_hip)) * 1.30
+		rib_trail = 34.0
 		wave_t = anim_timer * 1.8
 
 	elif lookup_key == "attack_1":
@@ -695,15 +712,15 @@ func apply_state(
 			ar_sh = lerpf(8.0, 34.0, thrust)
 			wp_rot = lerpf(wp_base_rot, 42.0, thrust) - coil * 22.0
 		else:
-			al_sh = lerpf(-6.0, 44.0, thrust)
-			al_elb = lerpf(-8.0, 12.0, thrust)
-			ar_sh = lerpf(14.0, -54.0, thrust) + coil * 24.0
-			ar_elb = lerpf(16.0, -20.0, thrust) + coil * 16.0
-			wp_rot = lerpf(wp_base_rot + 6.0, -4.0, thrust) + coil * 28.0
+			al_sh = lerpf(-4.0, 32.0, thrust)
+			al_elb = lerpf(4.0, 18.0, thrust)
+			ar_sh = lerpf(10.0, -54.0, thrust) + coil * 24.0
+			ar_elb = lerpf(12.0, -20.0, thrust) + coil * 16.0
+			wp_rot = lerpf(wp_base_rot, -4.0, thrust) + coil * 26.0
 
-		sk_front = 14.0 + 56.0 * thrust
-		sk_back = 16.0 + 48.0 * thrust
-		rib_trail = 28.0 + 62.0 * thrust
+		sk_front = 14.0 + 50.0 * thrust
+		sk_back = 15.0 + 44.0 * thrust
+		rib_trail = 26.0 + 58.0 * thrust
 		wave_t = anim_timer * 2.2
 
 	elif lookup_key == "attack_2":
@@ -723,12 +740,12 @@ func apply_state(
 
 		ar_sh = -76.0 * raise + 28.0 * cleave
 		ar_elb = -24.0 * raise + 12.0 * cleave
-		al_sh = 38.0 * cleave - 22.0 * raise
+		al_sh = 34.0 * cleave - 18.0 * raise
 		wp_rot = lerpf(wp_base_rot, -58.0, raise) + cleave * 52.0
 
-		sk_front = 16.0 + 52.0 * cleave
-		sk_back = 16.0 + 50.0 * cleave
-		rib_trail = 34.0 + 58.0 * cleave
+		sk_front = 16.0 + 48.0 * cleave
+		sk_back = 16.0 + 46.0 * cleave
+		rib_trail = 32.0 + 54.0 * cleave
 		wave_t = anim_timer * 2.2
 
 	elif lookup_key == "cast_loop":
@@ -738,12 +755,12 @@ func apply_state(
 		_head_pivot.rotation_degrees = -3.5 - cp * 1.2
 		ar_sh = -36.0 + cp * 4.5
 		ar_elb = -28.0 + cp * 3.5
-		al_sh = -32.0 - cp * 4.5
-		al_elb = -18.0 - cp * 3.0
+		al_sh = -18.0 - cp * 4.5
+		al_elb = -12.0 - cp * 3.0
 		wp_rot = wp_base_rot - 36.0 + cp * 5.0
-		sk_front = 18.0 + cp * 6.0
-		sk_back = 18.0 - cp * 6.0
-		rib_trail = 34.0 + cp * 8.0
+		sk_front = 16.0 + cp * 5.0
+		sk_back = 16.0 - cp * 5.0
+		rib_trail = 32.0 + cp * 8.0
 		wave_t = pulse_clock * 1.3
 
 	elif lookup_key == "cast_release":
@@ -757,12 +774,12 @@ func apply_state(
 		f_knee = 30.0 * push + 6.0
 		ar_sh = -52.0 * push
 		ar_elb = -16.0 * push
-		al_sh = -48.0 * push
+		al_sh = -32.0 * push
 		al_elb = -8.0 * push
 		wp_rot = wp_base_rot - 24.0 * push
-		sk_front = 16.0 + 44.0 * push
-		sk_back = 18.0 + 40.0 * push
-		rib_trail = 48.0 * push + 20.0
+		sk_front = 16.0 + 42.0 * push
+		sk_back = 18.0 + 38.0 * push
+		rib_trail = 46.0 * push + 18.0
 
 	elif lookup_key == "hit":
 		var uh: float = clampf(1.0 - anim_timer / 0.28, 0.0, 1.0)
@@ -772,8 +789,8 @@ func apply_state(
 		f_hip = 12.0 * uh
 		f_knee = 18.0 * uh + 6.0
 		ar_sh = -26.0 * uh
-		al_sh = -22.0 * uh
-		sk_front = 24.0 * uh + 8.0
+		al_sh = 18.0 * uh
+		sk_front = 22.0 * uh + 8.0
 		rib_trail = -12.0 * uh
 
 	elif lookup_key == "down":
@@ -792,21 +809,28 @@ func apply_state(
 		ar_elb = 12.0
 		al_sh = 18.0
 		wp_rot = 68.0
-		sk_front = 34.0
+		sk_front = 32.0
 		sk_back = 24.0
 		rib_trail = 10.0
 
 	_back_torso_layer.rotation_degrees = torso_rot
 	_front_torso_layer.rotation_degrees = torso_rot
 
-	var b_sole: Vector2 = _deform_leg(_mesh_leg_back, Vector2(-4.5, 1.5), b_hip, b_knee, b_ank)
-	var f_sole: Vector2 = _deform_leg(_mesh_leg_front, Vector2(3.0, 2.0), f_hip, f_knee, f_ank)
+	var b_sole: Vector2 = _deform_leg(_mesh_leg_back, leg_back_origin, b_hip, b_knee, b_ank)
+	var f_sole: Vector2 = _deform_leg(_mesh_leg_front, leg_front_origin, f_hip, f_knee, f_ank)
 	back_sole_local = Vector2((_pelvis.position.x + b_sole.x) * flip_sign, clampf(_pelvis.position.y + b_sole.y, -14.0, 6.0))
 	front_sole_local = Vector2((_pelvis.position.x + f_sole.x) * flip_sign, clampf(_pelvis.position.y + f_sole.y, -14.0, 6.0))
 	_deform_skirt(skirt_key, Vector2(0.0, -2.0), sk_front, sk_back, wave_t)
 
 	var fist_l_pos: Vector2 = shl_pos
+	var use_cast_arm_l: bool = is_cast_pose and (_mesh_arm_l_cast != null)
+	if _mesh_arm_l_cast != null:
+		_mesh_arm_l_cast.visible = use_cast_arm_l
 	if _mesh_arm_l != null:
+		_mesh_arm_l.visible = not use_cast_arm_l
+	if use_cast_arm_l:
+		fist_l_pos = _deform_arm(_mesh_arm_l_cast, "arm_l_cast", shl_pos, al_sh, al_elb)
+	elif _mesh_arm_l != null:
 		fist_l_pos = _deform_arm(_mesh_arm_l, "arm_l", shl_pos, al_sh, al_elb)
 		if _offhand_weapon_spr != null:
 			_offhand_weapon_spr.position = fist_l_pos
