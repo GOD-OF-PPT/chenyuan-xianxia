@@ -329,10 +329,10 @@ func case_t4_w1_02_master_b_artifact_hud_gate() -> void:
 		var card: PanelContainer = cinfo["card"] as PanelContainer
 		var trects: Array[TextureRect] = collect_visible_texture_rects(card)
 		var bust_rect: TextureRect = null
-		for tr_n: TextureRect in trects:
-			var sz: Vector2 = tr_n.size if tr_n.size.x >= 1.0 else tr_n.custom_minimum_size
-			if tr_n.texture != null and sz.x >= 54.0 and sz.x <= 98.0 and sz.y >= 54.0 and sz.y <= 98.0:
-				bust_rect = tr_n
+		for trect_n: TextureRect in trects:
+			var sz: Vector2 = trect_n.size if trect_n.size.x >= 1.0 else trect_n.custom_minimum_size
+			if trect_n.texture != null and sz.x >= 54.0 and sz.x <= 98.0 and sz.y >= 54.0 and sz.y <= 98.0:
+				bust_rect = trect_n
 				break
 		assert_not_null(bust_rect, "F%d party card mounts ~78x78px square bust avatar TextureRect" % (idx + 1))
 		if bust_rect != null:

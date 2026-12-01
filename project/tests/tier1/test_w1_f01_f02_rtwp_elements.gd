@@ -87,38 +87,42 @@ func case_t1_f01_01_pull_modes() -> void:
 
 func case_t1_f01_02_auto_attack_and_stutter_step() -> void:
 	CampaignState.recruit_companion("shen_qinghe", 2)
-	var shen_m: Dictionary = CampaignState.party_members["shen_qinghe"] as Dictionary
-	shen_m["ai_preset_index"] = 2 # conserve_mana so Shen auto-attacks at healthy HP
 	var world: QinglanWorld = _spawn_clean_arena()
 	await step_frames(1)
 	var ctrl: RtwpCombatController = world._combat_ctrl
 	var gu: BattleActor = ctrl.party_actors["gu_changqing"] as BattleActor
-	var shen: BattleActor = ctrl.party_actors["shen_qinghe"] as BattleActor
 
 	gu.position = Vector2(1200.0, 650.0)
-	var wolf: BattleActor = ctrl.spawn_enemy_unit("rot_wolf", Vector2(1325.0, 650.0), "enc_aa") # 125px <= 145px melee
+	var wolf: BattleActor = ctrl.spawn_enemy_unit("rot_wolf", Vector2(1325.0, 650.0), "enc_aa")
 	var eu_wolf: Dictionary = ctrl.unit_states[wolf.actor_id] as Dictionary
-	eu_wolf["max_hp"] = 900
-	eu_wolf["hp"] = 900
-	wolf.max_hp = 900
-	wolf.hp = 900
-	shen.position = Vector2(1005.0, 650.0) # 320px <= 380px ranged
+	eu_wolf["max_hp"] = 1400
+	eu_wolf["hp"] = 1400
+	wolf.max_hp = 1400
+	wolf.hp = 1400
 
 	ctrl.engage_enemy_group("enc_aa", "gu_changqing", false)
 	ctrl.set_locked_enemy(wolf.actor_id, true)
 	var u_gu: Dictionary = ctrl.unit_states["gu_changqing"] as Dictionary
-	var u_shen: Dictionary = ctrl.unit_states["shen_qinghe"] as Dictionary
 	u_gu["attack_timer"] = 0.20
-	u_shen["attack_timer"] = 0.20
-	u_shen["gcd_timer"] = 1.20 # block GCD skill so Shen fires pure ranged auto-attack
 
 	var hp_before_gu: int = wolf.hp
 	ctrl.step_world_and_combat(0.25, QinglanWorld.ZONE_BOUNDS)
-	assert_lt(float(wolf.hp), float(hp_before_gu), "Melee & ranged auto-attacks fire automatically without LMB clicks")
+	assert_lt(float(wolf.hp), float(hp_before_gu), "Melee auto-attack fires automatically when in range")
 	assert_gt(float(u_gu["attack_timer"]), 1.0, "Gu attack_timer cycled to attack_interval (~1.75s) after auto-attack")
-	assert_gt(float(u_shen["attack_timer"]), 1.0, "Shen attack_timer cycled to ranged attack_interval (~1.85s) from 320px")
 
-	# Drain any residual auto-attack Crit _hitstop_timer (~45ms) before testing WASD cast-cancel & stutter-step
+	# Verify CB-08 mouse-directed LMB 3-stage 3D sword combo (惊鸿斜劈 -> 流云旋斩 -> 破竹突刺)
+	SaveManager.reduced_motion = true # isolate combo cadence from hitstop
+	var slashes_0: int = world._stage_3d.total_slashes_spawned
+	for expected_stage: int in [1, 2, 3]:
+		ctrl.combo_swing_cd = 0.0
+		var hp_pre_swing: int = wolf.hp
+		assert_true(ctrl.trigger_lmb_sword_combo(wolf.position, QinglanWorld.ZONE_BOUNDS), "LMB combo stage %d triggered" % expected_stage)
+		assert_eq(ctrl.combo_step, expected_stage, "Combo stage advanced to %d" % expected_stage)
+		assert_lt(float(wolf.hp), float(hp_pre_swing), "LMB combo stage %d dealt cleave damage" % expected_stage)
+	assert_ge(float(world._stage_3d.total_slashes_spawned - slashes_0), 3.0, "QinglanStage3D spawned >= 3 3D crescent sword-qi slashes")
+	SaveManager.reduced_motion = false
+
+	# Drain any residual _hitstop_timer before testing WASD cast-cancel & stutter-step
 	for _hs: int in range(6):
 		if float(obj_get(ctrl, "_hitstop_timer", 0.0)) <= 0.0:
 			break

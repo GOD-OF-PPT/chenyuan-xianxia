@@ -217,6 +217,7 @@ func case_t2_f01_04_threat_anti_jitter_and_taunt() -> void:
 	CampaignState.unlock_formation("dizai", true)
 	var rig: Dictionary = _spawn_combat_rig(false)
 	var ctrl: RtwpCombatController = rig["ctrl"] as RtwpCombatController
+	ctrl.set_assist_companion_mode(false)
 	var gu: BattleActor = ctrl.party_actors["gu_changqing"] as BattleActor
 	var pei: BattleActor = ctrl.party_actors["pei_zhao"] as BattleActor
 	var shen: BattleActor = ctrl.party_actors["shen_qinghe"] as BattleActor
@@ -665,6 +666,7 @@ func case_t2_f03_04_manual_dodge_overrides_companion_ai() -> void:
 	(CampaignState.party_members["shen_qinghe"] as Dictionary)["ai_preset_index"] = 0
 	var rig: Dictionary = _spawn_combat_rig(false)
 	var ctrl: RtwpCombatController = rig["ctrl"] as RtwpCombatController
+	ctrl.set_assist_companion_mode(false)
 	var gu: BattleActor = ctrl.party_actors["gu_changqing"] as BattleActor
 	var shen: BattleActor = ctrl.party_actors["shen_qinghe"] as BattleActor
 	var u_shen: Dictionary = ctrl.unit_states["shen_qinghe"] as Dictionary
