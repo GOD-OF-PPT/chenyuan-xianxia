@@ -11,6 +11,7 @@ func register_cases() -> void:
 	add_case("T1-F06-03", 1, "F6", "polish_r2", "BattleActor.get_vfx_origin_world & per-pose *_sheet.json VFX anchors", "case_t1_f06_03_vfx_origin_world_anchors")
 	add_case("T1-F06-04", 1, "F6", "baseline", "8-direction WASD facing_dir NE/SE row selection, flip_h & Tactical Pause frame lock", "case_t1_f06_04_eight_dir_and_pause_lock")
 	add_case("T1-F06-05", 1, "F6", "baseline", "Y-Sort FeetOrigin offset and non-floating ground contact pixels", "case_t1_f06_05_ysort_feet_origin")
+	add_case("T1-F06-06", 1, "F6", "polish_r2", "SkeletalActorRig2D 8-human continuous mesh rigs, SE/NE back swap, live sole/weapon kinematics & pause freeze", "case_t1_f06_06_skeletal_rig_2d_contracts")
 	add_case("T1-F07-01", 1, "F7", "baseline", "Tier 1 overhead Xuan world bark non-blocking input & ui_delta decay", "case_t1_f07_01_world_bark_non_blocking")
 	add_case("T1-F07-02", 1, "F7", "baseline", "Tier 2 Portrait Stage speaker/listener modulation, recruitment & replay Ctrl hint", "case_t1_f07_02_portrait_stage_and_replay")
 	add_case("T1-F07-03", 1, "F7", "baseline", "Tier 3 4-layer parallax CG unlock, reduced_motion freeze & Enter transition", "case_t1_f07_03_four_layer_cg_parallax")
@@ -573,3 +574,61 @@ func case_t1_f07_06_ebony_scroll_rollers() -> void:
 		bool(roller_info.get("frame_tex_found", false)),
 		"res://assets/ui/frames/ contains registered narrative scroll/roller frame art"
 	)
+
+
+func case_t1_f06_06_skeletal_rig_2d_contracts() -> void:
+	var human_ids: Array[String] = [
+		"gu_changqing",
+		"pei_zhao",
+		"shen_qinghe",
+		"enemy_rogue_cultivator",
+		"enemy_miasma_shaman",
+		"npc_elder",
+		"npc_peddler",
+		"npc_steward_zhou",
+	]
+	for sid: String in human_ids:
+		var act: BattleActor = BattleActor.new()
+		mount_node(act)
+		act.setup_actor("test_" + sid, "party" if not sid.begins_with("enemy_") else "enemy", sid, sid, 1.0)
+		assert_true(act._use_skeletal_rig, "%s mounts SkeletalActorRig2D" % sid)
+		assert_not_null(act._rig_display_sprite.texture, "%s binds ViewportTexture" % sid)
+		assert_true(act._rig_shadow_sprite.visible, "%s enables real-time oblique shadow sprite" % sid)
+		assert_not_null(act._skeletal_rig._atlas_n, "%s loads 2.5D normal map atlas" % sid)
+
+	for non_rig_sid: String in ["pet_fire_fox", "boss_mist_wolf_king"]:
+		var beast_act: BattleActor = BattleActor.new()
+		mount_node(beast_act)
+		beast_act.setup_actor("test_" + non_rig_sid, "enemy", non_rig_sid, non_rig_sid, 1.0)
+		assert_true(not beast_act._use_skeletal_rig, "%s stays on sheet + GPU bevel oblique shadow path" % non_rig_sid)
+		assert_eq(beast_act._sprite.self_modulate.a, 1.0, "%s keeps sheet sprite visible" % non_rig_sid)
+
+	# Verify SE -> NE dual-facing swap and continuous vertex/sole kinematics + Tactical Pause SubViewport freeze
+	var gu: BattleActor = BattleActor.new()
+	mount_node(gu)
+	gu.setup_actor("gu_rig_check", "party", "顾长青", "gu_changqing", 1.0)
+	await step_frames(5)
+	gu.set_facing(Vector2(0.85, 0.50))
+	gu.step_visuals(0.08, 0.08, true)
+	var se_torso_rect: Rect2 = gu._skeletal_rig._torso_spr.region_rect
+	var se_head_rect: Rect2 = gu._skeletal_rig._head_spr.region_rect
+	var sole_t0: Vector2 = gu._skeletal_rig.front_sole_local
+	assert_eq(gu._skeletal_rig._back_prop_spr.get_parent(), gu._skeletal_rig._back_torso_layer, "SE places sword-box behind torso")
+
+	gu.step_visuals(0.11, 0.11, true)
+	var sole_t1: Vector2 = gu._skeletal_rig.front_sole_local
+	assert_gt(sole_t0.distance_to(sole_t1), 2.5, "Continuous leg mesh skinning advances front_sole_local smoothly")
+
+	gu.set_facing(Vector2(0.76, -0.64))
+	gu.step_visuals(0.05, 0.05, true)
+	assert_true(gu._skeletal_rig._torso_spr.region_rect != se_torso_rect, "NE swaps to genuine torso_ne region")
+	assert_true(gu._skeletal_rig._head_spr.region_rect != se_head_rect, "NE swaps to genuine head_ne region")
+	assert_eq(gu._skeletal_rig._back_prop_spr.get_parent(), gu._skeletal_rig._over_back_layer, "NE reparents sword-box onto over-back layer")
+
+	# Space Tactical Pause (combat_delta == 0.0) locks SubViewport to UPDATE_DISABLED & freezes mesh vertices
+	var frozen_poly: PackedVector2Array = gu._skeletal_rig._mesh_leg_front.polygon
+	gu.step_visuals(0.0, 0.16, true)
+	gu.step_visuals(0.0, 0.16, true)
+	assert_eq(gu._skeletal_rig._sub_vp.render_target_update_mode, SubViewport.UPDATE_DISABLED, "Tactical Pause sets SubViewport to UPDATE_DISABLED")
+	assert_eq(gu._skeletal_rig._mesh_leg_front.polygon[12], frozen_poly[12], "Tactical Pause freezes deformed leg mesh vertices")
+

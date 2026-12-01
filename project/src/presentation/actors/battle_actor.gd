@@ -58,8 +58,16 @@ var home_pos: Vector2 = Vector2.ZERO
 var patrol_points: Array[Vector2] = []
 var patrol_index: int = 0
 
-## 关键帧图集元数据
+## 关键帧图集与方案B连续网格骨骼元数据
+const SkeletalActorRig2DScript = preload("res://src/presentation/actors/skeletal_actor_rig_2d.gd")
+
 var _sprite: Sprite2D
+var _skeletal_rig: Node2D = null
+var _rig_reflect_sprite: Sprite2D = null
+var _rig_shadow_sprite: Sprite2D = null
+var _rig_display_sprite: Sprite2D = null
+var _use_skeletal_rig: bool = false
+var _rig_sil_shader: Shader = null
 var _occlusion_silhouette: Sprite2D
 var _aura_canvas: Node2D
 var _overlay_canvas: Node2D
@@ -153,10 +161,54 @@ func setup_actor(
 
 	if not SaveManager.settings_changed.is_connected(_on_comfort_settings_changed):
 		SaveManager.settings_changed.connect(_on_comfort_settings_changed)
+	if _rig_sil_shader == null:
+		_rig_sil_shader = Shader.new()
+		_rig_sil_shader.code = """
+shader_type canvas_item;
+render_mode unshaded;
+uniform vec4 fill_col : source_color = vec4(0.03, 0.05, 0.06, 0.27);
+void fragment() {
+	vec4 t = texture(TEXTURE, UV);
+	COLOR = vec4(fill_col.rgb, t.a * fill_col.a);
+}
+"""
+	if _skeletal_rig == null:
+		_skeletal_rig = SkeletalActorRig2DScript.new()
+		_skeletal_rig.name = "SkeletalRig2D"
+		add_child(_skeletal_rig)
+	if _rig_reflect_sprite == null:
+		_rig_reflect_sprite = Sprite2D.new()
+		_rig_reflect_sprite.name = "RigWetReflect"
+		_rig_reflect_sprite.centered = false
+		_rig_reflect_sprite.offset = Vector2(-SkeletalActorRig2DScript.ORIGIN_X, -SkeletalActorRig2DScript.ORIGIN_Y)
+		_rig_reflect_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var rf_mat: ShaderMaterial = ShaderMaterial.new()
+		rf_mat.shader = _rig_sil_shader
+		rf_mat.set_shader_parameter("fill_col", Color(0.56, 0.72, 0.76, 0.14))
+		_rig_reflect_sprite.material = rf_mat
+		add_child(_rig_reflect_sprite)
+	if _rig_shadow_sprite == null:
+		_rig_shadow_sprite = Sprite2D.new()
+		_rig_shadow_sprite.name = "RigObliqueShadow"
+		_rig_shadow_sprite.centered = false
+		_rig_shadow_sprite.offset = Vector2(-SkeletalActorRig2DScript.ORIGIN_X, -SkeletalActorRig2DScript.ORIGIN_Y)
+		_rig_shadow_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var sh_mat: ShaderMaterial = ShaderMaterial.new()
+		sh_mat.shader = _rig_sil_shader
+		sh_mat.set_shader_parameter("fill_col", Color(0.03, 0.05, 0.06, 0.27))
+		_rig_shadow_sprite.material = sh_mat
+		add_child(_rig_shadow_sprite)
 	if _sprite == null:
 		_sprite = Sprite2D.new()
 		_sprite.centered = false
 		add_child(_sprite)
+	if _rig_display_sprite == null:
+		_rig_display_sprite = Sprite2D.new()
+		_rig_display_sprite.name = "RigShadedDisplay"
+		_rig_display_sprite.centered = false
+		_rig_display_sprite.offset = Vector2(-SkeletalActorRig2DScript.ORIGIN_X, -SkeletalActorRig2DScript.ORIGIN_Y)
+		_rig_display_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		add_child(_rig_display_sprite)
 	if _occlusion_silhouette == null:
 		_occlusion_silhouette = Sprite2D.new()
 		_occlusion_silhouette.name = "OcclusionSilhouette"
@@ -172,6 +224,8 @@ func setup_actor(
 			_occlusion_silhouette.material = sil_mat
 		add_child(_occlusion_silhouette)
 	_ensure_hit_flash_material()
+	if _rig_display_sprite != null and _hit_flash_mat != null:
+		_rig_display_sprite.material = _hit_flash_mat
 	if _aura_canvas == null:
 		_aura_canvas = Node2D.new()
 		_aura_canvas.name = "ShieldAuraCanvas"
@@ -191,9 +245,32 @@ func setup_actor(
 		add_child(_overlay_canvas)
 
 	_load_sprite_sheet(p_sprite_id)
+	_use_skeletal_rig = SkeletalActorRig2DScript.has_rig_for(p_sprite_id) and _skeletal_rig.setup_rig(p_sprite_id)
 	_sprite.scale = Vector2(p_scale_mult, p_scale_mult)
-	if _occlusion_silhouette != null:
-		_occlusion_silhouette.scale = Vector2(p_scale_mult, p_scale_mult)
+	_sprite.self_modulate = Color(1.0, 1.0, 1.0, 0.0) if _use_skeletal_rig else Color.WHITE
+	if _hit_flash_mat != null:
+		_hit_flash_mat.set_shader_parameter("rim_strength", 0.05 if _use_skeletal_rig else 0.12)
+		_hit_flash_mat.set_shader_parameter("relief_strength", 0.06 if _use_skeletal_rig else 0.15)
+	if _use_skeletal_rig:
+		var vp_tex: ViewportTexture = _skeletal_rig.get_viewport_texture()
+		var disp_sc: float = SkeletalActorRig2DScript.INV_SS * p_scale_mult
+		_rig_display_sprite.visible = true
+		_rig_display_sprite.texture = vp_tex
+		_rig_display_sprite.scale = Vector2(disp_sc, disp_sc)
+		_rig_shadow_sprite.visible = true
+		_rig_shadow_sprite.texture = vp_tex
+		_rig_reflect_sprite.texture = vp_tex
+		if _occlusion_silhouette != null:
+			_occlusion_silhouette.texture = vp_tex
+			_occlusion_silhouette.region_enabled = false
+			_occlusion_silhouette.offset = Vector2(-SkeletalActorRig2DScript.ORIGIN_X, -SkeletalActorRig2DScript.ORIGIN_Y)
+			_occlusion_silhouette.scale = Vector2(disp_sc, disp_sc)
+	else:
+		_rig_display_sprite.visible = false
+		_rig_shadow_sprite.visible = false
+		_rig_reflect_sprite.visible = false
+		if _occlusion_silhouette != null:
+			_occlusion_silhouette.scale = Vector2(p_scale_mult, p_scale_mult)
 	_ensure_seal_icons()
 	_apply_current_frame()
 	queue_redraw()
@@ -381,6 +458,12 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		if _sprite != null:
 			var rem_a: float = clampf(1.0 - (_death_dissolve / 1.15), 0.0, 1.0)
 			_sprite.modulate = Color(0.54, 0.44, 0.62, rem_a)
+			if _rig_display_sprite != null:
+				_rig_display_sprite.modulate = _sprite.modulate
+			if _rig_shadow_sprite != null:
+				_rig_shadow_sprite.modulate = Color(1.0, 1.0, 1.0, rem_a)
+			if _rig_reflect_sprite != null:
+				_rig_reflect_sprite.visible = false
 			_apply_current_frame()
 		queue_redraw()
 		if _overlay_canvas != null:
@@ -447,6 +530,10 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 	if _sprite != null:
 		var target_alpha: float = stealth_alpha if alive else 0.72
 		_sprite.modulate = Color(1.0, 1.0, 1.0, target_alpha)
+		if _rig_display_sprite != null:
+			_rig_display_sprite.modulate = _sprite.modulate
+		if _rig_shadow_sprite != null:
+			_rig_shadow_sprite.modulate = Color(1.0, 1.0, 1.0, stealth_alpha)
 		_apply_current_frame(combat_delta)
 
 	queue_redraw()
@@ -553,10 +640,41 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 			if step_dt > 0.0:
 				_visual_root_offset = _visual_root_offset.move_toward(Vector2.ZERO, step_dt * 180.0)
 	_sprite.position = _visual_root_offset
-	if _occlusion_silhouette != null:
-		_occlusion_silhouette.region_rect = _sprite.region_rect
-		_occlusion_silhouette.flip_h = flip
-		_occlusion_silhouette.position = _visual_root_offset
+	if _hit_flash_mat != null:
+		_hit_flash_mat.set_shader_parameter("flip_nx", 1.0 if _use_skeletal_rig else (-1.0 if flip else 1.0))
+	if _use_skeletal_rig and _skeletal_rig != null:
+		_skeletal_rig.apply_state(
+			lookup_key,
+			_anim_timer,
+			_pulse_clock,
+			flip,
+			_use_back_facing,
+			step_dt,
+			SaveManager.reduced_motion or not alive
+		)
+		var disp_sc: float = SkeletalActorRig2DScript.INV_SS * absf(_sprite.scale.x)
+		_rig_display_sprite.position = _visual_root_offset
+		_rig_shadow_sprite.transform = Transform2D(
+			Vector2(disp_sc, 0.0),
+			Vector2(-0.38 * disp_sc, -0.22 * disp_sc),
+			_visual_root_offset + Vector2(0.0, 1.0)
+		)
+		var show_ref: bool = wet_ground_reflection and not SaveManager.reduced_motion and alive and not is_knocked_down()
+		_rig_reflect_sprite.visible = show_ref
+		if show_ref:
+			_rig_reflect_sprite.transform = Transform2D(
+				Vector2(disp_sc, 0.0),
+				Vector2(0.04 * disp_sc, -0.38 * disp_sc),
+				_visual_root_offset + Vector2(0.0, 2.0)
+			)
+		if _occlusion_silhouette != null:
+			_occlusion_silhouette.flip_h = false
+			_occlusion_silhouette.position = _visual_root_offset
+	else:
+		if _occlusion_silhouette != null:
+			_occlusion_silhouette.region_rect = _sprite.region_rect
+			_occlusion_silhouette.flip_h = flip
+			_occlusion_silhouette.position = _visual_root_offset
 
 
 func get_hit_rect_local() -> Rect2:
@@ -578,6 +696,11 @@ func get_vfx_origin_world(slot: String = "weapon") -> Vector2:
 	var sign_x: float = -1.0 if _flipped_left else 1.0
 	var lookup_key: String = _resolve_effective_lookup_key()
 	var eff_slot: String = "mouth" if slot == "roar" else slot
+
+	# 0. Live 2D skeletal hand / blade tip origin when SkeletalActorRig2D is active!
+	if _use_skeletal_rig and _skeletal_rig != null and (slot == "weapon" or slot == "hand" or slot == "cast"):
+		var live_pt: Vector2 = _skeletal_rig.get_live_slot_local(slot, _flipped_left)
+		return global_position + _visual_root_offset + Vector2(live_pt.x * absf(sc.x), live_pt.y * absf(sc.y))
 
 	# 1. M2 per-animation-state anchor: {"state_anchors": {"attack_1": {"weapon": [78, -82]}}}
 	var state_anchors_raw: Variant = _sheet_meta.get("state_anchors", null)
@@ -637,10 +760,9 @@ func _parse_anchor_offset(raw_val: Variant, fallback: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	# 三重宋明水墨踏地锚定系统（绘于父节点底层，绝不受 actor_hit_flash.gdshader 闪白污染！）：
-	# 1) 烟雨湿青石足底垂直倒影（对标 master_a_tingyu_town.png）
-	# 2) 收束贴合的环境漫射接地影（绝不外溢成黑滩）
-	# 3) 紧咬双靴底 / 裙摆底边的浓墨接触暗影（Ambient Occlusion）
+	# 方案 B 实时无缝斜影与踏地接触 AO 系统（20-art-bible.md §4.1 / AB-07）：
+	# - 骨骼角色由 _rig_shadow_sprite 与 _rig_reflect_sprite 投射 2× 超采样无缝单通道斜投影与水面倒影，此处仅补足底接触 AO
+	# - 灵宠/妖狼/木傀儡/雾隐狼王由当前帧纹理矩阵实时斜切投射左上 45° 兽形斜投影，全面废除呆板圆盘黑影！
 	var sh_alpha_mult: float = stealth_alpha
 	if not alive and faction == "enemy":
 		if _death_dissolve >= 1.15:
@@ -650,52 +772,49 @@ func _draw() -> void:
 	var sc_s: float = absf(_sprite.scale.x) if _sprite != null else 1.0
 	var lookup_s: String = _resolve_effective_lookup_key()
 	var is_quad: bool = sprite_id.begins_with("pet_") or sprite_id == "enemy_rot_wolf" or sprite_id == "enemy_wolf_pup"
-	var is_skirted: bool = (sprite_id == "shen_qinghe" or sprite_id == "npc_steward_zhou")
 	var flip_sign: float = -1.0 if _flipped_left else 1.0
 
-	# 1) 户外烟雨区湿青石足底倒影（自靴底无缝向下晕染，对标 master_a_tingyu_town.png）
-	if wet_ground_reflection and not SaveManager.reduced_motion and alive and not is_knocked_down() and _sprite != null and _sprite.texture != null:
-		var reg: Rect2 = _sprite.region_rect
-		var y_top: int = clampi(_foot_y - 52, 0, maxi(0, _cell_h - 6))
-		var y_bot: int = clampi(_foot_y + 9, y_top + 6, _cell_h)
-		var strip_h: float = float(y_bot - y_top)
-		var src_strip: Rect2 = Rect2(reg.position.x, reg.position.y + float(y_top), float(_cell_w), strip_h)
-		draw_set_transform(Vector2(_visual_root_offset.x, 1.0 * sc_s), 0.0, Vector2(flip_sign * sc_s, -sc_s * 0.32))
-		draw_texture_rect_region(
-			_sprite.texture,
-			Rect2(-float(_cell_w) * 0.5, -strip_h, float(_cell_w), strip_h),
-			src_strip,
-			Color(0.06, 0.09, 0.11, 0.25 * sh_alpha_mult)
-		)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-	# 2) 四阶柔化水墨接地晕影（严格贴合双足重心，不外溢成黑滩、亦无脱离靴底的硬边黑点）
-	var sh_rx: float = 24.5
-	var sh_ry: float = 9.2
-	if is_boss:
-		sh_rx = 182.0
-		sh_ry = 66.0
-	elif is_quad:
-		sh_rx = 30.0
-		sh_ry = 10.5
-	elif is_skirted:
-		sh_rx = 21.5
-		sh_ry = 8.0
+	if _use_skeletal_rig and _skeletal_rig != null:
+		for sole_v: Vector2 in [_skeletal_rig.back_sole_local, _skeletal_rig.front_sole_local]:
+			var lift_fade: float = clampf(1.0 - maxf(0.0, -sole_v.y - 1.5) / 10.0, 0.25, 1.0)
+			var boot_c: Vector2 = _visual_root_offset + Vector2(sole_v.x * sc_s, maxf(-1.5, sole_v.y * 0.35) * sc_s + 0.5)
+			_draw_filled_ellipse(boot_c, 8.2 * sc_s, 3.0 * sc_s, Color(0.02, 0.04, 0.05, 0.20 * lift_fade * sh_alpha_mult))
 	else:
-		sh_rx = 33.0 if (lookup_s == "attack_1" or lookup_s == "attack_2" or lookup_s == "down") else 24.5
-		sh_ry = sh_rx * 0.38
-	if (lookup_s == "run_se" or lookup_s == "run_ne") and not is_skirted and not is_boss:
-		var idx_sp: int = posmod(_cur_col_offset, 6)
-		var stride_w: float = 1.16 if (idx_sp == 2 or idx_sp == 5) else (0.90 if (idx_sp == 1 or idx_sp == 4) else 1.04)
-		sh_rx *= stride_w
-	sh_rx *= sc_s
-	sh_ry *= sc_s
+		if wet_ground_reflection and not SaveManager.reduced_motion and alive and not is_knocked_down() and _sprite != null and _sprite.texture != null:
+			var reg: Rect2 = _sprite.region_rect
+			var y_top: int = clampi(_foot_y - 52, 0, maxi(0, _cell_h - 6))
+			var y_bot: int = clampi(_foot_y + 9, y_top + 6, _cell_h)
+			var strip_h: float = float(y_bot - y_top)
+			var src_strip: Rect2 = Rect2(reg.position.x, reg.position.y + float(y_top), float(_cell_w), strip_h)
+			draw_set_transform(Vector2(_visual_root_offset.x, 1.0 * sc_s), 0.0, Vector2(flip_sign * sc_s, -sc_s * 0.32))
+			draw_texture_rect_region(
+				_sprite.texture,
+				Rect2(-float(_cell_w) * 0.5, -strip_h, float(_cell_w), strip_h),
+				src_strip,
+				Color(0.06, 0.09, 0.11, 0.22 * sh_alpha_mult)
+			)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	var sh_center: Vector2 = Vector2(_visual_root_offset.x * 0.55, 0.0)
-	_draw_filled_ellipse(sh_center, sh_rx * 1.14, sh_ry * 1.14, Color(0.04, 0.05, 0.05, 0.10 * sh_alpha_mult))
-	_draw_filled_ellipse(sh_center, sh_rx * 0.88, sh_ry * 0.88, Color(0.03, 0.04, 0.04, 0.16 * sh_alpha_mult))
-	_draw_filled_ellipse(sh_center, sh_rx * 0.62, sh_ry * 0.62, Color(0.02, 0.03, 0.03, 0.23 * sh_alpha_mult))
-	_draw_filled_ellipse(sh_center, sh_rx * 0.38, sh_ry * 0.38, Color(0.02, 0.03, 0.03, 0.30 * sh_alpha_mult))
+		if _sprite != null and _sprite.texture != null:
+			var sh_xf: Transform2D = Transform2D(
+				Vector2(flip_sign * sc_s, 0.0),
+				Vector2(-0.38 * sc_s, -0.22 * sc_s),
+				Vector2(_visual_root_offset.x, 1.0 * sc_s)
+			)
+			draw_set_transform_matrix(sh_xf)
+			draw_texture_rect_region(
+				_sprite.texture,
+				Rect2(-float(_cell_w) * 0.5, -float(_foot_y), float(_cell_w), float(_cell_h)),
+				_sprite.region_rect,
+				Color(0.02, 0.04, 0.05, 0.26 * sh_alpha_mult)
+			)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		var ao_rx: float = 96.0 if is_boss else (20.0 if is_quad else 16.0)
+		var ao_ry: float = ao_rx * 0.34
+		var sh_center: Vector2 = Vector2(_visual_root_offset.x * 0.65, 0.0)
+		_draw_filled_ellipse(sh_center, ao_rx * sc_s, ao_ry * sc_s, Color(0.02, 0.04, 0.04, 0.18 * sh_alpha_mult))
+		_draw_filled_ellipse(sh_center, ao_rx * 0.58 * sc_s, ao_ry * 0.58 * sc_s, Color(0.02, 0.03, 0.03, 0.22 * sh_alpha_mult))
 
 	# 死怪绝不残留锁定红圈！
 	if not alive and faction == "enemy":
@@ -722,18 +841,28 @@ func _draw() -> void:
 		and _sprite != null
 		and _sprite.texture != null
 	):
-		var ghost_col: Color = Color(0.92, 0.76, 0.44, 0.30 * sh_alpha_mult) if sprite_id == "pei_zhao" else Color(0.52, 0.88, 0.82, 0.30 * sh_alpha_mult)
+		var ghost_col: Color = Color(0.92, 0.76, 0.44, 0.28 * sh_alpha_mult) if sprite_id == "pei_zhao" else Color(0.52, 0.88, 0.82, 0.28 * sh_alpha_mult)
 		if faction == "enemy":
-			ghost_col = Color(0.76, 0.36, 0.34, 0.26 * sh_alpha_mult)
+			ghost_col = Color(0.76, 0.36, 0.34, 0.24 * sh_alpha_mult)
 		var ghost_pos: Vector2 = _visual_root_offset * 0.28
-		draw_set_transform(ghost_pos, 0.0, Vector2(flip_sign * sc_s, sc_s))
-		draw_texture_rect_region(
-			_sprite.texture,
-			Rect2(-float(_cell_w) * 0.5, -float(_foot_y), float(_cell_w), float(_cell_h)),
-			_sprite.region_rect,
-			ghost_col
-		)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if _use_skeletal_rig and _rig_display_sprite != null and _rig_display_sprite.texture != null:
+			var g_sc: float = SkeletalActorRig2DScript.INV_SS * sc_s
+			draw_set_transform(ghost_pos, 0.0, Vector2(g_sc, g_sc))
+			draw_texture(
+				_rig_display_sprite.texture,
+				Vector2(-SkeletalActorRig2DScript.ORIGIN_X, -SkeletalActorRig2DScript.ORIGIN_Y),
+				ghost_col
+			)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			draw_set_transform(ghost_pos, 0.0, Vector2(flip_sign * sc_s, sc_s))
+			draw_texture_rect_region(
+				_sprite.texture,
+				Rect2(-float(_cell_w) * 0.5, -float(_foot_y), float(_cell_w), float(_cell_h)),
+				_sprite.region_rect,
+				ghost_col
+			)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_compass_foot_ring(center: Vector2, rx: float, ry: float, col: Color, width: float, show_chevron: bool) -> void:
