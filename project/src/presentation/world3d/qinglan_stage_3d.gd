@@ -92,7 +92,7 @@ func _init_3d_viewport() -> void:
 	sub_vp.size = Vector2i(1920, 1080)
 	sub_vp.own_world_3d = true
 	sub_vp.transparent_bg = false
-	sub_vp.msaa_3d = Viewport.MSAA_4X
+	sub_vp.msaa_3d = Viewport.MSAA_2X
 	sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if _headless_mode else SubViewport.UPDATE_ALWAYS
 	add_child(sub_vp)
 
@@ -347,10 +347,12 @@ func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> 
 		omni.position = p3
 		omni.light_color = pl2d.color
 		var orig_e: float = maxf(0.1, float(ld.get("base_energy", pl2d.energy)))
-		var base_e: float = orig_e * 3.10
+		var is_cauldron_fire: bool = (_cur_zone_id == "tingyu_town" and pl2d.position.distance_to(Vector2(1405.0, 618.0)) < 145.0)
+		var is_cool_stele: bool = (pl2d.color.b > pl2d.color.r)
+		var base_e: float = orig_e * (3.15 if is_cauldron_fire else (2.15 if is_cool_stele else 1.45))
 		omni.light_energy = base_e
-		omni.omni_range = maxf(8.4, float(pl2d.texture_scale) * 3.8)
-		omni.omni_attenuation = 0.82
+		omni.omni_range = 8.6 if is_cauldron_fire else (5.6 if is_cool_stele else 4.4)
+		omni.omni_attenuation = 0.84 if is_cauldron_fire else 1.12
 		zone_env_root.add_child(omni)
 		synced_omni_lights.append({
 			"pl2d": pl2d,
@@ -505,84 +507,97 @@ func _spawn_water_plane_3d(node_name: String, rect_2d: Rect2, water_y: float, de
 
 
 func _build_tingyu_town_3d() -> void:
-	# 1. Organic wet bluestone roads + Yaolu diamond plaza + SE alley + south canal depression (aligned 1:1 with QinglanWorld!)
+	# 1. Cut bluestone slab streets + Yaolu diamond plaza + SE alley + south canal depression (aligned 1:1 with QinglanWorld!)
 	var roads: Array[Array] = [
-		[Vector2(-80.0, 825.0), Vector2(960.0, 815.0), 112.0],
-		[Vector2(960.0, 815.0), Vector2(1336.0, 915.0), 96.0],
-		[Vector2(1336.0, 915.0), Vector2(2040.0, 665.0), 112.0],
-		[Vector2(2040.0, 665.0), Vector2(2460.0, 595.0), 115.0],
-		[Vector2(520.0, 680.0), Vector2(920.0, 800.0), 125.0],
-		[Vector2(1050.0, 610.0), Vector2(1620.0, 610.0), 165.0],
-		[Vector2(1145.0, 708.0), Vector2(1590.0, 622.0), 192.0],
-		[Vector2(220.0, 1020.0), Vector2(980.0, 1085.0), 105.0],
-		[Vector2(1340.0, 955.0), Vector2(1890.0, 1110.0), 86.0],
+		[Vector2(-80.0, 825.0), Vector2(960.0, 815.0), 114.0],
+		[Vector2(960.0, 815.0), Vector2(1336.0, 915.0), 98.0],
+		[Vector2(1336.0, 915.0), Vector2(2040.0, 665.0), 114.0],
+		[Vector2(2040.0, 665.0), Vector2(2460.0, 595.0), 116.0],
+		[Vector2(520.0, 680.0), Vector2(920.0, 800.0), 126.0],
+		[Vector2(1050.0, 610.0), Vector2(1620.0, 610.0), 168.0],
+		[Vector2(1145.0, 708.0), Vector2(1590.0, 622.0), 194.0],
+		[Vector2(220.0, 1020.0), Vector2(980.0, 1085.0), 106.0],
+		[Vector2(1340.0, 955.0), Vector2(1890.0, 1110.0), 88.0],
 	]
 	_build_organic_terrain_mesh(
 		roads,
 		1208.0,
 		Rect2(),
-		Color(0.38, 0.41, 0.40, 1.0),
-		Color(0.24, 0.27, 0.28, 1.0),
-		Color(0.20, 0.31, 0.25, 1.0),
+		Color(0.36, 0.43, 0.45, 1.0),
+		Color(0.22, 0.28, 0.30, 1.0),
+		Color(0.18, 0.30, 0.24, 1.0),
 		0.78
 	)
 
-	# 2. South Jiangnan Canal Water (y >= 1208) + Carved Stone Embankment + Arch Bridge + Wupeng Boats!
-	_spawn_water_plane_3d("TingyuCanalWater3D", Rect2(-120.0, 1205.0, 2640.0, 320.0), -0.42, Color(0.09, 0.20, 0.24), Color(0.18, 0.35, 0.37))
-	ProceduralMeshLib3D.spawn_courtyard_wall(zone_env_root, "CanalEmbankmentWest", pos_2d_to_3d(Vector2(-80.0, 1205.0), -0.45), pos_2d_to_3d(Vector2(980.0, 1265.0), -0.45), 0.65)
-	ProceduralMeshLib3D.spawn_courtyard_wall(zone_env_root, "CanalEmbankmentEast", pos_2d_to_3d(Vector2(1340.0, 1225.0), -0.45), pos_2d_to_3d(Vector2(2460.0, 1265.0), -0.45), 0.65)
-	ProceduralMeshLib3D.spawn_stone_arch_bridge(zone_env_root, "TingyuStoneArchBridge", pos_2d_to_3d(Vector2(1165.0, 1265.0), -0.35), 5.6, 2.8, 0.08)
-	ProceduralMeshLib3D.spawn_wupeng_boat(zone_env_root, "WupengBoatWest", pos_2d_to_3d(Vector2(436.0, 1335.0), -0.42), 0.14)
-	ProceduralMeshLib3D.spawn_wupeng_boat(zone_env_root, "WupengBoatEast", pos_2d_to_3d(Vector2(1618.0, 1335.0), -0.42), -0.14)
+	# 2. South Jiangnan Canal Water + Ashlar Embankment & Docks + Stone Arch Bridge + Moored Wupeng Boats!
+	_spawn_water_plane_3d("TingyuCanalWater3D", Rect2(-120.0, 1205.0, 2640.0, 320.0), -0.42, Color(0.08, 0.19, 0.23), Color(0.17, 0.34, 0.36))
+	var emb_x_min: float = pos_2d_to_3d(Vector2(-80.0, 1228.0)).x
+	var emb_x_max: float = pos_2d_to_3d(Vector2(2460.0, 1228.0)).x
+	var emb_z: float = pos_2d_to_3d(Vector2(0.0, 1228.0)).z
+	var gap_l: float = pos_2d_to_3d(Vector2(1055.0, 1228.0)).x
+	var gap_r: float = pos_2d_to_3d(Vector2(1275.0, 1228.0)).x
+	SongPropsBuilder3D.spawn_canal_embankment(zone_env_root, emb_x_min, emb_x_max, emb_z, Vector2(gap_l, gap_r))
+	SongPropsBuilder3D.spawn_stone_arch_bridge(zone_env_root, "TingyuStoneArchBridge", pos_2d_to_3d(Vector2(1165.0, 1265.0), -0.35))
+	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatWest", pos_2d_to_3d(Vector2(436.0, 1335.0), -0.42), rad_to_deg(0.14))
+	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatEast", pos_2d_to_3d(Vector2(1618.0, 1335.0), -0.42), rad_to_deg(-0.14))
 
-	# 3. North & South 粉墙黛瓦 Jiangnan Folk Residences (2.8x~3.4x Character Height, exact collision positions!)
-	ProceduralMeshLib3D.spawn_jiangnan_house(zone_env_root, "FolkHouse_NW1", pos_2d_to_3d(Vector2(204.0, 505.0)), 4.6, 3.4, 2.95, 0.18)
-	ProceduralMeshLib3D.spawn_jiangnan_house(zone_env_root, "FolkHouse_NW2", pos_2d_to_3d(Vector2(436.0, 485.0)), 4.9, 3.5, 3.05, 0.14)
-	ProceduralMeshLib3D.spawn_jiangnan_house(zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(226.0, 678.0)), 4.4, 3.2, 2.85, 0.08)
+	# 3. North & South 20-Part Song-Ming Folk Residences (2.8x~3.4x character scale, glowing lattice windows & carved doors!)
+	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_NW1", pos_2d_to_3d(Vector2(204.0, 505.0)), Vector3(4.6, 2.75, 3.4), rad_to_deg(0.18), 1.48, false)
+	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_NW2", pos_2d_to_3d(Vector2(436.0, 485.0)), Vector3(4.9, 2.85, 3.5), rad_to_deg(0.14), 1.54, true)
+	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(226.0, 678.0)), Vector3(4.4, 2.65, 3.2), rad_to_deg(0.08), 1.42, true)
 
-	var sw_h1: Dictionary = ProceduralMeshLib3D.spawn_jiangnan_house(zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(258.0, 1138.0)), 4.6, 3.3, 2.85, -0.08, true)
+	var sw_h1: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(258.0, 1138.0)), Vector3(4.6, 2.68, 3.3), rad_to_deg(-0.08), 1.45, true)
 	roof_occluders.append({"rect_2d": Rect2(110.0, 945.0, 300.0, 185.0), "mat": sw_h1["roof_mat"], "cur_alpha": 1.0})
-	var sw_h2: Dictionary = ProceduralMeshLib3D.spawn_jiangnan_house(zone_env_root, "FolkHouse_SW2", pos_2d_to_3d(Vector2(616.0, 1182.0)), 4.8, 3.4, 2.90, -0.10, true)
+	var sw_h2: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW2", pos_2d_to_3d(Vector2(616.0, 1182.0)), Vector3(4.8, 2.74, 3.4), rad_to_deg(-0.10), 1.48, false)
 	roof_occluders.append({"rect_2d": Rect2(465.0, 990.0, 305.0, 185.0), "mat": sw_h2["roof_mat"], "cur_alpha": 1.0})
-	var sw_h3: Dictionary = ProceduralMeshLib3D.spawn_jiangnan_house(zone_env_root, "FolkHouse_SW3", pos_2d_to_3d(Vector2(958.0, 1228.0)), 4.6, 3.3, 2.85, -0.12, true)
+	var sw_h3: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW3", pos_2d_to_3d(Vector2(958.0, 1228.0)), Vector3(4.6, 2.68, 3.3), rad_to_deg(-0.12), 1.44, true)
 	roof_occluders.append({"rect_2d": Rect2(810.0, 1035.0, 295.0, 185.0), "mat": sw_h3["roof_mat"], "cur_alpha": 1.0})
-	var se_h: Dictionary = ProceduralMeshLib3D.spawn_jiangnan_house(zone_env_root, "FolkHouse_SE", pos_2d_to_3d(Vector2(1892.0, 1165.0)), 4.8, 3.4, 2.90, -0.22, true)
+	var se_h: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SE", pos_2d_to_3d(Vector2(1892.0, 1165.0)), Vector3(4.8, 2.72, 3.4), rad_to_deg(-0.22), 1.48, true)
 	roof_occluders.append({"rect_2d": Rect2(1740.0, 975.0, 305.0, 185.0), "mat": se_h["roof_mat"], "cur_alpha": 1.0})
 
-	# 4. Town Entry Paifang Archway & Thatched Tea Pavilion
-	ProceduralMeshLib3D.spawn_paifang_archway(zone_env_root, "TingyuEntryPaifang", pos_2d_to_3d(Vector2(218.0, 865.0)), 1.52)
-	ProceduralMeshLib3D.spawn_thatched_pavilion(zone_env_root, "TeaPavilion3D", pos_2d_to_3d(Vector2(576.0, 622.0)), 3.7, 3.1, 2.35, 0.16)
+	# 4. Town Entry Paifang Archway & Lived-In Thatched Tea Pavilion (with tables, benches, teapot, wine jars & oiled umbrella!)
+	SongArchBuilder3D.spawn_gatehouse_paifang(zone_env_root, "TingyuEntryPaifang", pos_2d_to_3d(Vector2(218.0, 865.0)), 4.6, rad_to_deg(1.52), "")
+	var tea_pav: Dictionary = SongArchBuilder3D.spawn_thatch_pavilion(zone_env_root, "TeaPavilion3D", pos_2d_to_3d(Vector2(576.0, 622.0)), Vector3(3.7, 2.30, 3.1), rad_to_deg(0.16), true, "teahouse")
+	var tea_props: MeshInstance3D = SongPropsBuilder3D.spawn_teahouse_interior_props(tea_pav["root"] as Node3D, Vector3.ZERO)
+	tea_props.position = Vector3.ZERO
 
-	# 5. Ancient Camphor Occluder Tree at (835, 595) + East Camphor Tree at (1818, 560)
-	var camphor_d: Dictionary = ProceduralMeshLib3D.spawn_ancient_camphor_tree(zone_env_root, "AncientCamphorTree3D", pos_2d_to_3d(Vector2(835.0, 595.0)), true)
+	# 5. Gnarled Multi-Branch Ancient Camphor Occluder Tree at (835, 595) + East Weeping Willow + Canal Willow!
+	var camphor_d: Dictionary = SongBotanyBuilder3D.spawn_camphor_or_willow_tree(zone_env_root, "AncientCamphorTree3D", pos_2d_to_3d(Vector2(835.0, 595.0)), 1.04, 101, false)
 	roof_occluders.append({"rect_2d": Rect2(745.0, 475.0, 185.0, 118.0), "mat": camphor_d["roof_mat"], "cur_alpha": 1.0})
-	ProceduralMeshLib3D.spawn_ancient_camphor_tree(zone_env_root, "EastCamphorTree3D", pos_2d_to_3d(Vector2(1818.0, 548.0)), false)
+	SongBotanyBuilder3D.spawn_camphor_or_willow_tree(zone_env_root, "EastWillowTree3D", pos_2d_to_3d(Vector2(1818.0, 548.0)), 1.02, 102, true)
+	SongBotanyBuilder3D.spawn_camphor_or_willow_tree(zone_env_root, "CanalWillowTree3D", pos_2d_to_3d(Vector2(1388.0, 1168.0)), 0.90, 103, true)
 
-	# 6. Enclosed 济世药庐 Courtyard Compound (1:1 aligned with wall obstacle segments & gatehouse opening!)
-	ProceduralMeshLib3D.spawn_jiangnan_house(zone_env_root, "YaoluMainHall3D", pos_2d_to_3d(Vector2(1245.0, 485.0)), 6.2, 4.0, 3.35, 0.42)
-	ProceduralMeshLib3D.spawn_courtyard_wall(zone_env_root, "YaoluWallNW", pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1118.0, 518.0)), 2.02)
-	ProceduralMeshLib3D.spawn_courtyard_wall(zone_env_root, "YaoluWallSW1", pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1078.0, 701.0)), 2.02)
-	var gate_n: Node3D = ProceduralMeshLib3D.spawn_paifang_archway(zone_env_root, "YaoluTimberGatehouse", pos_2d_to_3d(Vector2(1136.0, 730.0)), -0.46)
-	gate_n.scale = Vector3(0.56, 0.82, 0.75)
-	ProceduralMeshLib3D.spawn_courtyard_wall(zone_env_root, "YaoluWallSW2", pos_2d_to_3d(Vector2(1194.0, 759.0)), pos_2d_to_3d(Vector2(1336.0, 822.0)), 2.02)
-	ProceduralMeshLib3D.spawn_courtyard_wall(zone_env_root, "YaoluWallSE", pos_2d_to_3d(Vector2(1336.0, 822.0)), pos_2d_to_3d(Vector2(1742.0, 607.0)), 2.02)
-	ProceduralMeshLib3D.spawn_courtyard_wall(zone_env_root, "YaoluWallNE", pos_2d_to_3d(Vector2(1742.0, 607.0)), pos_2d_to_3d(Vector2(1532.0, 500.0)), 2.02)
-	ProceduralMeshLib3D.spawn_thatched_pavilion(zone_env_root, "YaoluAlchemyPavilion", pos_2d_to_3d(Vector2(1508.0, 560.0)), 3.4, 2.8, 2.40, 0.42)
-	ProceduralMeshLib3D.spawn_bronze_cauldron(zone_env_root, "YaoluBronzeCauldron3D", pos_2d_to_3d(Vector2(1405.0, 618.0)))
+	# 6. Enclosed 济世药庐 Courtyard Compound (Main Hall + Tiled Walls + Gatehouse Plaque + Alchemy Shed + Tripod Cauldron + Herb Racks!)
+	SongArchBuilder3D.spawn_song_hall(zone_env_root, "YaoluMainHall3D", pos_2d_to_3d(Vector2(1245.0, 485.0)), Vector3(6.2, 3.15, 4.0), rad_to_deg(0.42), 1.68, true, "yaolu")
+	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1118.0, 518.0)), 2.04, false)
+	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1078.0, 701.0)), 2.04, false)
+	var gate_d: Dictionary = SongArchBuilder3D.spawn_gatehouse_paifang(zone_env_root, "YaoluTimberGatehouse", pos_2d_to_3d(Vector2(1136.0, 730.0)), 4.2, rad_to_deg(-0.46), "yaolu")
+	(gate_d["root"] as Node3D).scale = Vector3(0.58, 0.84, 0.78)
+	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1194.0, 759.0)), pos_2d_to_3d(Vector2(1336.0, 822.0)), 2.04, false)
+	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1336.0, 822.0)), pos_2d_to_3d(Vector2(1742.0, 607.0)), 2.04, true)
+	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1742.0, 607.0)), pos_2d_to_3d(Vector2(1532.0, 500.0)), 2.04, false)
+	SongArchBuilder3D.spawn_thatch_pavilion(zone_env_root, "YaoluAlchemyPavilion", pos_2d_to_3d(Vector2(1508.0, 560.0)), Vector3(3.4, 2.35, 2.8), rad_to_deg(0.42), false, "")
+	SongPropsBuilder3D.spawn_archaic_cauldron(zone_env_root, "YaoluBronzeCauldron3D", pos_2d_to_3d(Vector2(1405.0, 618.0)))
+	SongPropsBuilder3D.spawn_herb_drying_rack(zone_env_root, "YaoluHerbDryingRack3D", pos_2d_to_3d(Vector2(1062.0, 616.0)), 24.0)
 
-	# 7. Town Spirit Stele (1896, 756) + Lush Bamboo Groves & Rocks
-	ProceduralMeshLib3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGate3D", pos_2d_to_3d(Vector2(1896.0, 756.0)))
+	# 7. Carved Seal-Script Spirit Stele (1896, 756) + Lush Multi-Node Bamboo Groves & Garden Rockeries
+	SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGate3D", pos_2d_to_3d(Vector2(1896.0, 756.0)), true)
 	var bpts: Array[Vector2] = [
 		Vector2(128.0, 545.0), Vector2(88.0, 1165.0), Vector2(935.0, 365.0), Vector2(1695.0, 420.0),
 		Vector2(2152.0, 865.0), Vector2(2148.0, 1165.0), Vector2(1465.0, 1085.0), Vector2(765.0, 520.0),
 	]
 	for b_idx: int in range(bpts.size()):
-		ProceduralMeshLib3D.spawn_bamboo_cluster(zone_env_root, "TownBamboo_%d" % b_idx, pos_2d_to_3d(bpts[b_idx]), 100 + b_idx, 6)
-	ProceduralMeshLib3D.spawn_cliff_rock_cluster(zone_env_root, "TownGardenRock1", pos_2d_to_3d(Vector2(1212.0, 1185.0)), Vector3(1.1, 0.9, 1.0), 401)
-	ProceduralMeshLib3D.spawn_cliff_rock_cluster(zone_env_root, "TownGardenRock2", pos_2d_to_3d(Vector2(1768.0, 626.0)), Vector3(1.1, 1.0, 0.9), 402)
+		SongBotanyBuilder3D.spawn_bamboo_grove(zone_env_root, "TownBamboo_%d" % b_idx, pos_2d_to_3d(bpts[b_idx]), 7, 100 + b_idx)
+	SongBotanyBuilder3D.spawn_garden_rockery(zone_env_root, "TownGardenRock1", pos_2d_to_3d(Vector2(1212.0, 1185.0)), 1.05, 401)
+	SongBotanyBuilder3D.spawn_garden_rockery(zone_env_root, "TownGardenRock2", pos_2d_to_3d(Vector2(1768.0, 626.0)), 1.0, 402)
+	SongBotanyBuilder3D.spawn_garden_rockery(zone_env_root, "TownGardenRock3", pos_2d_to_3d(Vector2(1612.0, 995.0)), 0.95, 403)
+
+
+var waterfall_mat: ShaderMaterial = null
 
 
 func _build_qinglan_pass_3d() -> void:
+	waterfall_mat = null
 	var roads: Array[Array] = [
 		[Vector2(40.0, 980.0), Vector2(905.0, 820.0), 108.0],
 		[Vector2(1080.0, 760.0), Vector2(1315.0, 680.0), 96.0],
@@ -593,45 +608,54 @@ func _build_qinglan_pass_3d() -> void:
 		roads,
 		1550.0,
 		Rect2(1320.0, 965.0, 1080.0, 440.0),
-		Color(0.32, 0.38, 0.39, 1.0),
-		Color(0.19, 0.24, 0.26, 1.0),
-		Color(0.17, 0.29, 0.23, 1.0),
+		Color(0.32, 0.39, 0.40, 1.0),
+		Color(0.19, 0.25, 0.27, 1.0),
+		Color(0.17, 0.30, 0.24, 1.0),
 		0.68
 	)
 
-	# Deep misty mountain ravine water
-	_spawn_water_plane_3d("PassRavineWater3D", Rect2(1280.0, 940.0, 1140.0, 480.0), -3.2, Color(0.08, 0.18, 0.22), Color(0.24, 0.44, 0.46))
+	# 1. Deep misty mountain ravine water + 3-tier foaming cliff waterfall cascade!
+	_spawn_water_plane_3d("PassRavineWater3D", Rect2(1280.0, 940.0, 1140.0, 480.0), -3.2, Color(0.08, 0.19, 0.23), Color(0.24, 0.46, 0.48))
+	var wf_root: Node3D = SongMountainBuilder3D.spawn_ravine_waterfall(zone_env_root, pos_2d_to_3d(Vector2(1425.0, 962.0), -0.05), 3.25, 2.35)
+	if wf_root != null and wf_root.get_child_count() >= 2:
+		var wf_wmi: MeshInstance3D = wf_root.get_child(1) as MeshInstance3D
+		if wf_wmi != null:
+			waterfall_mat = wf_wmi.material_override as ShaderMaterial
 
-	# Mountain Timber Plank Bridges (1:1 aligned with QinglanWorld bridge crossings!)
-	ProceduralMeshLib3D.spawn_plank_bridge(zone_env_root, "PassPlankBridgeWest", pos_2d_to_3d(Vector2(992.0, 790.0), 0.04), 4.4, 2.3, -0.32)
-	ProceduralMeshLib3D.spawn_plank_bridge(zone_env_root, "PassPlankBridgeEast", pos_2d_to_3d(Vector2(1402.0, 652.0), 0.04), 4.2, 2.2, -0.30)
+	# 2. Cantilevered Mountain Timber Plank Bridges (青石桥台 + 挑梁托木 + 错色桥板 + 桥头风灯，1:1 aligned!)
+	SongMountainBuilder3D.spawn_mountain_plank_bridge(zone_env_root, "PassPlankBridgeWest", pos_2d_to_3d(Vector2(992.0, 790.0), 0.02), 4.5, 2.35, -0.32)
+	SongMountainBuilder3D.spawn_mountain_plank_bridge(zone_env_root, "PassPlankBridgeEast", pos_2d_to_3d(Vector2(1402.0, 652.0), 0.02), 4.3, 2.25, -0.30)
 
-	# Dense Mountain Bamboo Sea (>= 12 clusters) + Ancient Camphor Tree at (520, 430)
-	ProceduralMeshLib3D.spawn_ancient_camphor_tree(zone_env_root, "PassBeastCamphorTree3D", pos_2d_to_3d(Vector2(520.0, 430.0)), false)
+	# 3. Dense Mountain Bamboo Sea (>= 12 clusters) + Ancient Camphor Tree at (520, 430) + Mossy Stone Lanterns
+	SongBotanyBuilder3D.spawn_camphor_or_willow_tree(zone_env_root, "PassBeastCamphorTree3D", pos_2d_to_3d(Vector2(520.0, 430.0)), 1.08, 250, false)
 	var bam_pts: Array[Vector2] = [
 		Vector2(205.0, 815.0), Vector2(415.0, 785.0), Vector2(620.0, 560.0), Vector2(885.0, 605.0),
 		Vector2(1060.0, 880.0), Vector2(1215.0, 930.0), Vector2(1515.0, 495.0), Vector2(2115.0, 485.0),
 		Vector2(340.0, 1120.0), Vector2(740.0, 1080.0), Vector2(1140.0, 520.0), Vector2(1685.0, 455.0),
 	]
 	for i: int in range(bam_pts.size()):
-		ProceduralMeshLib3D.spawn_bamboo_cluster(zone_env_root, "PassBambooSea_%d" % i, pos_2d_to_3d(bam_pts[i]), 200 + i, 8)
+		SongBotanyBuilder3D.spawn_bamboo_grove(zone_env_root, "PassBambooSea_%d" % i, pos_2d_to_3d(bam_pts[i]), 8, 200 + i)
+	SongMountainBuilder3D.spawn_stone_lantern(zone_env_root, "PassTrailLanternWest", pos_2d_to_3d(Vector2(842.0, 868.0)))
+	SongMountainBuilder3D.spawn_stone_lantern(zone_env_root, "PassTrailLanternEast", pos_2d_to_3d(Vector2(1545.0, 695.0)))
 
-	# LoS Cliff Rock Blockers at exact obstacle positions (690, 716) & (1220, 536) + Distant Sword Peak & Vista Chest!
-	ProceduralMeshLib3D.spawn_cliff_rock_cluster(zone_env_root, "PassLoSCliffRock1", pos_2d_to_3d(Vector2(690.0, 716.0)), Vector3(1.5, 2.2, 1.4), 501)
-	ProceduralMeshLib3D.spawn_cliff_rock_cluster(zone_env_root, "PassLoSCliffRock2", pos_2d_to_3d(Vector2(1220.0, 536.0)), Vector3(1.5, 2.1, 1.4), 502)
-	ProceduralMeshLib3D.spawn_cliff_rock_cluster(zone_env_root, "PassChasmCliff1", pos_2d_to_3d(Vector2(1255.0, 985.0)), Vector3(1.6, 1.8, 1.4), 503)
-	ProceduralMeshLib3D.spawn_cliff_rock_cluster(zone_env_root, "PassChasmCliff2", pos_2d_to_3d(Vector2(1540.0, 925.0)), Vector3(1.7, 1.9, 1.4), 504)
-	ProceduralMeshLib3D.spawn_cliff_rock_cluster(zone_env_root, "PassVistaSwordPeak", pos_2d_to_3d(Vector2(1785.0, 1145.0), -2.4), Vector3(2.8, 4.8, 2.2), 505)
-	_spawn_treasure_chest_3d("PassDistantPeakChest3D", pos_2d_to_3d(Vector2(1776.0, 1088.0), 0.35))
+	# 4. Song-Ming 斧劈皴 Layered Cliff Formations + Cliffside Crooked Pines + Distant Sword Peak & Ornate Chest!
+	SongMountainBuilder3D.spawn_fupi_cliff_formation(zone_env_root, "PassLoSCliffRock1", pos_2d_to_3d(Vector2(690.0, 716.0)), Vector3(1.35, 1.85, 1.28), 501, true)
+	SongMountainBuilder3D.spawn_fupi_cliff_formation(zone_env_root, "PassLoSCliffRock2", pos_2d_to_3d(Vector2(1220.0, 536.0)), Vector3(1.35, 1.78, 1.28), 502, true)
+	SongMountainBuilder3D.spawn_fupi_cliff_formation(zone_env_root, "PassChasmCliff1", pos_2d_to_3d(Vector2(1255.0, 985.0)), Vector3(1.45, 1.55, 1.28), 503, false)
+	SongMountainBuilder3D.spawn_fupi_cliff_formation(zone_env_root, "PassChasmCliff2", pos_2d_to_3d(Vector2(1568.0, 935.0)), Vector3(1.52, 1.68, 1.32), 504, true)
+	SongMountainBuilder3D.spawn_fupi_cliff_formation(zone_env_root, "PassVistaSwordPeak", pos_2d_to_3d(Vector2(1785.0, 1145.0), -2.4), Vector3(2.35, 3.65, 1.95), 505, true)
+	SongMountainBuilder3D.spawn_ornate_treasure_chest(zone_env_root, "PassDistantPeakChest3D", pos_2d_to_3d(Vector2(1776.0, 1088.0), 0.35))
 
-	# Ruined Mountain Temple Compound & Temple Spirit Stele (1655, 605)
-	var temple_d: Dictionary = ProceduralMeshLib3D.spawn_jiangnan_house(zone_env_root, "RuinedMountainTemple3D", pos_2d_to_3d(Vector2(1890.0, 475.0)), 6.4, 4.2, 3.45, -0.06, true)
+	# 5. Ruined Mountain Sword-Shrine Compound (青岚剑祠匾额 + 残墙 + 古剑冢 + 引灵古碑)
+	var temple_d: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "RuinedMountainTemple3D", pos_2d_to_3d(Vector2(1890.0, 475.0)), Vector3(6.4, 3.25, 4.2), rad_to_deg(-0.06), 1.72, true, "shanmiao")
 	roof_occluders.append({"rect_2d": Rect2(1710.0, 310.0, 360.0, 165.0), "mat": temple_d["roof_mat"], "cur_alpha": 1.0})
-	ProceduralMeshLib3D.spawn_courtyard_wall(zone_env_root, "TempleRuinedWall", pos_2d_to_3d(Vector2(1610.0, 485.0)), pos_2d_to_3d(Vector2(1695.0, 555.0)), 1.75)
-	ProceduralMeshLib3D.spawn_spirit_stele(zone_env_root, "SteleTempleCourtyard3D", pos_2d_to_3d(Vector2(1655.0, 605.0)))
+	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1610.0, 485.0)), pos_2d_to_3d(Vector2(1695.0, 555.0)), 1.78, false)
+	SongMountainBuilder3D.spawn_ancient_sword_mound(zone_env_root, "PassTempleSwordMound3D", pos_2d_to_3d(Vector2(2110.0, 565.0)))
+	SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTempleCourtyard3D", pos_2d_to_3d(Vector2(1655.0, 605.0)), true)
 
 
 func _build_cangmu_cave_3d() -> void:
+	waterfall_mat = null
 	var roads: Array[Array] = [
 		[Vector2(80.0, 1085.0), Vector2(855.0, 1075.0), 115.0],
 		[Vector2(855.0, 1075.0), Vector2(1285.0, 755.0), 118.0],
@@ -646,50 +670,32 @@ func _build_cangmu_cave_3d() -> void:
 		roads,
 		1550.0,
 		Rect2(),
-		Color(0.24, 0.29, 0.31, 1.0),
+		Color(0.24, 0.30, 0.32, 1.0),
 		Color(0.13, 0.17, 0.20, 1.0),
-		Color(0.14, 0.24, 0.22, 1.0),
+		Color(0.14, 0.25, 0.22, 1.0),
 		0.48
 	)
 
-	# Miasma / Spirit Pool in south cavern (1120, 1155)
+	# 1. Miasma / Spirit Pool in south cavern (1120, 1155)
 	_spawn_water_plane_3d("CaveSpiritPool3D", Rect2(960.0, 1095.0, 320.0, 145.0), -0.08, Color(0.18, 0.16, 0.28), Color(0.26, 0.46, 0.44))
 
-	# Towering Gnarled Ancient Tree Roots (盘根古木 >= 4) & Carved Stone Staircases (古窟石阶)
+	# 2. Braided Glowing Spirit-Vein Banyan Roots (千年盘根灵脉巨木 >= 5) & Carved Cavern Staircases (云纹青石阶)
 	var root_pts: Array[Vector2] = [
 		Vector2(242.0, 955.0), Vector2(716.0, 382.0), Vector2(1435.0, 488.0), Vector2(1965.0, 356.0), Vector2(2215.0, 685.0),
 	]
 	for r_i: int in range(root_pts.size()):
-		ProceduralMeshLib3D.spawn_gnarled_cave_root(zone_env_root, "CaveGnarledRoot_%d" % r_i, pos_2d_to_3d(root_pts[r_i]), 600 + r_i)
+		SongCavernBuilder3D.spawn_ancient_banyan_cave_root(zone_env_root, "CaveGnarledRoot_%d" % r_i, pos_2d_to_3d(root_pts[r_i]), 600 + r_i)
 
-	ProceduralMeshLib3D.spawn_stone_staircase(zone_env_root, "CaveMidStoneStairs", pos_2d_to_3d(Vector2(1078.0, 912.0)), 2.8, 3.2, 0.48, -0.62)
-	ProceduralMeshLib3D.spawn_stone_staircase(zone_env_root, "CaveAltarStoneStairs", pos_2d_to_3d(Vector2(1485.0, 612.0)), 3.1, 3.6, 0.56, -0.52)
+	SongCavernBuilder3D.spawn_carved_cavern_staircase(zone_env_root, "CaveMidStoneStairs", pos_2d_to_3d(Vector2(1078.0, 912.0)), 2.8, 3.2, 0.48, -0.62)
+	SongCavernBuilder3D.spawn_carved_cavern_staircase(zone_env_root, "CaveAltarStoneStairs", pos_2d_to_3d(Vector2(1485.0, 612.0)), 3.1, 3.6, 0.56, -0.52)
 
-	# Wolf King Circular Stone Sovereign Altar at (2025, 545) + Spirit Steles + Stone Braziers + Stalagmites
-	var st_altar: SurfaceTool = SurfaceTool.new()
-	st_altar.begin(Mesh.PRIMITIVE_TRIANGLES)
-	ProceduralMeshLib3D.add_tapered_cylinder_to_st(
-		st_altar,
-		Vector3(0.0, -0.1, 0.0),
-		Vector3(0.0, 0.18, 0.0),
-		5.2,
-		4.85,
-		24,
-		ProceduralMeshLib3D.COL_CLIFF_SLATE.darkened(0.12),
-		ProceduralMeshLib3D.COL_STONE_BASE.lightened(0.06)
-	)
-	var altar_mi: MeshInstance3D = MeshInstance3D.new()
-	altar_mi.name = "WolfKingStoneAltar3D"
-	altar_mi.position = pos_2d_to_3d(Vector2(2025.0, 545.0))
-	altar_mi.mesh = st_altar.commit()
-	altar_mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
-	zone_env_root.add_child(altar_mi)
-
-	ProceduralMeshLib3D.spawn_spirit_stele(zone_env_root, "SteleCaveMid3D", pos_2d_to_3d(Vector2(1290.0, 725.0)))
-	ProceduralMeshLib3D.spawn_spirit_stele(zone_env_root, "SteleWolfAltar3D", pos_2d_to_3d(Vector2(1650.0, 505.0)))
+	# 3. Wolf King Octagonal Bagua & Broken-Pillar Sovereign Altar at (2025, 545) + Spirit Steles + Bronze Beast Braziers + Crystal Stalagmites!
+	SongCavernBuilder3D.spawn_wolf_sovereign_altar(zone_env_root, pos_2d_to_3d(Vector2(2025.0, 545.0)))
+	SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleCaveMid3D", pos_2d_to_3d(Vector2(1290.0, 725.0)), true)
+	SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleWolfAltar3D", pos_2d_to_3d(Vector2(1650.0, 505.0)), true)
 
 	for bz_pt: Vector2 in [Vector2(384.0, 995.0), Vector2(598.0, 952.0), Vector2(1832.0, 382.0)]:
-		_spawn_stone_brazier_3d(pos_2d_to_3d(bz_pt))
+		SongCavernBuilder3D.spawn_bronze_beast_brazier(zone_env_root, pos_2d_to_3d(bz_pt))
 
 	var rk_pts: Array[Vector2] = [
 		Vector2(360.0, 860.0), Vector2(655.0, 895.0), Vector2(692.0, 616.0),
@@ -697,36 +703,7 @@ func _build_cangmu_cave_3d() -> void:
 		Vector2(1562.0, 928.0), Vector2(2235.0, 355.0),
 	]
 	for rk_i: int in range(rk_pts.size()):
-		ProceduralMeshLib3D.spawn_cliff_rock_cluster(zone_env_root, "CaveStalagmite_%d" % rk_i, pos_2d_to_3d(rk_pts[rk_i]), Vector3(1.35, 2.2, 1.35), 700 + rk_i)
-
-
-func _spawn_stone_brazier_3d(pos_3d: Vector3) -> MeshInstance3D:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3.ZERO, Vector3(0.0, 0.85, 0.0), 0.36, 0.28, 8, ProceduralMeshLib3D.COL_CLIFF_SLATE, ProceduralMeshLib3D.COL_STONE_BASE)
-	ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 0.85, 0.0), Vector3(0.0, 1.18, 0.0), 0.28, 0.52, 8, ProceduralMeshLib3D.COL_STONE_BASE, ProceduralMeshLib3D.COL_BRONZE_DARK)
-	ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 1.16, 0.0), Vector3(0.0, 1.48, 0.0), 0.36, 0.06, 7, ProceduralMeshLib3D.COL_FIRE_EMBER, Color(0.95, 0.72, 0.32, 0.99), true)
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.position = pos_3d
-	mi.mesh = st.commit()
-	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
-	zone_env_root.add_child(mi)
-	return mi
-
-
-func _spawn_treasure_chest_3d(node_name: String, pos_3d: Vector3) -> MeshInstance3D:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 0.32, 0.0), Vector3(1.05, 0.64, 0.72), ProceduralMeshLib3D.COL_TIMBER_DARK)
-	ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 0.68, 0.0), Vector3(1.10, 0.22, 0.76), ProceduralMeshLib3D.COL_BRONZE_DARK)
-	ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 0.48, 0.37), Vector3(0.20, 0.24, 0.08), ProceduralMeshLib3D.COL_BRONZE_GOLD)
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = node_name
-	mi.position = pos_3d
-	mi.mesh = st.commit()
-	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
-	zone_env_root.add_child(mi)
-	return mi
+		SongCavernBuilder3D.spawn_spirit_crystal_stalagmite(zone_env_root, "CaveStalagmite_%d" % rk_i, pos_2d_to_3d(rk_pts[rk_i]), Vector3(1.25, 1.85, 1.25), 700 + rk_i)
 
 
 func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -> void:
@@ -739,82 +716,18 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 	root_n.name = "InteractProp3D_" + id_str
 	root_n.position = p3
 	zone_env_root.add_child(root_n)
+	interactable_3d_map[id_str] = root_n
 	if _headless_mode:
-		interactable_3d_map[id_str] = root_n
 		return
 
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var has_mesh: bool = true
-
-	if kind == "stall":
-		# Woven straw mat + antique bronze sword fragment + celadon jars
-		ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 0.03, 0.0), Vector3(2.2, 0.05, 1.5), Color(0.62, 0.53, 0.36))
-		ProceduralMeshLib3D.add_box_to_st(st, Vector3(-0.45, 0.10, 0.12), Vector3(0.65, 0.08, 0.16), ProceduralMeshLib3D.COL_JADE_STELE)
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.45, 0.05, -0.20), Vector3(0.45, 0.42, -0.20), 0.18, 0.12, 8, Color(0.32, 0.48, 0.46), Color(0.45, 0.62, 0.58))
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.15, 0.05, 0.25), Vector3(0.15, 0.32, 0.25), 0.14, 0.16, 8, ProceduralMeshLib3D.COL_BRONZE_DARK, ProceduralMeshLib3D.COL_JADE_STELE)
-	elif kind == "shop":
-		# Rosewood pharmacy counter & medicine cabinet
-		ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 0.52, 0.0), Vector3(2.1, 1.04, 0.78), ProceduralMeshLib3D.COL_TIMBER_DARK)
-		ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 1.06, 0.0), Vector3(2.24, 0.08, 0.88), ProceduralMeshLib3D.COL_TIMBER_WARM)
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(-0.55, 1.10, 0.0), Vector3(-0.55, 1.44, 0.0), 0.15, 0.11, 8, Color(0.74, 0.72, 0.66), Color(0.82, 0.80, 0.74))
-	elif kind == "burnt_pill_pickup" or kind == "alley_culprit":
-		# Woven herb/slag basket in muted Song-Ming dark timber
-		var bcol: Color = Color(0.32, 0.27, 0.24) if kind == "alley_culprit" else Color(0.48, 0.39, 0.26)
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3.ZERO, Vector3(0.0, 0.62, 0.0), 0.34, 0.42, 9, Color(0.36, 0.29, 0.20), bcol)
-	elif kind.begins_with("herb"):
-		var hcol: Color = Color(0.28, 0.68, 0.50, 0.99)
-		if kind == "herb_fire":
-			hcol = Color(0.82, 0.36, 0.22, 0.99)
-		elif kind == "herb_corrupt":
-			hcol = Color(0.58, 0.34, 0.72, 0.99)
-		for hi: int in range(5):
-			var ha: float = float(hi) * TAU / 5.0
-			var tip: Vector3 = Vector3(cos(ha) * 0.42, 0.52 + float(hi % 2) * 0.14, sin(ha) * 0.42)
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 0.02, 0.0), tip, 0.10, 0.02, 5, hcol.darkened(0.28), hcol, true)
-	elif kind == "chest_poxue":
-		has_mesh = false
-		var ch_mi: MeshInstance3D = _spawn_treasure_chest_3d("ChestPoxueMesh", Vector3.ZERO)
-		ch_mi.reparent(root_n, false)
-	elif kind == "remains":
-		# Meditating ancient stone tablet & weathered sword relic
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3.ZERO, Vector3(0.0, 0.85, -0.1), 0.46, 0.24, 7, ProceduralMeshLib3D.COL_CLIFF_SLATE, ProceduralMeshLib3D.COL_STONE_BASE)
-		ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.32, 0.48, 0.15), Vector3(0.08, 0.96, 0.04), ProceduralMeshLib3D.COL_JADE_STELE)
-	elif kind == "fire_barrier":
-		# Dense thorny miasma vine wall across corridor (640, 1085)
-		for vi: int in range(7):
-			var vx: float = -1.35 + float(vi) * 0.45
-			var vz: float = sin(float(vi) * 1.7) * 0.35
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(vx, 0.0, vz), Vector3(vx * 0.82, 2.25, -vz), 0.22, 0.06, 6, Color(0.24, 0.14, 0.26), Color(0.38, 0.52, 0.28))
-	elif kind == "shortcut_gate":
-		# Ancient carved stone archway + central stone door slab
-		ProceduralMeshLib3D.add_box_to_st(st, Vector3(-1.15, 1.35, 0.0), Vector3(0.55, 2.70, 0.65), ProceduralMeshLib3D.COL_CLIFF_SLATE)
-		ProceduralMeshLib3D.add_box_to_st(st, Vector3(1.15, 1.35, 0.0), Vector3(0.55, 2.70, 0.65), ProceduralMeshLib3D.COL_CLIFF_SLATE)
-		ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 2.55, 0.0), Vector3(2.95, 0.48, 0.72), ProceduralMeshLib3D.COL_STONE_BASE)
-		var slab_st: SurfaceTool = SurfaceTool.new()
-		slab_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		ProceduralMeshLib3D.add_box_to_st(slab_st, Vector3(0.0, 1.18, 0.0), Vector3(1.75, 2.36, 0.34), ProceduralMeshLib3D.COL_STONE_BASE.darkened(0.15))
-		var slab_mi: MeshInstance3D = MeshInstance3D.new()
-		slab_mi.name = "GateDoorSlab"
-		slab_mi.mesh = slab_st.commit()
-		slab_mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
-		root_n.add_child(slab_mi)
-	elif kind == "beast_rescue":
-		has_mesh = false
+	if kind == "beast_rescue":
 		var beast_a: ProceduralActor3D = ProceduralActor3D.new()
 		root_n.add_child(beast_a)
-		beast_a.setup_character_3d("pet_fire_fox", 0.92)
+		beast_a.setup_character_3d("pet_fire_fox", 0.96)
 		beast_a.step_pose_3d(Vector2(0.8, 0.6), "down", 0.5, 0.0, 1, 0.0, 1.0, 0.0)
-	else:
-		has_mesh = false
+		return
 
-	if has_mesh and not _headless_mode:
-		var mi: MeshInstance3D = MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
-		root_n.add_child(mi)
-
-	interactable_3d_map[id_str] = root_n
+	SongCavernBuilder3D.populate_interactable_prop_3d(root_n, kind)
 
 
 func remove_interactable_prop_3d(id_str: String) -> void:
@@ -917,28 +830,33 @@ func spawn_slash_arc_3d(origin_2d: Vector2, dir_2d: Vector2, stage_idx: int, ele
 	total_slashes_spawned += 1
 	if vfx_root_3d == null or _headless_mode:
 		return
-	var core_c: Color = Color(0.78, 0.84, 0.80, 1.0)
-	var edge_c: Color = Color(0.28, 0.64, 0.62, 1.0)
+	var core_c: Color = Color(0.82, 0.86, 0.84, 1.0)
+	var edge_c: Color = Color(0.28, 0.66, 0.64, 1.0)
+	var ink_c: Color = Color(0.08, 0.14, 0.18, 1.0)
 	if element == "fire":
-		core_c = Color(0.90, 0.78, 0.48, 1.0)
-		edge_c = Color(0.84, 0.40, 0.24, 1.0)
+		core_c = Color(0.90, 0.80, 0.50, 1.0)
+		edge_c = Color(0.84, 0.38, 0.22, 1.0)
+		ink_c = Color(0.20, 0.08, 0.06, 1.0)
 	elif element == "wood":
-		core_c = Color(0.68, 0.84, 0.68, 1.0)
-		edge_c = Color(0.24, 0.58, 0.42, 1.0)
+		core_c = Color(0.72, 0.86, 0.72, 1.0)
+		edge_c = Color(0.24, 0.60, 0.42, 1.0)
+		ink_c = Color(0.08, 0.18, 0.13, 1.0)
 	elif element == "water":
-		core_c = Color(0.68, 0.80, 0.85, 1.0)
-		edge_c = Color(0.22, 0.48, 0.68, 1.0)
+		core_c = Color(0.72, 0.83, 0.86, 1.0)
+		edge_c = Color(0.22, 0.50, 0.70, 1.0)
 	elif element == "earth" or element == "gold_assist":
-		core_c = Color(0.84, 0.76, 0.52, 1.0)
-		edge_c = Color(0.68, 0.50, 0.24, 1.0)
+		core_c = Color(0.86, 0.78, 0.54, 1.0)
+		edge_c = Color(0.72, 0.52, 0.24, 1.0)
+		ink_c = Color(0.18, 0.12, 0.06, 1.0)
 
-	var radius: float = 2.35 if stage_idx == 1 else (2.75 if stage_idx == 2 else 3.25)
-	var sweep: float = 2.45 if stage_idx == 1 else (2.95 if stage_idx == 2 else 1.65)
-	var roll_tilt: float = -0.44 if stage_idx == 1 else (0.38 if stage_idx == 2 else 0.0)
+	var radius: float = 2.40 if stage_idx == 1 else (2.82 if stage_idx == 2 else 3.30)
+	var sweep: float = 2.48 if stage_idx == 1 else (2.98 if stage_idx == 2 else 1.85)
+	var roll_tilt: float = -0.42 if stage_idx == 1 else (0.36 if stage_idx == 2 else 0.0)
+	var has_echo: bool = (stage_idx >= 2 or element == "gold_assist")
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.mesh = ProceduralMeshLib3D.build_sword_slash_arc_mesh(radius, 1.12, sweep)
-	var smat: ShaderMaterial = ProceduralMeshLib3D.make_slash_material(core_c, edge_c)
+	mi.mesh = CombatVfxBuilder3D.get_crescent_slash_mesh(radius, 1.24, sweep, has_echo)
+	var smat: ShaderMaterial = CombatVfxBuilder3D.make_calligraphic_slash_material(core_c, edge_c, ink_c)
 	mi.material_override = smat
 	mi.position = pos_2d_to_3d(origin_2d, 1.05)
 	var yaw: float = atan2(dir_2d.x, dir_2d.y)
@@ -1001,17 +919,17 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 	comp.position = pos_2d_to_3d(impact_2d if not is_pei else start_2d.lerp(impact_2d, 0.35), start_h)
 	comp.step_pose_3d(dir, "attack_2" if is_pei else "cast_release", 0.12, 0.0, 2, 0.25, 0.95, 0.0)
 
-	# Expanding 3D ground shockwave / lotus ring
+	# Sculpted 12-spike golden sword-crown ring (Pei) / 8-petal celadon lotus array (Shen)
 	var ring_mi: MeshInstance3D = MeshInstance3D.new()
-	var tm: TorusMesh = TorusMesh.new()
-	tm.inner_radius = 1.45
-	tm.outer_radius = 1.85
-	ring_mi.mesh = tm
+	ring_mi.mesh = CombatVfxBuilder3D.get_assist_burst_ring_mesh(is_pei)
 	var rmat: StandardMaterial3D = StandardMaterial3D.new()
 	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.albedo_color = Color(0.76, 0.58, 0.26) if is_pei else Color(0.28, 0.68, 0.52)
+	rmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.vertex_color_use_as_albedo = true
+	rmat.albedo_color = Color(0.80, 0.62, 0.28, 0.88) if is_pei else Color(0.32, 0.72, 0.56, 0.86)
 	ring_mi.material_override = rmat
-	ring_mi.position = pos_2d_to_3d(impact_2d, 0.06)
+	ring_mi.position = pos_2d_to_3d(impact_2d, 0.05)
 	vfx_root_3d.add_child(ring_mi)
 	active_rings.append({"node": ring_mi, "age": 0.0, "dur": 0.62})
 
@@ -1033,19 +951,17 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 func spawn_flying_sword_3d(from_2d: Vector2, to_2d: Vector2, element: String = "metal") -> void:
 	if vfx_root_3d == null or _headless_mode:
 		return
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var col: Color = ProceduralActor3D.COL_BLADE_JADE
+	var col: Color = Color(0.42, 0.76, 0.72, 0.95)
 	if element == "fire":
-		col = Color(0.80, 0.42, 0.24, 0.98)
+		col = Color(0.82, 0.44, 0.24, 0.95)
 	elif element == "wood":
-		col = Color(0.32, 0.68, 0.48, 0.98)
-	ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 0.0, 0.0), Vector3(0.055, 0.025, 1.05), col)
+		col = Color(0.32, 0.70, 0.50, 0.95)
 	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = CombatVfxBuilder3D.get_flying_sword_projectile_mesh()
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(col.r, col.g, col.b, 1.0)
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = col
 	mi.material_override = mat
 	var p0: Vector3 = pos_2d_to_3d(from_2d, 1.15)
 	var p1: Vector3 = pos_2d_to_3d(to_2d, 0.95)
@@ -1070,10 +986,13 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 
 	if combat_delta > 0.0:
 		_anim_clock += combat_delta
+		SongBotanyBuilder3D.step_wind_time(_anim_clock)
 		if terrain_mat != null:
 			terrain_mat.set_shader_parameter("anim_time", _anim_clock)
 		if water_mat != null:
 			water_mat.set_shader_parameter("anim_time", _anim_clock)
+		if waterfall_mat != null:
+			waterfall_mat.set_shader_parameter("anim_time", _anim_clock * 2.4)
 
 	# Sync OmniLight3D enabled/flicker with PointLight2D (ensures T4-W4-02 lit vs unlit ROI matches physically!)
 	for ld: Dictionary in synced_omni_lights:

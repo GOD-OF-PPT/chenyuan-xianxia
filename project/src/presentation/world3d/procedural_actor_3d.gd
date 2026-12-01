@@ -126,6 +126,18 @@ const HUMAN_PROFILES: Dictionary = {
 		"back_prop": "straw_cape",
 		"hat": "bamboo_hat",
 	},
+	"enemy_miasma_shaman": {
+		"robe": Color(0.28, 0.18, 0.27, 0.88),
+		"skirt": Color(0.20, 0.14, 0.21, 0.90),
+		"trim": Color(0.46, 0.28, 0.42, 0.84),
+		"belt": Color(0.34, 0.26, 0.18, 0.85),
+		"hair": Color(0.22, 0.20, 0.22, 0.88),
+		"crown": Color(0.52, 0.36, 0.54, 0.98),
+		"wide_sleeve": true,
+		"sword_style": "shaman_staff",
+		"back_prop": "none",
+		"hat": "shaman_mask",
+	},
 }
 
 const COL_SKIN: Color = Color(0.82, 0.71, 0.62, 0.42)
@@ -149,6 +161,7 @@ var actor_mat: ShaderMaterial = null
 var outline_mat: ShaderMaterial = null
 
 var hand_r_attach: BoneAttachment3D = null
+var forearm_l_attach: BoneAttachment3D = null
 var chest_attach: BoneAttachment3D = null
 var head_attach: BoneAttachment3D = null
 var weapon_tip_marker: Marker3D = null
@@ -180,18 +193,29 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	outline_mat = ShaderMaterial.new()
 	outline_mat.shader = out_sh
 	outline_mat.set_shader_parameter("ink_color", Color(0.06, 0.07, 0.09, 1.0))
-	outline_mat.set_shader_parameter("outline_width", 0.010 if p_sprite_id != "boss_mist_wolf_king" else 0.022)
+	outline_mat.set_shader_parameter("outline_width", 0.0068 if p_sprite_id != "boss_mist_wolf_king" else 0.020)
 
 	actor_mat = ShaderMaterial.new()
 	actor_mat.shader = actor_sh
 	actor_mat.next_pass = outline_mat
 
 	is_boss_unit = (p_sprite_id == "boss_mist_wolf_king")
-	is_golem_unit = (p_sprite_id == "wood_golem")
+	is_golem_unit = (p_sprite_id == "wood_golem" or p_sprite_id == "enemy_wood_golem")
 	var is_quad_beast: bool = is_boss_unit or p_sprite_id.contains("wolf") or p_sprite_id.contains("fox") or p_sprite_id.contains("turtle")
 	is_humanoid = HUMAN_PROFILES.has(p_sprite_id) or is_golem_unit or not is_quad_beast
 	if DisplayServer.get_name() == "headless":
 		return
+
+	if is_humanoid and not is_golem_unit:
+		var brow_st: String = "sword"
+		if p_sprite_id == "shen_qinghe":
+			brow_st = "willow"
+		elif p_sprite_id == "npc_elder":
+			brow_st = "elder"
+		var ftex: Texture2D = ProceduralTexAtelier3D.get_wuxia_face_tex(p_sprite_id, Color(0.86, 0.75, 0.66), brow_st)
+		if ftex != null:
+			actor_mat.set_shader_parameter("use_face_tex", true)
+			actor_mat.set_shader_parameter("face_tex", ftex)
 
 	if is_humanoid:
 		_build_humanoid_rig(p_sprite_id, p_scale_mult)
@@ -273,10 +297,14 @@ func _build_humanoid_rig(p_id: String, p_scale_mult: float) -> void:
 	skeleton.add_child(body_mesh_inst)
 	body_mesh_inst.skeleton = NodePath("..")
 
-	# Attachments: Right-hand weapon, Chest back-gear, Head hats/masks
+	# Attachments: Right-hand weapon, Left-forearm offhand weapon, Chest back-gear, Head hats/masks
 	hand_r_attach = BoneAttachment3D.new()
 	hand_r_attach.bone_name = "hand_r"
 	skeleton.add_child(hand_r_attach)
+
+	forearm_l_attach = BoneAttachment3D.new()
+	forearm_l_attach.bone_name = "forearm_l"
+	skeleton.add_child(forearm_l_attach)
 
 	chest_attach = BoneAttachment3D.new()
 	chest_attach.bone_name = "chest"
@@ -305,79 +333,96 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 	if _human_mesh_cache.has(p_id):
 		return _human_mesh_cache[p_id] as ArrayMesh
 
-	if p_id == "wood_golem":
+	if p_id == "wood_golem" or p_id == "enemy_wood_golem":
 		var g_mesh: ArrayMesh = _build_wood_golem_mesh()
 		_human_mesh_cache[p_id] = g_mesh
 		return g_mesh
 
 	var prof: Dictionary = HUMAN_PROFILES.get(p_id, HUMAN_PROFILES["gu_changqing"]) as Dictionary
-	var col_robe: Color = prof["robe"] as Color
-	var col_skirt: Color = prof["skirt"] as Color
-	var col_trim: Color = prof["trim"] as Color
-	var col_belt: Color = prof["belt"] as Color
-	var col_hair: Color = prof["hair"] as Color
-	var col_crown: Color = prof["crown"] as Color
+	var raw_robe: Color = prof["robe"] as Color
+	var raw_skirt: Color = prof["skirt"] as Color
+	var raw_trim: Color = prof["trim"] as Color
+	var raw_belt: Color = prof["belt"] as Color
+	var raw_hair: Color = prof["hair"] as Color
+	var raw_crown: Color = prof["crown"] as Color
+
+	var col_robe: Color = Color(raw_robe.r, raw_robe.g, raw_robe.b, 0.75)
+	var col_skirt: Color = Color(raw_skirt.r, raw_skirt.g, raw_skirt.b, 0.75)
+	var col_trim: Color = Color(raw_trim.r, raw_trim.g, raw_trim.b, 0.75)
+	var col_belt: Color = Color(raw_belt.r, raw_belt.g, raw_belt.b, 0.75)
+	var col_hair: Color = Color(raw_hair.r, raw_hair.g, raw_hair.b, 0.62)
+	var col_crown: Color = Color(raw_crown.r, raw_crown.g, raw_crown.b, 0.86)
+	var col_skin_hand: Color = Color(0.88, 0.78, 0.70, 0.40)
+	var col_skin_face: Color = Color(0.88, 0.78, 0.70, 0.50)
 	var wide_sleeve: bool = bool(prof["wide_sleeve"])
 
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# 1. Left & Right Martial Boots (Y = 0.000 exactly grounded!)
+	# 1. Grounded Martial Boots ONLY (Y = 0.000 .. 0.220m, weighted 100% to b_shin — ZERO upper-leg tube to ever clip through the robe skirt!)
 	for leg_i: int in range(2):
-		var lx: float = -0.105 if leg_i == 0 else 0.105
-		var b_thigh: int = 10 if leg_i == 0 else 12
+		var lx: float = -0.095 if leg_i == 0 else 0.095
 		var b_shin: int = 11 if leg_i == 0 else 13
 		_add_skinned_loft_limb(
 			st,
 			[
-				Vector3(lx, 0.0, 0.04),
-				Vector3(lx, 0.08, 0.02),
-				Vector3(lx, 0.44, 0.0),
-				Vector3(lx, 0.86, 0.0),
+				Vector3(lx, 0.0, 0.045),
+				Vector3(lx, 0.055, 0.032),
+				Vector3(lx, 0.14, 0.008),
+				Vector3(lx, 0.23, 0.0),
 			],
 			[
-				Vector2(0.068, 0.125),
-				Vector2(0.062, 0.082),
-				Vector2(0.068, 0.072),
-				Vector2(0.082, 0.085),
+				Vector2(0.064, 0.118),
+				Vector2(0.060, 0.095),
+				Vector2(0.056, 0.066),
+				Vector2(0.048, 0.052),
 			],
 			10,
-			[COL_BOOTS, COL_BOOTS, COL_BOOTS.lightened(0.06), col_skirt.darkened(0.15)],
+			[COL_BOOTS, COL_BOOTS, COL_BOOTS.lightened(0.05), COL_BOOTS],
 			[
 				PackedInt32Array([b_shin, 0, 0, 0]),
 				PackedInt32Array([b_shin, 0, 0, 0]),
-				PackedInt32Array([b_shin, b_thigh, 0, 0]),
-				PackedInt32Array([b_thigh, 1, 0, 0]),
+				PackedInt32Array([b_shin, 0, 0, 0]),
+				PackedInt32Array([b_shin, 0, 0, 0]),
 			],
 			[
 				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
 				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
-				PackedFloat32Array([0.65, 0.35, 0.0, 0.0]),
-				PackedFloat32Array([0.80, 0.20, 0.0, 0.0]),
+				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
 			]
 		)
 
-	# 2. Continuous 12-Pleat Flowing Hanfu Robe Skirt (马面裙/道袍下摆 Y = 0.13 .. 0.94)
-	var sk_rings: int = 10
+	# 2. Continuous 12-Pleat Flowing Hanfu Skirt with Hard-Edge Duplicated Hem Trim Ring (零锯齿襕衫底边！)
+	var sk_ys: Array[float] = [0.13, 0.19, 0.1905, 0.34, 0.50, 0.66, 0.81, 0.93]
+	var sk_cols: Array[Color] = [
+		col_trim,
+		col_trim,
+		col_skirt,
+		col_skirt,
+		col_skirt.lightened(0.02),
+		col_skirt.lightened(0.03),
+		col_skirt.lightened(0.04),
+		col_skirt.lightened(0.04),
+	]
+	var sk_rings: int = sk_ys.size() - 1
 	var sk_segs: int = 28
-	var base_idx: int = 0
 	var sk_verts: Array[Dictionary] = []
 	for r: int in range(sk_rings + 1):
-		var v: float = float(r) / float(sk_rings) # 0 = ankle hem (0.13m), 1 = waist (0.94m)
-		var y: float = lerpf(0.13, 0.94, v)
-		var rx_base: float = lerpf(0.28, 0.145, pow(v, 0.82))
-		var rz_base: float = lerpf(0.24, 0.125, pow(v, 0.82))
-		var pleat_amp: float = 0.018 * (1.0 - v)
-		var r_col: Color = col_trim if v < 0.09 else col_skirt.lightened(0.04 * v)
+		var y: float = sk_ys[r]
+		var v: float = clampf((y - 0.13) / (0.93 - 0.13), 0.0, 1.0)
+		var rx_base: float = lerpf(0.275, 0.146, pow(v, 0.82))
+		var rz_base: float = lerpf(0.235, 0.124, pow(v, 0.82))
+		var pleat_amp: float = 0.016 * (1.0 - v)
+		var r_col: Color = sk_cols[r]
 		for s: int in range(sk_segs + 1):
 			var u: float = float(s) / float(sk_segs)
 			var ang: float = u * TAU
 			var pleat: float = cos(ang * 12.0) * pleat_amp
 			var px: float = sin(ang) * (rx_base + pleat)
 			var pz: float = cos(ang) * (rz_base + pleat)
-			var n: Vector3 = Vector3(sin(ang) * 1.1, 0.22, cos(ang) * 1.1).normalized()
-			# Smooth leg-follow weights so strides billow the skirt without stiff paper clipping!
-			var leg_blend: float = (1.0 - v) * 0.68
+			var n: Vector3 = Vector3(sin(ang) * 1.1, 0.20, cos(ang) * 1.1).normalized()
+			var leg_blend: float = (1.0 - v) * 0.58
 			var left_bias: float = clampf(0.5 - sin(ang) * 0.65, 0.0, 1.0)
 			var w_pelvis: float = 1.0 - leg_blend
 			var w_tl: float = leg_blend * left_bias
@@ -391,24 +436,28 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 				"w": PackedFloat32Array([w_pelvis, w_tl, w_tr, 0.0]),
 			})
 	for r: int in range(sk_rings):
+		if r == 1:
+			continue # Skip zero-height seam between hard trim ring and skirt body
 		for s: int in range(sk_segs):
-			var i0: int = base_idx + r * (sk_segs + 1) + s
+			var i0: int = r * (sk_segs + 1) + s
 			var i1: int = i0 + 1
 			var i2: int = i0 + (sk_segs + 1)
 			var i3: int = i2 + 1
 			_emit_skinned_tri(st, sk_verts[i0], sk_verts[i1], sk_verts[i2])
 			_emit_skinned_tri(st, sk_verts[i1], sk_verts[i3], sk_verts[i2])
 
-	# 3. Sculpted Torso + Waist Belt + Crossed Lapel (交领右衽 Y = 0.90 .. 1.49)
-	var tr_rings: int = 8
+	# 3. Pure Silk Brocade Torso (100% uniform col_robe — tapered smoothly to neck base!)
+	var tr_rings: int = 9
 	var tr_segs: int = 24
 	var tr_verts: Array[Dictionary] = []
 	for r: int in range(tr_rings + 1):
 		var v: float = float(r) / float(tr_rings)
-		var y: float = lerpf(0.90, 1.49, v)
-		# Tapered waist -> athletic chest -> sloped shoulders (削肩)
-		var profile_w: float = 0.148 + 0.055 * sin(v * PI * 0.82) - 0.045 * pow(v, 3.0)
-		var profile_d: float = 0.118 + 0.028 * sin(v * PI * 0.78) - 0.025 * pow(v, 3.0)
+		var y: float = lerpf(0.90, 1.50, v)
+		var profile_w: float = 0.146 + 0.056 * sin(v * PI * 0.80) - 0.045 * pow(v, 2.8)
+		var profile_d: float = 0.116 + 0.028 * sin(v * PI * 0.76) - 0.026 * pow(v, 2.8)
+		if r == tr_rings:
+			profile_w = 0.062
+			profile_d = 0.062
 		var w_chest: float = smoothstep(0.35, 0.85, v)
 		var w_spine: float = (1.0 - w_chest) * smoothstep(0.05, 0.45, v)
 		var w_pel: float = maxf(0.0, 1.0 - w_chest - w_spine)
@@ -418,23 +467,11 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 			var ang: float = u * TAU
 			var sx: float = sin(ang)
 			var cz: float = cos(ang)
-			var px: float = sx * profile_w
-			var pz: float = cz * profile_d
-			var c_here: Color = col_robe
-			if v < 0.16:
-				c_here = col_belt if absf(sx) > 0.22 or cz < 0.0 else col_crown
-			elif cz > 0.35 and v > 0.42:
-				# Authentic crossed right-over-left lapel (交领右衽)
-				var diag: float = sx + (v - 0.68) * 0.95
-				if absf(diag) < 0.14:
-					c_here = col_trim
-				elif v > 0.74 and absf(sx) < 0.28:
-					c_here = COL_INNER_COLLAR
 			tr_verts.append({
-				"p": Vector3(px, y, pz),
-				"n": Vector3(sx, 0.12, cz).normalized(),
+				"p": Vector3(sx * profile_w, y, cz * profile_d),
+				"n": Vector3(sx, 0.25 if r == tr_rings else 0.12, cz).normalized(),
 				"uv": Vector2(u, v),
-				"c": c_here,
+				"c": col_robe,
 				"b": PackedInt32Array([1, 2, 3, 0]),
 				"w": PackedFloat32Array([w_pel, w_spine, w_chest, 0.0]),
 			})
@@ -447,7 +484,97 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 			_emit_skinned_tri(st, tr_verts[i0], tr_verts[i1], tr_verts[i2])
 			_emit_skinned_tri(st, tr_verts[i1], tr_verts[i3], tr_verts[i2])
 
-	# 4. Left & Right Draped Hanfu Sleeves + Hands (自然垂顺衣袖)
+	# 3B. Real 3D Sculpted Waist Sash Belt (束腰玉带) + Front Jade Belt Clasp + Neck-Wrapped Crossed Collar Lapels (贴颈立体交领右衽)
+	_add_skinned_loft_limb(
+		st,
+		[Vector3(0.0, 0.90, 0.0), Vector3(0.0, 0.95, 0.0), Vector3(0.0, 1.00, 0.0)],
+		[Vector2(0.158, 0.130), Vector2(0.162, 0.134), Vector2(0.158, 0.130)],
+		20,
+		[col_belt.darkened(0.10), col_belt, col_belt.lightened(0.08)],
+		[PackedInt32Array([1, 2, 0, 0]), PackedInt32Array([1, 2, 0, 0]), PackedInt32Array([2, 1, 0, 0])],
+		[PackedFloat32Array([0.8, 0.2, 0.0, 0.0]), PackedFloat32Array([0.6, 0.4, 0.0, 0.0]), PackedFloat32Array([0.6, 0.4, 0.0, 0.0])]
+	)
+	_add_skinned_loft_limb(
+		st,
+		[Vector3(0.0, 0.915, 0.130), Vector3(0.0, 0.985, 0.132)],
+		[Vector2(0.036, 0.014), Vector2(0.036, 0.014)],
+		6,
+		[col_crown, col_crown],
+		[PackedInt32Array([1, 2, 0, 0]), PackedInt32Array([2, 1, 0, 0])],
+		[PackedFloat32Array([0.7, 0.3, 0.0, 0.0]), PackedFloat32Array([0.6, 0.4, 0.0, 0.0])]
+	)
+	# 内衬雪白中衣护领（自后颈两侧贴合包裹至前胸 V 字口）
+	var inner_collar_col: Color = Color(0.86, 0.85, 0.82, 0.75)
+	for side_lap: float in [-1.0, 1.0]:
+		_add_skinned_loft_limb(
+			st,
+			[
+				Vector3(side_lap * 0.048, 1.515, -0.025),
+				Vector3(side_lap * 0.062, 1.485, 0.048),
+				Vector3(side_lap * 0.038, 1.385, 0.118),
+				Vector3(0.0, 1.29, 0.140),
+			],
+			[Vector2(0.014, 0.010), Vector2(0.016, 0.010), Vector2(0.018, 0.010), Vector2(0.014, 0.008)],
+			6,
+			[inner_collar_col, inner_collar_col, inner_collar_col, inner_collar_col],
+			[PackedInt32Array([3, 0, 0, 0]), PackedInt32Array([3, 0, 0, 0]), PackedInt32Array([3, 0, 0, 0]), PackedInt32Array([3, 2, 0, 0])],
+			[PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([0.85, 0.15, 0.0, 0.0])]
+		)
+	# 右襟底领（自右颈侧顺势下折）
+	_add_skinned_loft_limb(
+		st,
+		[
+			Vector3(0.056, 1.51, -0.020),
+			Vector3(0.072, 1.475, 0.058),
+			Vector3(0.042, 1.355, 0.132),
+			Vector3(-0.012, 1.23, 0.145),
+		],
+		[Vector2(0.018, 0.010), Vector2(0.022, 0.011), Vector2(0.024, 0.011), Vector2(0.018, 0.009)],
+		6,
+		[col_trim, col_trim, col_trim, col_trim],
+		[PackedInt32Array([3, 0, 0, 0]), PackedInt32Array([3, 0, 0, 0]), PackedInt32Array([3, 0, 0, 0]), PackedInt32Array([3, 2, 0, 0])],
+		[PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([0.8, 0.2, 0.0, 0.0])]
+	)
+	# 左襟压右襟（自左后颈环抱前胸斜贯右腰束带！）
+	_add_skinned_loft_limb(
+		st,
+		[
+			Vector3(-0.056, 1.51, -0.020),
+			Vector3(-0.072, 1.475, 0.058),
+			Vector3(-0.032, 1.355, 0.136),
+			Vector3(0.022, 1.215, 0.148),
+			Vector3(0.076, 1.085, 0.140),
+			Vector3(0.102, 0.99, 0.128),
+		],
+		[
+			Vector2(0.018, 0.010),
+			Vector2(0.022, 0.011),
+			Vector2(0.025, 0.012),
+			Vector2(0.025, 0.012),
+			Vector2(0.023, 0.011),
+			Vector2(0.018, 0.010),
+		],
+		6,
+		[col_trim, col_trim, col_trim, col_trim, col_trim, col_trim],
+		[
+			PackedInt32Array([3, 0, 0, 0]),
+			PackedInt32Array([3, 0, 0, 0]),
+			PackedInt32Array([3, 0, 0, 0]),
+			PackedInt32Array([3, 2, 0, 0]),
+			PackedInt32Array([2, 3, 0, 0]),
+			PackedInt32Array([2, 1, 0, 0]),
+		],
+		[
+			PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+			PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+			PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+			PackedFloat32Array([0.85, 0.15, 0.0, 0.0]),
+			PackedFloat32Array([0.65, 0.35, 0.0, 0.0]),
+			PackedFloat32Array([0.60, 0.40, 0.0, 0.0]),
+		]
+	)
+
+	# 4. Left & Right Draped Hanfu Wide Sleeves (100% Cloth Cuff) + Separate Sculpted 3D Hands (零尖锥鬼手！)
 	for side_i: int in range(2):
 		var sgn: float = -1.0 if side_i == 0 else 1.0
 		var b_upper: int = 5 if side_i == 0 else 7
@@ -457,20 +584,20 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 		_add_skinned_sleeve_limb(
 			st,
 			[
-				Vector3(sgn * 0.17, 1.43, 0.0),
-				Vector3(sgn * 0.26, 1.28, 0.01),
-				Vector3(sgn * 0.34, 1.12, 0.04),
-				Vector3(sgn * 0.39, 0.98, 0.08),
-				Vector3(sgn * 0.41, 0.93, 0.10),
+				Vector3(sgn * 0.145, 1.44, 0.0),
+				Vector3(sgn * 0.245, 1.29, 0.01),
+				Vector3(sgn * 0.335, 1.13, 0.04),
+				Vector3(sgn * 0.388, 0.99, 0.075),
+				Vector3(sgn * 0.382, 0.99, 0.072),
 			],
 			[
-				Vector2(0.068, 0.072),
-				Vector2(0.076, 0.105 if wide_sleeve else 0.072),
+				Vector2(0.076, 0.078),
+				Vector2(0.078, 0.108 if wide_sleeve else 0.072),
 				Vector2(0.082 if wide_sleeve else 0.058, sleeve_drop),
-				Vector2(0.074 if wide_sleeve else 0.050, sleeve_drop * 0.92),
-				Vector2(0.036, 0.038),
+				Vector2(0.072 if wide_sleeve else 0.048, sleeve_drop * 0.90),
+				Vector2(0.028, 0.032),
 			],
-			[col_robe, col_robe, col_robe.lightened(0.03), cuff_col, COL_SKIN],
+			[col_robe, col_robe, col_robe.lightened(0.03), cuff_col, col_robe.darkened(0.45)],
 			[
 				PackedInt32Array([3, b_upper, 0, 0]),
 				PackedInt32Array([b_upper, b_fore, 0, 0]),
@@ -479,34 +606,58 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 				PackedInt32Array([b_fore, 0, 0, 0]),
 			],
 			[
-				PackedFloat32Array([0.35, 0.65, 0.0, 0.0]),
+				PackedFloat32Array([0.45, 0.55, 0.0, 0.0]),
 				PackedFloat32Array([0.75, 0.25, 0.0, 0.0]),
 				PackedFloat32Array([0.25, 0.75, 0.0, 0.0]),
 				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
 				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
 			]
 		)
+		# 独立圆润腕掌建模（自广袖口自然探出）
+		_add_skinned_loft_limb(
+			st,
+			[
+				Vector3(sgn * 0.382, 1.00, 0.072),
+				Vector3(sgn * 0.405, 0.945, 0.095),
+				Vector3(sgn * 0.415, 0.905, 0.112),
+			],
+			[
+				Vector2(0.028, 0.028),
+				Vector2(0.034, 0.026),
+				Vector2(0.018, 0.016),
+			],
+			8,
+			[col_skin_hand, col_skin_hand, col_skin_hand.darkened(0.06)],
+			[
+				PackedInt32Array([b_fore, 0, 0, 0]),
+				PackedInt32Array([b_fore, 0, 0, 0]),
+				PackedInt32Array([b_fore, 0, 0, 0]),
+			],
+			[
+				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+			]
+		)
 
-	# 5. Sculpted Neck, Jawline Cranium, Sword-Brows/Eyes & Layered Hair Crown (Y = 1.46 .. 1.84)
-	var hd_rings: int = 9
-	var hd_segs: int = 22
-	var hd_verts: Array[Dictionary] = []
-	var head_profiles: Array[Vector2] = [
-		Vector2(0.055, 0.055), # 0: neck base 1.46
-		Vector2(0.058, 0.060), # 1: neck top 1.52
-		Vector2(0.076, 0.088), # 2: chin/jaw 1.55
-		Vector2(0.102, 0.112), # 3: cheeks/nose 1.61
-		Vector2(0.108, 0.118), # 4: eyes/brows 1.66
-		Vector2(0.112, 0.122), # 5: forehead/hairline 1.71
-		Vector2(0.102, 0.115), # 6: cranium upper 1.75
-		Vector2(0.052, 0.058), # 7: topknot base 1.79
-		Vector2(0.044, 0.048), # 8: topknot crown 1.84
-		Vector2(0.008, 0.008), # 9: crown tip 1.86
+	# 5A. Seamless Porcelain Face & Neck Mesh (100% pure v_tag = 0.50 across ALL vertices — ZERO black forehead bleed!)
+	var hd_ys: Array[float] = [1.46, 1.52, 1.55, 1.605, 1.655, 1.705, 1.745, 1.765]
+	var hd_rads: Array[Vector2] = [
+		Vector2(0.054, 0.054),
+		Vector2(0.056, 0.058),
+		Vector2(0.076, 0.088),
+		Vector2(0.098, 0.110),
+		Vector2(0.104, 0.116),
+		Vector2(0.104, 0.115),
+		Vector2(0.084, 0.094),
+		Vector2(0.020, 0.022),
 	]
-	var head_ys: Array[float] = [1.46, 1.52, 1.55, 1.61, 1.66, 1.71, 1.75, 1.79, 1.84, 1.86]
+	var hd_rings: int = hd_ys.size() - 1
+	var hd_segs: int = 24
+	var hd_verts: Array[Dictionary] = []
 	for r: int in range(hd_rings + 1):
-		var y: float = head_ys[r]
-		var rad2: Vector2 = head_profiles[r]
+		var y: float = hd_ys[r]
+		var rad2: Vector2 = hd_rads[r]
 		var w_hd: float = 0.0 if r == 0 else (0.55 if r == 1 else 1.0)
 		var w_ch: float = 1.0 - w_hd
 		for s: int in range(hd_segs + 1):
@@ -514,24 +665,19 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 			var ang: float = u * TAU
 			var sx: float = sin(ang)
 			var cz: float = cos(ang)
-			var nose_bump: float = 0.016 * maxf(0.0, 1.0 - absf(sx) * 5.0) * maxf(0.0, cz) if (r == 3 or r == 4) else 0.0
+			var nose_bump: float = 0.015 * maxf(0.0, 1.0 - absf(sx) * 5.2) * maxf(0.0, cz) if (r == 3 or r == 4) else 0.0
 			var px: float = sx * rad2.x
 			var pz: float = cz * rad2.y + nose_bump
-			var c_h: Color = COL_SKIN
-			if r >= 7:
-				c_h = col_crown if r == 7 else col_hair
-			elif r >= 5:
-				c_h = col_hair if (cz < 0.45 or r == 6) else COL_SKIN
-			elif r >= 2 and cz < 0.12:
-				c_h = col_hair
-			elif r == 4 and cz > 0.72 and absf(sx) > 0.22 and absf(sx) < 0.56:
-				# Crisp dark eyes & brows!
-				c_h = Color(0.07, 0.08, 0.10, 0.50)
+			# 无接缝正面五官映射；侧面与颈部映射到瓷肌边缘（u=0.04/0.96），全程保持 v_tag = 0.50！
+			var fu: float = 0.04 if sx < 0.0 else 0.96
+			var fv: float = clampf(inverse_lerp(1.735, 1.535, y), 0.04, 0.96)
+			if cz > 0.05:
+				fu = clampf(0.5 + atan2(sx, cz) / (PI * 0.58) * 0.5, 0.04, 0.96)
 			hd_verts.append({
 				"p": Vector3(px, y, pz),
-				"n": Vector3(sx, 0.22 if r >= 5 else 0.05, cz).normalized(),
-				"uv": Vector2(u, float(r) / float(hd_rings)),
-				"c": c_h,
+				"n": Vector3(sx, 0.22 if r >= 5 else 0.06, cz).normalized(),
+				"uv": Vector2(fu, fv),
+				"c": col_skin_face,
 				"b": PackedInt32Array([4, 3, 0, 0]),
 				"w": PackedFloat32Array([w_hd, w_ch, 0.0, 0.0]),
 			})
@@ -544,23 +690,112 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 			_emit_skinned_tri(st, hd_verts[i0], hd_verts[i1], hd_verts[i2])
 			_emit_skinned_tri(st, hd_verts[i1], hd_verts[i3], hd_verts[i2])
 
-	# Flowing long back hair drape (披肩长发与束发飘带)
+	# 5B. Separate 3D Sculpted Wuxia Hair Cap, Topknot Crown, Forehead Parted Fringe, Temple Side-Bangs & Back Hair (100% pure v_tag = 0.62!)
+	# (a) 后脑与颅顶饱满发壳（包裹后颅与头顶，绝不污染前额肤色！）
+	var cap_ys: Array[float] = [1.53, 1.61, 1.69, 1.735, 1.775, 1.795]
+	var cap_rads: Array[Vector2] = [
+		Vector2(0.088, 0.096),
+		Vector2(0.110, 0.120),
+		Vector2(0.114, 0.124),
+		Vector2(0.110, 0.120),
+		Vector2(0.072, 0.078),
+		Vector2(0.015, 0.015),
+	]
+	var cap_segs: int = 20
+	var cap_verts: Array[Dictionary] = []
+	for r: int in range(cap_ys.size()):
+		var cy_h: float = cap_ys[r]
+		var crad: Vector2 = cap_rads[r]
+		var v_cap: float = float(r) / float(cap_ys.size() - 1)
+		var arc_half: float = PI if r >= 3 else (PI * 0.78 if r == 2 else PI * 0.66)
+		for s: int in range(cap_segs + 1):
+			var u_c: float = float(s) / float(cap_segs)
+			var ang_back: float = PI + lerpf(-arc_half, arc_half, u_c)
+			var sx_c: float = sin(ang_back)
+			var cz_c: float = cos(ang_back)
+			# Subtle widow's peak dip at front center on ring 3
+			var peak_dip: float = -0.018 * exp(-pow(sx_c * 3.6, 2.0)) * maxf(0.0, cz_c) if r == 3 else 0.0
+			cap_verts.append({
+				"p": Vector3(sx_c * crad.x, cy_h + peak_dip, cz_c * crad.y),
+				"n": Vector3(sx_c, 0.28 + v_cap * 0.4, cz_c).normalized(),
+				"uv": Vector2(u_c, v_cap),
+				"c": col_hair,
+				"b": PackedInt32Array([4, 0, 0, 0]),
+				"w": PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+			})
+	for r: int in range(cap_ys.size() - 1):
+		for s: int in range(cap_segs):
+			var i0: int = r * (cap_segs + 1) + s
+			var i1: int = i0 + 1
+			var i2: int = i0 + (cap_segs + 1)
+			var i3: int = i2 + 1
+			_emit_skinned_tri(st, cap_verts[i0], cap_verts[i1], cap_verts[i2])
+			_emit_skinned_tri(st, cap_verts[i1], cap_verts[i3], cap_verts[i2])
+
+	# (b) 头顶束发高髻与玉冠座
+	_add_skinned_loft_limb(
+		st,
+		[Vector3(0.0, 1.77, -0.015), Vector3(0.0, 1.815, -0.018), Vector3(0.0, 1.865, -0.020), Vector3(0.0, 1.885, -0.020)],
+		[Vector2(0.050, 0.054), Vector2(0.052, 0.056), Vector2(0.044, 0.048), Vector2(0.012, 0.012)],
+		12,
+		[col_crown, col_hair, col_hair, col_hair],
+		[PackedInt32Array([4, 0, 0, 0]), PackedInt32Array([4, 0, 0, 0]), PackedInt32Array([4, 0, 0, 0]), PackedInt32Array([4, 0, 0, 0])],
+		[PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0])]
+	)
+
+	# (c) 前额八字剑侠刘海 + 垂落胸前的修长双鬓发束（无缝衔接鬓角发壳！）
+	for sb_s: float in [-1.0, 1.0]:
+		_add_skinned_loft_limb(
+			st,
+			[
+				Vector3(sb_s * 0.014, 1.736, 0.120),
+				Vector3(sb_s * 0.070, 1.708, 0.102),
+				Vector3(sb_s * 0.104, 1.628, 0.068),
+				Vector3(sb_s * 0.098, 1.515, 0.068),
+				Vector3(sb_s * 0.084, 1.405, 0.078),
+			],
+			[
+				Vector2(0.026, 0.016),
+				Vector2(0.036, 0.022),
+				Vector2(0.026, 0.022),
+				Vector2(0.017, 0.015),
+				Vector2(0.005, 0.005),
+			],
+			7,
+			[col_hair, col_hair, col_hair, col_hair, col_hair],
+			[
+				PackedInt32Array([4, 0, 0, 0]),
+				PackedInt32Array([4, 0, 0, 0]),
+				PackedInt32Array([4, 0, 0, 0]),
+				PackedInt32Array([4, 3, 0, 0]),
+				PackedInt32Array([3, 4, 0, 0]),
+			],
+			[
+				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+				PackedFloat32Array([0.75, 0.25, 0.0, 0.0]),
+				PackedFloat32Array([0.65, 0.35, 0.0, 0.0]),
+			]
+		)
+
+	# (d) 披肩墨发与双束发丝绦飘带
 	_add_skinned_loft_limb(
 		st,
 		[
-			Vector3(0.0, 1.66, -0.10),
-			Vector3(0.0, 1.44, -0.14),
-			Vector3(0.0, 1.18, -0.16),
-			Vector3(0.0, 0.98, -0.17),
+			Vector3(0.0, 1.68, -0.105),
+			Vector3(0.0, 1.44, -0.138),
+			Vector3(0.0, 1.18, -0.155),
+			Vector3(0.0, 0.98, -0.168),
 		],
 		[
-			Vector2(0.085, 0.025),
-			Vector2(0.105, 0.022),
-			Vector2(0.090, 0.018),
-			Vector2(0.045, 0.012),
+			Vector2(0.092, 0.024),
+			Vector2(0.114, 0.020),
+			Vector2(0.096, 0.016),
+			Vector2(0.048, 0.010),
 		],
 		8,
-		[col_hair, col_hair, col_hair, col_crown],
+		[col_hair, col_hair, col_hair, col_hair],
 		[
 			PackedInt32Array([4, 0, 0, 0]),
 			PackedInt32Array([3, 4, 0, 0]),
@@ -574,6 +809,36 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 			PackedFloat32Array([0.6, 0.4, 0.0, 0.0]),
 		]
 	)
+	for rb_s: float in [-1.0, 1.0]:
+		_add_skinned_loft_limb(
+			st,
+			[
+				Vector3(rb_s * 0.032, 1.78, -0.05),
+				Vector3(rb_s * 0.075, 1.56, -0.13),
+				Vector3(rb_s * 0.115, 1.32, -0.175),
+				Vector3(rb_s * 0.140, 1.10, -0.195),
+			],
+			[
+				Vector2(0.018, 0.007),
+				Vector2(0.022, 0.006),
+				Vector2(0.018, 0.005),
+				Vector2(0.007, 0.004),
+			],
+			6,
+			[col_crown, col_trim, col_trim, col_crown],
+			[
+				PackedInt32Array([4, 0, 0, 0]),
+				PackedInt32Array([4, 3, 0, 0]),
+				PackedInt32Array([3, 2, 0, 0]),
+				PackedInt32Array([2, 1, 0, 0]),
+			],
+			[
+				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
+				PackedFloat32Array([0.6, 0.4, 0.0, 0.0]),
+				PackedFloat32Array([0.6, 0.4, 0.0, 0.0]),
+				PackedFloat32Array([0.5, 0.5, 0.0, 0.0]),
+			]
+		)
 
 	var mesh: ArrayMesh = st.commit()
 	_human_mesh_cache[p_id] = mesh
@@ -581,58 +846,7 @@ func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 
 
 func _build_wood_golem_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var col_bark: Color = Color(0.24, 0.19, 0.14, 0.88)
-	var col_moss: Color = Color(0.20, 0.38, 0.27, 0.85)
-	var col_rune: Color = Color(0.35, 0.72, 0.56, 0.99)
-
-	for leg_i: int in range(2):
-		var lx: float = -0.18 if leg_i == 0 else 0.18
-		var bt: int = 10 if leg_i == 0 else 12
-		var bs: int = 11 if leg_i == 0 else 13
-		_add_skinned_loft_limb(
-			st,
-			[Vector3(lx, 0.0, 0.0), Vector3(lx, 0.45, 0.0), Vector3(lx, 0.88, 0.0)],
-			[Vector2(0.13, 0.14), Vector2(0.11, 0.11), Vector2(0.14, 0.14)],
-			7,
-			[col_bark.darkened(0.15), col_bark, col_moss],
-			[PackedInt32Array([bs, 0, 0, 0]), PackedInt32Array([bs, bt, 0, 0]), PackedInt32Array([bt, 1, 0, 0])],
-			[PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([0.6, 0.4, 0.0, 0.0]), PackedFloat32Array([0.8, 0.2, 0.0, 0.0])]
-		)
-	_add_skinned_loft_limb(
-		st,
-		[Vector3(0.0, 0.82, 0.0), Vector3(0.0, 1.18, 0.0), Vector3(0.0, 1.54, 0.0), Vector3(0.0, 1.82, 0.04)],
-		[Vector2(0.24, 0.20), Vector2(0.34, 0.26), Vector2(0.38, 0.28), Vector2(0.18, 0.18)],
-		8,
-		[col_bark, col_rune, col_moss, col_bark.lightened(0.08)],
-		[
-			PackedInt32Array([1, 0, 0, 0]),
-			PackedInt32Array([2, 3, 0, 0]),
-			PackedInt32Array([3, 0, 0, 0]),
-			PackedInt32Array([4, 0, 0, 0]),
-		],
-		[
-			PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
-			PackedFloat32Array([0.5, 0.5, 0.0, 0.0]),
-			PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
-			PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
-		]
-	)
-	for side_i: int in range(2):
-		var sgn: float = -1.0 if side_i == 0 else 1.0
-		var bu: int = 5 if side_i == 0 else 7
-		var bf: int = 6 if side_i == 0 else 8
-		_add_skinned_loft_limb(
-			st,
-			[Vector3(sgn * 0.34, 1.46, 0.0), Vector3(sgn * 0.48, 1.12, 0.06), Vector3(sgn * 0.52, 0.72, 0.12)],
-			[Vector2(0.14, 0.14), Vector2(0.12, 0.12), Vector2(0.16, 0.16)],
-			7,
-			[col_moss, col_bark, col_bark.darkened(0.10)],
-			[PackedInt32Array([bu, 0, 0, 0]), PackedInt32Array([bu, bf, 0, 0]), PackedInt32Array([bf, 0, 0, 0])],
-			[PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([0.4, 0.6, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0])]
-		)
-	return st.commit()
+	return BeastSculptor3D.build_wood_golem_mesh()
 
 
 func _attach_human_props(p_id: String) -> void:
@@ -643,97 +857,62 @@ func _attach_human_props(p_id: String) -> void:
 	var back_prop: String = str(prof["back_prop"])
 	var hat_kind: String = str(prof["hat"])
 
-	# Weapon in hand_r
+	# 1. Right-hand (and dual-wield left-hand) forged wuxia weapons
 	if sw_style != "none":
-		var wst: SurfaceTool = SurfaceTool.new()
-		wst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if sw_style == "qingfeng" or sw_style == "broadsword":
-			var blade_len: float = 1.06 if sw_style == "qingfeng" else 1.16
-			var blade_w: float = 0.042 if sw_style == "qingfeng" else 0.078
-			var guard_col: Color = ProceduralMeshLib3D.COL_BRONZE_GOLD
-			ProceduralMeshLib3D.add_box_to_st(wst, Vector3(0.0, 0.0, -0.09), Vector3(0.032, 0.032, 0.18), ProceduralMeshLib3D.COL_TIMBER_DARK)
-			ProceduralMeshLib3D.add_box_to_st(wst, Vector3(0.0, 0.0, 0.02), Vector3(blade_w * 2.8, 0.042, 0.036), guard_col)
-			ProceduralMeshLib3D.add_box_to_st(wst, Vector3(0.0, 0.0, blade_len * 0.44), Vector3(blade_w, 0.016, blade_len * 0.84), COL_BLADE_STEEL)
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(wst, Vector3(0.0, 0.0, blade_len * 0.86), Vector3(0.0, 0.0, blade_len + 0.06), blade_w * 0.52, 0.004, 4, COL_BLADE_STEEL, COL_BLADE_JADE)
-			weapon_tip_marker.position = Vector3(0.0, 0.0, blade_len)
-		elif sw_style == "twin_blades":
-			ProceduralMeshLib3D.add_box_to_st(wst, Vector3(0.0, 0.0, 0.36), Vector3(0.048, 0.018, 0.78), COL_BLADE_STEEL.darkened(0.15))
-			weapon_tip_marker.position = Vector3(0.0, 0.0, 0.76)
-		elif sw_style == "shaman_staff":
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(wst, Vector3(0.0, -0.55, 0.0), Vector3(0.0, 0.85, 0.06), 0.032, 0.042, 6, ProceduralMeshLib3D.COL_CAVE_ROOT, ProceduralMeshLib3D.COL_TIMBER_WARM)
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(wst, Vector3(0.0, 0.85, 0.06), Vector3(0.0, 1.08, 0.08), 0.10, 0.02, 6, Color(0.54, 0.30, 0.56, 0.99), Color(0.68, 0.42, 0.68, 0.99))
-			weapon_tip_marker.position = Vector3(0.0, 1.0, 0.08)
-		elif sw_style == "herb_vial":
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(wst, Vector3(0.0, 0.0, 0.04), Vector3(0.0, 0.16, 0.06), 0.052, 0.024, 8, COL_BLADE_JADE, COL_INNER_COLLAR)
-			weapon_tip_marker.position = Vector3(0.0, 0.16, 0.08)
-		elif sw_style == "wood_cane":
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(wst, Vector3(0.0, -0.82, 0.04), Vector3(0.0, 0.18, 0.04), 0.024, 0.032, 6, ProceduralMeshLib3D.COL_TIMBER_WARM, ProceduralMeshLib3D.COL_TIMBER_DARK)
-
+		var wd: Dictionary = ActorRegaliaBuilder3D.get_weapon_mesh_and_tip(sw_style, false)
 		var w_mi: MeshInstance3D = MeshInstance3D.new()
 		w_mi.name = "WeaponMesh"
-		w_mi.mesh = wst.commit()
+		w_mi.mesh = wd["mesh"] as ArrayMesh
 		w_mi.material_override = actor_mat
 		hand_r_attach.add_child(w_mi)
+		weapon_tip_marker.position = wd["tip"] as Vector3
 
-	# Back gear on chest_attach
+		if sw_style == "twin_blades" and forearm_l_attach != null:
+			var lwd: Dictionary = ActorRegaliaBuilder3D.get_weapon_mesh_and_tip("twin_blades", true)
+			var lw_mi: MeshInstance3D = MeshInstance3D.new()
+			lw_mi.name = "OffhandWeaponMesh"
+			lw_mi.position = Vector3(-0.05, -0.20, 0.05)
+			lw_mi.rotation_degrees = Vector3(42.0, 8.0, 0.0)
+			lw_mi.mesh = lwd["mesh"] as ArrayMesh
+			lw_mi.material_override = actor_mat
+			forearm_l_attach.add_child(lw_mi)
+
+	# 2. Waist double-fish jade pendant & silk tassel
+	var gear_st: SurfaceTool = SurfaceTool.new()
+	gear_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(gear_st, Vector3(0.145, -0.44, 0.08), Vector3(0.145, -0.34, 0.09), 0.036, 0.036, 10, ActorRegaliaBuilder3D.COL_JADE_METAL, ActorRegaliaBuilder3D.COL_JADE_METAL)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(gear_st, Vector3(0.145, -0.58, 0.08), Vector3(0.145, -0.44, 0.08), 0.008, 0.018, 6, ActorRegaliaBuilder3D.COL_TASSEL_RED, ActorRegaliaBuilder3D.COL_TASSEL_RED)
+	var g_mi: MeshInstance3D = MeshInstance3D.new()
+	g_mi.name = "WaistJadeMesh"
+	g_mi.mesh = gear_st.commit()
+	g_mi.material_override = actor_mat
+	chest_attach.add_child(g_mi)
+
+	# 3. Back regalia (Duanyu 7-star sword casket / 5-herb bamboo basket / draped silk cloak / 3-tier straw cape)
 	if back_prop != "none":
-		var bst: SurfaceTool = SurfaceTool.new()
-		bst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if back_prop == "sword_box":
-			# Carved dark-jade 断玉剑匣 slung diagonally across back
-			ProceduralMeshLib3D.add_box_to_st(bst, Vector3(-0.02, 0.02, -0.16), Vector3(0.19, 0.78, 0.10), Color(0.14, 0.22, 0.24, 0.88), 0.0)
-			ProceduralMeshLib3D.add_box_to_st(bst, Vector3(-0.02, 0.02, -0.215), Vector3(0.07, 0.64, 0.02), COL_BLADE_JADE)
-		elif back_prop == "herb_basket":
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(bst, Vector3(0.0, -0.22, -0.19), Vector3(0.0, 0.16, -0.21), 0.13, 0.16, 8, ProceduralMeshLib3D.COL_THATCH_ROOF.darkened(0.15), ProceduralMeshLib3D.COL_THATCH_ROOF)
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(bst, Vector3(0.0, 0.14, -0.21), Vector3(0.0, 0.25, -0.21), 0.14, 0.06, 7, ProceduralMeshLib3D.COL_BAMBOO_LEAF, COL_BLADE_JADE)
-		elif back_prop == "cape" or back_prop == "straw_cape":
-			var c_col: Color = Color(0.72, 0.68, 0.58, 0.78) if back_prop == "cape" else ProceduralMeshLib3D.COL_THATCH_ROOF.darkened(0.24)
-			var trim_c: Color = Color(0.68, 0.52, 0.26, 0.82) if back_prop == "cape" else c_col.darkened(0.15)
-			# Gracefully draped multi-segment curved cloak hugging the back instead of a rigid board!
-			for seg_i: int in range(4):
-				var t0: float = float(seg_i) / 4.0
-				var y_seg: float = 0.04 - t0 * 0.62
-				var z_seg: float = -0.13 - t0 * t0 * 0.14
-				var w_seg: float = lerpf(0.32, 0.46, t0)
-				ProceduralMeshLib3D.add_box_to_st(bst, Vector3(0.0, y_seg, z_seg), Vector3(w_seg, 0.18, 0.025), trim_c if seg_i == 3 else c_col)
 		var b_mi: MeshInstance3D = MeshInstance3D.new()
 		b_mi.name = "BackPropMesh"
 		if back_prop == "sword_box":
-			b_mi.rotation.z = -0.34
-		b_mi.mesh = bst.commit()
+			b_mi.rotation.z = -0.30
+		b_mi.mesh = ActorRegaliaBuilder3D.get_back_regalia_mesh(back_prop)
 		b_mi.material_override = actor_mat
 		chest_attach.add_child(b_mi)
 
-	# Waist scabbard for sword wielders
+	# 4. Ornate waist scabbard for sword wielders
 	if sw_style == "qingfeng" or sw_style == "broadsword":
-		var sc_st: SurfaceTool = SurfaceTool.new()
-		sc_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		ProceduralMeshLib3D.add_box_to_st(sc_st, Vector3(-0.16, -0.36, -0.04), Vector3(0.032, 0.042, 0.84), Color(0.14, 0.18, 0.20, 0.85))
 		var sc_mi: MeshInstance3D = MeshInstance3D.new()
-		sc_mi.rotation.x = 0.42
-		sc_mi.mesh = sc_st.commit()
+		sc_mi.name = "ScabbardMesh"
+		sc_mi.rotation = Vector3(0.42, -0.18 if sw_style == "broadsword" else -0.06, -0.10 if sw_style == "broadsword" else -0.04)
+		sc_mi.mesh = ActorRegaliaBuilder3D.get_waist_scabbard_mesh(sw_style)
 		sc_mi.material_override = actor_mat
 		chest_attach.add_child(sc_mi)
 
-	# Head hats / masks on head_attach
-	if hat_kind == "bamboo_hat":
-		var hst: SurfaceTool = SurfaceTool.new()
-		hst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(hst, Vector3(0.0, 0.16, 0.0), Vector3(0.0, 0.34, 0.0), 0.34, 0.03, 12, ProceduralMeshLib3D.COL_THATCH_ROOF.darkened(0.22), ProceduralMeshLib3D.COL_TIMBER_DARK)
-		var h_mi: MeshInstance3D = MeshInstance3D.new()
-		h_mi.mesh = hst.commit()
-		h_mi.material_override = actor_mat
-		head_attach.add_child(h_mi)
-	elif hat_kind == "shaman_mask":
-		var mst: SurfaceTool = SurfaceTool.new()
-		mst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		ProceduralMeshLib3D.add_box_to_st(mst, Vector3(0.0, 0.12, 0.12), Vector3(0.18, 0.22, 0.04), ProceduralMeshLib3D.COL_TIMBER_WARM)
-		for sx: float in [-1.0, 1.0]:
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(mst, Vector3(sx * 0.08, 0.22, 0.08), Vector3(sx * 0.22, 0.44, 0.04), 0.03, 0.01, 5, ProceduralMeshLib3D.COL_CAVE_ROOT, COL_INNER_COLLAR)
-		var m_mi: MeshInstance3D = MeshInstance3D.new()
-		m_mi.mesh = mst.commit()
-		m_mi.material_override = actor_mat
-		head_attach.add_child(m_mi)
+	# 5. Head crowns, chignon hairpins, bamboo hat, Dongpo scholar cap, elder beard, or Nuo shaman mask
+	var h_mi: MeshInstance3D = MeshInstance3D.new()
+	h_mi.name = "HeadOrnamentMesh"
+	h_mi.mesh = ActorRegaliaBuilder3D.get_head_ornament_mesh(p_id, hat_kind, prof["crown"] as Color, prof["hair"] as Color)
+	h_mi.material_override = actor_mat
+	head_attach.add_child(h_mi)
 
 
 func _build_beast_rig(p_id: String, p_scale_mult: float) -> void:
@@ -742,19 +921,19 @@ func _build_beast_rig(p_id: String, p_scale_mult: float) -> void:
 	add_child(skeleton)
 
 	# 9-bone quadruped rig (root -> body -> chest -> head, tail, 4 legs)
-	var h_body: float = 0.42
-	var len_body: float = 0.62
+	var h_body: float = 0.44
+	var len_body: float = 0.66
 	var beast_scale: float = p_scale_mult
 	if p_id == "boss_mist_wolf_king":
 		h_body = 1.28
-		len_body = 1.95
+		len_body = 1.98
 		beast_scale = 1.18 * p_scale_mult
 	elif p_id == "corrupt_wolf":
 		h_body = 0.64
-		len_body = 1.05
+		len_body = 1.06
 	elif p_id == "wolf_pup":
 		h_body = 0.46
-		len_body = 0.74
+		len_body = 0.76
 	elif p_id == "pet_spirit_turtle":
 		h_body = 0.34
 		len_body = 0.68
@@ -777,7 +956,7 @@ func _build_beast_rig(p_id: String, p_scale_mult: float) -> void:
 	skeleton.set_bone_parent(b_tail, b_body)
 	skeleton.set_bone_rest(b_tail, Transform3D(Basis.IDENTITY, Vector3(0.0, h_body * 0.12, -len_body * 0.44)))
 
-	var lx: float = len_body * 0.22
+	var lx: float = len_body * 0.23
 	var lz: float = len_body * 0.32
 	for leg_def: Array in [
 		["leg_fl", Vector3(-lx, -h_body * 0.08, lz)],
@@ -817,152 +996,13 @@ func _build_beast_rig(p_id: String, p_scale_mult: float) -> void:
 	chest_attach.add_child(chest_vfx_marker)
 
 	scale = Vector3.ONE * beast_scale
-	_standing_height_m = (h_body * 1.95) * beast_scale
+	_standing_height_m = (h_body * 1.98) * beast_scale
 
 
 func _get_or_build_beast_mesh(p_id: String, h_body: float, len_body: float) -> ArrayMesh:
-	if _beast_mesh_cache.has(p_id):
-		return _beast_mesh_cache[p_id] as ArrayMesh
-
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-
-	var col_fur: Color = Color(0.72, 0.34, 0.20, 0.80)
-	var col_belly: Color = Color(0.82, 0.77, 0.68, 0.72)
-	var col_accent: Color = Color(0.84, 0.54, 0.26, 0.96)
-	if p_id == "boss_mist_wolf_king":
-		col_fur = Color(0.18, 0.22, 0.24, 0.88)
-		col_belly = Color(0.24, 0.34, 0.28, 0.85)
-		col_accent = Color(0.36, 0.74, 0.56, 0.99)
-	elif p_id == "corrupt_wolf" or p_id == "wolf_pup":
-		col_fur = Color(0.24, 0.23, 0.27, 0.86)
-		col_belly = Color(0.36, 0.32, 0.38, 0.82)
-		col_accent = Color(0.54, 0.32, 0.56, 0.98)
-	elif p_id == "pet_spirit_turtle":
-		col_fur = Color(0.20, 0.38, 0.36, 0.86)
-		col_belly = Color(0.56, 0.50, 0.36, 0.82)
-		col_accent = Color(0.42, 0.74, 0.72, 0.98)
-
-	# 4 articulated legs grounded strictly at Y = 0.000
-	var lx: float = len_body * 0.22
-	var lz: float = len_body * 0.32
-	var leg_coords: Array[Array] = [
-		[5, Vector3(-lx, 0.0, lz)],
-		[6, Vector3(lx, 0.0, lz)],
-		[7, Vector3(-lx, 0.0, -lz)],
-		[8, Vector3(lx, 0.0, -lz)],
-	]
-	for ld: Array in leg_coords:
-		var bi: int = int(ld[0])
-		var fp: Vector3 = ld[1] as Vector3
-		var r_paw: float = h_body * 0.13
-		_add_skinned_loft_limb(
-			st,
-			[fp, fp + Vector3(0.0, h_body * 0.48, 0.0), fp + Vector3(0.0, h_body * 0.95, 0.0)],
-			[Vector2(r_paw, r_paw * 1.2), Vector2(r_paw * 0.88, r_paw * 0.95), Vector2(r_paw * 1.35, r_paw * 1.45)],
-			8,
-			[col_fur.darkened(0.22), col_fur, col_fur],
-			[PackedInt32Array([bi, 0, 0, 0]), PackedInt32Array([bi, 0, 0, 0]), PackedInt32Array([bi, 1, 0, 0])],
-			[PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([0.7, 0.3, 0.0, 0.0])]
-		)
-
-	# Muscular torso -> deep chest -> lupine/vulpine snout head
-	var body_w: float = len_body * (0.48 if p_id == "pet_spirit_turtle" else 0.26)
-	var body_h: float = h_body * (0.52 if p_id == "pet_spirit_turtle" else 0.38)
-	_add_skinned_loft_limb(
-		st,
-		[
-			Vector3(0.0, h_body * 1.02, -len_body * 0.46),
-			Vector3(0.0, h_body * 1.06, -len_body * 0.12),
-			Vector3(0.0, h_body * 1.16, len_body * 0.32),
-			Vector3(0.0, h_body * 1.40, len_body * 0.58),
-			Vector3(0.0, h_body * 1.34, len_body * 0.84),
-		],
-		[
-			Vector2(body_w * 0.68, body_h * 0.68),
-			Vector2(body_w * 0.95, body_h * 0.92),
-			Vector2(body_w * 1.18, body_h * 1.15),
-			Vector2(body_w * 0.82, body_h * 0.85),
-			Vector2(body_w * 0.36, body_h * 0.38),
-		],
-		12,
-		[col_fur, col_fur, col_belly, col_fur.lightened(0.06), col_fur.darkened(0.15)],
-		[
-			PackedInt32Array([1, 0, 0, 0]),
-			PackedInt32Array([1, 2, 0, 0]),
-			PackedInt32Array([2, 0, 0, 0]),
-			PackedInt32Array([3, 2, 0, 0]),
-			PackedInt32Array([3, 0, 0, 0]),
-		],
-		[
-			PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
-			PackedFloat32Array([0.7, 0.3, 0.0, 0.0]),
-			PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
-			PackedFloat32Array([0.8, 0.2, 0.0, 0.0]),
-			PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
-		]
-	)
-
-	# Pointed ears + Boss dorsal armor horns / Fox 3 tails!
-	if p_id != "pet_spirit_turtle":
-		for sx: float in [-1.0, 1.0]:
-			_add_skinned_loft_limb(
-				st,
-				[
-					Vector3(sx * body_w * 0.52, h_body * 1.54, len_body * 0.54),
-					Vector3(sx * body_w * 0.68, h_body * 1.92, len_body * 0.50),
-				],
-				[Vector2(body_w * 0.22, body_w * 0.18), Vector2(0.01, 0.01)],
-				5,
-				[col_fur, col_accent],
-				[PackedInt32Array([3, 0, 0, 0]), PackedInt32Array([3, 0, 0, 0])],
-				[PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0])]
-			)
-
-	var tail_count: int = 3 if p_id == "pet_fire_fox" else (2 if p_id == "boss_mist_wolf_king" else 1)
-	for ti: int in range(tail_count):
-		var spread_x: float = float(ti - (tail_count - 1) * 0.5) * body_w * 0.85
-		_add_skinned_loft_limb(
-			st,
-			[
-				Vector3(spread_x * 0.25, h_body * 1.08, -len_body * 0.44),
-				Vector3(spread_x * 0.75, h_body * 1.38, -len_body * 0.78),
-				Vector3(spread_x * 1.05, h_body * 1.62, -len_body * 1.08),
-			],
-			[
-				Vector2(body_w * 0.34, body_w * 0.34),
-				Vector2(body_w * 0.52, body_w * 0.52),
-				Vector2(0.02, 0.02),
-			],
-			8,
-			[col_fur, col_accent, col_belly],
-			[
-				PackedInt32Array([4, 1, 0, 0]),
-				PackedInt32Array([4, 0, 0, 0]),
-				PackedInt32Array([4, 0, 0, 0]),
-			],
-			[
-				PackedFloat32Array([0.7, 0.3, 0.0, 0.0]),
-				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
-				PackedFloat32Array([1.0, 0.0, 0.0, 0.0]),
-			]
-		)
-
-	if p_id == "boss_mist_wolf_king":
-		# Crown emerald spirit horn + dorsal wooden armor spikes!
-		_add_skinned_loft_limb(
-			st,
-			[Vector3(0.0, h_body * 1.62, len_body * 0.64), Vector3(0.0, h_body * 2.15, len_body * 0.78)],
-			[Vector2(0.14, 0.16), Vector2(0.02, 0.02)],
-			6,
-			[col_belly, col_accent],
-			[PackedInt32Array([3, 0, 0, 0]), PackedInt32Array([3, 0, 0, 0])],
-			[PackedFloat32Array([1.0, 0.0, 0.0, 0.0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0])]
-		)
-
-	var mesh: ArrayMesh = st.commit()
-	_beast_mesh_cache[p_id] = mesh
-	return mesh
+	var b_mesh: ArrayMesh = BeastSculptor3D.build_beast_mesh(p_id, h_body, len_body)
+	_beast_mesh_cache[p_id] = b_mesh
+	return b_mesh
 
 
 func set_orbit_sword_count(cnt: int) -> void:
@@ -979,11 +1019,35 @@ func set_orbit_sword_count(cnt: int) -> void:
 	_orbit_swords_root.name = "OrbitSpiritSwords3D"
 	add_child(_orbit_swords_root)
 
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 0.42, 0.0), Vector3(0.036, 0.76, 0.014), COL_BLADE_JADE)
-	ProceduralMeshLib3D.add_box_to_st(st, Vector3(0.0, 0.04, 0.0), Vector3(0.12, 0.03, 0.03), ProceduralMeshLib3D.COL_BRONZE_GOLD)
-	var smesh: ArrayMesh = st.commit()
+	var smesh: ArrayMesh = null
+	if _human_mesh_cache.has("__orbit_spirit_sword__"):
+		smesh = _human_mesh_cache["__orbit_spirit_sword__"] as ArrayMesh
+	else:
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var gold_c: Color = ActorRegaliaBuilder3D.COL_GILT
+		var hilt_c: Color = ActorRegaliaBuilder3D.COL_EBONY
+		var jade_blade: Color = ActorRegaliaBuilder3D.COL_JADE_GLOW
+		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, -0.11, 0.0), Vector3(0.0, 0.01, 0.0), 0.011, 0.013, 6, hilt_c, hilt_c)
+		SongArchBuilder3D.add_upright_box(st, Vector3(0.0, 0.025, 0.0), Vector3(0.095, 0.020, 0.022), gold_c)
+		# 竖立菱形双刃飞剑剑身（绕 X 轴旋转 -90° 对齐 +Y 剑尖）
+		var bst: SurfaceTool = SurfaceTool.new()
+		bst.begin(Mesh.PRIMITIVE_TRIANGLES)
+		ActorRegaliaBuilder3D._add_diamond_blade_to_st(bst, 0.035, 0.56, 0.020, 0.008, ActorRegaliaBuilder3D.COL_JADE_METAL, jade_blade, 0.0)
+		var b_arr: Array = bst.commit_to_arrays()
+		var v_arr: PackedVector3Array = b_arr[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		var n_arr: PackedVector3Array = b_arr[Mesh.ARRAY_NORMAL] as PackedVector3Array
+		var u_arr: PackedVector2Array = b_arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+		var c_arr: PackedColorArray = b_arr[Mesh.ARRAY_COLOR] as PackedColorArray
+		var rot_x: Basis = Basis(Vector3.RIGHT, -PI * 0.5)
+		for vi: int in range(v_arr.size()):
+			st.set_color(c_arr[vi])
+			st.set_normal(rot_x * n_arr[vi])
+			st.set_uv(u_arr[vi])
+			st.add_vertex(rot_x * v_arr[vi])
+		smesh = st.commit()
+		_human_mesh_cache["__orbit_spirit_sword__"] = smesh
+
 	for i: int in range(cnt):
 		var snode: MeshInstance3D = MeshInstance3D.new()
 		snode.mesh = smesh
@@ -1028,9 +1092,9 @@ func step_pose_3d(
 		for i: int in range(cnt):
 			var sn: Node3D = _orbit_sword_nodes[i]
 			var fan_t: float = (float(i) - float(cnt - 1) * 0.5)
-			var bob: float = sin(_anim_clock * 3.2 + float(i) * 1.4) * 0.06
-			sn.position = Vector3(fan_t * 0.28, 1.36 + bob, -0.34)
-			sn.rotation = Vector3(0.18, 0.0, -fan_t * 0.32)
+			var bob: float = sin(_anim_clock * 3.2 + float(i) * 1.4) * 0.045
+			sn.position = Vector3(fan_t * 0.24, 1.24 + bob - absf(fan_t) * 0.06, -0.28)
+			sn.rotation = Vector3(0.14, 0.0, -fan_t * 0.36)
 
 	if skeleton == null:
 		return

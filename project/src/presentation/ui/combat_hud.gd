@@ -501,7 +501,7 @@ func _build_top_right_cluster() -> void:
 	ink_wash_bg.offset_top = 10.0
 	ink_wash_bg.offset_bottom = 106.0
 	var tr_sb: StyleBoxFlat = StyleBoxFlat.new()
-	tr_sb.bg_color = Color(0.04, 0.07, 0.08, 0.46)
+	tr_sb.bg_color = Color(0.04, 0.07, 0.08, 0.64)
 	tr_sb.set_corner_radius_all(6)
 	ink_wash_bg.add_theme_stylebox_override("panel", tr_sb)
 	add_child(ink_wash_bg)
@@ -530,7 +530,7 @@ func _build_top_right_cluster() -> void:
 	rule_hb.alignment = BoxContainer.ALIGNMENT_END
 	var ink_rule: ColorRect = ColorRect.new()
 	ink_rule.custom_minimum_size = Vector2(248.0, 1.0)
-	ink_rule.color = Color(0.84, 0.70, 0.44, 0.48)
+	ink_rule.color = Color(0.84, 0.70, 0.44, 0.56)
 	ink_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule_hb.add_child(ink_rule)
 	tr_vb.add_child(rule_hb)
@@ -540,8 +540,8 @@ func _build_top_right_cluster() -> void:
 	_stones_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_stones_lbl.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
 	_stones_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	_stones_lbl.add_theme_color_override("font_color", Color("#EAE0CD"))
-	_stones_lbl.add_theme_constant_override("outline_size", 2)
+	_stones_lbl.add_theme_color_override("font_color", Color("#EFE6D4"))
+	_stones_lbl.add_theme_constant_override("outline_size", 3)
 	_stones_lbl.add_theme_color_override("font_outline_color", Color("#080B0C"))
 	tr_vb.add_child(_stones_lbl)
 
@@ -551,9 +551,9 @@ func _build_top_right_cluster() -> void:
 	hint_lbl.text = "C 修行 · N 道途 · B 剑匣 · J 手札 · M 舆图 · Esc"
 	hint_lbl.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
 	hint_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	hint_lbl.add_theme_color_override("font_color", Color(0.82, 0.88, 0.86, 0.82))
-	hint_lbl.add_theme_constant_override("outline_size", 2)
-	hint_lbl.add_theme_color_override("font_outline_color", Color("#080B0C"))
+	hint_lbl.add_theme_color_override("font_color", Color("#DCE8E5"))
+	hint_lbl.add_theme_constant_override("outline_size", 3)
+	hint_lbl.add_theme_color_override("font_outline_color", Color("#06090A"))
 	tr_vb.add_child(hint_lbl)
 
 

@@ -1,10 +1,10 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
-uniform vec4 stone_light : source_color = vec4(0.33, 0.39, 0.40, 1.0);
-uniform vec4 stone_dark : source_color = vec4(0.19, 0.24, 0.26, 1.0);
-uniform vec4 moss_col : source_color = vec4(0.17, 0.28, 0.22, 1.0);
-uniform float tile_scale = 0.92;
+uniform vec4 stone_light : source_color = vec4(0.36, 0.43, 0.45, 1.0);
+uniform vec4 stone_dark : source_color = vec4(0.22, 0.28, 0.30, 1.0);
+uniform vec4 moss_col : source_color = vec4(0.17, 0.29, 0.23, 1.0);
+uniform float tile_scale = 1.15;
 uniform float wetness : hint_range(0.0, 1.0) = 0.72;
 uniform float anim_time = 0.0;
 
@@ -15,11 +15,6 @@ float hash21(vec2 p) {
 	p = fract(p * vec2(234.34, 435.345));
 	p += dot(p, p + 34.23);
 	return fract(p.x * p.y);
-}
-
-vec2 hash22(vec2 p) {
-	float n = hash21(p);
-	return vec2(n, hash21(p + n + 17.3));
 }
 
 float vnoise(vec2 p) {
@@ -33,39 +28,32 @@ float vnoise(vec2 p) {
 	);
 }
 
-// Voronoi irregular hand-laid ancient flagstones (eliminates ruler-straight graph-paper grid!)
-vec2 voronoi_stone(vec2 x) {
-	vec2 n = floor(x);
-	vec2 f = fract(x);
-	vec2 mg = vec2(0.0);
-	vec2 mr = vec2(0.0);
-	float md = 8.0;
-	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			vec2 g = vec2(float(i), float(j));
-			vec2 o = 0.22 + 0.56 * hash22(n + g);
-			vec2 r = g + o - f;
-			// Slightly elongated stone aspect ratio
-			float d = dot(r * vec2(0.85, 1.15), r * vec2(0.85, 1.15));
-			if (d < md) {
-				md = d;
-				mr = r;
-				mg = g;
-			}
-		}
-	}
-	float md2 = 8.0;
-	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			vec2 g = mg + vec2(float(i), float(j));
-			vec2 o = 0.22 + 0.56 * hash22(n + g);
-			vec2 r = g + o - f;
-			if (dot(mr - r, mr - r) > 0.0001) {
-				md2 = min(md2, dot(0.5 * (mr + r), normalize(r - mr)));
-			}
-		}
-	}
-	return vec2(md2, hash21(n + mg));
+// 江南烟雨错缝条石青石板（Running-Bond Cut Bluestone Slabs，彻底消灭黄色 Voronoi 长颈鹿斑块！）
+vec3 eval_cut_bluestone(vec2 w_xz, float scale_mul, float micro_n) {
+	vec2 p = w_xz * scale_mul;
+	// 微量手工铺石自然弧度扰动，避免工业死板直线但保持真实江南长条青石板规制
+	float wobble = (vnoise(p * 0.65) - 0.5) * 0.08;
+	float row_y = p.y * 2.15 + wobble;
+	float row_id = floor(row_y);
+	float fy = fract(row_y);
+
+	// 奇偶行错缝 0.5 + 每行微幅随机错位
+	float row_shift = mod(row_id, 2.0) * 0.5 + hash21(vec2(row_id, 11.7)) * 0.18;
+	float col_x = p.x * 1.05 + row_shift + wobble * 0.6;
+	float col_id = floor(col_x);
+	float fx = fract(col_x);
+
+	float edge_x = min(fx, 1.0 - fx) * 1.9;
+	float edge_y = min(fy, 1.0 - fy);
+	float edge_d = min(edge_x, edge_y);
+
+	float joint_mask = smoothstep(0.035, 0.095, edge_d);
+	float bevel_hi = smoothstep(0.09, 0.16, edge_d) * (1.0 - smoothstep(0.16, 0.26, edge_d));
+	float slab_hash = hash21(vec2(col_id, row_id));
+
+	// 铁錾斜凿细纹
+	float chisel = 0.5 + 0.5 * sin((w_xz.x * 26.0 + w_xz.y * 19.0) + slab_hash * 6.28);
+	return vec3(joint_mask, slab_hash * 0.78 + chisel * 0.14 + bevel_hi * 0.18 + micro_n * 0.08, edge_d);
 }
 
 vec3 clamp_mineral(vec3 c) {
@@ -91,45 +79,56 @@ void fragment() {
 	float road_w = clamp(v_vcol.r, 0.0, 1.0);
 	float moss_bias = clamp(v_vcol.g, 0.0, 1.0);
 
-	float macro = vnoise(v_wpos.xz * 0.24);
-	float mid_n = vnoise(v_wpos.xz * 0.95 + vec2(4.2, 1.7));
-	float micro = vnoise(v_wpos.xz * 3.6);
+	float macro = vnoise(v_wpos.xz * 0.28);
+	float mid_n = vnoise(v_wpos.xz * 1.15 + vec2(4.2, 1.7));
+	float micro = vnoise(v_wpos.xz * 4.8);
+	float grass_blades = vnoise(vec2(v_wpos.x * 16.0, v_wpos.z * 5.5));
 
-	// Hand-laid irregular Song-Ming flagstones with mossy mortar joints!
-	vec2 warp_uv = v_wpos.xz * tile_scale + vec2(mid_n - 0.5) * 0.22;
-	vec2 vor = voronoi_stone(warp_uv);
-	float joint_mask = smoothstep(0.025, 0.095, vor.x);
-	float slab_id = vor.y;
+	vec3 bs = eval_cut_bluestone(v_wpos.xz, tile_scale, micro);
+	float joint_mask = bs.x;
+	float slab_tone = clamp(bs.y, 0.0, 1.0);
 
-	float puddle = smoothstep(0.50, 0.72, vnoise(v_wpos.xz * 0.48 + vec2(3.1, 7.4))) * wetness * road_w;
+	float puddle = smoothstep(0.52, 0.74, vnoise(v_wpos.xz * 0.52 + vec2(3.1, 7.4))) * wetness * road_w;
 
-	vec2 rcell = floor(v_wpos.xz * 1.35);
-	vec2 rf = fract(v_wpos.xz * 1.35) - 0.5;
+	// 雨滴落入积水洼的同心涟漪细圈
+	vec2 rcell = floor(v_wpos.xz * 1.45);
+	vec2 rf = fract(v_wpos.xz * 1.45) - 0.5;
 	float phase = fract(anim_time * 0.85 + hash21(rcell));
-	float ring = smoothstep(0.038, 0.0, abs(length(rf) - phase * 0.42)) * (1.0 - phase) * puddle;
+	float ring = smoothstep(0.034, 0.0, abs(length(rf) - phase * 0.40)) * (1.0 - phase) * puddle;
 
-	vec3 slab_col = mix(stone_dark.rgb, stone_light.rgb, 0.24 + 0.52 * slab_id + 0.24 * micro);
-	vec3 mortar_col = mix(stone_dark.rgb * 0.58, moss_col.rgb * 0.78, smoothstep(0.35, 0.80, mid_n + (1.0 - road_w) * 0.5));
+	vec3 slab_col = mix(stone_dark.rgb, stone_light.rgb, 0.22 + 0.66 * slab_tone);
+	vec3 mortar_col = mix(stone_dark.rgb * 0.52, moss_col.rgb * 0.82, smoothstep(0.32, 0.78, mid_n + (1.0 - road_w) * 0.55));
 	slab_col = mix(mortar_col, slab_col, joint_mask);
 
-	// Rich layered mossy meadow & roadside stone-curb transition
-	vec3 meadow_dark = moss_col.rgb * 0.68;
-	vec3 meadow_light = vec3(0.24, 0.36, 0.28);
-	vec3 meadow_col = mix(meadow_dark, meadow_light, macro * 0.58 + mid_n * 0.28 + micro * 0.14);
+	// 江南岸坡芳草苔痕细肌理（拒绝平涂塑料绿）
+	vec3 turf_deep = moss_col.rgb * 0.62;
+	vec3 turf_mid = vec3(0.20, 0.33, 0.26);
+	vec3 turf_tip = vec3(0.28, 0.41, 0.31);
+	vec3 meadow_col = mix(turf_deep, turf_mid, macro * 0.55 + mid_n * 0.45);
+	meadow_col = mix(meadow_col, turf_tip, smoothstep(0.45, 0.85, grass_blades) * 0.42);
+	// 散落细碎卵石点缀
+	float pebble = smoothstep(0.84, 0.92, vnoise(v_wpos.xz * 7.8));
+	meadow_col = mix(meadow_col, stone_dark.rgb * 1.05, pebble * 0.38);
 
-	float edge_band = road_w + (mid_n - 0.5) * 0.34 + (micro - 0.5) * 0.14;
-	float soft_road = smoothstep(0.24, 0.74, edge_band);
-	float curb_ao = 1.0 - 0.22 * exp(-pow((edge_band - 0.48) * 6.0, 2.0));
+	// 街巷路缘压边长条石（Roadside Stone Curb）与接地暗缝
+	float edge_band = road_w + (mid_n - 0.5) * 0.16;
+	float road_mask = smoothstep(0.36, 0.52, edge_band);
+	float curb_band = smoothstep(0.34, 0.41, edge_band) * (1.0 - smoothstep(0.49, 0.56, edge_band));
+	float curb_joint = smoothstep(0.04, 0.11, fract((v_wpos.x + v_wpos.z) * 1.1));
+	vec3 curb_col = mix(stone_dark.rgb * 0.62, stone_light.rgb * 1.08, curb_joint);
 
-	vec3 col = mix(meadow_col, slab_col, soft_road) * curb_ao;
-	col = mix(col, moss_col.rgb * 0.82, moss_bias * 0.25 * (1.0 - soft_road));
+	vec3 col = mix(meadow_col, slab_col, road_mask);
+	col = mix(col, curb_col, curb_band * 0.82);
+	col *= 1.0 - 0.18 * exp(-pow((edge_band - 0.36) * 9.0, 2.0));
+	col = mix(col, moss_col.rgb * 0.80, moss_bias * 0.22 * (1.0 - road_mask));
 
-	vec3 sky_refl = vec3(0.42, 0.46, 0.47);
-	col = mix(col, sky_refl, puddle * 0.24 + ring * 0.22);
+	// 雨水天青镜面微光
+	vec3 sky_refl = vec3(0.44, 0.52, 0.54);
+	col = mix(col, sky_refl, puddle * 0.28 + ring * 0.26);
 
 	ALBEDO = clamp_mineral(col);
-	ROUGHNESS = mix(0.88, 0.20, puddle);
-	SPECULAR = mix(0.10, 0.52, puddle);
+	ROUGHNESS = mix(0.86, 0.18, puddle);
+	SPECULAR = mix(0.10, 0.56, puddle);
 }
 
 void light() {
@@ -137,15 +136,16 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		float cel = smoothstep(0.04, 0.26, ndotl);
 		vec3 half_v = normalize(LIGHT + VIEW);
-		float spec = pow(max(0.0, dot(NORMAL, half_v)), 24.0) * (1.0 - ROUGHNESS) * 0.09;
-		DIFFUSE_LIGHT += (LIGHT_COLOR * 0.34) * (0.44 + 0.56 * cel) * ATTENUATION;
+		float spec = pow(max(0.0, dot(NORMAL, half_v)), 28.0) * (1.0 - ROUGHNESS) * 0.12;
+		DIFFUSE_LIGHT += (LIGHT_COLOR * 0.34) * (0.46 + 0.54 * cel) * ATTENUATION;
 		SPECULAR_LIGHT += clamp_mineral((LIGHT_COLOR * 0.34) * spec * ATTENUATION);
 	} else {
-		float falloff = pow(ATTENUATION, 0.65) * (0.42 + 0.58 * ndotl);
+		// 收敛街灯暖光漫溢半径（防止整条街变黄泥色），同时完整保留丹炉近距暖火光晕！
+		float falloff = pow(ATTENUATION, 1.05) * (0.42 + 0.58 * ndotl);
 		vec3 norm_l = LIGHT_COLOR * 0.22;
-		DIFFUSE_LIGHT += min(norm_l * 1.15, vec3(1.10, 0.72, 0.55)) * falloff;
+		DIFFUSE_LIGHT += min(norm_l * 1.18, vec3(1.08, 0.70, 0.52)) * falloff;
 		if (LIGHT_COLOR.r > LIGHT_COLOR.b * 1.25) {
-			SPECULAR_LIGHT += clamp_mineral(min(norm_l * 0.42, vec3(0.30, 0.16, 0.03)) * falloff);
+			SPECULAR_LIGHT += clamp_mineral(min(norm_l * 0.45, vec3(0.32, 0.17, 0.03)) * falloff);
 		}
 	}
 }
