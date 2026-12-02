@@ -25,36 +25,87 @@ const COL_CAVE_ROOT: Color = Color(0.28, 0.21, 0.16, 0.85)
 const COL_JADE_STELE: Color = Color(0.36, 0.68, 0.64, 0.99)
 
 static var _arch_mat: ShaderMaterial = null
+static var _contact_skirt_mat: ShaderMaterial = null
+static var _contact_disc_mat: ShaderMaterial = null
+static var _arch_materials: Array[ShaderMaterial] = []
 static var _slash_shader: Shader = null
 static var _mesh_cache: Dictionary = {}
+
+
+static func get_shared_contact_skirt_material() -> ShaderMaterial:
+	if _contact_skirt_mat != null:
+		return _contact_skirt_mat
+	var sh: Shader = load("res://src/presentation/shaders_3d/contact_shadow_3d.gdshader") as Shader
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = sh
+	mat.render_priority = -4
+	mat.set_shader_parameter("shape_mode", 0)
+	mat.set_shader_parameter("shadow_color", Color(0.05, 0.08, 0.10, 0.44))
+	_contact_skirt_mat = mat
+	return _contact_skirt_mat
+
+
+static func get_shared_contact_disc_material() -> ShaderMaterial:
+	if _contact_disc_mat != null:
+		return _contact_disc_mat
+	var sh: Shader = load("res://src/presentation/shaders_3d/contact_shadow_3d.gdshader") as Shader
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = sh
+	mat.render_priority = -3
+	mat.set_shader_parameter("shape_mode", 1)
+	mat.set_shader_parameter("shadow_color", Color(0.04, 0.07, 0.09, 0.50))
+	_contact_disc_mat = mat
+	return _contact_disc_mat
+
+
+static func _configure_arch_mat(mat: ShaderMaterial) -> void:
+	if DisplayServer.get_name() != "headless":
+		var tex_bindings: Dictionary = {
+			"gobo_tex": "res://assets/world_3d/tex_cloud_bamboo_gobo.png",
+			"roof_tile_alb_ao": "res://assets/world_3d/tex_roof_tile_albedo_ao.png",
+			"roof_tile_nrm_mk": "res://assets/world_3d/tex_roof_tile_norm_mask.png",
+			"plaster_alb_ao": "res://assets/world_3d/tex_plaster_wall_albedo_ao.png",
+			"plaster_nrm_mk": "res://assets/world_3d/tex_plaster_wall_norm_mask.png",
+			"timber_alb_h": "res://assets/world_3d/tex_cedar_timber_albedo_norm.png",
+			"thatch_alb_h": "res://assets/world_3d/tex_thatch_albedo_norm.png",
+			"window_alb_emit": "res://assets/world_3d/tex_lattice_window_albedo_emit.png",
+			"door_alb_rel": "res://assets/world_3d/tex_geshan_door_albedo_norm.png",
+			"bronze_alb_rel": "res://assets/world_3d/tex_bronze_motif_albedo_norm.png",
+		}
+		for param_k: String in tex_bindings.keys():
+			var rpath: String = str(tex_bindings[param_k])
+			if ResourceLoader.exists(rpath):
+				mat.set_shader_parameter(param_k, load(rpath) as Texture2D)
+		mat.set_shader_parameter("use_gobo", true)
+		mat.set_shader_parameter("use_baked_atlas", true)
+	_arch_materials.append(mat)
+
+
+static func step_arch_time(anim_clock: float) -> void:
+	for i: int in range(_arch_materials.size() - 1, -1, -1):
+		var m: ShaderMaterial = _arch_materials[i]
+		if m == null or not is_instance_valid(m):
+			_arch_materials.remove_at(i)
+		else:
+			m.set_shader_parameter("anim_time", anim_clock)
 
 
 static func get_shared_arch_material() -> ShaderMaterial:
 	if _arch_mat != null:
 		return _arch_mat
 	var arch_sh: Shader = load("res://src/presentation/shaders_3d/cel_ink_arch.gdshader") as Shader
-	var out_sh: Shader = load("res://src/presentation/shaders_3d/ink_outline_hull.gdshader") as Shader
-	var out_mat: ShaderMaterial = ShaderMaterial.new()
-	out_mat.shader = out_sh
-	out_mat.set_shader_parameter("ink_color", Color(0.06, 0.07, 0.09, 1.0))
-	out_mat.set_shader_parameter("outline_width", 0.022)
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = arch_sh
-	mat.next_pass = out_mat
+	_configure_arch_mat(mat)
 	_arch_mat = mat
 	return _arch_mat
 
 
 static func make_fading_roof_material() -> ShaderMaterial:
 	var arch_sh: Shader = load("res://src/presentation/shaders_3d/cel_ink_arch.gdshader") as Shader
-	var out_sh: Shader = load("res://src/presentation/shaders_3d/ink_outline_hull.gdshader") as Shader
-	var out_mat: ShaderMaterial = ShaderMaterial.new()
-	out_mat.shader = out_sh
-	out_mat.set_shader_parameter("ink_color", Color(0.06, 0.07, 0.09, 1.0))
-	out_mat.set_shader_parameter("outline_width", 0.022)
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = arch_sh
-	mat.next_pass = out_mat
+	_configure_arch_mat(mat)
 	return mat
 
 
@@ -71,17 +122,18 @@ static func emit_oriented_tri(
 	n2: Vector3,
 	c0: Color,
 	c1: Color,
-	c2: Color
+	c2: Color,
+	ao012: Vector3 = Vector3.ONE
 ) -> void:
 	var n_sum: Vector3 = n0 + n1 + n2
 	if ((p2 - p0).cross(p1 - p0)).dot(n_sum) >= 0.0:
-		st.set_color(c0); st.set_normal(n0); st.set_uv(uv0); st.add_vertex(p0)
-		st.set_color(c1); st.set_normal(n1); st.set_uv(uv1); st.add_vertex(p1)
-		st.set_color(c2); st.set_normal(n2); st.set_uv(uv2); st.add_vertex(p2)
+		st.set_uv2(Vector2(ao012.x, 1.0)); st.set_color(c0); st.set_normal(n0); st.set_uv(uv0); st.add_vertex(p0)
+		st.set_uv2(Vector2(ao012.y, 1.0)); st.set_color(c1); st.set_normal(n1); st.set_uv(uv1); st.add_vertex(p1)
+		st.set_uv2(Vector2(ao012.z, 1.0)); st.set_color(c2); st.set_normal(n2); st.set_uv(uv2); st.add_vertex(p2)
 	else:
-		st.set_color(c0); st.set_normal(n0); st.set_uv(uv0); st.add_vertex(p0)
-		st.set_color(c2); st.set_normal(n2); st.set_uv(uv2); st.add_vertex(p2)
-		st.set_color(c1); st.set_normal(n1); st.set_uv(uv1); st.add_vertex(p1)
+		st.set_uv2(Vector2(ao012.x, 1.0)); st.set_color(c0); st.set_normal(n0); st.set_uv(uv0); st.add_vertex(p0)
+		st.set_uv2(Vector2(ao012.z, 1.0)); st.set_color(c2); st.set_normal(n2); st.set_uv(uv2); st.add_vertex(p2)
+		st.set_uv2(Vector2(ao012.y, 1.0)); st.set_color(c1); st.set_normal(n1); st.set_uv(uv1); st.add_vertex(p1)
 
 
 static func add_box_to_st(

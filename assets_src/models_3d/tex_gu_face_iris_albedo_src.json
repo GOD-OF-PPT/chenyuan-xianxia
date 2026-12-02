@@ -1,0 +1,9 @@
+{
+  "asset": "project/assets/models_3d/tex_gu_face_iris_albedo.png",
+  "generator_tool": "tools/build_gu_changqing_textures.py (2048^2 Multi-Band Weave/Trim/Twill/Leather/Hair-Strand + 2x Supersampled Anatomical Face/Brow/Lip-Line Normals & Gongbi Iris)",
+  "specification": "Gu Changqing 1024x1024 2x-supersampled anatomical facial complexion, vector hairline/sword-brows, Cupid's-bow lips & gongbi radial iris",
+  "dimensions": "1024x1024",
+  "generated_date": "2026-12-02",
+  "sha256": "5f6ca46b7f399607026058eb3ef00aa10c9008fb35865db173d9297ae77058b4",
+  "license": "Original Procedural Multi-Channel Texture Bake (CC0 / First-Party Commercial)"
+}

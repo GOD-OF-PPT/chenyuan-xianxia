@@ -1,0 +1,5 @@
+{
+  "res": 1024,
+  "rows": 8,
+  "channels": "RGB=albedo, A=cavity_ao"
+}

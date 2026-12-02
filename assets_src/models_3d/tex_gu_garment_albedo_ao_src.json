@@ -1,0 +1,9 @@
+{
+  "asset": "project/assets/models_3d/tex_gu_garment_albedo_ao.png",
+  "generator_tool": "tools/build_gu_changqing_textures.py (2048^2 Multi-Band Weave/Trim/Twill/Leather/Hair-Strand + 2x Supersampled Anatomical Face/Brow/Lip-Line Normals & Gongbi Iris)",
+  "specification": "Gu Changqing 2048x2048 5-band slub-silk/cloud-fret/herringbone/calfskin/hair-strand albedo & stitch/cavity AO",
+  "dimensions": "2048x2048",
+  "generated_date": "2026-12-02",
+  "sha256": "30e9a267aa65303e8c8845b97ca0618d894b7804f1d4fa8a9cdf9982a4dcbda3",
+  "license": "Original Procedural Multi-Channel Texture Bake (CC0 / First-Party Commercial)"
+}

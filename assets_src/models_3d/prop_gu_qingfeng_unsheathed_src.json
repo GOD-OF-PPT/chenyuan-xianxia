@@ -1,0 +1,19 @@
+{
+  "asset": "project/assets/models_3d/prop_gu_qingfeng_unsheathed.glb",
+  "generator_tool": "Blender 4.0.2 Headless Python API (Catmull-Clark Subsurf L2 + Solidify + Bevel + 56-Ray BVH Contact AO + Custom Multi-Band UVs)",
+  "builder_scripts": [
+    "assets_src/models_3d/gu_changqing_master_blender.py",
+    "assets_src/models_3d/bmesh_craft_kit.py"
+  ],
+  "vertex_color_channels": {
+    "R": "56-ray golden-spiral hemisphere BVH ambient/contact occlusion",
+    "G": "Dihedral ridge curvature + anatomical wear zones",
+    "B": "Gravity-aligned Jiangnan rain dampness & hem dust gradient",
+    "A": "Garment panel skinning partition tag (0.20 apron, 0.40 left flap, 0.60 right flap, 0.80 pure leg, 1.00 default)"
+  },
+  "specification": "Gu Changqing Drawn Qingfeng Sword with Closed 5-Finger Grip Hand (五指360度紧扣缠缑剑柄+拇指锁压闭环右手、如意云头乌铜剑格与八面双血槽寒铁三尺青锋; Subsurf + Bevel + 56-ray BVH AO)",
+  "generated_date": "2026-12-02",
+  "byte_size": 474756,
+  "sha256": "79539bb0a1584601c27a6867f0282c8fb18fb9910ca225bf0922a573cb2d7293",
+  "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+}

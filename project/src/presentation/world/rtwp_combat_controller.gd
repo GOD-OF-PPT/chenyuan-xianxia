@@ -215,8 +215,7 @@ func reset_for_zone(p_ysort: Node2D, p_ground_vfx: CombatVfxOverlay, p_sky_vfx: 
 
 func _bind_actor_to_3d(actor: BattleActor, scale_mult: float = 1.0) -> void:
 	if stage_3d != null and is_instance_valid(stage_3d):
-		actor.use_3d_stage = true
-		actor.stage_3d_ref = stage_3d
+		actor.enable_3d_stage_mode(stage_3d)
 		if not actor.is_assist_standby:
 			stage_3d.ensure_actor_3d(actor, scale_mult)
 			stage_3d.sync_actor_state_3d(actor, 0.0, 1, 0.0, 1.0, 0)

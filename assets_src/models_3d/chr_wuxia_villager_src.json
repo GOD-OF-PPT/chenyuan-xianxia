@@ -1,0 +1,20 @@
+{
+  "asset": "project/assets/models_3d/chr_wuxia_villager.glb",
+  "generator_tool": "Blender 4.0.2 Headless Python API (bmesh + Solidify + Bevel + Catmull-Clark Subsurf + 40-Ray BVHTree Contact AO)",
+  "builder_scripts": [
+    "assets_src/models_3d/build_actor_cast_blender.py",
+    "assets_src/models_3d/bmesh_craft_kit.py",
+    "assets_src/models_3d/gu_head_hair_blender.py"
+  ],
+  "vertex_color_channels": {
+    "R": "40-ray golden-spiral hemisphere BVH ambient/contact occlusion",
+    "G": "Dihedral ridge curvature + anatomical wear zones",
+    "B": "Gravity-aligned Jiangnan rain dampness & hem dust gradient",
+    "A": "1.0"
+  },
+  "specification": "Jiangnan Wuxia Villager / Scholar / Rogue Base Body (交领广袖襦裳、束腰大带、千层底靴; Subsurf+Solidify+Bevel+40-ray BVH AO)",
+  "generated_date": "2026-12-02",
+  "byte_size": 1228196,
+  "sha256": "ba99ee1777e6f37e97ad48654b6250726daf359a5379dcd697c73347f9e09b10",
+  "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+}

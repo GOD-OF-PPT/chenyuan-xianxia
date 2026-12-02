@@ -1,0 +1,5 @@
+{
+  "generator": "build_gobo_and_macro",
+  "channels": "R=puddle_basin, G=warm_cool_drift, B=moss_colony, A=turf_pebble",
+  "res": 512
+}

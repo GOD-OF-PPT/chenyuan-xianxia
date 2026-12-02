@@ -323,6 +323,26 @@ func _ensure_seal_icons() -> void:
 			_seal_textures[elem] = load(p) as Texture2D
 
 
+func enable_3d_stage_mode(p_stage_ref: Node) -> void:
+	use_3d_stage = true
+	stage_3d_ref = p_stage_ref
+	_hide_2d_body_sprites()
+	queue_redraw()
+
+
+func _hide_2d_body_sprites() -> void:
+	if _sprite != null:
+		_sprite.visible = false
+	if _rig_display_sprite != null:
+		_rig_display_sprite.visible = false
+	if _rig_shadow_sprite != null:
+		_rig_shadow_sprite.visible = false
+	if _rig_reflect_sprite != null:
+		_rig_reflect_sprite.visible = false
+	if _occlusion_silhouette != null:
+		_occlusion_silhouette.visible = false
+
+
 func set_facing(dir: Vector2) -> void:
 	if dir.length_squared() > 0.001:
 		facing_dir = dir.normalized()
@@ -650,17 +670,7 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("flip_nx", 1.0 if _use_skeletal_rig else (-1.0 if flip else 1.0))
 	if use_3d_stage:
-		# 3D 舞台接管全部实体渲染与真实阴影；隐藏 2D 纸片与假阴影，仅保留材质参数供契约探针读取
-		if _sprite != null:
-			_sprite.visible = false
-		if _rig_display_sprite != null:
-			_rig_display_sprite.visible = false
-		if _rig_shadow_sprite != null:
-			_rig_shadow_sprite.visible = false
-		if _rig_reflect_sprite != null:
-			_rig_reflect_sprite.visible = false
-		if _occlusion_silhouette != null:
-			_occlusion_silhouette.visible = false
+		_hide_2d_body_sprites()
 	elif _use_skeletal_rig and _skeletal_rig != null:
 		_skeletal_rig.apply_state(
 			lookup_key,
@@ -801,13 +811,13 @@ func _draw() -> void:
 			return
 		var rx3: float = 24.0 if not is_boss else 118.0
 		var ry3: float = 11.0 if not is_boss else 52.0
-		if is_controlled:
-			_draw_compass_foot_ring(Vector2.ZERO, rx3, ry3, Color(0.35, 0.78, 0.68, 0.58), 1.8, true)
+		if is_controlled and (NotifyHub.combat_active or has_move_waypoint):
+			_draw_compass_foot_ring(Vector2.ZERO, rx3, ry3, Color(0.35, 0.78, 0.68, 0.54), 1.7, true)
 		elif is_targeted and faction == "enemy":
 			var p3: float = 0.72 + 0.22 * sin(_pulse_clock * 6.0)
 			_draw_compass_foot_ring(Vector2.ZERO, rx3 + 3.0, ry3 + 1.5, Color(0.84, 0.28, 0.22, p3), 2.2, false)
 		elif is_hovered:
-			_draw_compass_foot_ring(Vector2.ZERO, rx3, ry3, Color(0.82, 0.70, 0.42, 0.52), 1.6, false)
+			_draw_compass_foot_ring(Vector2.ZERO, rx3, ry3, Color(0.82, 0.70, 0.42, 0.48), 1.5, false)
 		return
 
 	var sh_alpha_mult: float = stealth_alpha
@@ -1055,6 +1065,11 @@ func _draw_overhead_ui() -> void:
 			_overlay_canvas.draw_rect(nrect, UIThemeBuilder.COL_BRONZE_DIM, false, 1.5)
 			_overlay_canvas.draw_string(font, Vector2(-tw_npc * 0.5 + 10.0, head_y - 6.0), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_XUAN_WARM)
 		_draw_bark_bubble(font, head_y - 28.0)
+		return
+
+	# 首领交战时屏幕顶部正中已挂载专用【首领血条与护罡/打断牌匾】（对齐母版 B），不在狼首眉心重复糊一层小怪血条框
+	if use_3d_stage and is_boss and NotifyHub.combat_active:
+		_draw_bark_bubble(font, head_y - 18.0)
 		return
 
 	# 2. 战斗头顶姓名板（位于 _overlay_canvas 顶层，绝不被高大精英怪自身头肩遮挡！）

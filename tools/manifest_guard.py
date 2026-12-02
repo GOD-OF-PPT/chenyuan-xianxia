@@ -12,7 +12,7 @@ import os
 import sys
 from PIL import Image
 
-ASSET_EXTS = {".png", ".webp", ".jpg", ".ogg", ".wav", ".otf", ".ttf"}
+ASSET_EXTS = {".png", ".webp", ".jpg", ".ogg", ".wav", ".otf", ".ttf", ".glb"}
 
 
 def sha256_file(path: str) -> str:

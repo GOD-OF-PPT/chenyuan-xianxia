@@ -1,0 +1,5 @@
+{
+  "generator": "build_gobo_and_macro",
+  "channels": "R=cloud_gobo, G=canopy_dapple, B=valley_mist",
+  "res": 512
+}

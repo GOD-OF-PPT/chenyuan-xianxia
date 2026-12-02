@@ -1,0 +1,9 @@
+{
+  "asset": "project/assets/models_3d/tex_gu_garment_norm_rough.png",
+  "generator_tool": "tools/build_gu_changqing_textures.py (2048^2 Multi-Band Weave/Trim/Twill/Leather/Hair-Strand + 2x Supersampled Anatomical Face/Brow/Lip-Line Normals & Gongbi Iris)",
+  "specification": "Gu Changqing 2048x2048 5-band tangent-space normal & signed micro-roughness atlas",
+  "dimensions": "2048x2048",
+  "generated_date": "2026-12-02",
+  "sha256": "a33f14b9c79f4d8e56bc86f1c902853ca2fe3995f9f3c0c5227af76302cc94ef",
+  "license": "Original Procedural Multi-Channel Texture Bake (CC0 / First-Party Commercial)"
+}

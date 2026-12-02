@@ -83,6 +83,7 @@ static func get_flying_sword_projectile_mesh() -> ArrayMesh:
 	var cs: PackedColorArray = arr[Mesh.ARRAY_COLOR] as PackedColorArray
 	var flip_z: Basis = Basis(Vector3.UP, PI)
 	for i: int in range(vs.size()):
+		st.set_uv2(Vector2.ONE)
 		st.set_color(cs[i])
 		st.set_normal(flip_z * ns[i])
 		st.set_uv(uvs[i])

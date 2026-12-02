@@ -5,6 +5,9 @@ extends Node3D
 ## - 零贴图拆件、零外部模型文件；真实三维交领广袖、百褶袍摆、束发道冠、断玉剑匣、三尺青锋与巨型双阶段雾隐狼王
 ## - 支持 360° 偏航旋转、LMB 三段流云拧腰连斩、Shift 御风残影瞬身、Q/E 协战天降演出，且在 Space 战术凝时下 100% 定格
 
+const HeroGuChangqingMod = preload("res://src/presentation/world3d/actors/hero_gu_changqing_3d.gd")
+const BlenderActorLoaderMod = preload("res://src/presentation/world3d/actors/blender_actor_loader_3d.gd")
+
 const HUMAN_PROFILES: Dictionary = {
 	"gu_changqing": {
 		"robe": Color(0.15, 0.25, 0.29, 0.82),
@@ -159,6 +162,8 @@ var skin_res: Skin = null
 var body_mesh_inst: MeshInstance3D = null
 var actor_mat: ShaderMaterial = null
 var outline_mat: ShaderMaterial = null
+var actor_surface_mats: Array[ShaderMaterial] = []
+var outline_surface_mats: Array[ShaderMaterial] = []
 
 var hand_r_attach: BoneAttachment3D = null
 var forearm_l_attach: BoneAttachment3D = null
@@ -166,6 +171,9 @@ var chest_attach: BoneAttachment3D = null
 var head_attach: BoneAttachment3D = null
 var weapon_tip_marker: Marker3D = null
 var chest_vfx_marker: Marker3D = null
+var weapon_mesh_node: MeshInstance3D = null
+var peaceful_hand_r_node: MeshInstance3D = null
+var sheathed_hilt_node: MeshInstance3D = null
 
 var _orbit_swords_root: Node3D = null
 var _orbit_sword_nodes: Array[Node3D] = []
@@ -187,13 +195,23 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 
 	_orbit_sword_nodes.clear()
 	_orbit_swords_root = null
+	weapon_mesh_node = null
+	sheathed_hilt_node = null
+	actor_surface_mats.clear()
+	outline_surface_mats.clear()
+
 
 	var actor_sh: Shader = load("res://src/presentation/shaders_3d/cel_ink_actor.gdshader") as Shader
 	var out_sh: Shader = load("res://src/presentation/shaders_3d/ink_outline_hull.gdshader") as Shader
 	outline_mat = ShaderMaterial.new()
 	outline_mat.shader = out_sh
 	outline_mat.set_shader_parameter("ink_color", Color(0.06, 0.07, 0.09, 1.0))
-	outline_mat.set_shader_parameter("outline_width", 0.0068 if p_sprite_id != "boss_mist_wolf_king" else 0.020)
+	var out_w: float = 0.0068
+	if p_sprite_id == "boss_mist_wolf_king":
+		out_w = 0.020
+	elif p_sprite_id == "gu_changqing":
+		out_w = 0.0028
+	outline_mat.set_shader_parameter("outline_width", out_w)
 
 	actor_mat = ShaderMaterial.new()
 	actor_mat.shader = actor_sh
@@ -206,16 +224,23 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 
-	if is_humanoid and not is_golem_unit:
-		var brow_st: String = "sword"
-		if p_sprite_id == "shen_qinghe":
-			brow_st = "willow"
-		elif p_sprite_id == "npc_elder":
-			brow_st = "elder"
-		var ftex: Texture2D = ProceduralTexAtelier3D.get_wuxia_face_tex(p_sprite_id, Color(0.86, 0.75, 0.66), brow_st)
-		if ftex != null:
-			actor_mat.set_shader_parameter("use_face_tex", true)
-			actor_mat.set_shader_parameter("face_tex", ftex)
+	var uses_glb: bool = BlenderActorLoaderMod.supports_actor(p_sprite_id, is_humanoid, is_golem_unit)
+	if not uses_glb:
+		var btex: Texture2D = ProceduralTexAtelier3D.get_silk_brocade_tex()
+		if btex != null:
+			actor_mat.set_shader_parameter("use_brocade_tex", true)
+			actor_mat.set_shader_parameter("brocade_tex", btex)
+
+		if is_humanoid and not is_golem_unit:
+			var brow_st: String = "sword"
+			if p_sprite_id == "shen_qinghe":
+				brow_st = "willow"
+			elif p_sprite_id == "npc_elder":
+				brow_st = "elder"
+			var ftex: Texture2D = ProceduralTexAtelier3D.get_wuxia_face_tex(p_sprite_id, Color(0.86, 0.75, 0.66), brow_st)
+			if ftex != null:
+				actor_mat.set_shader_parameter("use_face_tex", true)
+				actor_mat.set_shader_parameter("face_tex", ftex)
 
 	if is_humanoid:
 		_build_humanoid_rig(p_sprite_id, p_scale_mult)
@@ -287,15 +312,33 @@ func _build_humanoid_rig(p_id: String, p_scale_mult: float) -> void:
 	for bi: int in range(skeleton.get_bone_count()):
 		skin_res.add_bind(bi, skeleton.get_bone_global_rest(bi).affine_inverse())
 
-	var mesh_data: ArrayMesh = _get_or_build_human_mesh(p_id)
 	body_mesh_inst = MeshInstance3D.new()
 	body_mesh_inst.name = "SkinnedBodyMesh"
-	body_mesh_inst.mesh = mesh_data
 	body_mesh_inst.skin = skin_res
-	body_mesh_inst.material_override = actor_mat
 	body_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if BlenderActorLoaderMod.supports_actor(p_id, true, is_golem_unit):
+		var glb_pkg: Dictionary = BlenderActorLoaderMod.get_or_build_skinned_glb_mesh(p_id, false)
+		var glb_mesh: ArrayMesh = glb_pkg["mesh"] as ArrayMesh
+		body_mesh_inst.mesh = glb_mesh
+		body_mesh_inst.material_override = null
+		var prof_d: Dictionary = HUMAN_PROFILES.get(p_id, {}) as Dictionary
+		var mats_d: Dictionary = BlenderActorLoaderMod.build_surface_materials(p_id, glb_pkg["mat_names"] as Array, prof_d)
+		var s_mats: Array = mats_d["actor_mats"] as Array
+		var o_mats: Array = mats_d["outline_mats"] as Array
+		for si: int in range(mini(glb_mesh.get_surface_count(), s_mats.size())):
+			var sm: ShaderMaterial = s_mats[si] as ShaderMaterial
+			body_mesh_inst.set_surface_override_material(si, sm)
+			actor_surface_mats.append(sm)
+		for om_v: Variant in o_mats:
+			outline_surface_mats.append(om_v as ShaderMaterial)
+	else:
+		body_mesh_inst.mesh = _get_or_build_human_mesh(p_id)
+		body_mesh_inst.material_override = actor_mat
 	skeleton.add_child(body_mesh_inst)
 	body_mesh_inst.skeleton = NodePath("..")
+
+	# Grounded Foot Contact Shadow Disc (local cavity/contact AO regardless of world_y!)
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(self, 0.48, 0.82, Vector3.ZERO)
 
 	# Attachments: Right-hand weapon, Left-forearm offhand weapon, Chest back-gear, Head hats/masks
 	hand_r_attach = BoneAttachment3D.new()
@@ -324,7 +367,16 @@ func _build_humanoid_rig(p_id: String, p_scale_mult: float) -> void:
 
 	_attach_human_props(p_id)
 
-	var eff_scale: float = p_scale_mult * (1.36 if is_golem_unit else 1.0)
+	var stature_mult: float = 1.15
+	if is_golem_unit:
+		stature_mult = 1.38
+	elif p_id == "gu_changqing":
+		stature_mult = 1.22
+	elif p_id == "pei_zhao":
+		stature_mult = 1.24
+	elif p_id == "shen_qinghe":
+		stature_mult = 1.07
+	var eff_scale: float = p_scale_mult * stature_mult
 	scale = Vector3.ONE * eff_scale
 	_standing_height_m = 1.78 * eff_scale
 
@@ -332,6 +384,11 @@ func _build_humanoid_rig(p_id: String, p_scale_mult: float) -> void:
 func _get_or_build_human_mesh(p_id: String) -> ArrayMesh:
 	if _human_mesh_cache.has(p_id):
 		return _human_mesh_cache[p_id] as ArrayMesh
+
+	if p_id == "gu_changqing":
+		var gu_mesh: ArrayMesh = HeroGuChangqingMod.build_skinned_body_mesh()
+		_human_mesh_cache[p_id] = gu_mesh
+		return gu_mesh
 
 	if p_id == "wood_golem" or p_id == "enemy_wood_golem":
 		var g_mesh: ArrayMesh = _build_wood_golem_mesh()
@@ -852,6 +909,86 @@ func _build_wood_golem_mesh() -> ArrayMesh:
 func _attach_human_props(p_id: String) -> void:
 	if is_golem_unit:
 		return
+	if p_id == "gu_changqing":
+		var rh_pkg: Dictionary = BlenderActorLoaderMod.get_static_prop_mesh_and_mats("prop_gu_hand_r_peaceful")
+		if not rh_pkg.is_empty():
+			var rh_mi: MeshInstance3D = MeshInstance3D.new()
+			rh_mi.name = "PeacefulHandRMesh"
+			var rh_mesh: ArrayMesh = rh_pkg["mesh"] as ArrayMesh
+			rh_mi.mesh = rh_mesh
+			var rh_amats: Array = rh_pkg["actor_mats"] as Array
+			var rh_omats: Array = rh_pkg["outline_mats"] as Array
+			for rsi: int in range(mini(rh_mesh.get_surface_count(), rh_amats.size())):
+				var rsm: ShaderMaterial = rh_amats[rsi] as ShaderMaterial
+				rh_mi.set_surface_override_material(rsi, rsm)
+				actor_surface_mats.append(rsm)
+			for rom_v: Variant in rh_omats:
+				outline_surface_mats.append(rom_v as ShaderMaterial)
+			hand_r_attach.add_child(rh_mi)
+			peaceful_hand_r_node = rh_mi
+
+		var w_pkg: Dictionary = BlenderActorLoaderMod.get_static_prop_mesh_and_mats("prop_gu_qingfeng_unsheathed")
+		if not w_pkg.is_empty():
+			var gu_w_mi: MeshInstance3D = MeshInstance3D.new()
+			gu_w_mi.name = "WeaponMesh"
+			var w_mesh: ArrayMesh = w_pkg["mesh"] as ArrayMesh
+			gu_w_mi.mesh = w_mesh
+			var w_amats: Array = w_pkg["actor_mats"] as Array
+			var w_omats: Array = w_pkg["outline_mats"] as Array
+			for wsi: int in range(mini(w_mesh.get_surface_count(), w_amats.size())):
+				var wsm: ShaderMaterial = w_amats[wsi] as ShaderMaterial
+				gu_w_mi.set_surface_override_material(wsi, wsm)
+				actor_surface_mats.append(wsm)
+			for wom_v: Variant in w_omats:
+				outline_surface_mats.append(wom_v as ShaderMaterial)
+			hand_r_attach.add_child(gu_w_mi)
+			weapon_mesh_node = gu_w_mi
+			weapon_tip_marker.position = Vector3(0.0, 0.35, 0.88)
+		else:
+			var gu_wd: Dictionary = HeroGuChangqingMod.get_weapon_mesh_and_tip()
+			var gu_w_fb: MeshInstance3D = MeshInstance3D.new()
+			gu_w_fb.name = "WeaponMesh"
+			gu_w_fb.mesh = gu_wd["mesh"] as ArrayMesh
+			gu_w_fb.material_override = actor_mat
+			hand_r_attach.add_child(gu_w_fb)
+			weapon_mesh_node = gu_w_fb
+			weapon_tip_marker.position = gu_wd["tip"] as Vector3
+
+		var sc_pkg: Dictionary = BlenderActorLoaderMod.get_static_prop_mesh_and_mats("prop_gu_back_scabbard")
+		if not sc_pkg.is_empty():
+			var gu_b_mi: MeshInstance3D = MeshInstance3D.new()
+			gu_b_mi.name = "BackPropMesh"
+			var sc_mesh: ArrayMesh = sc_pkg["mesh"] as ArrayMesh
+			gu_b_mi.mesh = sc_mesh
+			var sc_amats: Array = sc_pkg["actor_mats"] as Array
+			var sc_omats: Array = sc_pkg["outline_mats"] as Array
+			for ssi: int in range(mini(sc_mesh.get_surface_count(), sc_amats.size())):
+				var ssm: ShaderMaterial = sc_amats[ssi] as ShaderMaterial
+				gu_b_mi.set_surface_override_material(ssi, ssm)
+				actor_surface_mats.append(ssm)
+			for som_v: Variant in sc_omats:
+				outline_surface_mats.append(som_v as ShaderMaterial)
+			chest_attach.add_child(gu_b_mi)
+
+			var sh_pkg: Dictionary = BlenderActorLoaderMod.get_static_prop_mesh_and_mats("prop_gu_sword_hilt_sheathed")
+			if not sh_pkg.is_empty():
+				var sh_mi: MeshInstance3D = MeshInstance3D.new()
+				sh_mi.name = "SheathedHiltMesh"
+				var sh_mesh: ArrayMesh = sh_pkg["mesh"] as ArrayMesh
+				sh_mi.mesh = sh_mesh
+				var sh_amats: Array = sh_pkg["actor_mats"] as Array
+				var sh_omats: Array = sh_pkg["outline_mats"] as Array
+				for hsi: int in range(mini(sh_mesh.get_surface_count(), sh_amats.size())):
+					var hsm: ShaderMaterial = sh_amats[hsi] as ShaderMaterial
+					sh_mi.set_surface_override_material(hsi, hsm)
+					actor_surface_mats.append(hsm)
+				for hom_v: Variant in sh_omats:
+					outline_surface_mats.append(hom_v as ShaderMaterial)
+				gu_b_mi.add_child(sh_mi)
+				sheathed_hilt_node = sh_mi
+		return
+
+
 	var prof: Dictionary = HUMAN_PROFILES.get(p_id, HUMAN_PROFILES["gu_changqing"]) as Dictionary
 	var sw_style: String = str(prof["sword_style"])
 	var back_prop: String = str(prof["back_prop"])
@@ -865,6 +1002,7 @@ func _attach_human_props(p_id: String) -> void:
 		w_mi.mesh = wd["mesh"] as ArrayMesh
 		w_mi.material_override = actor_mat
 		hand_r_attach.add_child(w_mi)
+		weapon_mesh_node = w_mi
 		weapon_tip_marker.position = wd["tip"] as Vector3
 
 		if sw_style == "twin_blades" and forearm_l_attach != null:
@@ -888,8 +1026,26 @@ func _attach_human_props(p_id: String) -> void:
 	g_mi.material_override = actor_mat
 	chest_attach.add_child(g_mi)
 
-	# 3. Back regalia (Duanyu 7-star sword casket / 5-herb bamboo basket / draped silk cloak / 3-tier straw cape)
-	if back_prop != "none":
+	# 3. Back / Forearm regalia (Shen Qinghe carries sculpted woven bamboo herb basket outside left hip like Master A!)
+	if p_id == "shen_qinghe" and forearm_l_attach != null:
+		var bsk_pkg: Dictionary = BlenderActorLoaderMod.get_static_prop_mesh_and_mats("prop_herb_basket")
+		if not bsk_pkg.is_empty():
+			var bsk_mi: MeshInstance3D = MeshInstance3D.new()
+			bsk_mi.name = "HerbBasketMesh"
+			var bsk_mesh: ArrayMesh = bsk_pkg["mesh"] as ArrayMesh
+			bsk_mi.mesh = bsk_mesh
+			bsk_mi.position = Vector3(-0.08, -0.05, 0.15)
+			bsk_mi.rotation_degrees = Vector3(48.0, 0.0, 10.0)
+			var b_amats: Array = bsk_pkg["actor_mats"] as Array
+			var b_omats: Array = bsk_pkg["outline_mats"] as Array
+			for bsi: int in range(mini(bsk_mesh.get_surface_count(), b_amats.size())):
+				var bsm: ShaderMaterial = b_amats[bsi] as ShaderMaterial
+				bsk_mi.set_surface_override_material(bsi, bsm)
+				actor_surface_mats.append(bsm)
+			for bom_v: Variant in b_omats:
+				outline_surface_mats.append(bom_v as ShaderMaterial)
+			forearm_l_attach.add_child(bsk_mi)
+	elif back_prop != "none":
 		var b_mi: MeshInstance3D = MeshInstance3D.new()
 		b_mi.name = "BackPropMesh"
 		if back_prop == "sword_box":
@@ -907,12 +1063,13 @@ func _attach_human_props(p_id: String) -> void:
 		sc_mi.material_override = actor_mat
 		chest_attach.add_child(sc_mi)
 
-	# 5. Head crowns, chignon hairpins, bamboo hat, Dongpo scholar cap, elder beard, or Nuo shaman mask
-	var h_mi: MeshInstance3D = MeshInstance3D.new()
-	h_mi.name = "HeadOrnamentMesh"
-	h_mi.mesh = ActorRegaliaBuilder3D.get_head_ornament_mesh(p_id, hat_kind, prof["crown"] as Color, prof["hair"] as Color)
-	h_mi.material_override = actor_mat
-	head_attach.add_child(h_mi)
+	# 5. Head ornaments for villager-based NPCs/enemies (Shen Qinghe & Pei Zhao already have sculpted hair/crowns in their dedicated GLB!)
+	if p_id != "shen_qinghe" and p_id != "pei_zhao":
+		var h_mi: MeshInstance3D = MeshInstance3D.new()
+		h_mi.name = "HeadOrnamentMesh"
+		h_mi.mesh = ActorRegaliaBuilder3D.get_head_ornament_mesh(p_id, hat_kind, prof["crown"] as Color, prof["hair"] as Color)
+		h_mi.material_override = actor_mat
+		head_attach.add_child(h_mi)
 
 
 func _build_beast_rig(p_id: String, p_scale_mult: float) -> void:
@@ -927,7 +1084,7 @@ func _build_beast_rig(p_id: String, p_scale_mult: float) -> void:
 	if p_id == "boss_mist_wolf_king":
 		h_body = 1.28
 		len_body = 1.98
-		beast_scale = 1.18 * p_scale_mult
+		beast_scale = 2.28 * p_scale_mult
 	elif p_id == "corrupt_wolf":
 		h_body = 0.64
 		len_body = 1.06
@@ -972,13 +1129,37 @@ func _build_beast_rig(p_id: String, p_scale_mult: float) -> void:
 	for bi: int in range(skeleton.get_bone_count()):
 		skin_res.add_bind(bi, skeleton.get_bone_global_rest(bi).affine_inverse())
 
-	var b_mesh: ArrayMesh = _get_or_build_beast_mesh(p_id, h_body, len_body)
 	body_mesh_inst = MeshInstance3D.new()
 	body_mesh_inst.name = "SkinnedBeastMesh"
-	body_mesh_inst.mesh = b_mesh
 	body_mesh_inst.skin = skin_res
-	body_mesh_inst.material_override = actor_mat
 	body_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if p_id == "boss_mist_wolf_king" and BlenderActorLoaderMod.supports_actor(p_id, false, false):
+		var w_pkg: Dictionary = BlenderActorLoaderMod.get_or_build_skinned_glb_mesh(p_id, true)
+		var w_mesh: ArrayMesh = w_pkg["mesh"] as ArrayMesh
+		body_mesh_inst.mesh = w_mesh
+		body_mesh_inst.material_override = null
+		var w_mats_d: Dictionary = BlenderActorLoaderMod.build_surface_materials(p_id, w_pkg["mat_names"] as Array, {})
+		var ws_mats: Array = w_mats_d["actor_mats"] as Array
+		var wo_mats: Array = w_mats_d["outline_mats"] as Array
+		for wsi: int in range(mini(w_mesh.get_surface_count(), ws_mats.size())):
+			var wsm: ShaderMaterial = ws_mats[wsi] as ShaderMaterial
+			body_mesh_inst.set_surface_override_material(wsi, wsm)
+			actor_surface_mats.append(wsm)
+		for wom_v: Variant in wo_mats:
+			outline_surface_mats.append(wom_v as ShaderMaterial)
+		# Grounded body + 4 clawed paw contact shadow discs!
+		SongArchBuilder3D.spawn_contact_shadow_disc_node(self, 1.55, 0.85, Vector3(0.0, 0.0, 0.05))
+		for paw_p: Vector3 in [
+			Vector3(-0.44, 0.0, 0.78),
+			Vector3(0.44, 0.0, 0.78),
+			Vector3(-0.44, 0.0, -0.55),
+			Vector3(0.44, 0.0, -0.55),
+		]:
+			SongArchBuilder3D.spawn_contact_shadow_disc_node(self, 0.44, 0.80, paw_p)
+	else:
+		body_mesh_inst.mesh = _get_or_build_beast_mesh(p_id, h_body, len_body)
+		body_mesh_inst.material_override = actor_mat
+		SongArchBuilder3D.spawn_contact_shadow_disc_node(self, maxf(0.42, len_body * 0.68), 0.80, Vector3.ZERO)
 	skeleton.add_child(body_mesh_inst)
 	body_mesh_inst.skeleton = NodePath("..")
 
@@ -1041,6 +1222,7 @@ func set_orbit_sword_count(cnt: int) -> void:
 		var c_arr: PackedColorArray = b_arr[Mesh.ARRAY_COLOR] as PackedColorArray
 		var rot_x: Basis = Basis(Vector3.RIGHT, -PI * 0.5)
 		for vi: int in range(v_arr.size()):
+			st.set_uv2(Vector2.ONE)
 			st.set_color(c_arr[vi])
 			st.set_normal(rot_x * n_arr[vi])
 			st.set_uv(u_arr[vi])
@@ -1079,12 +1261,23 @@ func step_pose_3d(
 	_anim_clock = anim_timer
 	_combo_stage = combo_idx
 
+	var hf_c: float = clampf(hit_flash_val, 0.0, 1.0)
+	var al_c: float = clampf(alpha_val, 0.0, 1.0)
+	var oc_c: float = clampf(occluded_val, 0.0, 1.0)
 	if actor_mat != null:
-		actor_mat.set_shader_parameter("hit_flash", clampf(hit_flash_val, 0.0, 1.0))
-		actor_mat.set_shader_parameter("alpha_mul", clampf(alpha_val, 0.0, 1.0))
-		actor_mat.set_shader_parameter("occlusion_tint", clampf(occluded_val, 0.0, 1.0))
+		actor_mat.set_shader_parameter("hit_flash", hf_c)
+		actor_mat.set_shader_parameter("alpha_mul", al_c)
+		actor_mat.set_shader_parameter("occlusion_tint", oc_c)
 	if outline_mat != null:
-		outline_mat.set_shader_parameter("alpha_mul", clampf(alpha_val, 0.0, 1.0))
+		outline_mat.set_shader_parameter("alpha_mul", al_c)
+	for sm: ShaderMaterial in actor_surface_mats:
+		if sm != null:
+			sm.set_shader_parameter("hit_flash", hf_c)
+			sm.set_shader_parameter("alpha_mul", al_c)
+			sm.set_shader_parameter("occlusion_tint", oc_c)
+	for om: ShaderMaterial in outline_surface_mats:
+		if om != null:
+			om.set_shader_parameter("alpha_mul", al_c)
 
 	# Orbiting spirit swords behind Gu Changqing (strictly frozen when combat_delta == 0)
 	if _orbit_swords_root != null and not _orbit_sword_nodes.is_empty():
@@ -1107,19 +1300,41 @@ func step_pose_3d(
 
 
 func _pose_humanoid(state: String, t: float, combo_idx: int) -> void:
-	# Rest pose: natural relaxed downward-hanging offhand & sword poised gracefully low-forward (~32° downward tilt!)
-	skeleton.set_bone_pose_rotation(5, Quaternion.from_euler(Vector3(0.06, 0.0, 0.12)))
-	skeleton.set_bone_pose_rotation(6, Quaternion.from_euler(Vector3(-0.14, 0.0, 0.04)))
-	skeleton.set_bone_pose_rotation(7, Quaternion.from_euler(Vector3(-0.16, -0.18, -0.14)))
-	skeleton.set_bone_pose_rotation(8, Quaternion.from_euler(Vector3(-0.28, 0.0, 0.0)))
-	skeleton.set_bone_pose_rotation(9, Quaternion.from_euler(Vector3(0.76, -0.12, 0.0)))
+	var is_party_hero: bool = (sprite_id == "gu_changqing" or sprite_id == "shen_qinghe" or sprite_id == "pei_zhao")
+	var peaceful_sheathed: bool = is_party_hero and not NotifyHub.combat_active and (state == "idle" or state == "run")
+	if weapon_mesh_node != null and is_instance_valid(weapon_mesh_node) and is_party_hero:
+		weapon_mesh_node.visible = not peaceful_sheathed
+	if peaceful_hand_r_node != null and is_instance_valid(peaceful_hand_r_node):
+		peaceful_hand_r_node.visible = peaceful_sheathed
+	if sheathed_hilt_node != null and is_instance_valid(sheathed_hilt_node):
+		sheathed_hilt_node.visible = peaceful_sheathed
+
+	var calm_adduct: float = 0.08 if (sprite_id == "gu_changqing" and peaceful_sheathed) else 0.12
+	skeleton.set_bone_pose_rotation(5, Quaternion.from_euler(Vector3(0.04, 0.0, calm_adduct)))
+	if sprite_id == "shen_qinghe":
+		skeleton.set_bone_pose_rotation(6, Quaternion.from_euler(Vector3(-0.62, -0.20, 0.12)))
+	else:
+		skeleton.set_bone_pose_rotation(6, Quaternion.from_euler(Vector3(-0.10 if sprite_id == "gu_changqing" else -0.15, 0.0, 0.04)))
+
+	if peaceful_sheathed:
+		var r_adduct: float = -0.08 if sprite_id == "gu_changqing" else -0.11
+		skeleton.set_bone_pose_rotation(7, Quaternion.from_euler(Vector3(0.04, 0.0, r_adduct)))
+		skeleton.set_bone_pose_rotation(8, Quaternion.from_euler(Vector3(-0.10 if sprite_id == "gu_changqing" else -0.14, 0.0, -0.04)))
+		skeleton.set_bone_pose_rotation(9, Quaternion.from_euler(Vector3(0.02, 0.0, 0.0)))
+	else:
+		skeleton.set_bone_pose_rotation(7, Quaternion.from_euler(Vector3(-0.16, -0.18, -0.14)))
+		skeleton.set_bone_pose_rotation(8, Quaternion.from_euler(Vector3(-0.26, 0.0, 0.0)))
+		var wrist_pitch: float = 0.10 if sprite_id == "gu_changqing" else 0.76
+		skeleton.set_bone_pose_rotation(9, Quaternion.from_euler(Vector3(wrist_pitch, -0.08, 0.0)))
+
 
 	if state == "idle":
 		var breath: float = sin(t * 2.4)
 		skeleton.set_bone_pose_position(1, Vector3(0.0, 0.90 + breath * 0.012, 0.0))
-		skeleton.set_bone_pose_rotation(2, Quaternion.from_euler(Vector3(breath * 0.025, -0.14, 0.0)))
-		skeleton.set_bone_pose_rotation(3, Quaternion.from_euler(Vector3(0.0, -0.10, 0.0)))
-		skeleton.set_bone_pose_rotation(4, Quaternion.from_euler(Vector3(0.0, 0.22, 0.0)))
+		var torso_yaw: float = -0.05 if peaceful_sheathed else -0.14
+		skeleton.set_bone_pose_rotation(2, Quaternion.from_euler(Vector3(breath * 0.025, torso_yaw, 0.0)))
+		skeleton.set_bone_pose_rotation(3, Quaternion.from_euler(Vector3(0.0, torso_yaw * 0.7, 0.0)))
+		skeleton.set_bone_pose_rotation(4, Quaternion.from_euler(Vector3(0.0, -torso_yaw * 1.4, 0.0)))
 		# Subtle isometric 丁字步 stance
 		skeleton.set_bone_pose_rotation(10, Quaternion.from_euler(Vector3(-0.08, 0.12, 0.0)))
 		skeleton.set_bone_pose_rotation(12, Quaternion.from_euler(Vector3(0.10, -0.15, 0.0)))
@@ -1141,6 +1356,7 @@ func _pose_humanoid(state: String, t: float, combo_idx: int) -> void:
 	elif state == "attack_1" or state == "attack_2":
 		var p: float = clampf(t / 0.36, 0.0, 1.0)
 		var snap: float = smoothstep(0.0, 0.38, p)
+		var w_p_atk: float = 0.14 if sprite_id == "gu_changqing" else 0.65
 		if state == "attack_1" and combo_idx == 1:
 			# Stage 1: 惊鸿斜劈 (Right-to-Left diagonal 3D waist twist & cleave!)
 			var yaw_twist: float = lerpf(-0.68, 0.85, snap)
@@ -1149,7 +1365,7 @@ func _pose_humanoid(state: String, t: float, combo_idx: int) -> void:
 			skeleton.set_bone_pose_rotation(3, Quaternion.from_euler(Vector3(0.12, yaw_twist * 0.65, -0.12)))
 			skeleton.set_bone_pose_rotation(7, Quaternion.from_euler(Vector3(lerpf(-1.25, -0.25, snap), lerpf(-0.65, 0.95, snap), -0.45)))
 			skeleton.set_bone_pose_rotation(8, Quaternion.from_euler(Vector3(-0.22, 0.0, 0.0)))
-			skeleton.set_bone_pose_rotation(9, Quaternion.from_euler(Vector3(0.65, 0.0, -0.55)))
+			skeleton.set_bone_pose_rotation(9, Quaternion.from_euler(Vector3(w_p_atk, 0.0, -0.22)))
 			skeleton.set_bone_pose_rotation(12, Quaternion.from_euler(Vector3(-0.48, 0.0, 0.0)))
 			skeleton.set_bone_pose_rotation(13, Quaternion.from_euler(Vector3(0.45, 0.0, 0.0)))
 		elif state == "attack_2" or combo_idx == 2:
@@ -1219,13 +1435,16 @@ func _pose_beast(state: String, t: float) -> void:
 	elif state == "attack_1" or state == "attack_2":
 		var p: float = smoothstep(0.0, 0.45, clampf(t / 0.38, 0.0, 1.0))
 		skeleton.set_bone_pose_position(1, Vector3(0.0, h_rest + 0.08 * p, 0.16 * p))
-		skeleton.set_bone_pose_rotation(2, Quaternion.from_euler(Vector3(-0.28 * p, 0.0, 0.0)))
-		skeleton.set_bone_pose_rotation(3, Quaternion.from_euler(Vector3(0.35 * p, 0.0, 0.0)))
+		skeleton.set_bone_pose_rotation(2, Quaternion.from_euler(Vector3(-0.18 * p, 0.0, 0.0)))
+		skeleton.set_bone_pose_rotation(3, Quaternion.from_euler(Vector3(0.24 * p, 0.0, 0.0)))
 		skeleton.set_bone_pose_rotation(5, Quaternion.from_euler(Vector3(-0.75 * p, 0.0, 0.0)))
 		skeleton.set_bone_pose_rotation(6, Quaternion.from_euler(Vector3(-0.75 * p, 0.0, 0.0)))
 	elif state == "cast_loop" or state == "cast_release":
-		skeleton.set_bone_pose_rotation(2, Quaternion.from_euler(Vector3(-0.32, 0.0, 0.0)))
-		skeleton.set_bone_pose_rotation(3, Quaternion.from_euler(Vector3(-0.48, sin(t * 8.0) * 0.12, 0.0)))
+		# 低伏巨肩、怒目平视前扑咆哮（绝不把狼头仰翻朝天遮住眉心妖瞳与獠牙！）
+		skeleton.set_bone_pose_position(1, Vector3(0.0, h_rest * 0.94, 0.06))
+		skeleton.set_bone_pose_rotation(2, Quaternion.from_euler(Vector3(0.10, 0.0, 0.0)))
+		skeleton.set_bone_pose_rotation(3, Quaternion.from_euler(Vector3(0.12, sin(t * 6.0) * 0.08, 0.0)))
+		skeleton.set_bone_pose_rotation(4, Quaternion.from_euler(Vector3(0.18, sin(t * 4.0) * 0.22, 0.0)))
 	elif state == "down":
 		skeleton.set_bone_pose_position(1, Vector3(0.0, h_rest * 0.38, 0.0))
 		skeleton.set_bone_pose_rotation(1, Quaternion.from_euler(Vector3(0.0, 0.0, 0.45)))

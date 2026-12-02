@@ -1,0 +1,20 @@
+{
+  "asset": "project/assets/models_3d/chr_pei_zhao.glb",
+  "generator_tool": "Blender 4.0.2 Headless Python API (bmesh + Solidify + Bevel + Catmull-Clark Subsurf + 40-Ray BVHTree Contact AO)",
+  "builder_scripts": [
+    "assets_src/models_3d/build_actor_cast_blender.py",
+    "assets_src/models_3d/bmesh_craft_kit.py",
+    "assets_src/models_3d/gu_head_hair_blender.py"
+  ],
+  "vertex_color_channels": {
+    "R": "40-ray golden-spiral hemisphere BVH ambient/contact occlusion",
+    "G": "Dihedral ridge curvature + anatomical wear zones",
+    "B": "Gravity-aligned Jiangnan rain dampness & hem dust gradient",
+    "A": "1.0"
+  },
+  "specification": "Pei Zhao (抹额金箍高马尾、月白锦袍、乌革错金肩吞腰甲、朱红绶带; Subsurf+Solidify+Bevel+40-ray BVH AO)",
+  "generated_date": "2026-12-02",
+  "byte_size": 1704084,
+  "sha256": "1574f5305a285d214f2125ad3ae5a4391e87026f1d686f8f0b90dbe1962a858a",
+  "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+}

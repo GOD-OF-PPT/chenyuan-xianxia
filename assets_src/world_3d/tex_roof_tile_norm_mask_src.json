@@ -1,0 +1,4 @@
+{
+  "res": 1024,
+  "channels": "RG=tangent_normal, B=moss, A=roughness"
+}

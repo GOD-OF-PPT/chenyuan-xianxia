@@ -1,0 +1,19 @@
+{
+  "asset": "project/assets/models_3d/chr_gu_changqing.glb",
+  "generator_tool": "Blender 4.0.2 Headless Python API (Catmull-Clark Subsurf L2 + Solidify + Bevel + 56-Ray BVH Contact AO + Custom Multi-Band UVs)",
+  "builder_scripts": [
+    "assets_src/models_3d/gu_changqing_master_blender.py",
+    "assets_src/models_3d/bmesh_craft_kit.py"
+  ],
+  "vertex_color_channels": {
+    "R": "56-ray golden-spiral hemisphere BVH ambient/contact occlusion",
+    "G": "Dihedral ridge curvature + anatomical wear zones",
+    "B": "Gravity-aligned Jiangnan rain dampness & hem dust gradient",
+    "A": "Garment panel skinning partition tag (0.20 apron, 0.40 left flap, 0.60 right flap, 0.80 pure leg, 1.00 default)"
+  },
+  "specification": "Gu Changqing v0.7.1 Master Body (真实镂空杏仁眼眶+三维水线眼睑+三庭五眼立体鼻唇耳、34缕纵向丝槽乌发高髻、360度绕颈高立交领、同轴十道折裥束袖入镶铜牛皮护腕、斜跨负剑绶带、分片开衩剑裳与小牛皮皂靴; Subsurf L2 + Solidify + Bevel + 56-ray BVH AO)",
+  "generated_date": "2026-12-02",
+  "byte_size": 16710708,
+  "sha256": "f512aaa52b116500ed0cf4d3672a5cb7214c65edb9c3223e425503985c8c0da6",
+  "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+}
