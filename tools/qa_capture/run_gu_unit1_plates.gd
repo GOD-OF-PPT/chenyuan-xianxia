@@ -1,8 +1,9 @@
 extends SceneTree
 ## QA-only plate runner (not shipped game code).
-## Usage (from repo root):
+## Verified usage (from repo root):
+##   XDG_DATA_HOME=/abs/isolated_xdg godot --headless --path project --import
 ##   GU_QA_OUT=/abs/out/dir XDG_DATA_HOME=/abs/isolated_xdg xvfb-run -a -s "-screen 0 1920x1080x24" \
-##     godot --path project --rendering-driver opengl3 -s ../tools/qa_capture/run_gu_unit1_plates.gd
+##     godot --path project --rendering-driver opengl3 -s "$(pwd)/tools/qa_capture/run_gu_unit1_plates.gd"
 ## Then compose: python3 tools/qa_capture/compose_gu_unit1_master_1to1.py --in-dir <out> --out <out>/gu_unit1_master_ab_1to1.png
 
 const WORKER_DIR: String = "res://../tools/qa_capture"
