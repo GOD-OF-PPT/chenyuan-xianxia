@@ -1,0 +1,97 @@
+{
+  "asset_id": "e9c66bb7-269e-4ccc-8590-58ffd9918ee7",
+  "export_task_id": "046f0f95-870c-48d2-bd20-e580a2bee234",
+  "date": "2026-12-03",
+  "reference_file": "reference_front.png",
+  "reference_image_edit_id": "4b3b6ab8-98de-4ff9-8c7c-6467d3595022",
+  "model": "H3.5 Preview, ultra geometry, 100000 face cap, 4K PBR, delight",
+  "credits_breakdown": [
+    {
+      "step": "image reference edit",
+      "credits_observed": 0
+    },
+    {
+      "step": "model generation",
+      "asset_id": "e9c66bb7-269e-4ccc-8590-58ffd9918ee7",
+      "credits_observed": 70
+    },
+    {
+      "step": "Mixamo rig",
+      "task_id": "Not exposed in browser UI; same asset ID",
+      "credits_observed": 20
+    },
+    {
+      "step": "preset animation previews and export",
+      "export_task_id": "046f0f95-870c-48d2-bd20-e580a2bee234",
+      "credits_observed": 0
+    }
+  ],
+  "total_this_revision": 90,
+  "validation_status": "Passed documented basic asset checks; see docs/reviews/gu-changqing-3d-20261203.md for integration limits",
+  "final_file": "project/assets/models/characters/gu_changqing.glb",
+  "bytes": 8541424,
+  "sha256": "ab0574830fe8e1651f2197ea1d36baaf38f9fd099106f07a23a0c67942641c56",
+  "adjustments": {
+    "AIGC": "{\"Label\":\"1\",\"ContentProducer\":\"91110108MACGQFC964\",\"ProduceID\":\"046f0f95-870c-48d2-bd20-e580a2bee234\",\"ReservedCode1\":\"\",\"ContentPropagator\":\"91110108MACGQFC964\",\"PropagateID\":\"046f0f95-870c-48d2-bd20-e580a2bee234\",\"ReservedCode2\":\"\"}",
+    "local_adjustment": {
+      "target_height_m": 1.78,
+      "scale": 1.8146675236224412,
+      "horizontal_animation_anchor": "bind-pose Hips XZ",
+      "loop_adjustment": "run: smoothstep quaternion/translation residual correction over final 0.20 seconds",
+      "source": "gu_changqing_rigged_raw.glb"
+    },
+    "back_weight_adjustment": {
+      "description": "Smoothly transfer central-back/ponytail arm contamination to Spine2, preserving original head and neck influence, avoiding a hard boundary on the connected mesh. No hair physics.",
+      "changed_vertices": 9576,
+      "max_transferred_weight": 0.8821715712547302
+    },
+    "ground_adjustment": {
+      "description": "At each hip translation key, raise the root only as required to keep lowest foot vertex at least 4mm above flat ground. Flight phases preserved. No runtime terrain IK added.",
+      "clips": [
+        {
+          "clip": "run",
+          "keyframes": 31,
+          "max_height_correction_m": 0.017126159605661936
+        },
+        {
+          "clip": "slash",
+          "keyframes": 159,
+          "max_height_correction_m": 0.013546163147947758
+        },
+        {
+          "clip": "walk",
+          "keyframes": 57,
+          "max_height_correction_m": 0.012391243428707495
+        },
+        {
+          "clip": "idle",
+          "keyframes": 369,
+          "max_height_correction_m": 0.015121380137339168
+        }
+      ]
+    }
+  },
+  "rights_record": "assets_src/characters/gu_changqing/tripo-20261203/LICENSE.md",
+  "source_files": {
+    "LICENSE.md": {
+      "bytes": 920,
+      "sha256": "f7fe419d25e6a395731b4505a4302f26790341723be82415c06d6fa8f22b66d8"
+    },
+    "gu_changqing_rigged_raw.glb": {
+      "bytes": 8540220,
+      "sha256": "d7801febd3e178afa7806aa7e1803e82849008ff6f6100a9a396208e0a04338b"
+    },
+    "gu_changqing_source.glb": {
+      "bytes": 10250628,
+      "sha256": "75511ffc2d95e7f457f461a1e052e1297176c22252a210800dd97b514170e4f6"
+    },
+    "prompts.json": {
+      "bytes": 2443,
+      "sha256": "b4a23e644be522b4e24e4e229a3e13aa05a701c43aa241a4720956d7ca803841"
+    },
+    "reference_front.png": {
+      "bytes": 1333085,
+      "sha256": "c3d0d029755a97cc92aa60ff27a17c9c22d157255760e96fe8f61f09de3d380e"
+    }
+  }
+}

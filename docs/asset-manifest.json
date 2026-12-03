@@ -1,6 +1,6 @@
 {
   "project": "尘缘问道 (Seeking Immortality through Mortal Bonds)",
-  "updated_at": "2026-12-02",
+  "updated_at": "2026-12-03",
   "assets": [
     {
       "path": "project/assets/audio/bgm/amb_qinglan_rain.ogg",
@@ -391,6 +391,18 @@
       "creation_method": "Subsetted from Google/Adobe NotoSerifCJK-Regular.ttc (fontNumber=2 SC, 10,078 codepoints) via fontTools.",
       "generated_date": "2026-11-26",
       "license": "SIL Open Font License 1.1 (https://openfontlicense.org/)"
+    },
+    {
+      "path": "project/assets/models/characters/gu_changqing.glb",
+      "source_path": "assets_src/characters/gu_changqing/tripo-20261203/gu_changqing_rigged_raw.glb",
+      "category": "character_3d_master",
+      "dimensions": "1.78m; 94416 triangles; 65 bones; 4 embedded animations; 4096x4096 PBR",
+      "sha256": "ab0574830fe8e1651f2197ea1d36baaf38f9fd099106f07a23a0c67942641c56",
+      "creation_method": "Tripo Studio H3.5 Preview ultra geometry, 100000 triangle cap, GPT Image 2 reference edit, Mixamo rig. Exact prompts and identifiers in assets_src/characters/gu_changqing/tripo-20261203/prompts.json and provenance.json. Local scale, in-place root/loop, smooth back weight and flat-ground height corrections via bundled processing scripts.",
+      "generated_date": "2026-12-03",
+      "license": "Tripo User Assets / Paid Content terms (2026-11-13), section 5.2.2; rights record: assets_src/characters/gu_changqing/tripo-20261203/LICENSE.md; https://www.tripo3d.ai/terms",
+      "provenance_path": "assets_src/characters/gu_changqing/tripo-20261203/provenance.json",
+      "runtime_status": "Connected in Stage 3 as protagonist Gu Changqing 65-bone runtime character rig with npr_wuxia_character.gdshader and BoneAttachment3D weapon/scabbard mounts."
     },
     {
       "path": "project/assets/models_3d/chr_boss_mist_wolf_king.glb",

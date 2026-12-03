@@ -2,7 +2,7 @@
 """
 Asset Manifest Ledger & SHA-256 Compliance Guard for 《尘缘问道》.
 Strictly aligns with AGENTS.md, 20-art-bible.md, and 31-content-pipeline.md:
-Every image, font, music, and SFX asset under project/assets/ must be registered in
+Every image, font, music, SFX, and GLB asset under project/assets/ must be registered in
 docs/asset-manifest.json with source path in assets_src/, creation_method, license, and SHA-256.
 """
 import argparse
