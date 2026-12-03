@@ -1,32 +1,33 @@
 {
   "actor_id": "enemy_wood_golem",
-  "cell_w": 256,
-  "cell_h": 256,
-  "foot_y": 234,
+  "cell_w": 272,
+  "cell_h": 264,
+  "foot_y": 237,
+  "head_top_px": 191,
   "cols": 6,
   "rows": {
     "idle_se": {
       "row": 0,
       "frames": 4,
-      "fps": 6.0,
+      "fps": 5.5,
       "loop": true
     },
     "idle_ne": {
       "row": 1,
       "frames": 4,
-      "fps": 6.0,
+      "fps": 5.5,
       "loop": true
     },
     "run_se": {
       "row": 2,
       "frames": 6,
-      "fps": 10.0,
+      "fps": 8.6,
       "loop": true
     },
     "run_ne": {
       "row": 3,
       "frames": 6,
-      "fps": 10.0,
+      "fps": 8.6,
       "loop": true
     },
     "attack_1": {
@@ -69,5 +70,6 @@
       "fps": 4.0,
       "loop": false
     }
-  }
+  },
+  "canonical_base_foot_y": 242
 }

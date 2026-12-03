@@ -10,7 +10,6 @@ signal spirit_stones_changed(new_amount: int)
 signal formation_changed(formation_id: String)
 signal sword_box_updated()
 signal journal_updated()
-signal zone_transition_requested(zone_id: String, spawn_tag: String)
 
 const BOND_TIER_KEYS: Array[String] = [
 	"BOND_TIER_1",
@@ -130,12 +129,10 @@ func start_new_campaign(selected_difficulty: String = "cultivation") -> void:
 		{"id": "item_huichun_powder", "count": 3},
 		{"id": "item_ningqi_herb", "count": 3},
 		{"id": "item_qingmu_leaf", "count": 2},
-		{"id": "item_burnt_pill", "count": 1},
 		{"id": "item_stealth_talisman", "count": 2},
-		{"id": "item_marrow_dew", "count": 1},
 	]
 	quick_pill_5_id = "item_huichun_powder"
-	quick_pill_6_id = "item_qingmu_pill"
+	quick_pill_6_id = "item_stealth_talisman"
 	active_elixir = {}
 
 	unlocked_recipes = ["recipe_huichun_powder", "recipe_juqi_pellet"]
@@ -241,6 +238,12 @@ func recruit_companion(char_id: String, preferred_slot: int = 2) -> void:
 		var idx: int = clampi(preferred_slot - 1, 0, 3)
 		if formation_slots[idx] == "":
 			formation_slots[idx] = char_id
+		elif char_id == "pei_zhao" and idx == 1 and formation_slots[2] == "":
+			# 裴照入阵接掌 2 号玄武前锋位，原 2 号位沈清禾顺移至 3 号朱雀灵枢位，保持 F1-F2-F3 连续且职责契合！
+			formation_slots[2] = formation_slots[1]
+			formation_slots[1] = char_id
+			if controlled_slot == 2:
+				controlled_slot = 3
 		else:
 			for i: int in range(4):
 				if formation_slots[i] == "":
@@ -815,8 +818,13 @@ func deserialize_payload(payload: Dictionary) -> void:
 	formation_slots = _to_str_array(payload.get("formation_slots", ["gu_changqing", "", "", ""]) as Array)
 	while formation_slots.size() < 4:
 		formation_slots.append("")
+	if formation_slots[1] == "" and formation_slots[2] != "" and formation_slots[3] == "":
+		formation_slots[1] = formation_slots[2]
+		formation_slots[2] = ""
 	recruited_order = _to_str_array(payload.get("recruited_order", ["gu_changqing"]) as Array)
 	controlled_slot = int(payload.get("controlled_slot", 1))
+	if controlled_slot >= 1 and controlled_slot <= 4 and formation_slots[controlled_slot - 1] == "":
+		controlled_slot = 1
 
 	party_members.clear()
 	_init_member_state("gu_changqing", "mortal", true)

@@ -1,8 +1,9 @@
 {
   "actor_id": "gu_changqing",
-  "cell_w": 224,
-  "cell_h": 224,
-  "foot_y": 202,
+  "cell_w": 352,
+  "cell_h": 280,
+  "foot_y": 241,
+  "head_top_px": 152,
   "cols": 6,
   "rows": {
     "idle_se": {
@@ -20,39 +21,39 @@
     "run_se": {
       "row": 2,
       "frames": 6,
-      "fps": 10.0,
+      "fps": 10.6,
       "loop": true
     },
     "run_ne": {
       "row": 3,
       "frames": 6,
-      "fps": 10.0,
+      "fps": 10.6,
       "loop": true
     },
     "attack_1": {
       "row": 4,
       "frames": 5,
-      "fps": 11.0,
+      "fps": 12.0,
       "loop": false
     },
     "attack_2": {
       "row": 5,
       "frames": 5,
-      "fps": 11.0,
+      "fps": 12.0,
       "loop": false
     },
     "cast_loop": {
       "row": 6,
       "start_col": 0,
       "frames": 3,
-      "fps": 7.0,
+      "fps": 7.5,
       "loop": true
     },
     "cast_release": {
       "row": 6,
       "start_col": 3,
       "frames": 3,
-      "fps": 10.0,
+      "fps": 10.5,
       "loop": false
     },
     "hit": {
@@ -69,5 +70,234 @@
       "fps": 4.0,
       "loop": false
     }
-  }
+  },
+  "anchors": {
+    "weapon": [
+      54,
+      -69
+    ],
+    "hand": [
+      36,
+      -81
+    ],
+    "cast": [
+      38,
+      -83
+    ],
+    "chest": [
+      4,
+      -77
+    ],
+    "head": [
+      4,
+      -131
+    ],
+    "mouth": [
+      12,
+      -125
+    ],
+    "overhead": [
+      0,
+      -165
+    ]
+  },
+  "state_anchors": {
+    "idle_se": {
+      "weapon": [
+        48,
+        -57
+      ],
+      "hand": [
+        30,
+        -77
+      ],
+      "cast": [
+        32,
+        -81
+      ],
+      "chest": [
+        2,
+        -77
+      ],
+      "head": [
+        2,
+        -131
+      ],
+      "overhead": [
+        0,
+        -165
+      ]
+    },
+    "idle_ne": {
+      "weapon": [
+        46,
+        -59
+      ],
+      "hand": [
+        28,
+        -77
+      ],
+      "cast": [
+        30,
+        -81
+      ],
+      "chest": [
+        2,
+        -77
+      ],
+      "head": [
+        2,
+        -131
+      ],
+      "overhead": [
+        0,
+        -165
+      ]
+    },
+    "run_se": {
+      "weapon": [
+        34,
+        -49
+      ],
+      "cast": [
+        22,
+        -89
+      ]
+    },
+    "run_ne": {
+      "weapon": [
+        28,
+        -49
+      ],
+      "cast": [
+        18,
+        -89
+      ]
+    },
+    "attack_1": {
+      "weapon": [
+        96,
+        -79
+      ],
+      "cast": [
+        28,
+        -91
+      ]
+    },
+    "attack_2": {
+      "weapon": [
+        92,
+        -71
+      ],
+      "cast": [
+        28,
+        -91
+      ]
+    },
+    "cast_loop": {
+      "weapon": [
+        36,
+        -101
+      ],
+      "hand": [
+        34,
+        -87
+      ],
+      "cast": [
+        38,
+        -91
+      ],
+      "chest": [
+        4,
+        -79
+      ],
+      "head": [
+        4,
+        -133
+      ],
+      "overhead": [
+        0,
+        -167
+      ]
+    },
+    "cast_release": {
+      "weapon": [
+        68,
+        -81
+      ],
+      "hand": [
+        54,
+        -83
+      ],
+      "cast": [
+        58,
+        -83
+      ],
+      "chest": [
+        14,
+        -73
+      ],
+      "head": [
+        16,
+        -123
+      ],
+      "overhead": [
+        10,
+        -159
+      ]
+    },
+    "hit": {
+      "weapon": [
+        26,
+        -59
+      ],
+      "hand": [
+        18,
+        -81
+      ],
+      "cast": [
+        18,
+        -81
+      ],
+      "chest": [
+        -8,
+        -73
+      ],
+      "head": [
+        -12,
+        -125
+      ],
+      "overhead": [
+        -8,
+        -159
+      ]
+    },
+    "down": {
+      "weapon": [
+        34,
+        -21
+      ],
+      "hand": [
+        22,
+        -35
+      ],
+      "cast": [
+        22,
+        -35
+      ],
+      "chest": [
+        6,
+        -39
+      ],
+      "head": [
+        14,
+        -71
+      ],
+      "overhead": [
+        6,
+        -95
+      ]
+    }
+  },
+  "canonical_base_foot_y": 248
 }

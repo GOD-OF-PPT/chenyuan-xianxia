@@ -48,7 +48,8 @@
 
 - 最终文件与已验证导出逐字节一致，原始生成/绑定模型、参考图、提示词与权利依据完整保留。
 - 扩展台账检查覆盖 `.glb`，验证未登记、文件篡改和源文件缺失会被拒绝。
-- `python3 tools/manifest_guard.py --check`：150 项资产通过；`python3 -m unittest discover -s tests -p test_manifest_guard.py -v`：4 项通过。
+- `python3 tools/manifest_guard.py --check`：与主分支整合后 309 项资产通过；`python3 -m unittest discover -s tests -p test_manifest_guard.py -v`：4 项通过。
 - 对项目内 GLB 进行 Godot 4.6.1 无头导入：65 根骨骼和四段动画均通过断言。
 - 从归档的原始绑定导出依次执行 `adjust.py`、`fix_back_weights.py`、`fix_ground.py`，结果与入库模型 SHA-256 完全一致。
+- 已整合主分支 `bf04449`，保留其 308 项原有资产与 CP-02 原生程序化 3D 管线。全量 `tools/run_all_checks.py` 在此 Mac 上因硬编码 `/home/antigravity` 临时目录报 `OSError: Operation not supported`，未能启动；未将此项标为通过。
 - [杠精审查] 通过：本次提交仅涉及角色资产与必要溯源/校验，不包含工作区既有 UI 修复和自动导入变更，不宣称已完成角色控制器接线或场景替换。

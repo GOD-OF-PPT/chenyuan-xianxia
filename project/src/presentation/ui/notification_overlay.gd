@@ -17,6 +17,7 @@ var _banner_timer: float = 0.0
 var _slip_vbox: VBoxContainer
 var _floater_layer: Control
 var _floaters: Array[Dictionary] = []
+var _floater_side_seq: int = 0
 
 var _crisis_modal: ColorRect
 var _crisis_title: Label
@@ -27,46 +28,60 @@ var _pending_crisis_slot: String = ""
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIThemeBuilder.bind_full_rect(self)
 	theme = UIThemeBuilder.get_global_theme()
 
 	_floater_layer = Control.new()
 	_floater_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_floater_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_floater_layer)
+	UIThemeBuilder.bind_full_rect(_floater_layer)
 
-	# 顶部偏上战斗核心横幅（P1）
+	# 顶部偏上战斗核心横幅（P1，置于首领匾额 y<=188 正下方 196..242，彻底消除首领读条叠压！）
 	_banner_box = PanelContainer.new()
 	_banner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_banner_box.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.12, 0.10, 0.09, 0.90), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6))
+	var ban_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_formation_plaque.png",
+		32, 6, 32, 6,
+		Color(0.12, 0.10, 0.09, 0.94),
+		UIThemeBuilder.COL_BRONZE_GOLD,
+		2, 6
+	)
+	ban_sb.content_margin_left = 26.0
+	ban_sb.content_margin_right = 26.0
+	ban_sb.content_margin_top = 6.0
+	ban_sb.content_margin_bottom = 6.0
+	_banner_box.add_theme_stylebox_override("panel", ban_sb)
 	_banner_box.anchor_left = 0.5
 	_banner_box.anchor_right = 0.5
-	_banner_box.offset_left = -310.0
-	_banner_box.offset_right = 310.0
-	_banner_box.offset_top = 178.0
-	_banner_box.offset_bottom = 224.0
+	_banner_box.offset_left = -316.0
+	_banner_box.offset_right = 316.0
+	_banner_box.offset_top = 196.0
+	_banner_box.offset_bottom = 242.0
 	_banner_box.visible = false
 	add_child(_banner_box)
 
 	_banner_label = Label.new()
 	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_banner_label.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	_banner_label.add_theme_font_size_override("font_size", UIThemeBuilder.FS_SUBTITLE)
 	_banner_label.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
+	_banner_label.add_theme_constant_override("outline_size", 2)
+	_banner_label.add_theme_color_override("font_outline_color", Color("#0E0B09"))
 	_banner_box.add_child(_banner_label)
 
-	# 右侧偏下宣纸收获轻签容器（P3，最多同屏 2 条）
+	# 右侧偏下檀木轴头绫裱宣纸收获轻签容器（P3，最多同屏 2 条）
 	_slip_vbox = VBoxContainer.new()
 	_slip_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slip_vbox.anchor_left = 1.0
 	_slip_vbox.anchor_right = 1.0
 	_slip_vbox.anchor_top = 1.0
 	_slip_vbox.anchor_bottom = 1.0
-	_slip_vbox.offset_left = -395.0
-	_slip_vbox.offset_right = -24.0
-	_slip_vbox.offset_top = -310.0
-	_slip_vbox.offset_bottom = -175.0
-	_slip_vbox.add_theme_constant_override("separation", 10)
+	_slip_vbox.offset_left = -384.0
+	_slip_vbox.offset_right = -16.0
+	_slip_vbox.offset_top = -312.0
+	_slip_vbox.offset_bottom = -180.0
+	_slip_vbox.add_theme_constant_override("separation", 8)
 	add_child(_slip_vbox)
 
 	_build_crisis_modal()
@@ -143,18 +158,68 @@ func _process(delta: float) -> void:
 	for i: int in range(_floaters.size() - 1, -1, -1):
 		var fl: Dictionary = _floaters[i]
 		var rem: float = float(fl.get("timer", 0.0)) - delta
-		var lbl: Label = fl.get("label", null) as Label
-		if rem <= 0.0 or lbl == null or not is_instance_valid(lbl):
-			if lbl != null and is_instance_valid(lbl):
-				lbl.queue_free()
+		var node_c: Control = fl.get("label", null) as Control
+		if rem <= 0.0 or node_c == null or not is_instance_valid(node_c):
+			if node_c != null and is_instance_valid(node_c):
+				node_c.queue_free()
 			_floaters.remove_at(i)
 			continue
 		fl["timer"] = rem
-		var rise: float = (0.95 - rem) * 42.0
+		var dur_f: float = maxf(0.12, float(fl.get("dur", 1.02)))
+		var age: float = maxf(0.0, dur_f - rem)
+		var x0: float = float(fl.get("x0", 0.0))
+		var vx: float = float(fl.get("vx", 0.0))
+		var vy0: float = float(fl.get("vy0", -115.0))
+		var grav: float = float(fl.get("grav", 320.0))
+		var arc_x: float = x0 + vx * age
+		var arc_y: float = vy0 * age + 0.5 * grav * age * age
+		if SaveManager.reduced_motion:
+			arc_x = x0 * 0.85
+			arc_y = -age * 38.0
 		var wpos: Vector2 = fl.get("world_pos", Vector2.ZERO) as Vector2
-		var spos: Vector2 = _world_to_screen(wpos) + Vector2(-36.0, -rise)
-		lbl.position = spos
-		lbl.modulate.a = clampf(rem / 0.28, 0.0, 1.0)
+		var base_y_drop: float = float(fl.get("base_y_drop", 48.0))
+		var pop_s: float = 1.0
+		if not SaveManager.reduced_motion and bool(fl.get("is_punchy", false)):
+			pop_s = lerpf(1.30, 1.0, clampf(age / 0.14, 0.0, 1.0))
+		node_c.scale = Vector2(pop_s, pop_s)
+		var base_sz: Vector2 = fl.get("base_sz", Vector2(96.0, 28.0)) as Vector2
+		var eff_sz: Vector2 = Vector2(base_sz.x * pop_s + 8.0, maxf(28.0, base_sz.y * pop_s + 2.0))
+		fl["eff_sz"] = eff_sz
+		var spos: Vector2 = _world_to_screen(wpos) + Vector2(arc_x - base_sz.x * 0.5, base_y_drop + arc_y + float(fl.get("sep_y", 0.0)))
+		fl["cur_spos"] = spos
+		node_c.modulate.a = clampf(rem / 0.28, 0.0, 1.0)
+
+	# 确定性二维包围盒（2D AABB）防叠排斥：按屏幕 Y 从上到下排序，凡两枚飘字外扩矩形相交立即向下推离并写回 sep_y，彻底杜绝横向/纵向叠字！
+	var order: Array[int] = []
+	for idx_f: int in range(_floaters.size()):
+		order.append(idx_f)
+	order.sort_custom(func(ia: int, ib: int) -> bool:
+		var ya: float = (_floaters[ia].get("cur_spos", Vector2.ZERO) as Vector2).y
+		var yb: float = (_floaters[ib].get("cur_spos", Vector2.ZERO) as Vector2).y
+		return ya < yb
+	)
+	for pass_i: int in range(2):
+		for oi: int in range(order.size()):
+			var fa: Dictionary = _floaters[order[oi]]
+			var pa: Vector2 = fa.get("cur_spos", Vector2.ZERO) as Vector2
+			var sa: Vector2 = fa.get("eff_sz", Vector2(110.0, 28.0)) as Vector2
+			var ra: Rect2 = Rect2(pa - Vector2(4.0, 2.0), sa + Vector2(8.0, 4.0))
+			for oj: int in range(oi + 1, order.size()):
+				var fb: Dictionary = _floaters[order[oj]]
+				var pb: Vector2 = fb.get("cur_spos", Vector2.ZERO) as Vector2
+				var sb: Vector2 = fb.get("eff_sz", Vector2(110.0, 28.0)) as Vector2
+				var rb: Rect2 = Rect2(pb, sb)
+				if ra.intersects(rb):
+					var push_down: float = (ra.end.y + 3.0) - pb.y
+					if push_down > 0.0:
+						pb.y += push_down
+						fb["cur_spos"] = pb
+						fb["sep_y"] = minf(130.0, float(fb.get("sep_y", 0.0)) + push_down)
+
+	for fl_apply: Dictionary in _floaters:
+		var lbl_a: Control = fl_apply.get("label", null) as Control
+		if lbl_a != null and is_instance_valid(lbl_a):
+			lbl_a.position = fl_apply.get("cur_spos", lbl_a.position) as Vector2
 
 
 func _on_combat_banner(payload: Dictionary) -> void:
@@ -172,8 +237,6 @@ func _on_combat_banner(payload: Dictionary) -> void:
 
 
 func _on_combat_floater(payload: Dictionary) -> void:
-	var lbl: Label = Label.new()
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var amt: int = int(payload.get("amount", 0))
 	var hits: int = int(payload.get("hit_count", 1))
 	var is_heal: bool = bool(payload.get("is_heal", false))
@@ -182,24 +245,56 @@ func _on_combat_floater(payload: Dictionary) -> void:
 
 	var txt: String = ("+%d" % amt) if is_heal else ("-%d" % amt)
 	if is_crit:
-		txt = "暴击 " + txt
+		txt = "【暴】" + txt
+	elif is_heal and amt >= 28:
+		txt = "◆ " + txt
 	if hits > 1:
 		txt += " (×%d合)" % hits
 
+	var fsize: int = 23 if is_crit else (19 if hits > 1 else 17)
+	var font_b: Font = UIThemeBuilder.get_bold_font()
+	var str_sz: Vector2 = font_b.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize)
+	var base_sz: Vector2 = Vector2(maxf(56.0, str_sz.x + 12.0), maxf(26.0, str_sz.y + 2.0))
+
+	var lbl: Label = Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.text = txt
-	lbl.add_theme_font_size_override("font_size", 21 if is_crit else 17)
+	lbl.add_theme_font_override("font", font_b)
+	lbl.add_theme_font_size_override("font_size", fsize)
 	var col: Color = Color("#7CE0A3") if is_heal else (Color("#FCE088") if is_crit else UIThemeBuilder.get_element_color(elem))
 	lbl.add_theme_color_override("font_color", col)
-	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.07, 0.06, 0.95))
-	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.add_theme_color_override("font_outline_color", Color(0.28, 0.08, 0.06, 0.96) if is_crit else Color(0.08, 0.07, 0.06, 0.95))
+	lbl.add_theme_constant_override("outline_size", 5 if is_crit else 4)
+	lbl.pivot_offset = base_sz * 0.5
+
+	_floater_side_seq += 1
+	var side: float = -1.0 if (_floater_side_seq % 2 == 0) else 1.0
+	var lane: int = (_floater_side_seq / 2) % 3
+	var x0: float = side * (48.0 + float(lane) * 14.0) if not is_heal else (side * 24.0)
+	var vx: float = side * (46.0 + float(lane) * 10.0) if not is_heal else (side * 22.0)
+	var vy0: float = (-72.0 if is_crit else -62.0) if not is_heal else -54.0
+	var grav: float = 250.0 if not is_heal else 88.0
+	var base_y_drop: float = 48.0 if not is_heal else 34.0
 
 	var wpos: Vector2 = payload.get("world_pos", Vector2.ZERO) as Vector2
-	lbl.position = _world_to_screen(wpos)
+	var init_spos: Vector2 = _world_to_screen(wpos) + Vector2(x0 - base_sz.x * 0.5, base_y_drop)
+	lbl.position = init_spos
 	_floater_layer.add_child(lbl)
 	_floaters.append({
 		"label": lbl,
 		"world_pos": wpos,
-		"timer": 0.95,
+		"cur_spos": init_spos,
+		"base_sz": base_sz,
+		"eff_sz": base_sz * (1.30 if is_crit else 1.0),
+		"timer": 1.06 if is_crit else 0.94,
+		"dur": 1.06 if is_crit else 0.94,
+		"x0": x0,
+		"vx": vx,
+		"vy0": vy0,
+		"grav": grav,
+		"base_y_drop": base_y_drop,
+		"sep_y": 0.0,
+		"is_punchy": is_crit or hits > 1 or amt >= 35,
 	})
 
 
@@ -216,32 +311,30 @@ func _on_clear_combat_floaters() -> void:
 func _on_explore_slip(payload: Dictionary) -> void:
 	var slip: PanelContainer = PanelContainer.new()
 	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slip.add_theme_stylebox_override("panel", UIThemeBuilder.make_xuan_paper_box(Color("#7D6339"), 2))
+	slip.custom_minimum_size = Vector2(364.0, 58.0)
+	slip.add_theme_stylebox_override("panel", UIThemeBuilder.make_xuan_loot_slip_box())
 
-	var hb: VBoxContainer = VBoxContainer.new()
-	hb.add_theme_constant_override("separation", 2)
-	slip.add_child(hb)
+	var title_s: String = str(payload.get("title", "")).strip_edges()
+	var detail_s: String = str(payload.get("detail", "")).strip_edges()
+	var full_txt: String = ("【%s】%s" % [title_s, detail_s]) if detail_s != "" else ("◆ " + title_s)
 
-	var t_lbl: Label = Label.new()
-	t_lbl.text = "◆ " + str(payload.get("title", ""))
-	t_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	t_lbl.add_theme_color_override("font_color", Color("#6E4826"))
-	hb.add_child(t_lbl)
-
-	var detail: String = str(payload.get("detail", ""))
-	if detail != "":
-		var d_lbl: Label = Label.new()
-		d_lbl.text = detail
-		d_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_BODY)
-		d_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_INK_DARK)
-		hb.add_child(d_lbl)
+	var line_lbl: Label = Label.new()
+	line_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line_lbl.text = full_txt
+	line_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line_lbl.clip_text = true
+	line_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	line_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	line_lbl.add_theme_font_size_override("font_size", 17)
+	line_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_INK_DARK)
+	slip.add_child(line_lbl)
 
 	_slip_vbox.add_child(slip)
 	var tw: Tween = create_tween()
 	slip.modulate.a = 0.0
-	tw.tween_property(slip, "modulate:a", 1.0, 0.25)
+	tw.tween_property(slip, "modulate:a", 1.0, 0.24)
 	tw.tween_interval(2.55)
-	tw.tween_property(slip, "modulate:a", 0.0, 0.35)
+	tw.tween_property(slip, "modulate:a", 0.0, 0.34)
 	tw.tween_callback(slip.queue_free)
 
 

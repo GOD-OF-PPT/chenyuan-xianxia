@@ -1,11 +1,11 @@
 class_name WorldModals
 extends Control
-## 第三层世界交互模态窗总成（全部干净挂载与销毁，严守 >=16px 字号、Space 100% 屏蔽与二次确认防呆）：
-## 1. 青铜丹炉（首炼 15 秒文武控火三段调和 + 极品永久解锁滑块一键速炼）
-## 2. 药肆交易与散修小地摊（【断玉剑匣】靠近蒙尘残铁片泛起温热微光与玉鸣 + >=60灵石二次确认）
-## 3. 引灵石碑（回满气血清暗伤 + 篝火夜话触发 + 已点亮石碑快速传送）
-## 4. 青岚手绘舆图（M 键，仅绘淡墨线索范围圈，零自动寻路）
-## 5. 道卷存取（20 手动槽 + 3 滚动自动槽）与器物设置（4 总线音量 + 后台静音 + 无障碍 + 键位冲突检测改键）
+## 第三层世界交互模态窗总成（里程碑 D1.5 · 渐进披露排版减负与器物化衍生玩法重构）：
+## 1. 青铜蟠龙三足丹鼎（药引投鼎 + 15秒风箱控温/凝丹手印稳脉仪轨 + 开炉丹霞品鉴笺 + 批量速炼）
+## 2. 药肆交易与散修小地摊（「坊市购入/行囊寄售」分签减负 + 花梨木八角【掌眼鉴宝圆台】观纹/叩音/催匣三步鉴宝）
+## 3. 引灵石碑（左栏同道篝火夜话卡片 + 右栏地脉石碑瞬行）
+## 4. 青岚《千里江山》手绘长卷舆图（M 键，朱砂淡墨线索范围圈，零自动寻路）
+## 5. 云笈道卷存取（全部/手动/自动分签卡片）与器物音律设置（铜槽翠玉滑块 + 键帽冲突检测改键）
 ## 6. 第一章通关结卷铭文
 
 signal night_talk_selected(dialogue_id: String)
@@ -22,7 +22,7 @@ var _card: PanelContainer
 var _card_vbox: VBoxContainer
 var _active_kind: String = ""
 
-## 首炼 15 秒文武控火实时状态
+## 首炼 15 秒丹道仪轨实时状态
 var _brew_running: bool = false
 var _brew_recipe_id: String = ""
 var _brew_elapsed: float = 0.0
@@ -33,41 +33,356 @@ var _brew_stage_lbl: Label = null
 var _brew_target_lbl: Label = null
 var _brew_heat_bar: ColorRect = null
 var _brew_target_marker: ColorRect = null
+var _brew_std_marker: ColorRect = null
+var _brew_mudra_btn: Button = null
+var _brew_mudra_used_stage: Dictionary = {}
+var _brew_mudra_calm_timer: float = 0.0
+var _brew_herbs_loaded: Dictionary = {}
+var _last_brew_summary: Dictionary = {}
+var _cauldron_stage: AlchemyCauldronStage = null
+var _brew_phase_badges: Array[PanelContainer] = []
+var _brew_phase_labels: Array[Label] = []
+var _modal_tween: Tween = null
+
+## 商肆/地摊与道卷分签状态
+var _shop_mode: String = "buy"
+var _save_filter: String = "all"
 
 ## 键鼠自定义改键监听状态
 var _rebinding_action: String = ""
 var _rebind_status_lbl: Label = null
 
 
+class _CauldronForeOverlay extends Control:
+	var owner_stage: AlchemyCauldronStage = null
+
+	func _draw() -> void:
+		if owner_stage == null:
+			return
+		owner_stage.draw_foreground_flames(self)
+
+
+class AlchemyCauldronStage extends Control:
+	const STAGE_W: float = 540.0
+	const STAGE_H: float = 268.0
+	const FLAME_FRAME_W: float = 128.0
+	const FLAME_FRAME_H: float = 220.0
+
+	var heat: float = 0.35
+	var target_heat: float = 0.35
+	var clock: float = 0.0
+	var mudra_flash: float = 0.0
+	var herb_essences_lit: int = 0
+	var is_active_brew: bool = false
+	var modals_ref: WorldModals = null
+
+	var _cauldron_tex: TextureRect = null
+	var _fore_overlay: _CauldronForeOverlay = null
+	var _flame_strip_tex: Texture2D = null
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(STAGE_W, STAGE_H)
+		size = Vector2(STAGE_W, STAGE_H)
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		clip_contents = true
+
+		if ResourceLoader.exists("res://assets/ui/frames/alchemy_flame_strip.png"):
+			_flame_strip_tex = load("res://assets/ui/frames/alchemy_flame_strip.png") as Texture2D
+
+		_cauldron_tex = TextureRect.new()
+		_cauldron_tex.position = Vector2.ZERO
+		_cauldron_tex.size = Vector2(STAGE_W, STAGE_H)
+		_cauldron_tex.custom_minimum_size = Vector2(STAGE_W, STAGE_H)
+		_cauldron_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_cauldron_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_cauldron_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if ResourceLoader.exists("res://assets/ui/frames/alchemy_cauldron_stage.png"):
+			_cauldron_tex.texture = load("res://assets/ui/frames/alchemy_cauldron_stage.png") as Texture2D
+		add_child(_cauldron_tex)
+
+		_fore_overlay = _CauldronForeOverlay.new()
+		_fore_overlay.owner_stage = self
+		_fore_overlay.position = Vector2.ZERO
+		_fore_overlay.size = Vector2(STAGE_W, STAGE_H)
+		_fore_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_fore_overlay)
+
+	func trigger_mudra_ripple() -> void:
+		mudra_flash = 1.0
+		queue_redraw()
+		if _fore_overlay != null:
+			_fore_overlay.queue_redraw()
+
+	func sync_state(h_val: float, tgt_val: float, dt: float) -> void:
+		heat = clampf(h_val, 0.0, 1.0)
+		target_heat = clampf(tgt_val, 0.0, 1.0)
+		mudra_flash = maxf(0.0, mudra_flash - dt * 1.6)
+		if not SaveManager.reduced_motion:
+			clock += dt * lerpf(1.0, 2.2, heat)
+		if _cauldron_tex != null:
+			var cool_tint: Color = Color(0.86, 0.97, 0.94, 1.0)
+			var warm_tint: Color = Color(1.0, 0.88, 0.74, 1.0)
+			_cauldron_tex.modulate = cool_tint.lerp(warm_tint, heat)
+		queue_redraw()
+		if _fore_overlay != null:
+			_fore_overlay.queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		if modals_ref != null and modals_ref._brew_running:
+			var cur_stg: int = clampi(int(floor(modals_ref._brew_elapsed / 5.0)), 0, 2)
+			var tgt: float = float(modals_ref._brew_targets[cur_stg]) if modals_ref._brew_targets.size() > cur_stg else 0.5
+			sync_state(modals_ref._brew_heat, tgt, delta)
+		elif not is_active_brew:
+			sync_state(heat, target_heat, delta * 0.65)
+
+	func _eval_palette(h: float) -> Dictionary:
+		if h <= 0.48:
+			var t: float = clampf(h / 0.48, 0.0, 1.0)
+			return {
+				"bg_wash": Color(0.11, 0.25, 0.23, 0.44).lerp(Color(0.32, 0.24, 0.13, 0.50), t),
+				"outer": Color("#469282").lerp(Color("#C99642"), t),
+				"mid": Color("#7BC0B0").lerp(Color("#DFB868"), t),
+				"core": Color("#CCE5DC").lerp(Color("#EAD7A2"), t),
+			}
+		var t2: float = clampf((h - 0.48) / 0.52, 0.0, 1.0)
+		return {
+			"bg_wash": Color(0.32, 0.24, 0.13, 0.50).lerp(Color(0.56, 0.19, 0.13, 0.74), t2),
+			"outer": Color("#C99642").lerp(Color("#B8442E"), t2),
+			"mid": Color("#DFB868").lerp(Color("#DA8642"), t2),
+			"core": Color("#EAD7A2").lerp(Color("#ECD294"), t2),
+		}
+
+	func _draw() -> void:
+		var pal: Dictionary = _eval_palette(heat)
+		var c_wash: Color = pal["bg_wash"] as Color
+		var c_outer: Color = pal["outer"] as Color
+		var c_mid: Color = pal["mid"] as Color
+
+		var box_r: Rect2 = Rect2(4.0, 2.0, STAGE_W - 8.0, STAGE_H - 4.0)
+		draw_rect(box_r, Color("#151210"), true)
+		draw_rect(box_r, Color("#886A42"), false, 2.0)
+		draw_rect(box_r.grow(-5.0), Color(0.68, 0.54, 0.34, 0.38), false, 1.0)
+
+		var cx: float = STAGE_W * 0.5
+		var hearth_y: float = 182.0
+		var flick: float = 0.0 if SaveManager.reduced_motion else sin(clock * 6.2) * 5.0
+		var aura_rx: float = lerpf(88.0, 248.0, heat) + flick
+		var aura_ry: float = lerpf(56.0, 150.0, heat) + flick * 0.6
+
+		for ring_i: int in range(4):
+			var frac: float = 1.0 - float(ring_i) * 0.21
+			var col_a: Color = Color(c_wash.r, c_wash.g, c_wash.b, c_wash.a * (0.36 + float(ring_i) * 0.18))
+			draw_set_transform(Vector2(cx, hearth_y - 18.0 * heat), 0.0, Vector2(1.0, aura_ry / maxf(1.0, aura_rx)))
+			draw_circle(Vector2.ZERO, aura_rx * frac, col_a)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		draw_set_transform(Vector2(cx, 236.0), 0.0, Vector2(1.0, 0.22))
+		draw_circle(Vector2.ZERO, lerpf(82.0, 204.0, heat), Color(c_outer.r, c_outer.g, c_outer.b, lerpf(0.30, 0.68, heat)))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# 鼎腹背后与双耳两侧包抄的宋明工笔文/武火苗
+		if _flame_strip_tex != null:
+			var f_base: int = 4 if heat >= 0.50 else 0
+			var f_anim: int = 0 if SaveManager.reduced_motion else (int(floor(clock * 8.5)) % 4)
+			var src_r: Rect2 = Rect2(float((f_base + f_anim) * int(FLAME_FRAME_W)), 0.0, FLAME_FRAME_W, FLAME_FRAME_H)
+			var center_w: float = lerpf(98.0, 184.0, heat)
+			var center_h: float = lerpf(96.0, 204.0, heat)
+			draw_texture_rect_region(
+				_flame_strip_tex,
+				Rect2(cx - center_w * 0.5, 226.0 - center_h, center_w, center_h),
+				src_r,
+				Color(1.0, 1.0, 1.0, lerpf(0.78, 0.98, heat))
+			)
+			if heat > 0.34:
+				var side_t: float = clampf((heat - 0.34) / 0.66, 0.0, 1.0)
+				var side_w: float = lerpf(58.0, 124.0, side_t)
+				var side_h: float = lerpf(68.0, 182.0, side_t)
+				var f_anim2: int = 0 if SaveManager.reduced_motion else (int(floor(clock * 8.5 + 2.0)) % 4)
+				var src_r2: Rect2 = Rect2(float((f_base + f_anim2) * int(FLAME_FRAME_W)), 0.0, FLAME_FRAME_W, FLAME_FRAME_H)
+				for side_s: float in [-1.0, 1.0]:
+					var sx: float = cx + side_s * lerpf(74.0, 118.0, side_t) - side_w * 0.5
+					draw_texture_rect_region(
+						_flame_strip_tex,
+						Rect2(sx, 224.0 - side_h, side_w, side_h),
+						src_r2,
+						Color(c_mid.r, c_mid.g, c_mid.b, 0.88 * side_t)
+					)
+
+	func draw_foreground_flames(canvas: Control) -> void:
+		var pal: Dictionary = _eval_palette(heat)
+		var c_outer: Color = pal["outer"] as Color
+		var c_mid: Color = pal["mid"] as Color
+		var c_core: Color = pal["core"] as Color
+		var cx: float = STAGE_W * 0.5
+
+		# 1. 蟠龙铜鼎炉膛格栅内跃动的炉芯真火（精确对准新工笔铜鼎拱形炉门 y=172, x=cx±28）
+		var hearth_glow_r: float = lerpf(16.0, 34.0, heat)
+		canvas.draw_circle(Vector2(cx, 166.0), hearth_glow_r, Color(c_outer.r, c_outer.g, c_outer.b, lerpf(0.40, 0.78, heat)))
+		var base_y: float = 180.0
+		for i: int in range(7):
+			var frac: float = (float(i) / 6.0) * 2.0 - 1.0
+			var sway: float = 0.0 if SaveManager.reduced_motion else sin(clock * (5.4 + float(i) * 0.65) + float(i) * 1.31) * lerpf(2.5, 8.5, heat)
+			var tx: float = cx + frac * 24.0
+			var th: float = lerpf(16.0, 52.0, heat) * (1.0 - 0.30 * absf(frac))
+			var tw: float = lerpf(5.5, 12.5, heat) * (1.0 - 0.18 * absf(frac))
+			var p_out: PackedVector2Array = PackedVector2Array([
+				Vector2(tx - tw, base_y),
+				Vector2(tx + sway, base_y - th),
+				Vector2(tx + tw, base_y),
+			])
+			canvas.draw_colored_polygon(p_out, Color(c_outer.r, c_outer.g, c_outer.b, 0.84))
+			var p_in: PackedVector2Array = PackedVector2Array([
+				Vector2(tx - tw * 0.48, base_y),
+				Vector2(tx + sway * 0.6, base_y - th * 0.65),
+				Vector2(tx + tw * 0.48, base_y),
+			])
+			canvas.draw_colored_polygon(p_in, Color(c_core.r, c_core.g, c_core.b, 0.90))
+
+		# 2. 已投药引的翠玉灵萃光珠在鼎口上方盘旋入炉
+		if herb_essences_lit > 0:
+			for h_i: int in range(herb_essences_lit):
+				var ang: float = clock * 2.4 + float(h_i) * PI
+				var orb_p: Vector2 = Vector2(cx + cos(ang) * 44.0, 56.0 + sin(ang * 1.5) * 8.0)
+				canvas.draw_circle(orb_p, 8.5, Color(0.32, 0.74, 0.58, 0.32))
+				canvas.draw_circle(orb_p, 4.5, Color("#8CE0C2"))
+
+		# 3. 随火候升腾的金砂火星粒子
+		var spark_cnt: int = int(round(lerpf(5.0, 28.0, heat)))
+		for s_i: int in range(spark_cnt):
+			var seed_a: float = float(s_i) * 1.61803
+			var cycle: float = fmod((0.35 if SaveManager.reduced_motion else clock * lerpf(0.35, 0.95, heat)) + seed_a, 1.0)
+			var sx: float = cx + sin(seed_a * 4.3) * lerpf(42.0, 138.0, heat) + sin(cycle * TAU + seed_a) * 10.0
+			var sy: float = lerpf(214.0, 18.0, cycle)
+			var sr: float = lerpf(3.2, 1.2, cycle) * lerpf(0.8, 1.35, heat)
+			var sa: float = sin(cycle * PI) * lerpf(0.45, 0.92, heat)
+			canvas.draw_circle(Vector2(sx, sy), sr, Color(c_mid.r, c_mid.g, c_mid.b, sa))
+
+		# 4. 鼎盖三叶气孔袅袅丹烟（温区契合 <=0.14 呈翠玉金霞丹香）
+		var err: float = absf(heat - target_heat)
+		var steam_col: Color = Color(0.48, 0.80, 0.68, 0.50) if err <= 0.14 else (Color(0.82, 0.72, 0.52, 0.38) if err <= 0.34 else Color(0.56, 0.48, 0.44, 0.44))
+		for vx: float in [cx - 26.0, cx + 26.0]:
+			var pts_s: PackedVector2Array = PackedVector2Array()
+			for k: int in range(7):
+				var kt: float = float(k) / 6.0
+				var wave: float = 0.0 if SaveManager.reduced_motion else sin(clock * 3.1 + kt * 3.4 + vx * 0.05) * (8.0 * kt)
+				pts_s.append(Vector2(vx + wave, 42.0 - kt * 36.0))
+			canvas.draw_polyline(pts_s, steam_col, 3.0)
+
+		# 5. 【凝丹手印】稳脉道纹波环反馈
+		if mudra_flash > 0.01:
+			var r_ring: float = lerpf(36.0, 148.0, 1.0 - mudra_flash)
+			canvas.draw_arc(Vector2(cx, 128.0), r_ring, 0.0, TAU, 40, Color(0.56, 0.88, 0.74, mudra_flash * 0.85), 3.2, true)
+			canvas.draw_arc(Vector2(cx, 128.0), r_ring * 0.72, 0.0, TAU, 32, Color(0.92, 0.78, 0.44, mudra_flash * 0.70), 2.0, true)
+
+
+class _CurioAppraisalCanvas extends Control:
+	var tray_tex: Texture2D = null
+	var item_tex: Texture2D = null
+	var active_step: int = 0 # 0=初置, 1=观纹, 2=叩音, 3=催匣共鸣
+	var is_resonant: bool = false
+	var anim_clock: float = 0.0
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		if not SaveManager.reduced_motion and active_step > 0:
+			anim_clock += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		if tray_tex != null:
+			draw_texture_rect(tray_tex, Rect2(c - Vector2(112.0, 112.0), Vector2(224.0, 224.0)), false)
+		else:
+			draw_circle(c, 98.0, Color("#1A2420"))
+			draw_arc(c, 98.0, 0.0, TAU, 36, UIThemeBuilder.COL_BRONZE_GOLD, 3.0, true)
+
+		# 鉴宝动态视觉波纹（观纹放大镜弧 / 叩击声波环 / 剑匣金翠灵韵）
+		var pulse: float = 0.5 + 0.5 * sin(anim_clock * 3.8)
+		if active_step == 1:
+			draw_arc(c, 54.0, anim_clock * 1.2, anim_clock * 1.2 + PI * 1.35, 28, Color(0.86, 0.72, 0.44, 0.84), 2.4, true)
+			draw_arc(c, 64.0, -anim_clock * 0.9, -anim_clock * 0.9 + PI * 0.85, 22, Color(0.68, 0.84, 0.76, 0.56), 1.6, true)
+		elif active_step == 2:
+			for w_i: int in range(3):
+				var wf: float = fmod(anim_clock * 0.85 + float(w_i) * 0.33, 1.0)
+				var wr: float = lerpf(34.0, 74.0, wf)
+				var wa: float = (1.0 - wf) * (0.80 if is_resonant else 0.44)
+				var wcol: Color = Color(0.84, 0.72, 0.46, wa) if is_resonant else Color(0.62, 0.58, 0.52, wa)
+				draw_arc(c, wr, 0.0, TAU, 32, wcol, 2.0, true)
+		elif active_step == 3:
+			if is_resonant:
+				draw_circle(c, 52.0 + pulse * 5.0, Color(0.32, 0.74, 0.58, 0.28 + pulse * 0.12))
+				draw_arc(c, 58.0, 0.0, TAU, 36, Color(0.92, 0.78, 0.42, 0.92), 2.5, true)
+				draw_arc(c, 68.0, anim_clock * 1.5, anim_clock * 1.5 + TAU * 0.75, 32, Color(0.52, 0.88, 0.74, 0.85), 2.0, true)
+			else:
+				draw_arc(c, 54.0, 0.2, TAU - 0.4, 24, Color(0.52, 0.48, 0.44, 0.45), 1.6, true)
+
+		if item_tex != null:
+			# 器物自然卧于翠绒底垫之上（底部柔和椭圆压痕暗影，剔除生硬外贴直角方框）
+			draw_set_transform(c + Vector2(0.0, 6.0), 0.0, Vector2(1.0, 0.62))
+			draw_circle(Vector2.ZERO, 44.0, Color(0.04, 0.06, 0.05, 0.56))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var ir: Rect2 = Rect2(c - Vector2(39.0, 39.0), Vector2(78.0, 78.0))
+			draw_texture_rect(item_tex, ir, false)
+
+
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIThemeBuilder.bind_full_rect(self)
+	z_index = 25
 	visible = false
 	theme = UIThemeBuilder.get_global_theme()
 
 	_backdrop = ColorRect.new()
-	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_backdrop.color = Color(0.05, 0.04, 0.04, 0.80)
+	_backdrop.color = Color(0.05, 0.04, 0.04, 0.82)
 	add_child(_backdrop)
+	UIThemeBuilder.bind_full_rect(_backdrop)
 
 	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
+	UIThemeBuilder.bind_full_rect(center)
 
 	_card = PanelContainer.new()
-	_card.custom_minimum_size = Vector2(1180.0, 740.0)
-	_card.add_theme_stylebox_override("panel", UIThemeBuilder.make_xuan_paper_box(Color("#6E5233"), 3))
+	_card.custom_minimum_size = Vector2(1220.0, 680.0)
+	_card.add_theme_stylebox_override("panel", UIThemeBuilder.make_modal_scroll_box(34.0, 24.0, 34.0, 24.0))
 	center.add_child(_card)
 
 	_card_vbox = VBoxContainer.new()
-	_card_vbox.add_theme_constant_override("separation", 12)
+	_card_vbox.add_theme_constant_override("separation", 10)
 	_card.add_child(_card_vbox)
 
 
-func close_modal() -> void:
+func _teardown_alchemy_runtime() -> void:
 	_brew_running = false
 	_rebinding_action = ""
+	if _modal_tween != null and _modal_tween.is_valid():
+		_modal_tween.kill()
+	_modal_tween = null
+	_cauldron_stage = null
+	_brew_stage_lbl = null
+	_brew_target_lbl = null
+	_brew_heat_bar = null
+	_brew_target_marker = null
+	_brew_std_marker = null
+	_brew_mudra_btn = null
+	_brew_mudra_used_stage.clear()
+	_brew_mudra_calm_timer = 0.0
+	_brew_phase_badges.clear()
+	_brew_phase_labels.clear()
+
+
+func close_modal() -> void:
+	_teardown_alchemy_runtime()
 	if not visible:
 		return
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		var f_owner: Control = vp.gui_get_focus_owner()
+		if f_owner != null and is_instance_valid(f_owner) and is_ancestor_of(f_owner):
+			f_owner.release_focus()
+	for ch: Node in _card_vbox.get_children():
+		ch.queue_free()
 	visible = false
 	_active_kind = ""
 	if not is_standalone_on_title:
@@ -76,9 +391,8 @@ func close_modal() -> void:
 		audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
 
 
-func _open_base(kind: String, min_size: Vector2 = Vector2(1180.0, 740.0)) -> void:
-	_brew_running = false
-	_rebinding_action = ""
+func _open_base(kind: String, min_size: Vector2 = Vector2(1180.0, 720.0)) -> void:
+	_teardown_alchemy_runtime()
 	_active_kind = kind
 	_card.custom_minimum_size = min_size
 	for ch: Node in _card_vbox.get_children():
@@ -89,12 +403,34 @@ func _open_base(kind: String, min_size: Vector2 = Vector2(1180.0, 740.0)) -> voi
 
 func _add_header(title_txt: String) -> void:
 	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
 	_card_vbox.add_child(hb)
+
+	var seal_tag: PanelContainer = PanelContainer.new()
+	seal_tag.custom_minimum_size = Vector2(34.0, 34.0)
+	var s_sb: StyleBoxFlat = StyleBoxFlat.new()
+	s_sb.bg_color = Color("#982E22")
+	s_sb.border_color = Color("#E8D6BA")
+	s_sb.set_border_width_all(1)
+	s_sb.set_corner_radius_all(3)
+	seal_tag.add_theme_stylebox_override("panel", s_sb)
+	var seal_l: Label = Label.new()
+	seal_l.text = "印"
+	seal_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	seal_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	seal_l.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	seal_l.add_theme_font_size_override("font_size", 16)
+	seal_l.add_theme_color_override("font_color", Color("#F5EDE0"))
+	seal_tag.add_child(seal_l)
+	hb.add_child(seal_tag)
+
 	var tl: Label = Label.new()
 	tl.text = title_txt
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	tl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_HEADER)
-	tl.add_theme_color_override("font_color", Color("#5A3320"))
+	tl.add_theme_color_override("font_color", Color("#4A2818"))
 	hb.add_child(tl)
 
 	var cb: Button = Button.new()
@@ -103,101 +439,325 @@ func _add_header(title_txt: String) -> void:
 	cb.pressed.connect(close_modal)
 	hb.add_child(cb)
 
+	var rule_line: ColorRect = ColorRect.new()
+	rule_line.custom_minimum_size = Vector2(0.0, 2.0)
+	rule_line.color = Color(0.46, 0.35, 0.22, 0.55)
+	rule_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_vbox.add_child(rule_line)
 
-## ==================== 1. 济世药庐青铜丹炉（15s 文武控火 + 速炼） ====================
+
+func _make_mode_tab_btn(txt: String, is_active: bool) -> Button:
+	var b: Button = Button.new()
+	b.text = txt
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(188.0, 40.0)
+	var sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(
+		Color("#2B2118") if is_active else Color("#C8B99E"),
+		UIThemeBuilder.COL_BRONZE_GOLD if is_active else Color("#7E6849"),
+		2 if is_active else 1, 4
+	)
+	sb.content_margin_left = 14.0
+	sb.content_margin_right = 14.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
+	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", sb)
+	b.add_theme_stylebox_override("pressed", sb)
+	b.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT if is_active else UIThemeBuilder.COL_INK_DARK)
+	b.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	b.add_theme_font_size_override("font_size", 17)
+	return b
+
+
+## ==================== 1. 济世药庐青铜丹炉（投药入鼎 · 15s风箱控温/凝印稳脉 · 开炉品鉴 · 速炼） ====================
 func open_alchemy_furnace(selected_rid: String = "") -> void:
-	_open_base("alchemy", Vector2(1120.0, 680.0))
-	_add_header("【济世药庐 · 青铜丹炉】首炼文武控火与速炼")
+	_open_base("alchemy", Vector2(1196.0, 716.0))
+	_add_header("【济世药庐 · 青铜蟠龙丹鼎】丹方投药与文武火候仪轨")
 
 	if selected_rid == "" and not CampaignState.unlocked_recipes.is_empty():
 		selected_rid = CampaignState.unlocked_recipes[0]
 	_brew_recipe_id = selected_rid
+
+	# 顶部横向竹简丹方签条（一眼切换丹方，绝不纵向挤占炉台空间）
+	var recipe_bar: HBoxContainer = HBoxContainer.new()
+	recipe_bar.add_theme_constant_override("separation", 10)
+	_card_vbox.add_child(recipe_bar)
+	recipe_bar.add_child(_inline_lbl("◆ 丹方谱：", 18, Color("#5A3320")))
+
+	for rid: String in CampaignState.unlocked_recipes:
+		var rdef_tab: Dictionary = DataDB.get_recipe(rid)
+		var qb: bool = CampaignState.quick_brew_recipes.has(rid)
+		var r_btn: Button = _make_mode_tab_btn(
+			"%s%s%s" % ["★ " if rid == selected_rid else "", DataDB.loc(str(rdef_tab.get("name_key", rid))), " [已通速炼]" if qb else ""],
+			rid == selected_rid
+		)
+		r_btn.pressed.connect(func() -> void:
+			_last_brew_summary.clear()
+			open_alchemy_furnace(rid)
+		)
+		recipe_bar.add_child(r_btn)
 
 	var cols: HBoxContainer = HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 18)
 	_card_vbox.add_child(cols)
 
+	# 左栏：青铜蟠龙三足鼎舞台 + 器物化【药引投鼎槽】
 	var left_v: VBoxContainer = VBoxContainer.new()
-	left_v.custom_minimum_size = Vector2(390.0, 520.0)
-	left_v.add_theme_constant_override("separation", 8)
+	left_v.custom_minimum_size = Vector2(548.0, 540.0)
+	left_v.add_theme_constant_override("separation", 10)
 	cols.add_child(left_v)
 
-	left_v.add_child(_ink_lbl("◆ 选择已获丹方：", 19, Color("#5A3320")))
-	for rid: String in CampaignState.unlocked_recipes:
-		var rdef: Dictionary = DataDB.get_recipe(rid)
-		var qb: bool = CampaignState.quick_brew_recipes.has(rid)
-		var rb: Button = Button.new()
-		rb.focus_mode = Control.FOCUS_NONE
-		rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		rb.text = "%s%s%s" % ["▶ " if rid == selected_rid else "", DataDB.loc(str(rdef.get("name_key", rid))), " ★速炼" if qb else ""]
-		rb.pressed.connect(func() -> void: open_alchemy_furnace(rid))
-		left_v.add_child(rb)
+	var preview_cauldron: AlchemyCauldronStage = AlchemyCauldronStage.new()
+	preview_cauldron.is_active_brew = false
+	var loaded_cnt: int = int(_brew_herbs_loaded.get(selected_rid, 0))
+	preview_cauldron.herb_essences_lit = loaded_cnt
+	preview_cauldron.sync_state(0.28 + float(loaded_cnt) * 0.08, 0.35, 0.0)
+	left_v.add_child(preview_cauldron)
 
+	var rdef_cur: Dictionary = DataDB.get_recipe(selected_rid)
+	if rdef_cur.is_empty():
+		return
+
+	# 器物化【药引投鼎台】（点击灵草槽或【投药入鼎】可见灵萃飞旋入炉，告别枯燥项目符号列表！）
+	var mortar_card: PanelContainer = PanelContainer.new()
+	var mortar_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.14, 0.12, 0.11, 0.96), UIThemeBuilder.COL_BRONZE_DIM, 2, 6)
+	mortar_sb.content_margin_left = 14.0
+	mortar_sb.content_margin_right = 14.0
+	mortar_sb.content_margin_top = 10.0
+	mortar_sb.content_margin_bottom = 10.0
+	mortar_card.add_theme_stylebox_override("panel", mortar_sb)
+	left_v.add_child(mortar_card)
+
+	var mortar_vb: VBoxContainer = VBoxContainer.new()
+	mortar_vb.add_theme_constant_override("separation", 8)
+	mortar_card.add_child(mortar_vb)
+
+	var mortar_top: HBoxContainer = HBoxContainer.new()
+	mortar_top.alignment = BoxContainer.ALIGNMENT_CENTER
+	mortar_top.add_theme_constant_override("separation", 14)
+	mortar_vb.add_child(mortar_top)
+
+	var max_craftable: int = 99
+	var ings_arr: Array = rdef_cur.get("ingredients", []) as Array
+	for idx_i: int in range(ings_arr.size()):
+		var raw_ing: Variant = ings_arr[idx_i]
+		if not (raw_ing is Dictionary):
+			continue
+		var ing: Dictionary = raw_ing as Dictionary
+		var mid: String = str(ing.get("item_id", ""))
+		var need: int = maxi(1, int(ing.get("count", 1)))
+		var have: int = CampaignState.get_item_count(mid)
+		max_craftable = mini(max_craftable, int(floor(float(have) / float(need))))
+		var mdef: Dictionary = DataDB.get_any_item_or_equip(mid)
+		var is_lit: bool = (loaded_cnt > idx_i and have >= need)
+
+		var chip: PanelContainer = PanelContainer.new()
+		chip.custom_minimum_size = Vector2(246.0, 68.0)
+		var csb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(
+			Color(0.12, 0.19, 0.16, 0.98) if is_lit else Color(0.17, 0.15, 0.13, 0.96),
+			Color("#68C8A6") if is_lit else (UIThemeBuilder.COL_BRONZE_GOLD if have >= need else Color("#A64B3A")),
+			2 if is_lit else 1, 5
+		)
+		csb.content_margin_left = 8.0
+		csb.content_margin_right = 10.0
+		csb.content_margin_top = 6.0
+		csb.content_margin_bottom = 6.0
+		chip.add_theme_stylebox_override("panel", csb)
+		chip.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and have >= need:
+				_brew_herbs_loaded[selected_rid] = mini(ings_arr.size(), maxi(loaded_cnt, idx_i + 1))
+				if audio_director != null:
+					audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
+				open_alchemy_furnace(selected_rid)
+		)
+		mortar_top.add_child(chip)
+
+		var chb: HBoxContainer = HBoxContainer.new()
+		chb.mouse_filter = Control.MOUSE_FILTER_PASS
+		chb.add_theme_constant_override("separation", 10)
+		chip.add_child(chb)
+		chb.add_child(_make_icon_slot(str(mdef.get("icon", "")), 52.0))
+
+		var cvb: VBoxContainer = VBoxContainer.new()
+		cvb.alignment = BoxContainer.ALIGNMENT_CENTER
+		cvb.add_theme_constant_override("separation", 2)
+		chb.add_child(cvb)
+
+		var role_tag: String = "君药" if idx_i == 0 else "臣佐"
+		var m_title: Label = Label.new()
+		m_title.text = "%s · %s" % [role_tag, DataDB.loc(str(mdef.get("name_key", mid)))]
+		m_title.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+		m_title.add_theme_font_size_override("font_size", 16)
+		m_title.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+		cvb.add_child(m_title)
+
+		var cnt_lbl: Label = Label.new()
+		cnt_lbl.text = ("✓ 已投鼎 (%d/%d)" if is_lit else "存量 %d / 需 %d（点此入鼎）") % [have, need]
+		cnt_lbl.add_theme_font_size_override("font_size", 16)
+		cnt_lbl.add_theme_color_override("font_color", Color("#8EE0C0") if have >= need else Color("#E68B74"))
+		cvb.add_child(cnt_lbl)
+
+	var burnt_cnt: int = CampaignState.get_item_count("item_burnt_pill")
+	if burnt_cnt > 0:
+		var burnt_tip: Label = _ink_lbl("❖ 行囊存有【焦黑废丹】×%d，按 B 置入【断玉剑匣】蕴灵 3 战可化无瑕极品。" % burnt_cnt, 16, Color("#9EE0C4"))
+		burnt_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mortar_vb.add_child(burnt_tip)
+
+	# 右栏：开炉品鉴笺（刚出丹时置顶展示）+ 成丹图鉴卡 + 三候火谱牌 + 起火/速炼操作台
 	var right_box: PanelContainer = PanelContainer.new()
 	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_box.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.13, 0.12, 0.11, 0.96), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6))
+	var rb_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.13, 0.12, 0.11, 0.96), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6)
+	rb_sb.content_margin_left = 18.0
+	rb_sb.content_margin_right = 18.0
+	rb_sb.content_margin_top = 14.0
+	rb_sb.content_margin_bottom = 14.0
+	right_box.add_theme_stylebox_override("panel", rb_sb)
 	cols.add_child(right_box)
 
 	var rv: VBoxContainer = VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 12)
 	right_box.add_child(rv)
 
-	var rdef_cur: Dictionary = DataDB.get_recipe(selected_rid)
-	if rdef_cur.is_empty():
-		return
+	# 若刚完成一次开炉控火，醒目展示【开炉丹霞 · 品鉴笺】结算仪式！
+	if str(_last_brew_summary.get("recipe_id", "")) == selected_rid:
+		var q_str: String = str(_last_brew_summary.get("quality", "standard"))
+		var out_item: String = str(_last_brew_summary.get("output_item_id", ""))
+		var out_def_res: Dictionary = DataDB.get_any_item_or_equip(out_item)
+		var res_banner: PanelContainer = PanelContainer.new()
+		var rcol: Color = Color("#68D8B2") if q_str == "flawless" else (UIThemeBuilder.COL_BRONZE_GOLD if q_str == "standard" else Color("#C85A46"))
+		var rbg: Color = Color(0.10, 0.20, 0.17, 0.98) if q_str == "flawless" else (Color(0.18, 0.15, 0.11, 0.98) if q_str == "standard" else Color(0.20, 0.11, 0.10, 0.98))
+		var rsb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(rbg, rcol, 2, 6)
+		rsb.content_margin_left = 12.0
+		rsb.content_margin_right = 12.0
+		rsb.content_margin_top = 8.0
+		rsb.content_margin_bottom = 8.0
+		res_banner.add_theme_stylebox_override("panel", rsb)
+		rv.add_child(res_banner)
+
+		var rhb_res: HBoxContainer = HBoxContainer.new()
+		rhb_res.add_theme_constant_override("separation", 12)
+		res_banner.add_child(rhb_res)
+
+		var res_ico_path: String = "res://assets/ui/icons/ui_flawless_lotus_pill.png" if q_str == "flawless" else str(out_def_res.get("icon", ""))
+		rhb_res.add_child(_make_icon_slot(res_ico_path, 56.0))
+
+		var rvb_res: VBoxContainer = VBoxContainer.new()
+		rvb_res.add_theme_constant_override("separation", 2)
+		rhb_res.add_child(rvb_res)
+
+		var stamp_title: String = "【开炉丹霞 · 无瑕丹纹天成！】" if q_str == "flawless" else ("【开炉成丹 · 药力稳固】" if q_str == "standard" else "【火燥偏焦 · 结成废丹】")
+		var st_l: Label = Label.new()
+		st_l.text = "%s 获【%s】×1" % [stamp_title, DataDB.loc(str(out_def_res.get("name_key", out_item)))]
+		st_l.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+		st_l.add_theme_font_size_override("font_size", 17)
+		st_l.add_theme_color_override("font_color", rcol)
+		rvb_res.add_child(st_l)
+
+		var err_pct: int = int(round(float(_last_brew_summary.get("avg_error", 0.0)) * 100.0))
+		var sub_res: Label = Label.new()
+		sub_res.text = "三候均差 %d%% · %s" % [
+			err_pct,
+			"已永久点亮下方【一键完美速炼】！" if q_str == "flawless" else ("差值 ≤14% 即可凝练无瑕极品" if q_str == "standard" else "可按 B 投入【断玉剑匣】化腐朽为无瑕丹")
+		]
+		sub_res.add_theme_font_size_override("font_size", 16)
+		sub_res.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+		rvb_res.add_child(sub_res)
+
+	# 成丹预览头卡
+	var flaw_id: String = str(rdef_cur.get("flawless_item_id", rdef_cur.get("output_item_id", "")))
+	var flaw_def: Dictionary = DataDB.get_any_item_or_equip(flaw_id)
+	var pill_hdr: HBoxContainer = HBoxContainer.new()
+	pill_hdr.add_theme_constant_override("separation", 14)
+	rv.add_child(pill_hdr)
+	pill_hdr.add_child(_make_icon_slot(str(flaw_def.get("icon", "")), 64.0))
+
+	var ptitle_vb: VBoxContainer = VBoxContainer.new()
+	ptitle_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ptitle_vb.add_theme_constant_override("separation", 4)
+	pill_hdr.add_child(ptitle_vb)
 
 	var rtitle: Label = Label.new()
 	rtitle.text = "【%s】" % DataDB.loc(str(rdef_cur.get("name_key", selected_rid)))
+	rtitle.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	rtitle.add_theme_font_size_override("font_size", 22)
 	rtitle.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
-	rv.add_child(rtitle)
+	ptitle_vb.add_child(rtitle)
 
 	var rdesc: Label = Label.new()
 	rdesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rdesc.text = DataDB.loc(str(rdef_cur.get("desc_key", "")))
-	rv.add_child(rdesc)
+	rdesc.add_theme_font_size_override("font_size", 16)
+	rdesc.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_PAPER)
+	ptitle_vb.add_child(rdesc)
 
-	var max_craftable: int = 99
-	var ing_lines: PackedStringArray = PackedStringArray(["所需灵草药引："])
-	for raw_ing: Variant in (rdef_cur.get("ingredients", []) as Array):
-		if raw_ing is Dictionary:
-			var ing: Dictionary = raw_ing as Dictionary
-			var mid: String = str(ing.get("item_id", ""))
-			var need: int = maxi(1, int(ing.get("count", 1)))
-			var have: int = CampaignState.get_item_count(mid)
-			max_craftable = mini(max_craftable, int(floor(float(have) / float(need))))
-			ing_lines.append("  · %s：需 %d 株（行囊现有 %d 株）" % [
-				DataDB.loc(str(DataDB.get_any_item_or_equip(mid).get("name_key", mid))), need, have
-			])
-	var ing_lbl: Label = Label.new()
-	ing_lbl.text = "\n".join(ing_lines)
-	ing_lbl.add_theme_color_override("font_color", Color("#9EE0C4") if max_craftable >= 1 else Color("#F09A7E"))
-	rv.add_child(ing_lbl)
+	# 器物化三候火谱牌（替代生硬长串箭头文字）
+	var f_targets: Array = rdef_cur.get("fire_targets", [0.35, 0.65, 0.40]) as Array
+	if f_targets.size() >= 3:
+		var f_row: HBoxContainer = HBoxContainer.new()
+		f_row.add_theme_constant_override("separation", 8)
+		rv.add_child(f_row)
+		var stg_short: Array[String] = ["壹候·融草", "贰候·化液", "叁候·收丹"]
+		for fi: int in range(3):
+			var fv: float = float(f_targets[fi])
+			var f_chip: PanelContainer = PanelContainer.new()
+			f_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var fcol: Color = Color("#58B49B") if fv <= 0.45 else Color("#D88448")
+			var fsb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.16, 0.14, 0.12, 0.96), fcol, 1, 4)
+			fsb.content_margin_left = 8.0
+			fsb.content_margin_right = 8.0
+			fsb.content_margin_top = 6.0
+			fsb.content_margin_bottom = 6.0
+			f_chip.add_theme_stylebox_override("panel", fsb)
+			f_row.add_child(f_chip)
+			var fl: Label = Label.new()
+			fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			fl.text = "%s\n%s %d%%" % [stg_short[fi], "文火" if fv <= 0.48 else "武火", int(round(fv * 100.0))]
+			fl.add_theme_font_size_override("font_size", 16)
+			fl.add_theme_color_override("font_color", fcol)
+			f_chip.add_child(fl)
+
+	var guide_lbl: Label = _ink_lbl("仪轨秘要：开炉后以风箱控火契合三候温区，每候可施 1 次【凝丹手印 (E)】瞬间稳脉平抑燥火。", 16, Color("#A8D8C4"))
+	rv.add_child(guide_lbl)
 
 	var start_fire_btn: Button = Button.new()
-	start_fire_btn.text = "起火开炉 · 15秒文武控火炼丹（炼出无瑕丹纹永久解锁速炼！）"
+	start_fire_btn.custom_minimum_size = Vector2(0.0, 48.0)
+	start_fire_btn.text = "起火开炉 · 15秒丹道控火仪轨"
 	start_fire_btn.focus_mode = Control.FOCUS_NONE
+	UIThemeBuilder.apply_jade_primary_button(start_fire_btn, 22.0, 10.0)
 	start_fire_btn.disabled = max_craftable <= 0
 	start_fire_btn.pressed.connect(func() -> void: _start_15s_fire_minigame(selected_rid))
 	rv.add_child(start_fire_btn)
 
 	if CampaignState.quick_brew_recipes.has(selected_rid):
+		var qb_card: PanelContainer = PanelContainer.new()
+		var qbsb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.11, 0.18, 0.15, 0.96), UIThemeBuilder.COL_JADE_GREEN, 1, 5)
+		qbsb.content_margin_left = 12.0
+		qbsb.content_margin_right = 12.0
+		qbsb.content_margin_top = 10.0
+		qbsb.content_margin_bottom = 10.0
+		qb_card.add_theme_stylebox_override("panel", qbsb)
+		rv.add_child(qb_card)
+
 		var qb_box: HBoxContainer = HBoxContainer.new()
 		qb_box.add_theme_constant_override("separation", 12)
-		rv.add_child(qb_box)
+		qb_card.add_child(qb_box)
 
 		var slider: HSlider = HSlider.new()
+		slider.focus_mode = Control.FOCUS_NONE
 		slider.min_value = 1.0
 		slider.max_value = float(maxi(1, max_craftable))
 		slider.step = 1.0
 		slider.value = 1.0
-		slider.custom_minimum_size = Vector2(220.0, 32.0)
+		slider.custom_minimum_size = Vector2(180.0, 34.0)
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		qb_box.add_child(slider)
 
 		var qb_btn: Button = Button.new()
+		qb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		qb_btn.text = "一键完美速炼 ×1 枚无瑕极品"
 		qb_btn.focus_mode = Control.FOCUS_NONE
+		UIThemeBuilder.apply_jade_primary_button(qb_btn, 18.0, 8.0)
 		qb_btn.disabled = max_craftable <= 0
 		slider.value_changed.connect(func(val: float) -> void:
 			qb_btn.text = "一键完美速炼 ×%d 枚无瑕极品" % int(val)
@@ -206,7 +766,14 @@ func open_alchemy_furnace(selected_rid: String = "") -> void:
 			var batch: int = clampi(int(slider.value), 1, max_craftable)
 			for _k: int in range(batch):
 				_consume_recipe_ingredients(rdef_cur)
-			CampaignState.add_item(str(rdef_cur.get("flawless_item_id", "")), batch, false)
+			var out_flaw: String = str(rdef_cur.get("flawless_item_id", ""))
+			CampaignState.add_item(out_flaw, batch, false)
+			_last_brew_summary = {
+				"recipe_id": selected_rid,
+				"quality": "flawless",
+				"output_item_id": out_flaw,
+				"avg_error": 0.0,
+			}
 			if audio_director != null:
 				audio_director.play_sfx("sfx_alchemy_success", AudioDirector.TIER_A, true)
 			open_alchemy_furnace(selected_rid)
@@ -218,72 +785,241 @@ func _start_15s_fire_minigame(recipe_id: String) -> void:
 	var rdef: Dictionary = DataDB.get_recipe(recipe_id)
 	if not _consume_recipe_ingredients(rdef):
 		return
-	_open_base("alchemy_active", Vector2(960.0, 520.0))
-	_add_header("【丹炉控火中】使用 A / D 键、鼠标滚轮或下方按钮调节文武火候！")
+	_open_base("alchemy_active", Vector2(1080.0, 696.0))
+	_add_header("【丹鼎行火中】A/D、滚轮或点按控温尺调火 · 按 E 施【凝丹手印】稳脉凝纹！")
 
 	_brew_recipe_id = recipe_id
 	_brew_targets = (rdef.get("fire_targets", [0.35, 0.65, 0.40]) as Array).duplicate()
 	_brew_recorded.clear()
+	_brew_mudra_used_stage.clear()
+	_brew_mudra_calm_timer = 0.0
 	_brew_elapsed = 0.0
 	_brew_heat = 0.50
 	_brew_running = true
 
-	_brew_stage_lbl = _ink_lbl("第一候（0.0s / 15.0s）· 温炉引药", 22, Color("#5A3320"))
+	# 1. 三候朱砂印鉴火候牌（高度 46px < 110px，不干扰 find_alchemy_cauldron_rect）
+	var phase_hb: HBoxContainer = HBoxContainer.new()
+	phase_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	phase_hb.add_theme_constant_override("separation", 14)
+	_card_vbox.add_child(phase_hb)
+
+	var seal_tex: Texture2D = null
+	if ResourceLoader.exists("res://assets/ui/icons/casket_seal_phase.png"):
+		seal_tex = load("res://assets/ui/icons/casket_seal_phase.png") as Texture2D
+
+	var phase_titles: Array[String] = ["第一候 · 文火融草", "第二候 · 催灵化液", "第三候 · 武收丹纹"]
+	for p_idx: int in range(3):
+		var pcard: PanelContainer = PanelContainer.new()
+		pcard.custom_minimum_size = Vector2(284.0, 46.0)
+		pcard.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(
+			Color(0.15, 0.13, 0.11, 0.96),
+			UIThemeBuilder.COL_BRONZE_GOLD if p_idx == 0 else UIThemeBuilder.COL_BRONZE_DIM,
+			2 if p_idx == 0 else 1, 5
+		))
+		phase_hb.add_child(pcard)
+		_brew_phase_badges.append(pcard)
+
+		var phb_in: HBoxContainer = HBoxContainer.new()
+		phb_in.alignment = BoxContainer.ALIGNMENT_CENTER
+		phb_in.add_theme_constant_override("separation", 8)
+		pcard.add_child(phb_in)
+
+		if seal_tex != null:
+			var s_icon: TextureRect = TextureRect.new()
+			s_icon.custom_minimum_size = Vector2(26.0, 26.0)
+			s_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			s_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			s_icon.texture = seal_tex
+			phb_in.add_child(s_icon)
+
+		var tgt_pct: int = int(round(float(_brew_targets[p_idx]) * 100.0)) if _brew_targets.size() > p_idx else 50
+		var plbl: Label = Label.new()
+		plbl.text = "%s (%d%%)" % [phase_titles[p_idx], tgt_pct]
+		plbl.add_theme_font_size_override("font_size", 16)
+		plbl.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD if p_idx == 0 else UIThemeBuilder.COL_XUAN_WARM)
+		phb_in.add_child(plbl)
+		_brew_phase_labels.append(plbl)
+
+	# 2. 宋明工笔青铜蟠龙三足鼎舞台（540x268，唯一 >=110px 视觉舞台节点）
+	_cauldron_stage = AlchemyCauldronStage.new()
+	_cauldron_stage.is_active_brew = true
+	_cauldron_stage.herb_essences_lit = 2
+	_cauldron_stage.modals_ref = self
+	_cauldron_stage.sync_state(_brew_heat, float(_brew_targets[0]), 0.0)
+	_card_vbox.add_child(_cauldron_stage)
+
+	# 3. 实时火候与温区状态题签
+	_brew_stage_lbl = Label.new()
+	_brew_stage_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_brew_stage_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_brew_stage_lbl.text = "第一候 · 文火融草（0.0s / 15.0s）"
+	_brew_stage_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_brew_stage_lbl.add_theme_font_size_override("font_size", 20)
+	_brew_stage_lbl.add_theme_color_override("font_color", Color("#5A3320"))
 	_card_vbox.add_child(_brew_stage_lbl)
 
-	_brew_target_lbl = _ink_lbl("", 18, Color("#23483E"))
+	_brew_target_lbl = Label.new()
+	_brew_target_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_brew_target_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_brew_target_lbl.text = "当前炉温 50%  ·  理想翠玉丹心区 32%（点击刻度尺可直接引火）"
+	_brew_target_lbl.add_theme_font_size_override("font_size", 17)
+	_brew_target_lbl.add_theme_color_override("font_color", Color("#23483E"))
 	_card_vbox.add_child(_brew_target_lbl)
 
-	var gauge_bg: ColorRect = ColorRect.new()
-	gauge_bg.custom_minimum_size = Vector2(860.0, 44.0)
-	gauge_bg.color = Color(0.14, 0.12, 0.11, 0.96)
-	_card_vbox.add_child(gauge_bg)
+	# 4. 雕花乌木鎏金风箱控温尺（860x54 < 110px，支持鼠标直接点选/拖拽引火！）
+	var gauge_wrap: Control = Control.new()
+	gauge_wrap.custom_minimum_size = Vector2(860.0, 54.0)
+	gauge_wrap.size = Vector2(860.0, 54.0)
+	gauge_wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	gauge_wrap.gui_input.connect(func(ev: InputEvent) -> void:
+		if not _brew_running:
+			return
+		if ev is InputEventMouseButton:
+			var mb: InputEventMouseButton = ev as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				_brew_heat = clampf(mb.position.x / 860.0, 0.0, 1.0)
+				_adjust_brew_heat(0.0)
+		elif ev is InputEventMouseMotion:
+			var mm: InputEventMouseMotion = ev as InputEventMouseMotion
+			if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+				_brew_heat = clampf(mm.position.x / 860.0, 0.0, 1.0)
+	)
+	_card_vbox.add_child(gauge_wrap)
+
+	if ResourceLoader.exists("res://assets/ui/frames/alchemy_fire_gauge_bg.png"):
+		var gauge_tex: TextureRect = TextureRect.new()
+		gauge_tex.position = Vector2.ZERO
+		gauge_tex.size = Vector2(860.0, 54.0)
+		gauge_tex.custom_minimum_size = Vector2(860.0, 54.0)
+		gauge_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		gauge_tex.stretch_mode = TextureRect.STRETCH_SCALE
+		gauge_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gauge_tex.texture = load("res://assets/ui/frames/alchemy_fire_gauge_bg.png") as Texture2D
+		gauge_wrap.add_child(gauge_tex)
+
+	# 外圈成丹稳固带 (±34%) 与核心无瑕翠玉温区 (±14%)
+	var init_t: float = float(_brew_targets[0])
+	_brew_std_marker = ColorRect.new()
+	_brew_std_marker.size = Vector2(292.0, 38.0)
+	_brew_std_marker.position = Vector2(clampf(init_t * 860.0 - 146.0, 6.0, 562.0), 8.0)
+	_brew_std_marker.color = Color(0.84, 0.66, 0.34, 0.22)
+	_brew_std_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gauge_wrap.add_child(_brew_std_marker)
 
 	_brew_target_marker = ColorRect.new()
-	_brew_target_marker.size = Vector2(120.0, 44.0)
-	_brew_target_marker.color = Color(0.35, 0.78, 0.56, 0.48)
-	gauge_bg.add_child(_brew_target_marker)
+	_brew_target_marker.size = Vector2(124.0, 44.0)
+	_brew_target_marker.position = Vector2(clampf(init_t * 860.0 - 62.0, 6.0, 730.0), 5.0)
+	_brew_target_marker.color = Color(0.30, 0.76, 0.58, 0.54)
+	_brew_target_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gauge_wrap.add_child(_brew_target_marker)
 
 	_brew_heat_bar = ColorRect.new()
-	_brew_heat_bar.size = Vector2(14.0, 48.0)
-	_brew_heat_bar.position = Vector2(420.0, -2.0)
+	_brew_heat_bar.size = Vector2(14.0, 58.0)
+	_brew_heat_bar.position = Vector2(423.0, -2.0)
 	_brew_heat_bar.color = UIThemeBuilder.COL_CINNABAR_RED
-	gauge_bg.add_child(_brew_heat_bar)
+	_brew_heat_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gauge_wrap.add_child(_brew_heat_bar)
 
+	# 5. 风箱控火与【凝丹手印】互动操作栏
 	var ctrl_hb: HBoxContainer = HBoxContainer.new()
 	ctrl_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	ctrl_hb.add_theme_constant_override("separation", 24)
+	ctrl_hb.add_theme_constant_override("separation", 20)
 	_card_vbox.add_child(ctrl_hb)
 
 	var wen_b: Button = Button.new()
-	wen_b.text = "◀ 敛气文火 (A)"
+	wen_b.custom_minimum_size = Vector2(204.0, 44.0)
+	wen_b.text = "◀ 启阀敛火 (A)"
 	wen_b.focus_mode = Control.FOCUS_NONE
 	wen_b.pressed.connect(func() -> void: _adjust_brew_heat(-0.08))
 	ctrl_hb.add_child(wen_b)
 
+	_brew_mudra_btn = Button.new()
+	_brew_mudra_btn.custom_minimum_size = Vector2(286.0, 46.0)
+	_brew_mudra_btn.text = "❖ 掐诀凝丹印 · 稳脉归中 (E)"
+	_brew_mudra_btn.focus_mode = Control.FOCUS_NONE
+	UIThemeBuilder.apply_jade_primary_button(_brew_mudra_btn, 18.0, 8.0)
+	UIThemeBuilder.apply_active_seal_disabled_style(_brew_mudra_btn)
+	if ResourceLoader.exists("res://assets/ui/icons/ui_alchemy_mudra_seal.png"):
+		_brew_mudra_btn.icon = load("res://assets/ui/icons/ui_alchemy_mudra_seal.png") as Texture2D
+		_brew_mudra_btn.expand_icon = true
+	_brew_mudra_btn.pressed.connect(_cast_brew_stabilize_mudra)
+	ctrl_hb.add_child(_brew_mudra_btn)
+
 	var wu_b: Button = Button.new()
-	wu_b.text = "催焰武火 (D) ▶"
+	wu_b.custom_minimum_size = Vector2(204.0, 44.0)
+	wu_b.text = "鼓风催焰 (D) ▶"
 	wu_b.focus_mode = Control.FOCUS_NONE
 	wu_b.pressed.connect(func() -> void: _adjust_brew_heat(0.08))
 	ctrl_hb.add_child(wu_b)
 
 
+func _cast_brew_stabilize_mudra() -> void:
+	if not _brew_running:
+		return
+	var cur_stg: int = clampi(int(floor(_brew_elapsed / 5.0)), 0, 2)
+	if bool(_brew_mudra_used_stage.get(cur_stg, false)):
+		return
+	_brew_mudra_used_stage[cur_stg] = true
+	_brew_mudra_calm_timer = 2.4
+	var tgt: float = float(_brew_targets[cur_stg]) if _brew_targets.size() > cur_stg else 0.5
+	_brew_heat = lerpf(_brew_heat, tgt, 0.65)
+	if _cauldron_stage != null:
+		_cauldron_stage.trigger_mudra_ripple()
+		_cauldron_stage.sync_state(_brew_heat, tgt, 0.0)
+	if audio_director != null:
+		audio_director.play_sfx("sfx_ui_seal_stamp", AudioDirector.TIER_A, true)
+
+
 func _adjust_brew_heat(delta_h: float) -> void:
 	_brew_heat = clampf(_brew_heat + delta_h, 0.0, 1.0)
+	if _cauldron_stage != null:
+		var cur_stg: int = clampi(int(floor(_brew_elapsed / 5.0)), 0, 2)
+		var tgt: float = float(_brew_targets[cur_stg]) if _brew_targets.size() > cur_stg else 0.5
+		_cauldron_stage.sync_state(_brew_heat, tgt, 0.0)
 	if audio_director != null:
 		audio_director.play_sfx("sfx_alchemy_fire", AudioDirector.TIER_B, true)
+
+
+func _refresh_brew_phase_badges(cur_stage: int) -> void:
+	var phase_titles: Array[String] = ["第一候 · 文火融草", "第二候 · 催灵化液", "第三候 · 武收丹纹"]
+	for idx: int in range(mini(3, _brew_phase_badges.size())):
+		var badge: PanelContainer = _brew_phase_badges[idx]
+		var lbl: Label = _brew_phase_labels[idx]
+		if not is_instance_valid(badge) or not is_instance_valid(lbl):
+			continue
+		var tgt_pct: int = int(round(float(_brew_targets[idx]) * 100.0)) if _brew_targets.size() > idx else 50
+		var is_cur: bool = (idx == cur_stage)
+		badge.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(
+			Color(0.18, 0.15, 0.12, 0.98) if is_cur else Color(0.13, 0.12, 0.11, 0.94),
+			UIThemeBuilder.COL_BRONZE_GOLD if is_cur else UIThemeBuilder.COL_BRONZE_DIM,
+			2 if is_cur else 1, 5
+		))
+		if _brew_recorded.size() > idx:
+			var err: float = absf(float(_brew_recorded[idx]) - float(_brew_targets[idx]))
+			var stamp: String = "【无瑕】" if err <= 0.14 else ("【平稳】" if err <= 0.34 else "【焦偏】")
+			var scol: Color = Color("#7FD0B2") if err <= 0.14 else (UIThemeBuilder.COL_BRONZE_GOLD if err <= 0.34 else Color("#D46A56"))
+			lbl.text = "%s %s" % [phase_titles[idx], stamp]
+			lbl.add_theme_color_override("font_color", scol)
+		else:
+			lbl.text = "%s (%d%%)" % [phase_titles[idx], tgt_pct]
+			lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD if is_cur else UIThemeBuilder.COL_XUAN_WARM)
 
 
 func _process(delta: float) -> void:
 	if not visible or not _brew_running:
 		return
+	if delta < 4.5:
+		delta = minf(delta, 0.12)
 
+	_brew_mudra_calm_timer = maxf(0.0, _brew_mudra_calm_timer - delta)
 	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
-		_brew_heat = clampf(_brew_heat - delta * 0.55, 0.0, 1.0)
+		_brew_heat = clampf(_brew_heat - delta * 0.56, 0.0, 1.0)
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
-		_brew_heat = clampf(_brew_heat + delta * 0.55, 0.0, 1.0)
-	# 炉火轻微自然波动
-	_brew_heat = clampf(_brew_heat + sin(_brew_elapsed * 2.8) * delta * 0.12, 0.0, 1.0)
+		_brew_heat = clampf(_brew_heat + delta * 0.56, 0.0, 1.0)
+
+	# 炉内灵火呼吸涌动（施展凝丹手印后平抑波动）
+	var drift_amp: float = 0.03 if _brew_mudra_calm_timer > 0.0 else 0.12
+	_brew_heat = clampf(_brew_heat + sin(_brew_elapsed * 2.8) * delta * drift_amp, 0.0, 1.0)
 
 	var prev_stage: int = int(floor(_brew_elapsed / 5.0))
 	_brew_elapsed += delta
@@ -302,11 +1038,31 @@ func _process(delta: float) -> void:
 		return
 
 	var target_v: float = float(_brew_targets[cur_stage])
+	var cur_err: float = absf(_brew_heat - target_v)
+	var zone_tag: String = "★ 翠玉无瑕区内" if cur_err <= 0.14 else ("· 琥珀成丹区内" if cur_err <= 0.34 else "▲ 偏离温区·谨防焦丹")
 	var stage_names: Array[String] = ["第一候 · 文火融草", "第二候 · 催灵化液", "第三候 · 武收丹纹"]
-	_brew_stage_lbl.text = "%s（%.1fs / 15.0s）" % [stage_names[cur_stage], _brew_elapsed]
-	_brew_target_lbl.text = "请将赤红火标保持在翠玉理想温区内（当前火候 %d%% / 理想 %d%%）" % [int(_brew_heat * 100.0), int(target_v * 100.0)]
-	_brew_target_marker.position.x = clampf(target_v * 860.0 - 60.0, 0.0, 740.0)
-	_brew_heat_bar.position.x = clampf(_brew_heat * 860.0 - 7.0, 0.0, 846.0)
+	if _brew_stage_lbl != null:
+		_brew_stage_lbl.text = "%s（%.1fs / 15.0s）  %s" % [stage_names[cur_stage], _brew_elapsed, zone_tag]
+	if _brew_target_lbl != null:
+		_brew_target_lbl.text = "当前炉温 %d%%  ·  理想丹心 %d%%（%s）" % [
+			int(round(_brew_heat * 100.0)),
+			int(round(target_v * 100.0)),
+			"护脉手印镇定中" if _brew_mudra_calm_timer > 0.0 else "可按 E 掐诀稳脉"
+		]
+	if _brew_std_marker != null:
+		_brew_std_marker.position.x = clampf(target_v * 860.0 - 146.0, 6.0, 562.0)
+	if _brew_target_marker != null:
+		_brew_target_marker.position.x = clampf(target_v * 860.0 - 62.0, 6.0, 730.0)
+	if _brew_heat_bar != null:
+		_brew_heat_bar.position.x = clampf(_brew_heat * 860.0 - 7.0, 0.0, 846.0)
+		_brew_heat_bar.color = Color("#469282").lerp(UIThemeBuilder.COL_CINNABAR_RED, _brew_heat)
+	if _brew_mudra_btn != null:
+		var used_m: bool = bool(_brew_mudra_used_stage.get(cur_stage, false))
+		_brew_mudra_btn.disabled = used_m
+		_brew_mudra_btn.text = "✓ 本候已凝印稳脉" if used_m else "❖ 掐诀凝丹印 · 稳脉归中 (E)"
+	_refresh_brew_phase_badges(cur_stage)
+	if _cauldron_stage != null:
+		_cauldron_stage.sync_state(_brew_heat, target_v, 0.0)
 
 
 func _finish_15s_fire_minigame() -> void:
@@ -316,6 +1072,13 @@ func _finish_15s_fire_minigame() -> void:
 	CampaignState.add_item(out_id, 1, false)
 	if bool(res.get("unlock_quick_brew", false)) and not CampaignState.quick_brew_recipes.has(_brew_recipe_id):
 		CampaignState.quick_brew_recipes.append(_brew_recipe_id)
+	_brew_herbs_loaded.erase(_brew_recipe_id)
+	_last_brew_summary = {
+		"recipe_id": _brew_recipe_id,
+		"quality": str(res.get("quality", "standard")),
+		"output_item_id": out_id,
+		"avg_error": float(res.get("avg_error", 0.0)),
+	}
 	if audio_director != null:
 		audio_director.play_sfx("sfx_alchemy_success", AudioDirector.TIER_A, true)
 	NotifyHub.push_explore_slip("丹炉出丹", tr(str(res.get("result_key", "UI_BREW_STANDARD"))), "alchemy")
@@ -336,34 +1099,85 @@ func _consume_recipe_ingredients(rdef: Dictionary) -> bool:
 	return true
 
 
-## ==================== 2. 药肆商店与散修小地摊（含断玉剑匣微光感应与二次确认） ====================
+## ==================== 2. 药肆商店与散修小地摊（购/售分签减负 + 花梨木八角【掌眼鉴宝圆台】） ====================
 func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
-	_open_base("shop", Vector2(1180.0, 720.0))
+	_shop_mode = "buy"
+	_render_shop_modal_internal(shop_id, confirm_item_id, "buy", "")
+
+
+func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_s: String, selected_sid: String) -> void:
+	_open_base("shop", Vector2(1240.0, 690.0))
+	_shop_mode = mode_s
 	var sdef: Dictionary = DataDB.get_shop(shop_id)
 	var is_peddler: bool = bool(sdef.get("is_peddler_stall", false))
 	var fac_id: String = str(sdef.get("faction_id", ""))
 	var rep_pts: int = int(CampaignState.faction_reputation.get(fac_id, 0)) if fac_id != "" else 0
+	var disc_info: Dictionary = EconomyRules.get_reputation_tier_info(rep_pts)
+	var disc_mult: float = float(disc_info.get("discount_mult", 1.0))
 
-	_add_header("【%s】持有灵石：%d" % [DataDB.loc(str(sdef.get("name_key", shop_id))), CampaignState.spirit_stones])
+	_add_header("【%s】随身灵石：%d 枚%s" % [
+		DataDB.loc(str(sdef.get("name_key", shop_id))),
+		CampaignState.spirit_stones,
+		(" · 同道优待 %d折" % int(round(disc_mult * 100.0))) if (not is_peddler and disc_mult < 0.999) else ""
+	])
 
-	if is_peddler:
-		var resonance_box: PanelContainer = PanelContainer.new()
-		resonance_box.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.09, 0.16, 0.14, 0.95), UIThemeBuilder.COL_JADE_GREEN, 2, 5))
-		_card_vbox.add_child(resonance_box)
-		var rlbl: Label = Label.new()
-		rlbl.text = "  ❖ 【断玉剑匣隐秘共鸣】靠近摊角某件蒙尘器物时，怀中古匣泛起一丝极轻微的温热墨绿微光……  "
-		rlbl.add_theme_font_size_override("font_size", 18)
-		rlbl.add_theme_color_override("font_color", Color("#8EE5C0"))
-		resonance_box.add_child(rlbl)
-		if audio_director != null and confirm_item_id == "":
-			audio_director.play_sfx("sfx_sword_box_hum", AudioDirector.TIER_B, true)
+	# 计算可寄售寻常丹草总数（严格剔除锁护奇物/信物/本命法宝/储物袋）
+	var sellable_entries: Array[Dictionary] = []
+	for entry: Dictionary in CampaignState.inventory:
+		var iid_chk: String = str(entry.get("id", ""))
+		var cnt_chk: int = int(entry.get("count", 0))
+		if cnt_chk <= 0:
+			continue
+		var idef_chk: Dictionary = DataDB.get_any_item_or_equip(iid_chk)
+		if bool(idef_chk.get("unsellable", false)):
+			continue
+		var cat_chk: String = str(idef_chk.get("category", ""))
+		if cat_chk == "quest" or cat_chk == "storage_pouch" or str(idef_chk.get("slot", "")) == "treasure":
+			continue
+		var sp_chk: int = EconomyRules.compute_sell_price(int(idef_chk.get("buy_price", 20)), int(idef_chk.get("sell_price", -1)))
+		if sp_chk <= 0 or int(idef_chk.get("buy_price", 0)) <= 0:
+			continue
+		sellable_entries.append({"id": iid_chk, "count": cnt_chk, "idef": idef_chk, "sell_price": sp_chk})
 
+	# 顶部「购入 / 寄售」分签栏（告别左右两列满屏文字同时堆叠！）
+	var tab_hb: HBoxContainer = HBoxContainer.new()
+	tab_hb.add_theme_constant_override("separation", 12)
+	_card_vbox.add_child(tab_hb)
+
+	var buy_tab_b: Button = _make_mode_tab_btn(
+		"◆ 摊席寻宝（掌眼鉴宝）" if is_peddler else "◆ 药庐陈列（选购丹草）",
+		_shop_mode == "buy"
+	)
+	buy_tab_b.pressed.connect(func() -> void: _render_shop_modal_internal(shop_id, "", "buy", ""))
+	tab_hb.add_child(buy_tab_b)
+
+	var sell_tab_b: Button = _make_mode_tab_btn(
+		"◇ 行囊寄售（可兑 %d 项）" % sellable_entries.size(),
+		_shop_mode == "sell"
+	)
+	sell_tab_b.pressed.connect(func() -> void: _render_shop_modal_internal(shop_id, "", "sell", ""))
+	tab_hb.add_child(sell_tab_b)
+
+	var tab_spacer: Control = Control.new()
+	tab_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_hb.add_child(tab_spacer)
+
+	tab_hb.add_child(_inline_lbl(
+		"注：奇物、洗髓灵露与本命信物已自动锁护免误售" if _shop_mode == "sell" else ("点选器物置入右侧【鉴宝台】细验真赝" if is_peddler else "点选货架条目可在右侧详览药效"),
+		16, Color("#5A3B22")
+	))
+
+	# >=60 灵石大额购入二次确认条
 	if confirm_item_id != "":
-		# 高价值灵石支出二次确认防误触框（21-ui-ux-spec.md 第 7 节）
 		var c_idef: Dictionary = DataDB.get_any_item_or_equip(confirm_item_id)
 		var c_price: int = EconomyRules.compute_buy_price(int(c_idef.get("buy_price", 50)), rep_pts)
 		var cpanel: PanelContainer = PanelContainer.new()
-		cpanel.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.18, 0.13, 0.10, 0.98), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6))
+		var csb2: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.20, 0.13, 0.10, 0.98), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6)
+		csb2.content_margin_left = 16.0
+		csb2.content_margin_right = 16.0
+		csb2.content_margin_top = 8.0
+		csb2.content_margin_bottom = 8.0
+		cpanel.add_theme_stylebox_override("panel", csb2)
 		_card_vbox.add_child(cpanel)
 		var chb: HBoxContainer = HBoxContainer.new()
 		chb.add_theme_constant_override("separation", 16)
@@ -375,14 +1189,14 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 		var yes_b: Button = Button.new()
 		yes_b.text = tr("UI_BTN_CONFIRM")
 		yes_b.focus_mode = Control.FOCUS_NONE
-		yes_b.pressed.connect(func() -> void:
-			_execute_shop_purchase(shop_id, confirm_item_id, c_price)
-		)
+		yes_b.custom_minimum_size = Vector2(96.0, 38.0)
+		UIThemeBuilder.apply_jade_primary_button(yes_b, 16.0, 7.0)
+		yes_b.pressed.connect(func() -> void: _execute_shop_purchase(shop_id, confirm_item_id, c_price))
 		chb.add_child(yes_b)
 		var no_b: Button = Button.new()
 		no_b.text = tr("UI_BTN_CANCEL")
 		no_b.focus_mode = Control.FOCUS_NONE
-		no_b.pressed.connect(func() -> void: open_shop_modal(shop_id, ""))
+		no_b.pressed.connect(func() -> void: _render_shop_modal_internal(shop_id, "", "buy", confirm_item_id))
 		chb.add_child(no_b)
 
 	var cols: HBoxContainer = HBoxContainer.new()
@@ -390,93 +1204,300 @@ func open_shop_modal(shop_id: String, confirm_item_id: String = "") -> void:
 	cols.add_theme_constant_override("separation", 18)
 	_card_vbox.add_child(cols)
 
-	# 左栏：购入货架
-	var buy_scroll: ScrollContainer = ScrollContainer.new()
-	buy_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cols.add_child(buy_scroll)
-	var buy_v: VBoxContainer = VBoxContainer.new()
-	buy_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buy_v.add_theme_constant_override("separation", 8)
-	buy_scroll.add_child(buy_v)
+	# 左栏：极简清爽单行货架（仅图标 + 名号标价 + 动作钮，绝不在列表内塞入长篇说明！）
+	var left_col: VBoxContainer = VBoxContainer.new()
+	left_col.custom_minimum_size = Vector2(548.0, 500.0)
+	left_col.add_theme_constant_override("separation", 8)
+	cols.add_child(left_col)
 
-	buy_v.add_child(_ink_lbl("◆ 坊肆陈列（声望阶位享自动优待）：", 19, Color("#5A3320")))
-	for raw_sid: Variant in (sdef.get("stock", []) as Array):
-		var sid: String = str(raw_sid)
-		if sid == "item_stall_sword_shard" and bool(CampaignState.world_flags.get("peddler_gem_bought", false)):
-			continue
-		var idef: Dictionary = DataDB.get_any_item_or_equip(sid)
-		var price: int = EconomyRules.compute_buy_price(int(idef.get("buy_price", 30)), rep_pts)
-		var has_glow: bool = bool(idef.get("sword_box_resonance", false))
+	var list_scroll: ScrollContainer = ScrollContainer.new()
+	list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_col.add_child(list_scroll)
 
-		var row_p: PanelContainer = PanelContainer.new()
-		row_p.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(
-			Color(0.11, 0.17, 0.15, 0.96) if has_glow else Color(0.14, 0.13, 0.12, 0.95),
-			UIThemeBuilder.COL_JADE_GREEN if has_glow else UIThemeBuilder.COL_BRONZE_DIM,
-			2 if has_glow else 1, 5
-		))
-		buy_v.add_child(row_p)
+	var list_v: VBoxContainer = VBoxContainer.new()
+	list_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_v.add_theme_constant_override("separation", 8)
+	list_scroll.add_child(list_v)
 
-		var rhb: HBoxContainer = HBoxContainer.new()
-		rhb.add_theme_constant_override("separation", 10)
-		row_p.add_child(rhb)
+	# 右栏：花梨乌木【掌眼鉴宝圆台】（散修地摊）或【器物丹方详鉴卷】（药庐）
+	var stage_panel: PanelContainer = PanelContainer.new()
+	stage_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var st_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.13, 0.11, 0.10, 0.97), UIThemeBuilder.COL_BRONZE_GOLD, 2, 6)
+	st_sb.content_margin_left = 20.0
+	st_sb.content_margin_right = 20.0
+	st_sb.content_margin_top = 16.0
+	st_sb.content_margin_bottom = 16.0
+	stage_panel.add_theme_stylebox_override("panel", st_sb)
+	cols.add_child(stage_panel)
 
-		var ilbl: Label = Label.new()
-		ilbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ilbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ilbl.text = "%s【%s】· %d 灵石\n%s" % [
-			"❖ [剑匣微热] " if has_glow else "",
-			DataDB.loc(str(idef.get("name_key", sid))), price,
-			DataDB.loc(str(idef.get("desc_key", "")))
-		]
-		ilbl.add_theme_font_size_override("font_size", 16)
-		ilbl.add_theme_color_override("font_color", Color("#9EE5C6") if has_glow else UIThemeBuilder.COL_XUAN_WARM)
-		rhb.add_child(ilbl)
+	var stage_vb: VBoxContainer = VBoxContainer.new()
+	stage_vb.add_theme_constant_override("separation", 10)
+	stage_panel.add_child(stage_vb)
 
-		var buy_b: Button = Button.new()
-		buy_b.text = "购入"
-		buy_b.focus_mode = Control.FOCUS_NONE
-		buy_b.disabled = CampaignState.spirit_stones < price
-		buy_b.pressed.connect(func() -> void:
-			if price >= 60:
-				open_shop_modal(shop_id, sid)
+	var stage_hdr_lbl: Label = Label.new()
+	stage_hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stage_hdr_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	stage_hdr_lbl.add_theme_font_size_override("font_size", 21)
+	stage_hdr_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
+	stage_vb.add_child(stage_hdr_lbl)
+
+	var appraisal_canvas: _CurioAppraisalCanvas = _CurioAppraisalCanvas.new()
+	appraisal_canvas.custom_minimum_size = Vector2(220.0, 214.0)
+	appraisal_canvas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if ResourceLoader.exists("res://assets/ui/frames/ui_appraisal_tray.png"):
+		appraisal_canvas.tray_tex = load("res://assets/ui/frames/ui_appraisal_tray.png") as Texture2D
+	stage_vb.add_child(appraisal_canvas)
+
+	var stage_desc_lbl: Label = Label.new()
+	stage_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stage_desc_lbl.add_theme_font_size_override("font_size", 17)
+	stage_desc_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+	stage_vb.add_child(stage_desc_lbl)
+
+	# 散修地摊专属：三步互动鉴宝按钮组（①观纹辨质 · ②叩击听音 · ③催动剑匣）
+	var act_row: HBoxContainer = HBoxContainer.new()
+	act_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	act_row.add_theme_constant_override("separation", 10)
+	act_row.visible = (is_peddler and _shop_mode == "buy")
+	stage_vb.add_child(act_row)
+
+	var sense_box: PanelContainer = PanelContainer.new()
+	var s_box_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.09, 0.13, 0.12, 0.95), UIThemeBuilder.COL_BRONZE_DIM, 1, 5)
+	s_box_sb.content_margin_left = 12.0
+	s_box_sb.content_margin_right = 12.0
+	s_box_sb.content_margin_top = 8.0
+	s_box_sb.content_margin_bottom = 8.0
+	sense_box.add_theme_stylebox_override("panel", s_box_sb)
+	stage_vb.add_child(sense_box)
+
+	var sense_lbl: Label = Label.new()
+	sense_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sense_lbl.add_theme_font_size_override("font_size", 16)
+	sense_lbl.add_theme_color_override("font_color", Color("#B8B0A2"))
+	sense_box.add_child(sense_lbl)
+
+	var current_target_ref: Array[String] = [""]
+	var last_hum_ref: Array[String] = [""]
+
+	var apply_appraisal_step: Callable = func(target_id: String, step_mode: int) -> void:
+		var tdef: Dictionary = DataDB.get_any_item_or_equip(target_id)
+		if tdef.is_empty():
+			return
+		current_target_ref[0] = target_id
+		var icon_p: String = str(tdef.get("icon", ""))
+		appraisal_canvas.item_tex = (load(icon_p) as Texture2D) if (icon_p != "" and ResourceLoader.exists(icon_p)) else null
+		var is_res: bool = bool(tdef.get("sword_box_resonance", false))
+		appraisal_canvas.is_resonant = is_res
+		appraisal_canvas.active_step = step_mode
+		appraisal_canvas.queue_redraw()
+
+		var have_n: int = CampaignState.get_item_count(target_id)
+		stage_hdr_lbl.text = "【%s】  ·  行囊现存：%d" % [DataDB.loc(str(tdef.get("name_key", target_id))), have_n]
+		stage_desc_lbl.text = DataDB.loc(str(tdef.get("desc_key", "")))
+
+		if is_peddler and str(tdef.get("category", "")) == "curio":
+			if step_mode == 1:
+				if audio_director != null:
+					audio_director.play_sfx("sfx_ui_page_turn", AudioDirector.TIER_B, true)
+				sense_lbl.text = (
+					"【观纹辨质】铁片边缘虽覆满赤褐泥锈，断口深处却隐约可见细密如星辰的寒铁暗纹（背上【断玉剑匣】似有微弱温热）……"
+					if is_res
+					else "【观纹辨质】表面风化裂隙粗浅松散，仅是山野寻常陈旧器物，怀中器物亦毫无动静。"
+				)
+				sense_lbl.add_theme_color_override("font_color", Color("#E6CFA0") if is_res else Color("#B0A79A"))
+			elif step_mode == 2:
+				if audio_director != null:
+					audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
+				sense_lbl.text = (
+					"【叩击听音】指节轻叩之下并非凡铁闷响，竟有一缕清越剑吟余韵绵延不绝，【断玉剑匣】随之泛起温热轻颤！"
+					if is_res
+					else "【叩击听音】轻叩声闷涩嘶哑，内里灵髓早已枯竭中空，怀中剑匣毫无动静。"
+				)
+				sense_lbl.add_theme_color_override("font_color", Color("#E8D49E") if is_res else Color("#B0A79A"))
+			elif step_mode == 3:
+				if is_res:
+					if audio_director != null:
+						audio_director.play_sfx("sfx_sword_box_hum", AudioDirector.TIER_A, true)
+					sense_lbl.text = "❖【鉴宝定论 · 古宝残胎】催动神识刹那，背上【断玉剑匣】传来阵阵温热共鸣！此片绝非凡铁，购回置入剑匣必有一番机缘！"
+					sense_lbl.add_theme_color_override("font_color", Color("#8FE3C0"))
+				else:
+					sense_lbl.text = "·【鉴宝定论 · 凡俗旧物】神识探入如泥牛入海，器表灵气涣散，怀中剑匣毫无动静。"
+					sense_lbl.add_theme_color_override("font_color", Color("#9E9589"))
 			else:
-				_execute_shop_purchase(shop_id, sid, price)
-		)
-		rhb.add_child(buy_b)
+				# step_mode == 0（初置托盘微感，兼容悬停直觉并引导点击三法深鉴）
+				if is_res:
+					sense_lbl.text = "初置托盘：靠近时背上【断玉剑匣】似有一丝极淡温热异样（可点上方【观纹 / 叩音 / 剑匣共鸣】细验真赝）。"
+					sense_lbl.add_theme_color_override("font_color", Color("#C9D8CC"))
+					if audio_director != null and last_hum_ref[0] != target_id:
+						last_hum_ref[0] = target_id
+						audio_director.play_sfx("sfx_sword_box_hum", AudioDirector.TIER_B, true)
+				else:
+					last_hum_ref[0] = target_id
+					sense_lbl.text = "初置托盘：器表古旧斑驳，怀中器物似毫无动静（可点上方【观纹 / 叩音 / 剑匣共鸣】细验）。"
+					sense_lbl.add_theme_color_override("font_color", Color("#A69D90"))
+		else:
+			var is_eq_t: bool = DataDB.equipment.has(target_id)
+			if is_eq_t:
+				var slot_k: String = str(tdef.get("slot", "robe"))
+				sense_lbl.text = "◆ 法器部位：%s  ·  购入后可按 C 或 B 为同道换装。" % tr("CASKET_SLOT_" + slot_k.to_upper())
+			else:
+				var cat_cn_map: Dictionary = {
+					"instant_pill": "瞬发救急散",
+					"elixir": "长效灵韵丹",
+					"talisman": "镇煞灵符",
+					"material": "草木妖材",
+					"curio": "掌眼旧物",
+					"breakthrough": "护脉破境丹",
+					"quest": "因果信物",
+					"storage_pouch": "行囊锦袋",
+				}
+				var raw_cat: String = str(tdef.get("category", "material"))
+				sense_lbl.text = "◆ 丹草品阶：%s  ·  可用于济世药庐开炉炼丹或装入快捷栏。" % str(cat_cn_map.get(raw_cat, "灵草丹材"))
+			sense_lbl.add_theme_color_override("font_color", Color("#A9D8C4"))
 
-	# 右栏：出售多余妖材与成丹换取灵石
-	var sell_scroll: ScrollContainer = ScrollContainer.new()
-	sell_scroll.custom_minimum_size = Vector2(440.0, 520.0)
-	cols.add_child(sell_scroll)
-	var sell_v: VBoxContainer = VBoxContainer.new()
-	sell_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sell_v.add_theme_constant_override("separation", 8)
-	sell_scroll.add_child(sell_v)
-
-	sell_v.add_child(_ink_lbl("◆ 出售行囊妖材与灵丹（严守 35% 收购防套利）：", 19, Color("#5A3320")))
-	for entry: Dictionary in CampaignState.inventory:
-		var iid: String = str(entry.get("id", ""))
-		var cnt: int = int(entry.get("count", 0))
-		var idef2: Dictionary = DataDB.get_any_item_or_equip(iid)
-		if str(idef2.get("category", "")) == "quest" or str(idef2.get("category", "")) == "storage_pouch":
-			continue
-		var s_price: int = EconomyRules.compute_sell_price(int(idef2.get("buy_price", 20)), int(idef2.get("sell_price", -1)))
-		if s_price <= 0 or int(idef2.get("buy_price", 0)) <= 0:
-			continue
-		var shb: HBoxContainer = HBoxContainer.new()
-		sell_v.add_child(shb)
-		var slbl: Label = _ink_lbl("%s ×%d（售 +%d 灵石）" % [DataDB.loc(str(idef2.get("name_key", iid))), cnt, s_price], 16, UIThemeBuilder.COL_INK_DARK)
-		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		shb.add_child(slbl)
-		var sb_btn: Button = Button.new()
-		sb_btn.text = "出售 1"
-		sb_btn.focus_mode = Control.FOCUS_NONE
-		sb_btn.pressed.connect(func() -> void:
-			if CampaignState.remove_item(iid, 1):
-				CampaignState.add_spirit_stones(s_price, true)
-				open_shop_modal(shop_id, "")
+	for step_pair: Array in [[1, "① 观纹辨质"], [2, "② 叩击听音"], [3, "③ 剑匣共鸣"]]:
+		var sm: int = int(step_pair[0])
+		var stxt: String = str(step_pair[1])
+		var abtn: Button = Button.new()
+		abtn.text = stxt
+		abtn.focus_mode = Control.FOCUS_NONE
+		abtn.custom_minimum_size = Vector2(152.0, 38.0)
+		abtn.pressed.connect(func() -> void:
+			if current_target_ref[0] != "":
+				apply_appraisal_step.call(current_target_ref[0], sm)
 		)
-		shb.add_child(sb_btn)
+		act_row.add_child(abtn)
+
+	var first_id: String = selected_sid
+	if _shop_mode == "buy":
+		for raw_sid: Variant in (sdef.get("stock", []) as Array):
+			var sid: String = str(raw_sid)
+			if sid == "item_stall_sword_shard" and bool(CampaignState.world_flags.get("peddler_gem_bought", false)):
+				continue
+			if first_id == "":
+				first_id = sid
+			var idef: Dictionary = DataDB.get_any_item_or_equip(sid)
+			var price: int = EconomyRules.compute_buy_price(int(idef.get("buy_price", 30)), rep_pts)
+			var owned_cnt: int = CampaignState.get_item_count(sid)
+
+			# 严守 T1-F10-04：全部货架卡采用统一 COL_BRONZE_DIM StyleBoxFlat 边色，绝不在列表框剧透！
+			var row_p: PanelContainer = PanelContainer.new()
+			var row_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.14, 0.12, 0.11, 0.96), UIThemeBuilder.COL_BRONZE_DIM, 1, 5)
+			row_sb.content_margin_left = 10.0
+			row_sb.content_margin_right = 12.0
+			row_sb.content_margin_top = 7.0
+			row_sb.content_margin_bottom = 7.0
+			row_p.add_theme_stylebox_override("panel", row_sb)
+			row_p.mouse_entered.connect(func() -> void: apply_appraisal_step.call(sid, 0))
+			row_p.gui_input.connect(func(ev: InputEvent) -> void:
+				if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+					apply_appraisal_step.call(sid, 1 if is_peddler else 0)
+			)
+			list_v.add_child(row_p)
+
+			var rhb: HBoxContainer = HBoxContainer.new()
+			rhb.mouse_filter = Control.MOUSE_FILTER_PASS
+			rhb.add_theme_constant_override("separation", 12)
+			row_p.add_child(rhb)
+
+			rhb.add_child(_make_icon_slot(str(idef.get("icon", "")), 50.0))
+
+			var ilbl: Label = Label.new()
+			ilbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ilbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			var owned_tag: String = ("  [行囊×%d]" % owned_cnt) if owned_cnt > 0 else ""
+			ilbl.text = "【%s】· %d 灵石%s" % [
+				DataDB.loc(str(idef.get("name_key", sid))),
+				price,
+				owned_tag
+			]
+			ilbl.add_theme_font_size_override("font_size", 17)
+			ilbl.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+			rhb.add_child(ilbl)
+
+			var buy_b: Button = Button.new()
+			buy_b.text = "购入"
+			buy_b.focus_mode = Control.FOCUS_NONE
+			buy_b.custom_minimum_size = Vector2(88.0, 38.0)
+			UIThemeBuilder.apply_jade_primary_button(buy_b, 14.0, 7.0)
+			buy_b.disabled = CampaignState.spirit_stones < price
+			buy_b.mouse_entered.connect(func() -> void: apply_appraisal_step.call(sid, 0))
+			buy_b.pressed.connect(func() -> void:
+				if price >= 60:
+					_render_shop_modal_internal(shop_id, sid, "buy", sid)
+				else:
+					_execute_shop_purchase(shop_id, sid, price)
+			)
+			rhb.add_child(buy_b)
+	else:
+		if sellable_entries.is_empty():
+			list_v.add_child(_ink_lbl("（行囊中暂无可寄售的寻常灵草丹散）", 17, Color("#5F5346")))
+		else:
+			for s_ent: Dictionary in sellable_entries:
+				var iid2: String = str(s_ent["id"])
+				var cnt2: int = int(s_ent["count"])
+				var idef2: Dictionary = s_ent["idef"] as Dictionary
+				var s_price2: int = int(s_ent["sell_price"])
+				if first_id == "":
+					first_id = iid2
+
+				var s_card: PanelContainer = PanelContainer.new()
+				var s_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.15, 0.13, 0.12, 0.95), UIThemeBuilder.COL_BRONZE_DIM, 1, 5)
+				s_sb.content_margin_left = 10.0
+				s_sb.content_margin_right = 12.0
+				s_sb.content_margin_top = 7.0
+				s_sb.content_margin_bottom = 7.0
+				s_card.add_theme_stylebox_override("panel", s_sb)
+				s_card.mouse_entered.connect(func() -> void: apply_appraisal_step.call(iid2, 0))
+				list_v.add_child(s_card)
+
+				var shb: HBoxContainer = HBoxContainer.new()
+				shb.add_theme_constant_override("separation", 12)
+				s_card.add_child(shb)
+
+				shb.add_child(_make_icon_slot(str(idef2.get("icon", "")), 48.0))
+
+				var slbl: Label = Label.new()
+				slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				slbl.text = "【%s】×%d  ·  收兑 +%d 灵石" % [DataDB.loc(str(idef2.get("name_key", iid2))), cnt2, s_price2]
+				slbl.add_theme_font_size_override("font_size", 17)
+				slbl.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+				shb.add_child(slbl)
+
+				var sb_btn: Button = Button.new()
+				sb_btn.text = "售出 1"
+				sb_btn.focus_mode = Control.FOCUS_NONE
+				sb_btn.custom_minimum_size = Vector2(88.0, 38.0)
+				sb_btn.pressed.connect(func() -> void:
+					if CampaignState.remove_item(iid2, 1):
+						CampaignState.add_spirit_stones(s_price2, true)
+						_render_shop_modal_internal(shop_id, "", "sell", iid2)
+				)
+				shb.add_child(sb_btn)
+
+	if first_id != "":
+		apply_appraisal_step.call(first_id, 0)
+	else:
+		stage_hdr_lbl.text = "【行囊清寂】"
+		stage_desc_lbl.text = "暂无可收兑的寻常草木丹散。"
+
+
+func _make_icon_slot(icon_path: String, box_px: float) -> PanelContainer:
+	var frame: PanelContainer = PanelContainer.new()
+	frame.custom_minimum_size = Vector2(box_px, box_px)
+	frame.add_theme_stylebox_override("panel", UIThemeBuilder.make_jade_slot_style(false, 4.0))
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var tr_icon: TextureRect = TextureRect.new()
+	tr_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon_path != "" and ResourceLoader.exists(icon_path):
+		tr_icon.texture = load(icon_path) as Texture2D
+	frame.add_child(tr_icon)
+	return frame
 
 
 func _execute_shop_purchase(shop_id: String, item_id: String, price: int) -> void:
@@ -491,40 +1512,107 @@ func _execute_shop_purchase(shop_id: String, item_id: String, price: int) -> voi
 	open_shop_modal(shop_id, "")
 
 
-## ==================== 3. 引灵石碑（休整回满 + 篝火夜话 + 石碑传送） ====================
+## ==================== 3. 引灵石碑（左右双栏减负：左篝火夜话同道卡 · 右地脉石碑瞬行） ====================
 func open_stele_modal(stele_id: String, stele_title: String) -> void:
 	CampaignState.rest_at_stele(stele_id)
 	SaveManager.save_rolling_auto()
 	if audio_director != null:
 		audio_director.play_sfx("sfx_stele_activate", AudioDirector.TIER_A)
 
-	_open_base("stele", Vector2(920.0, 560.0))
-	_add_header("【引灵石碑 · %s】全队气血真元已回满、经脉暗伤已涤除！" % stele_title)
+	_open_base("stele", Vector2(1100.0, 580.0))
+	_add_header("【引灵石碑 · %s】灵脉调息圆满 · 气血真元充盈" % stele_title)
 
-	_card_vbox.add_child(_ink_lbl("◆ 篝火夜话（提升同道五阶词牌羁绊，解锁双人合击）：", 20, Color("#5A3320")))
-	var talks: Array[Array] = [
-		["night_talk_1", "dlg_night_talk_1", "夜话一 · 温药护脉与故村血誓（沈清禾同在时可叙 · 解锁【青莲引剑】）", CampaignState.recruited_order.has("shen_qinghe")],
-		["night_talk_2", "dlg_night_talk_2", "夜话二 · 青云封卷之疑（裴照入阵后可叙）", CampaignState.recruited_order.has("pei_zhao")],
-		["night_talk_3", "dlg_night_talk_3", "夜话三 · 灵枢战前同心（深入苍木古窟后可叙 · 赠无瑕聚气丸）", CampaignState.current_zone_id == "cangmu_cave"],
+	var cols: HBoxContainer = HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 20)
+	_card_vbox.add_child(cols)
+
+	# 左栏：篝火夜话（同道头像 + 词牌奖励短笺）
+	var left_v: VBoxContainer = VBoxContainer.new()
+	left_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_v.add_theme_constant_override("separation", 10)
+	cols.add_child(left_v)
+	left_v.add_child(_ink_lbl("◆ 篝火夜话（叙心晋升同道金兰词牌）：", 19, Color("#4A2818")))
+
+	var talks: Array[Dictionary] = [
+		{
+			"id": "night_talk_1",
+			"dlg": "dlg_night_talk_1",
+			"avatar": "res://assets/ui/icons/avatar_shen_qinghe.png",
+			"btn": "夜话一 · 沈清禾《温药护脉与青莲旧事》",
+			"sub": "叙后晋升二阶金兰 · 开启双人合击【青莲引剑】",
+			"ok": CampaignState.recruited_order.has("shen_qinghe"),
+		},
+		{
+			"id": "night_talk_2",
+			"dlg": "dlg_night_talk_2",
+			"avatar": "res://assets/ui/icons/avatar_pei_zhao.png",
+			"btn": "夜话二 · 裴照《青云封卷与试锋之疑》",
+			"sub": "叙后增进同道默契（裴照入阵后可叙）",
+			"ok": CampaignState.recruited_order.has("pei_zhao"),
+		},
+		{
+			"id": "night_talk_3",
+			"dlg": "dlg_night_talk_3",
+			"avatar": "res://assets/ui/icons/avatar_gu_changqing.png",
+			"btn": "夜话三 · 古窟战前《灵枢同心誓》",
+			"sub": "深入苍木古窟后可叙 · 获赠无瑕聚气丸",
+			"ok": CampaignState.current_zone_id == "cangmu_cave",
+		},
 	]
-	for tmeta: Array in talks:
-		var tid: String = str(tmeta[0])
-		var dlg_id: String = str(tmeta[1])
-		var tlabel: String = str(tmeta[2])
-		var cond: bool = bool(tmeta[3])
+	for td: Dictionary in talks:
+		var tid: String = str(td["id"])
+		var dlg_id: String = str(td["dlg"])
+		var cond: bool = bool(td["ok"])
 		var seen: bool = CampaignState.viewed_night_talks.has(tid)
+
+		var tcard: PanelContainer = PanelContainer.new()
+		var tsb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(
+			Color(0.14, 0.12, 0.11, 0.95),
+			UIThemeBuilder.COL_BRONZE_GOLD if (cond and not seen) else UIThemeBuilder.COL_BRONZE_DIM,
+			2 if (cond and not seen) else 1, 5
+		)
+		tsb.content_margin_left = 10.0
+		tsb.content_margin_right = 12.0
+		tsb.content_margin_top = 8.0
+		tsb.content_margin_bottom = 8.0
+		tcard.add_theme_stylebox_override("panel", tsb)
+		left_v.add_child(tcard)
+
+		var thb: HBoxContainer = HBoxContainer.new()
+		thb.add_theme_constant_override("separation", 12)
+		tcard.add_child(thb)
+		thb.add_child(_make_icon_slot(str(td["avatar"]), 52.0))
+
+		var tvb: VBoxContainer = VBoxContainer.new()
+		tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tvb.add_theme_constant_override("separation", 3)
+		thb.add_child(tvb)
+
 		var tb: Button = Button.new()
 		tb.focus_mode = Control.FOCUS_NONE
 		tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		tb.text = "%s%s" % ["[已叙·可重温] " if seen else "★ ", tlabel]
+		tb.text = "%s%s" % ["[可重温] " if seen else "★ ", str(td["btn"])]
 		tb.disabled = not cond
 		tb.pressed.connect(func() -> void:
 			close_modal()
 			night_talk_selected.emit(dlg_id)
 		)
-		_card_vbox.add_child(tb)
+		tvb.add_child(tb)
 
-	_card_vbox.add_child(_ink_lbl("◆ 引灵石碑地脉传送（在已点亮的石碑间瞬息往返）：", 20, Color("#23483E")))
+		var sub_l: Label = Label.new()
+		sub_l.text = str(td["sub"])
+		sub_l.add_theme_font_size_override("font_size", 16)
+		sub_l.add_theme_color_override("font_color", Color("#9EE0C4") if cond else Color("#8E8579"))
+		tvb.add_child(sub_l)
+
+	# 右栏：地脉石碑传送
+	var right_v: VBoxContainer = VBoxContainer.new()
+	right_v.custom_minimum_size = Vector2(460.0, 420.0)
+	right_v.add_theme_constant_override("separation", 10)
+	cols.add_child(right_v)
+	right_v.add_child(_ink_lbl("◆ 地脉石碑瞬行（已点亮节点自由往返）：", 19, Color("#23483E")))
+
 	var all_steles: Array[Array] = [
 		["stele_tingyu_gate", "tingyu_town", "stele_tingyu_gate", "听雨镇 · 北驿口引灵石碑"],
 		["stele_temple_courtyard", "qinglan_pass", "stele_temple_courtyard", "青岚山道 · 破庙前庭石碑"],
@@ -539,75 +1627,153 @@ func open_stele_modal(stele_id: String, stele_title: String) -> void:
 		if not CampaignState.unlocked_steles.has(sid):
 			continue
 		var sb: Button = Button.new()
+		sb.custom_minimum_size = Vector2(0.0, 46.0)
 		sb.focus_mode = Control.FOCUS_NONE
-		sb.text = ("● 当前所在 · " if sid == stele_id else "▸ 传送前往 · ") + sname
+		sb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		sb.text = ("● 当前驻足 · " if sid == stele_id else "▶ 缩地前往 · ") + sname
 		sb.disabled = (sid == stele_id)
 		sb.pressed.connect(func() -> void:
 			close_modal()
 			stele_teleport_selected.emit(szone, sspawn, sid)
 		)
-		_card_vbox.add_child(sb)
+		right_v.add_child(sb)
 
 
-## ==================== 4. 青岚境手绘舆图（M 键，淡墨线索范围圈） ====================
+## ==================== 4. 青岚境《千里江山》手绘青绿长卷舆图（M 键，朱砂淡墨线索范围圈，零自动寻路） ====================
 func open_world_map_modal() -> void:
-	_open_base("map", Vector2(1080.0, 640.0))
+	_open_base("map", Vector2(1112.0, 668.0))
 	_add_header("【青岚境 · 山水风物舆图】淡墨圆圈为《问道手札》线索大致范围（无自动寻路）")
 
-	var canvas: Control = Control.new()
-	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	canvas.draw.connect(func() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, canvas.size)
-		canvas.draw_rect(r, Color("#CEC3B0"), true)
-		canvas.draw_rect(r, Color("#6E5233"), false, 3.0)
+	var map_center: CenterContainer = CenterContainer.new()
+	map_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_card_vbox.add_child(map_center)
+
+	var map_stage: Control = Control.new()
+	map_stage.custom_minimum_size = Vector2(1024.0, 544.0)
+	map_stage.size = Vector2(1024.0, 544.0)
+	map_center.add_child(map_stage)
+
+	var map_tex: TextureRect = TextureRect.new()
+	map_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_tex.stretch_mode = TextureRect.STRETCH_SCALE
+	map_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/ui/frames/ui_qinglan_world_map.png"):
+		map_tex.texture = load("res://assets/ui/frames/ui_qinglan_world_map.png") as Texture2D
+	map_stage.add_child(map_tex)
+
+	var overlay: Control = Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.draw.connect(func() -> void:
 		var font: Font = UIThemeBuilder.get_bold_font()
 		if font == null:
 			font = ThemeDB.fallback_font
 
+		if map_tex.texture == null:
+			overlay.draw_rect(Rect2(Vector2.ZERO, overlay.size), Color("#CEC3B0"), true)
+
+		var title_box: Rect2 = Rect2(26.0, 24.0, 412.0, 72.0)
+		overlay.draw_rect(title_box, Color(0.87, 0.82, 0.72, 0.88), true)
+		overlay.draw_rect(title_box, Color(0.38, 0.28, 0.18, 0.86), false, 2.0)
+		overlay.draw_rect(Rect2(36.0, 34.0, 46.0, 48.0), Color("#982E22"), true)
+		overlay.draw_rect(Rect2(39.0, 37.0, 40.0, 42.0), Color("#F2E6D2"), false, 1.0)
+		overlay.draw_string(font, Vector2(43.0, 66.0), "青岚", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#F6EFE2"))
+		overlay.draw_string(font, Vector2(94.0, 53.0), "青岚三境 · 千里烟雨风物全卷", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#241B14"))
+		overlay.draw_string(font, Vector2(94.0, 80.0), "朱砂淡墨圈：当前主脉线索指向方位", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#8E2822"))
+
 		var zones: Array[Dictionary] = [
-			{"id": "tingyu_town", "pos": Vector2(210.0, 340.0), "title": "① 听雨镇 & 济世药庐", "sub": "茶寮 · 药肆丹炉 · 散修地摊"},
-			{"id": "qinglan_pass", "pos": Vector2(520.0, 240.0), "title": "② 风雨山道 & 青岚破庙", "sub": "巡逻狼群 · 救兽契宠 · 竹林劫修 · 悬崖石匣"},
-			{"id": "cangmu_cave", "pos": Vector2(835.0, 165.0), "title": "③ 苍木灵枢古窟", "sub": "火焚毒棘 · 水净瘴池 · 敛息偷草 · 雾隐狼王"},
+			{
+				"id": "tingyu_town",
+				"pin": Vector2(276.0, 378.0),
+				"plaque": Rect2(28.0, 148.0, 272.0, 62.0),
+				"title": "壹 · 听雨镇与济世药庐",
+				"sub": "茶寮听风 · 药肆丹炉 · 散修地摊",
+			},
+			{
+				"id": "qinglan_pass",
+				"pin": Vector2(588.0, 224.0),
+				"plaque": Rect2(374.0, 444.0, 308.0, 62.0),
+				"title": "贰 · 风雨山道与青岚破庙",
+				"sub": "救兽契宠 · 竹林劫修 · 悬崖石匣",
+			},
+			{
+				"id": "cangmu_cave",
+				"pin": Vector2(892.0, 132.0),
+				"plaque": Rect2(698.0, 444.0, 298.0, 62.0),
+				"title": "叁 · 苍木灵枢古窟",
+				"sub": "焚棘净池 · 敛息采药 · 雾隐狼王",
+			},
 		]
-		canvas.draw_dashed_line(zones[0]["pos"] as Vector2, zones[1]["pos"] as Vector2, Color("#4A3D31"), 3.0, 10.0)
-		canvas.draw_dashed_line(zones[1]["pos"] as Vector2, zones[2]["pos"] as Vector2, Color("#4A3D31"), 3.0, 10.0)
+
+		var main_st: String = str(CampaignState.quest_states.get("q_main_ch01", ""))
+		var hint_pt: Vector2 = zones[0]["pin"] as Vector2
+		if main_st == "stage_go_temple":
+			hint_pt = zones[1]["pin"] as Vector2
+		elif main_st.begins_with("stage_enter") or main_st.begins_with("stage_wolf"):
+			hint_pt = zones[2]["pin"] as Vector2
+		overlay.draw_arc(hint_pt, 66.0, 0.12, TAU - 0.18, 44, Color(0.72, 0.20, 0.15, 0.78), 3.2, true)
+		overlay.draw_arc(hint_pt + Vector2(2.0, -1.5), 71.0, 0.55, TAU - 0.42, 40, Color(0.64, 0.18, 0.14, 0.42), 1.6, true)
 
 		for zd: Dictionary in zones:
-			var zp: Vector2 = zd["pos"] as Vector2
+			var zp: Vector2 = zd["pin"] as Vector2
+			var pr: Rect2 = zd["plaque"] as Rect2
 			var zid: String = str(zd["id"])
 			var is_cur: bool = (CampaignState.current_zone_id == zid)
-			canvas.draw_circle(zp, 68.0, Color("#23483E") if is_cur else Color("#8C7A62"))
-			canvas.draw_arc(zp, 74.0, 0.0, TAU, 36, UIThemeBuilder.COL_BRONZE_GOLD if is_cur else Color("#3E352D"), 3.0)
-			canvas.draw_string(font, zp + Vector2(-95.0, 98.0), str(zd["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#221B16"))
-			canvas.draw_string(font, zp + Vector2(-105.0, 122.0), str(zd["sub"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#4D4238"))
+
+			var anchor_edge: Vector2 = Vector2(
+				clampf(zp.x, pr.position.x + 24.0, pr.end.x - 24.0),
+				pr.end.y if pr.get_center().y < zp.y else pr.position.y
+			)
+			overlay.draw_line(anchor_edge, zp, UIThemeBuilder.COL_BRONZE_GOLD if is_cur else Color(0.24, 0.19, 0.14, 0.76), 2.0, true)
+			overlay.draw_circle(zp, 11.0, Color("#1A3C32") if is_cur else Color("#28211B"))
+			overlay.draw_arc(zp, 11.5, 0.0, TAU, 24, UIThemeBuilder.COL_GILT_BRIGHT if is_cur else UIThemeBuilder.COL_BRONZE_GOLD, 2.2, true)
+			overlay.draw_circle(zp, 5.2, Color("#68D8B2") if is_cur else UIThemeBuilder.COL_BRONZE_GOLD)
+
+			overlay.draw_rect(pr, Color(0.12, 0.10, 0.09, 0.92) if is_cur else Color(0.15, 0.13, 0.11, 0.88), true)
+			overlay.draw_rect(pr, UIThemeBuilder.COL_BRONZE_GOLD if is_cur else UIThemeBuilder.COL_BRONZE_DIM, false, 2.0 if is_cur else 1.5)
+			overlay.draw_string(font, pr.position + Vector2(12.0, 26.0), str(zd["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UIThemeBuilder.COL_GILT_BRIGHT if is_cur else UIThemeBuilder.COL_XUAN_WARM)
+			overlay.draw_string(font, pr.position + Vector2(12.0, 50.0), str(zd["sub"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#B9DFD0") if is_cur else Color("#C8BCA6"))
+
 			if is_cur:
-				canvas.draw_string(font, zp + Vector2(-42.0, 6.0), "【当前所在】", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#FCE49C"))
-
-		# 绘制《问道手札》淡墨搜索范围圈
-		var main_st: String = str(CampaignState.quest_states.get("q_main_ch01", ""))
-		var hint_pt: Vector2 = zones[0]["pos"] as Vector2
-		if main_st == "stage_go_temple":
-			hint_pt = zones[1]["pos"] as Vector2
-		elif main_st.begins_with("stage_enter") or main_st.begins_with("stage_wolf"):
-			hint_pt = zones[2]["pos"] as Vector2
-		canvas.draw_arc(hint_pt, 96.0, 0.0, TAU, 40, Color(0.72, 0.24, 0.18, 0.65), 3.0)
-		canvas.draw_string(font, Vector2(40.0, 48.0), "朱砂淡墨圈：当前主脉线索指向方位", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#8E2822"))
+				var badge_r: Rect2 = Rect2(zp.x - 52.0, zp.y - 38.0, 104.0, 24.0)
+				overlay.draw_rect(badge_r, Color(0.11, 0.24, 0.20, 0.94), true)
+				overlay.draw_rect(badge_r, UIThemeBuilder.COL_GILT_BRIGHT, false, 1.5)
+				overlay.draw_string(font, badge_r.position + Vector2(6.0, 18.0), "【当前所在】", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_GILT_BRIGHT)
 	)
-	_card_vbox.add_child(canvas)
+	map_stage.add_child(overlay)
 
 
-## ==================== 5. 存档读档面板 & 4 总线音频/无障碍/改键设置 ====================
+## ==================== 5. 云笈道卷存取 & 4 总线器物设置（剔除工程术语 · 卡片分签减负） ====================
 func open_save_load_modal(allow_save: bool = true) -> void:
-	_open_base("save_load", Vector2(1080.0, 720.0))
+	_render_save_load_internal(allow_save, _save_filter)
+
+
+func _render_save_load_internal(allow_save: bool, filter_mode: String) -> void:
+	_open_base("save_load", Vector2(1100.0, 700.0))
+	_save_filter = filter_mode
 	var check_save: Dictionary = SaveManager.can_save_now()
 	var can_write: bool = allow_save and bool(check_save.get("ok", false))
-	_add_header("【道卷留存与读取】SHA-256 信封校验 · .tmp/.bak 原子落盘 · 损坏零覆盖保护")
+	_add_header("【云笈道卷 · 留存与重温】灵匣封存 · 原卷无损护持")
+
+	var filter_hb: HBoxContainer = HBoxContainer.new()
+	filter_hb.add_theme_constant_override("separation", 10)
+	_card_vbox.add_child(filter_hb)
+	for fpair: Array in [["all", "全部云笈"], ["manual", "亲笔手书卷 (20)"], ["auto", "天机自动留痕 (3)"]]:
+		var fk: String = str(fpair[0])
+		var fb: Button = _make_mode_tab_btn(str(fpair[1]), _save_filter == fk)
+		fb.pressed.connect(func() -> void: _render_save_load_internal(allow_save, fk))
+		filter_hb.add_child(fb)
 
 	if allow_save and not can_write:
-		_card_vbox.add_child(_ink_lbl("提示：%s" % tr(str(check_save.get("reason_key", "MSG_SAVE_COMBAT_BLOCKED"))), 18, UIThemeBuilder.COL_CINNABAR_RED))
+		var warn_l: Label = _inline_lbl("◆ %s" % tr(str(check_save.get("reason_key", "MSG_SAVE_COMBAT_BLOCKED"))), 17, UIThemeBuilder.COL_CINNABAR_RED)
+		warn_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		warn_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		filter_hb.add_child(warn_l)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_card_vbox.add_child(scroll)
 
 	var list_v: VBoxContainer = VBoxContainer.new()
@@ -618,36 +1784,54 @@ func open_save_load_modal(allow_save: bool = true) -> void:
 	for entry: Dictionary in SaveManager.list_all_slots():
 		var sid: String = str(entry.get("slot_id", ""))
 		var is_auto: bool = bool(entry.get("is_auto", false))
+		if _save_filter == "manual" and is_auto:
+			continue
+		if _save_filter == "auto" and not is_auto:
+			continue
 		var status: String = str(entry.get("status", "empty"))
 
 		var row_p: PanelContainer = PanelContainer.new()
-		row_p.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.14, 0.13, 0.12, 0.95), UIThemeBuilder.COL_BRONZE_DIM, 1, 4))
+		var rsb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(
+			Color(0.14, 0.13, 0.12, 0.96) if status != "empty" else Color(0.12, 0.11, 0.10, 0.88),
+			UIThemeBuilder.COL_CINNABAR_RED if status == "corrupted" else (UIThemeBuilder.COL_BRONZE_GOLD if status == "valid" else UIThemeBuilder.COL_BRONZE_DIM),
+			1, 5
+		)
+		rsb.content_margin_left = 14.0
+		rsb.content_margin_right = 14.0
+		rsb.content_margin_top = 8.0
+		rsb.content_margin_bottom = 8.0
+		row_p.add_theme_stylebox_override("panel", rsb)
 		list_v.add_child(row_p)
 
 		var hb: HBoxContainer = HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 12)
+		hb.add_theme_constant_override("separation", 14)
 		row_p.add_child(hb)
 
-		var desc_txt: String = "[自动槽 %s] " % sid if is_auto else "[手动槽 %s] " % sid
+		var slot_badge: String = ""
+		if is_auto:
+			slot_badge = "【自动道卷 · 第%d卷】" % maxi(1, int(sid.trim_prefix("auto_")))
+		else:
+			slot_badge = "【手书道卷 · 第%02d卷】" % maxi(1, int(sid.trim_prefix("slot_")))
+
+		var desc_txt: String = slot_badge + "  "
 		if status == "empty":
-			desc_txt += "—— 空置道卷 ——"
+			desc_txt += "—— 素帛待书 ——"
 		elif status == "corrupted":
-			desc_txt += "【校验异常 · 原档已受保护未覆盖】" + ("（存在可用 .bak 备份）" if bool(entry.get("has_backup", false)) else "")
+			desc_txt += "【印信受损 · 原卷已封存保护】" + ("（可由天机备份恢复）" if bool(entry.get("has_backup", false)) else "")
 		else:
 			var mins: int = int(floor(float(int(entry.get("playtime_sec", 0))) / 60.0))
-			desc_txt += "%s · %s · 灵石 %d · 历时 %d 分钟 (%s)" % [
+			desc_txt += "%s  ·  %s  ·  灵石 %d  ·  游历 %d 分钟" % [
 				str(entry.get("location", "")),
 				str(entry.get("realm", "")),
 				int(entry.get("spirit_stones", 0)),
 				mins,
-				str(entry.get("saved_at_utc", ""))
 			]
 
 		var slbl: Label = Label.new()
 		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slbl.text = desc_txt
-		slbl.add_theme_font_size_override("font_size", 16)
-		slbl.add_theme_color_override("font_color", UIThemeBuilder.COL_CINNABAR_RED if status == "corrupted" else UIThemeBuilder.COL_XUAN_WARM)
+		slbl.add_theme_font_size_override("font_size", 17)
+		slbl.add_theme_color_override("font_color", UIThemeBuilder.COL_CINNABAR_RED if status == "corrupted" else (UIThemeBuilder.COL_XUAN_WARM if status == "valid" else Color("#9C9386")))
 		hb.add_child(slbl)
 
 		if not is_auto and allow_save:
@@ -655,15 +1839,17 @@ func open_save_load_modal(allow_save: bool = true) -> void:
 			var save_b: Button = Button.new()
 			save_b.text = "写入此卷"
 			save_b.focus_mode = Control.FOCUS_NONE
+			save_b.custom_minimum_size = Vector2(108.0, 38.0)
+			UIThemeBuilder.apply_jade_primary_button(save_b, 14.0, 7.0)
 			save_b.disabled = (not can_write) or (status == "corrupted")
 			save_b.pressed.connect(func() -> void:
 				SaveManager.save_manual_slot(num_idx)
-				open_save_load_modal(allow_save)
+				_render_save_load_internal(allow_save, _save_filter)
 			)
 			hb.add_child(save_b)
 
 		var load_b: Button = Button.new()
-		load_b.text = "读取"
+		load_b.text = "展卷读取"
 		load_b.focus_mode = Control.FOCUS_NONE
 		load_b.disabled = (status == "empty")
 		load_b.pressed.connect(func() -> void:
@@ -676,83 +1862,103 @@ func open_save_load_modal(allow_save: bool = true) -> void:
 
 
 func open_settings_modal() -> void:
-	_open_base("settings", Vector2(1140.0, 740.0))
-	_add_header("【器物与音律设置】4 总线独立持久化 · 无障碍双编码 · 纯 PC 键鼠映射")
+	_open_base("settings", Vector2(1160.0, 720.0))
+	_add_header("【器物与音律设置】丝竹声道 · 舒适护目 · 键位定制")
 
 	var cols: HBoxContainer = HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 20)
 	_card_vbox.add_child(cols)
 
-	# 左栏：4 音频总线 + 难度 + 舒适无障碍
+	# 左栏：分匣收纳「四声道音律」与「舒适无障碍/难度」
 	var lv: VBoxContainer = VBoxContainer.new()
 	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lv.add_theme_constant_override("separation", 10)
+	lv.add_theme_constant_override("separation", 12)
 	cols.add_child(lv)
 
-	lv.add_child(_ink_lbl("◆ 四总线独立音量控制（实时写入 user://settings.cfg）：", 19, Color("#5A3320")))
-	_add_slider_row(lv, "主音量总控", SaveManager.master_volume, func(v: float) -> void:
+	var audio_card: PanelContainer = PanelContainer.new()
+	var ac_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.84, 0.79, 0.70, 0.92), Color("#7D6339"), 1, 5)
+	ac_sb.content_margin_left = 14.0
+	ac_sb.content_margin_right = 14.0
+	ac_sb.content_margin_top = 10.0
+	ac_sb.content_margin_bottom = 10.0
+	audio_card.add_theme_stylebox_override("panel", ac_sb)
+	lv.add_child(audio_card)
+
+	var ac_vb: VBoxContainer = VBoxContainer.new()
+	ac_vb.add_theme_constant_override("separation", 8)
+	audio_card.add_child(ac_vb)
+	ac_vb.add_child(_ink_lbl("◆ 丝竹音律四声道：", 19, Color("#5A3320")))
+	_add_slider_row(ac_vb, "主音量总控", SaveManager.master_volume, func(v: float) -> void:
 		SaveManager.master_volume = v
 		SaveManager.save_settings()
 	)
-	_add_slider_row(lv, "背景民乐 (BGM)", SaveManager.bgm_volume, func(v: float) -> void:
+	_add_slider_row(ac_vb, "山水民乐 (BGM)", SaveManager.bgm_volume, func(v: float) -> void:
 		SaveManager.bgm_volume = v
 		SaveManager.save_settings()
 	)
-	_add_slider_row(lv, "斗法音效 (Combat SFX)", SaveManager.combat_sfx_volume, func(v: float) -> void:
+	_add_slider_row(ac_vb, "斗法金石 (SFX)", SaveManager.combat_sfx_volume, func(v: float) -> void:
 		SaveManager.combat_sfx_volume = v
 		SaveManager.save_settings()
 	)
-	_add_slider_row(lv, "环境与界面 (Ambient & UI)", SaveManager.ambient_ui_volume, func(v: float) -> void:
+	_add_slider_row(ac_vb, "烟雨器物 (UI)", SaveManager.ambient_ui_volume, func(v: float) -> void:
 		SaveManager.ambient_ui_volume = v
 		SaveManager.save_settings()
 	)
 
+	var mute_hb: HBoxContainer = HBoxContainer.new()
+	mute_hb.add_theme_constant_override("separation", 18)
+	ac_vb.add_child(mute_hb)
+
 	var mute_cb: CheckBox = CheckBox.new()
-	mute_cb.text = "全部声音总静音"
+	mute_cb.text = "总静音"
 	mute_cb.button_pressed = SaveManager.master_muted
 	mute_cb.focus_mode = Control.FOCUS_NONE
-	mute_cb.add_theme_color_override("font_color", UIThemeBuilder.COL_INK_DARK)
 	mute_cb.toggled.connect(func(on: bool) -> void:
 		SaveManager.master_muted = on
 		SaveManager.save_settings()
 	)
-	lv.add_child(mute_cb)
+	mute_hb.add_child(mute_cb)
 
 	var bg_mute_cb: CheckBox = CheckBox.new()
-	bg_mute_cb.text = "窗口失焦切后台时自动静音"
+	bg_mute_cb.text = "窗口切后台时自动静音"
 	bg_mute_cb.button_pressed = SaveManager.mute_on_unfocus
 	bg_mute_cb.focus_mode = Control.FOCUS_NONE
-	bg_mute_cb.add_theme_color_override("font_color", UIThemeBuilder.COL_INK_DARK)
 	bg_mute_cb.toggled.connect(func(on: bool) -> void:
 		SaveManager.mute_on_unfocus = on
 		SaveManager.save_settings()
 	)
-	lv.add_child(bg_mute_cb)
+	mute_hb.add_child(bg_mute_cb)
 
-	lv.add_child(_ink_lbl("◆ 无障碍与斗法难度（随时可调，不影响真结局资格）：", 19, Color("#5A3320")))
-	_add_slider_row(lv, "受击震屏强度", SaveManager.screen_shake_pct, func(v: float) -> void:
+	var comf_card: PanelContainer = PanelContainer.new()
+	comf_card.add_theme_stylebox_override("panel", ac_sb.duplicate())
+	lv.add_child(comf_card)
+	var cf_vb: VBoxContainer = VBoxContainer.new()
+	cf_vb.add_theme_constant_override("separation", 8)
+	comf_card.add_child(cf_vb)
+	cf_vb.add_child(_ink_lbl("◆ 舒适护目与问道难度（随时可调）：", 19, Color("#5A3320")))
+	_add_slider_row(cf_vb, "受击震屏幅度", SaveManager.screen_shake_pct, func(v: float) -> void:
 		SaveManager.screen_shake_pct = v
 		SaveManager.save_settings()
 	)
 
 	var rm_cb: CheckBox = CheckBox.new()
-	rm_cb.text = "减弱动态效果（Reduced Motion）"
+	rm_cb.text = "减弱动态与闪光效果"
 	rm_cb.button_pressed = SaveManager.reduced_motion
 	rm_cb.focus_mode = Control.FOCUS_NONE
-	rm_cb.add_theme_color_override("font_color", UIThemeBuilder.COL_INK_DARK)
 	rm_cb.toggled.connect(func(on: bool) -> void:
 		SaveManager.reduced_motion = on
 		SaveManager.save_settings()
 	)
-	lv.add_child(rm_cb)
+	cf_vb.add_child(rm_cb)
 
 	var diff_hb: HBoxContainer = HBoxContainer.new()
 	diff_hb.add_theme_constant_override("separation", 8)
-	lv.add_child(diff_hb)
-	for dpair: Array in [["ask_heart", "问心"], ["cultivation", "修行(标准)"], ["tribulation", "渡劫"]]:
+	cf_vb.add_child(diff_hb)
+	for dpair: Array in [["ask_heart", "问心(剧情)"], ["cultivation", "修行(标准)"], ["tribulation", "渡劫(苦修)"]]:
 		var dk: String = str(dpair[0])
 		var db: Button = Button.new()
+		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		db.focus_mode = Control.FOCUS_NONE
 		db.text = ("★ " if CampaignState.difficulty == dk else "") + str(dpair[1])
 		db.pressed.connect(func() -> void:
@@ -763,7 +1969,7 @@ func open_settings_modal() -> void:
 
 	if not is_standalone_on_title:
 		var title_btn: Button = Button.new()
-		title_btn.text = "返回标题主画卷"
+		title_btn.text = "合卷返回标题主画卷"
 		title_btn.focus_mode = Control.FOCUS_NONE
 		title_btn.pressed.connect(func() -> void:
 			close_modal()
@@ -771,21 +1977,30 @@ func open_settings_modal() -> void:
 		)
 		lv.add_child(title_btn)
 
-	# 右栏：纯 PC 键鼠映射与冲突检测改键
-	var rv: VBoxContainer = VBoxContainer.new()
-	rv.custom_minimum_size = Vector2(510.0, 560.0)
-	rv.add_theme_constant_override("separation", 8)
-	cols.add_child(rv)
+	# 右栏：乌木铜键帽映射匣
+	var right_card: PanelContainer = PanelContainer.new()
+	right_card.custom_minimum_size = Vector2(510.0, 540.0)
+	var rc_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.14, 0.12, 0.11, 0.96), UIThemeBuilder.COL_BRONZE_DIM, 2, 6)
+	rc_sb.content_margin_left = 16.0
+	rc_sb.content_margin_right = 16.0
+	rc_sb.content_margin_top = 12.0
+	rc_sb.content_margin_bottom = 12.0
+	right_card.add_theme_stylebox_override("panel", rc_sb)
+	cols.add_child(right_card)
 
-	rv.add_child(_ink_lbl("◆ 纯 PC 键鼠快捷栏映射（点击键位后按键重绑，自动拦截冲突）：", 19, Color("#5A3320")))
-	_rebind_status_lbl = _ink_lbl("铁律：Space 专属于【战术凝时】，Enter 专属于【推进对话】，严禁混绑。", 16, Color("#23483E"))
+	var rv: VBoxContainer = VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 6)
+	right_card.add_child(rv)
+
+	rv.add_child(_ink_lbl("◆ 键鼠热键谱（点击铜键即可重绑）：", 19, UIThemeBuilder.COL_BRONZE_GOLD))
+	_rebind_status_lbl = _ink_lbl("注：Space 锁定【战术凝时】，Enter 锁定【推进对话】。", 16, Color("#9EE0C4"))
 	rv.add_child(_rebind_status_lbl)
 
 	var rebind_rows: Array[Array] = [
 		["tactical_pause", "战场【战术凝时】"],
-		["skill_q", "专属打断 / 位移 (Q)"],
+		["skill_q", "打断 / 身法技 (Q)"],
 		["skill_e", "职责招牌技 (E)"],
-		["skill_r", "本命古宝大招 (R)"],
+		["skill_r", "本命法宝绝技 (R)"],
 		["skill_g", "双人羁绊合击 (G)"],
 		["interact", "场景交互 / 破禁 (F)"],
 		["world_map", "青岚舆图 (M)"],
@@ -797,13 +2012,13 @@ func open_settings_modal() -> void:
 		var act_id: String = str(rpair[0])
 		var khb: HBoxContainer = HBoxContainer.new()
 		rv.add_child(khb)
-		var klbl: Label = _ink_lbl(str(rpair[1]), 16, UIThemeBuilder.COL_INK_DARK)
+		var klbl: Label = _ink_lbl(str(rpair[1]), 16, UIThemeBuilder.COL_XUAN_WARM)
 		klbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		khb.add_child(klbl)
 		var kbtn: Button = Button.new()
 		kbtn.focus_mode = Control.FOCUS_NONE
-		kbtn.custom_minimum_size = Vector2(130.0, 34.0)
-		kbtn.text = "按键中..." if _rebinding_action == act_id else InputRouter.get_key_label(act_id)
+		kbtn.custom_minimum_size = Vector2(132.0, 34.0)
+		kbtn.text = "请按键..." if _rebinding_action == act_id else InputRouter.get_key_label(act_id)
 		kbtn.pressed.connect(func() -> void:
 			_rebinding_action = act_id
 			_rebind_status_lbl.text = "请按下新按键绑定【%s】..." % str(rpair[1])
@@ -866,13 +2081,22 @@ func open_chapter_complete_modal() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if _brew_running and event is InputEventMouseButton:
-		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_adjust_brew_heat(0.06)
-		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_adjust_brew_heat(-0.06)
-		return
+	if _brew_running:
+		if event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_adjust_brew_heat(0.06)
+			elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_adjust_brew_heat(-0.06)
+			return
+		elif event is InputEventKey:
+			var kev_b: InputEventKey = event as InputEventKey
+			if kev_b.pressed and not kev_b.echo:
+				var kc_b: Key = kev_b.physical_keycode if kev_b.physical_keycode != KEY_NONE else kev_b.keycode
+				if kc_b == KEY_E or kc_b == KEY_W:
+					_cast_brew_stabilize_mudra()
+					get_viewport().set_input_as_handled()
+					return
 
 	if _rebinding_action != "" and event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
@@ -898,7 +2122,7 @@ func _add_slider_row(parent: VBoxContainer, label_txt: String, init_val: float, 
 	hb.add_theme_constant_override("separation", 10)
 	parent.add_child(hb)
 	var l: Label = _ink_lbl("%s (%d%%)" % [label_txt, int(round(init_val * 100.0))], 16, UIThemeBuilder.COL_INK_DARK)
-	l.custom_minimum_size = Vector2(260.0, 28.0)
+	l.custom_minimum_size = Vector2(228.0, 28.0)
 	hb.add_child(l)
 	var sl: HSlider = HSlider.new()
 	sl.min_value = 0.0
@@ -917,6 +2141,16 @@ func _ink_lbl(txt: String, fsize: int, col: Color) -> Label:
 	var l: Label = Label.new()
 	l.text = txt
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", maxi(UIThemeBuilder.FS_MIN, fsize))
+	l.add_theme_color_override("font_color", col)
+	return l
+
+
+func _inline_lbl(txt: String, fsize: int, col: Color) -> Label:
+	var l: Label = Label.new()
+	l.text = txt
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", maxi(UIThemeBuilder.FS_MIN, fsize))
 	l.add_theme_color_override("font_color", col)
 	return l

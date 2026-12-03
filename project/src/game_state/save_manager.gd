@@ -12,7 +12,7 @@ signal load_completed(slot_id: String)
 
 const SAVE_MAGIC: String = "CHENYUAN_XIANXIA_SAVE"
 const CURRENT_SCHEMA_VERSION: int = 1
-const GAME_BUILD: String = "0.1.0-slice"
+const GAME_BUILD: String = "0.6.0-slice"
 const SAVE_DIR: String = "user://saves"
 const SETTINGS_PATH: String = "user://settings.cfg"
 const MANUAL_SLOT_COUNT: int = 20
@@ -381,10 +381,8 @@ func _canonical_json(val: Variant) -> String:
 		for item: Variant in arr:
 			parts2.append(_canonical_json(item))
 		return "[%s]" % ",".join(parts2)
-	elif val is float:
+	elif val is int or val is float:
 		return "%.4f" % float(val)
-	elif val is int:
-		return "%d" % int(val)
 	return JSON.stringify(val)
 
 

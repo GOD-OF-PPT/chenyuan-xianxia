@@ -44,47 +44,75 @@ func _build_visual_backdrop() -> void:
 		bg_tex.texture = load("res://assets/cg/title_qianli_jiangshan.png") as Texture2D
 	add_child(bg_tex)
 
-	# 左侧留白墨晕衬底，确保大字号书法标题与按钮对比度 >= 9:1
-	var left_shade: ColorRect = ColorRect.new()
+	# 左侧水墨留白渐变衬底（消除生硬竖切黑边，确保大字号书法标题与按钮对比度 >= 9:1）
+	var grad: Gradient = Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.64, 0.86, 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.07, 0.07, 0.06, 0.78),
+		Color(0.08, 0.08, 0.07, 0.68),
+		Color(0.09, 0.09, 0.08, 0.26),
+		Color(0.09, 0.09, 0.08, 0.0),
+	])
+	var grad_tex: GradientTexture2D = GradientTexture2D.new()
+	grad_tex.gradient = grad
+	grad_tex.width = 512
+	grad_tex.height = 16
+	grad_tex.fill_from = Vector2(0.0, 0.5)
+	grad_tex.fill_to = Vector2(1.0, 0.5)
+	var left_shade: TextureRect = TextureRect.new()
 	left_shade.offset_left = 0.0
 	left_shade.offset_top = 0.0
-	left_shade.offset_right = 760.0
+	left_shade.offset_right = 920.0
 	left_shade.offset_bottom = 1080.0
-	left_shade.color = Color(0.08, 0.08, 0.07, 0.66)
+	left_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	left_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	left_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left_shade.texture = grad_tex
 	add_child(left_shade)
 
 
 func _build_left_calligraphy_menu() -> void:
 	var panel: PanelContainer = PanelContainer.new()
-	panel.offset_left = 88.0
-	panel.offset_top = 110.0
-	panel.offset_right = 670.0
-	panel.offset_bottom = 965.0
-	panel.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.11, 0.10, 0.09, 0.92), UIThemeBuilder.COL_BRONZE_GOLD, 2, 8))
+	panel.offset_left = 84.0
+	panel.offset_top = 102.0
+	panel.offset_right = 676.0
+	panel.offset_bottom = 972.0
+	var p_sb: StyleBox = UIThemeBuilder.make_texture_or_ebony_box(
+		"res://assets/ui/frames/hud_minimap_scroll_frame.png",
+		22, 20, 22, 20,
+		Color(0.11, 0.10, 0.09, 0.94),
+		UIThemeBuilder.COL_BRONZE_GOLD,
+		2, 8
+	)
+	panel.add_theme_stylebox_override("panel", p_sb)
 	add_child(panel)
 
 	var margin: MarginContainer = MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 34)
 	margin.add_theme_constant_override("margin_right", 34)
-	margin.add_theme_constant_override("margin_top", 32)
-	margin.add_theme_constant_override("margin_bottom", 28)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 26)
 	panel.add_child(margin)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 16)
+	vb.add_theme_constant_override("separation", 15)
 	margin.add_child(vb)
 
 	var title_lbl: Label = Label.new()
 	title_lbl.text = "《尘缘问道》"
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	title_lbl.add_theme_font_size_override("font_size", 46)
 	title_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)
+	title_lbl.add_theme_constant_override("outline_size", 3)
+	title_lbl.add_theme_color_override("font_outline_color", Color("#0C0907"))
 	vb.add_child(title_lbl)
 
 	var sub_lbl: Label = Label.new()
-	sub_lbl.text = tr("GAME_SUBTITLE")
+	var ver_str: String = str(ProjectSettings.get_setting("application/config/version", "0.6.0-slice"))
+	sub_lbl.text = "%s · v%s" % [tr("GAME_SUBTITLE"), ver_str]
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_lbl.add_theme_font_size_override("font_size", 20)
+	sub_lbl.add_theme_font_size_override("font_size", 18)
 	sub_lbl.add_theme_color_override("font_color", Color("#A9DFC8"))
 	vb.add_child(sub_lbl)
 
