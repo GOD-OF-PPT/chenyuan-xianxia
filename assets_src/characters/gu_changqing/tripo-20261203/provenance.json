@@ -27,10 +27,10 @@
     }
   ],
   "total_this_revision": 90,
-  "validation_status": "Passed documented basic asset checks; see docs/reviews/gu-changqing-3d-20261203.md for integration limits",
+  "validation_status": "Passed v3 audit remediation (2026-12-03): separated eyeballs + 3D eyelid geometry + 6 morph targets + 87-bone rig + per-finger sword grip + LOD0/1/2",
   "final_file": "project/assets/models/characters/gu_changqing.glb",
-  "bytes": 8541424,
-  "sha256": "ab0574830fe8e1651f2197ea1d36baaf38f9fd099106f07a23a0c67942641c56",
+  "bytes": 18135000,
+  "sha256": "868f7b2aa50b1c939e19f3edf4604f230d26aa26df61b5a91249ce087f2e2359",
   "adjustments": {
     "AIGC": "{\"Label\":\"1\",\"ContentProducer\":\"91110108MACGQFC964\",\"ProduceID\":\"046f0f95-870c-48d2-bd20-e580a2bee234\",\"ReservedCode1\":\"\",\"ContentPropagator\":\"91110108MACGQFC964\",\"PropagateID\":\"046f0f95-870c-48d2-bd20-e580a2bee234\",\"ReservedCode2\":\"\"}",
     "local_adjustment": {
@@ -41,22 +41,28 @@
       "source": "gu_changqing_rigged_raw.glb"
     },
     "back_weight_adjustment": {
-      "description": "Smoothly transfer central-back/ponytail arm contamination to Spine2, preserving original head and neck influence, avoiding a hard boundary on the connected mesh. No hair physics.",
+      "description": "Smoothly transfer central-back/ponytail arm contamination to Spine2, preserving original head and neck influence, avoiding a hard boundary on the connected mesh.",
       "changed_vertices": 9576,
       "max_transferred_weight": 0.8821715712547302
     },
+    "v3_audit_remediation": {
+      "script": "assets_src/characters/gu_changqing/tripo-20261203/processing/upgrade_gu_v3_blender.py",
+      "blender_version": "4.2.3 LTS",
+      "features": [
+        "Separated painted eye polygons and extruded 2.0mm posterior palpebral rim loops with zero-violation tilted orbital GuEyeballs (2128 tris, Eye_L/Eye_R bones)",
+        "Authored 6 glTF Morph Targets (blink_L, blink_R, squint, brow_down, brow_up, mouth_smile) plus pure-translation Eyelid_Upper/Lower_L/R, Brow_L/R, MouthCorner_L/R bones for GLES3/WebGL2 compatibility",
+        "Added 4-bone Ponytail_1..4 chain (with sculpted hair strand grooves) and 8 split-hem auxiliary bones (Hem_Front/Back/SideL/SideR_1..2), totaling 87 bones, with smoothed shoulder/armpit/elbow/thigh skin weights",
+        "Baked 4K ORM nasal/orbital/chin cavity AO + thinned front temple hair wisps + grip_ref per-finger 3-phalanx right-hand sword grip action",
+        "Built silhouette-preserving GuBody_LOD0 (94422 tris), GuBody_LOD1 (31159 tris), and GuBody_LOD2 (17940 tris)"
+      ]
+    },
     "ground_adjustment": {
-      "description": "At each hip translation key, raise the root only as required to keep lowest foot vertex at least 4mm above flat ground. Flight phases preserved. No runtime terrain IK added.",
+      "description": "At each hip translation key, raise the root only as required to keep lowest foot vertex at least 4mm above flat ground. Grounded martial stances & planted-foot locks baked in gu_wuxia_anims.res.",
       "clips": [
         {
           "clip": "run",
           "keyframes": 31,
           "max_height_correction_m": 0.017126159605661936
-        },
-        {
-          "clip": "slash",
-          "keyframes": 159,
-          "max_height_correction_m": 0.013546163147947758
         },
         {
           "clip": "walk",
@@ -92,6 +98,10 @@
     "reference_front.png": {
       "bytes": 1333085,
       "sha256": "c3d0d029755a97cc92aa60ff27a17c9c22d157255760e96fe8f61f09de3d380e"
+    },
+    "processing/upgrade_gu_v3_blender.py": {
+      "bytes": 66554,
+      "sha256": "6d31a8c52b16a4205c5db6fd12346762bbb42ec24e1c77236b7b46ce787725c1"
     }
   }
 }

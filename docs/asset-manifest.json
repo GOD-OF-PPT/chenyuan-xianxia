@@ -396,13 +396,33 @@
       "path": "project/assets/models/characters/gu_changqing.glb",
       "source_path": "assets_src/characters/gu_changqing/tripo-20261203/gu_changqing_rigged_raw.glb",
       "category": "character_3d_master",
-      "dimensions": "1.78m; 94416 triangles; 65 bones; 4 embedded animations; 4096x4096 PBR",
-      "sha256": "ab0574830fe8e1651f2197ea1d36baaf38f9fd099106f07a23a0c67942641c56",
-      "creation_method": "Tripo Studio H3.5 Preview ultra geometry, 100000 triangle cap, GPT Image 2 reference edit, Mixamo rig. Exact prompts and identifiers in assets_src/characters/gu_changqing/tripo-20261203/prompts.json and provenance.json. Local scale, in-place root/loop, smooth back weight and flat-ground height corrections via bundled processing scripts.",
+      "dimensions": "1.78m; LOD0 94422 / LOD1 31159 / LOD2 17940 + Eyeballs 2128 tris; 87 bones; 6 morph targets; 4096x4096 PBR",
+      "sha256": "868f7b2aa50b1c939e19f3edf4604f230d26aa26df61b5a91249ce087f2e2359",
+      "creation_method": "Tripo Studio H3.5 Preview ultra geometry (4K PBR, Delight, Mixamo rig) + Blender 4.2.3 LTS v3 audit remediation script assets_src/characters/gu_changqing/tripo-20261203/processing/upgrade_gu_v3_blender.py (separated 3D eyeballs, 2.0mm posterior palpebral rim geometry, 6 morph targets + WebGL2-compatible pure-translation eyelid/brow/mouth bones, 4-bone ponytail & 8 split-hem chain, per-finger sword grip pose, 4K ORM cavity AO, LOD0/1/2).",
       "generated_date": "2026-12-03",
       "license": "Tripo User Assets / Paid Content terms (2026-11-13), section 5.2.2; rights record: assets_src/characters/gu_changqing/tripo-20261203/LICENSE.md; https://www.tripo3d.ai/terms",
       "provenance_path": "assets_src/characters/gu_changqing/tripo-20261203/provenance.json",
-      "runtime_status": "Connected in Stage 3 as protagonist Gu Changqing 65-bone runtime character rig with npr_wuxia_character.gdshader and BoneAttachment3D weapon/scabbard mounts."
+      "runtime_status": "Connected as protagonist Gu Changqing 87-bone LOD0/1/2 runtime character rig with npr_wuxia_character.gdshader, npr_wuxia_eyeball.gdshader, contact-frame IK draw/sheathe, and grounded martial animations."
+    },
+    {
+      "path": "project/assets/models/weapons/wpn_gu_qingfeng_sword.glb",
+      "source_path": "assets_src/weapons/gu_qingfeng/wpn_gu_qingfeng_sword_src.json",
+      "category": "weapon_3d_master",
+      "dimensions": "1.02m 1:1 Song-Ming Jian; 1580 triangles; grip-centered origin (0,0,0); 1024x1024 PBR",
+      "sha256": "5dc1132610b76b304d97a6c0af67e8216ccca909e9a6b89f63e31d1b7e0a2668",
+      "creation_method": "Blender 4.2.3 LTS headless Python (assets_src/weapons/gu_qingfeng/build_gu_weapons_blender.py) | Gu Changqing 1:1 Meter Song-Ming Qingfeng Sword (8-bevel folded steel narrow blade with blood fuller, openwork bronze Ruyi cloud guard with celadon jade inlay, oval silk-corded hilt centered at grip origin 0,0,0).",
+      "generated_date": "2026-12-03",
+      "license": "Original First-Party Procedural 3D & PBR Texture Build (CC0 / Project Proprietary)"
+    },
+    {
+      "path": "project/assets/models/weapons/wpn_gu_scabbard.glb",
+      "source_path": "assets_src/weapons/gu_qingfeng/wpn_gu_scabbard_src.json",
+      "category": "weapon_3d_master",
+      "dimensions": "0.86m 1:1 Song-Ming Octagonal Ebony Scabbard; 736 triangles; seated-sword origin (0,0,0); 1024x1024 PBR",
+      "sha256": "e22a65451ad8f7218e2e9d8e5cd7f423cf32ce23555618cd099afb1d20e6b713",
+      "creation_method": "Blender 4.2.3 LTS headless Python (assets_src/weapons/gu_qingfeng/build_gu_weapons_blender.py) | Gu Changqing 1:1 Meter Song-Ming Octagonal Ebony & Bronze Scabbard (hollow koiguchi throat slot, Jianzhi suspension slide, calfskin cord wrap & Ruyi bronze chape aligned to seated sword Transform3D.IDENTITY).",
+      "generated_date": "2026-12-03",
+      "license": "Original First-Party Procedural 3D & PBR Texture Build (CC0 / Project Proprietary)"
     },
     {
       "path": "project/assets/models_3d/chr_boss_mist_wolf_king.glb",

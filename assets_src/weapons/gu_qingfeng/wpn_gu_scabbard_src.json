@@ -1,0 +1,10 @@
+{
+  "asset": "project/assets/models/weapons/wpn_gu_scabbard.glb",
+  "builder_script": "assets_src/weapons/gu_qingfeng/build_gu_weapons_blender.py",
+  "blender_version": "4.2.3 LTS",
+  "description": "Gu Changqing Song-Ming Octagonal Ebony & Bronze Scabbard (matched seated-sword origin 0,0,0 with hollow koiguchi throat slot, Jianzhi slide, leather wrap & Ruyi chape; 1024x1024 PBR)",
+  "origin_contract": "Exact right-hand grip center at (0, 0, 0); blade tip along -Z; cutting edges along +/-Y; blade flats along +/-X; seated sword in scabbard = Transform3D.IDENTITY",
+  "bytes": 2042112,
+  "sha256": "e22a65451ad8f7218e2e9d8e5cd7f423cf32ce23555618cd099afb1d20e6b713",
+  "license": "Original First-Party Procedural 3D & PBR Texture Build (CC0 / Project Proprietary)"
+}
