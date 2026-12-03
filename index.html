@@ -96,7 +96,7 @@ body {
 
 		<div id="status">
 			<div id="status-title">《尘缘问道》</div>
-			<div id="status-sub">第一卷 · 山雨欲来风满楼（青岚境 v0.6.0-slice 精工纯代码3D版）</div>
+			<div id="status-sub">第一卷 · 山雨欲来风满楼（青岚境 v0.8.2-slice）</div>
 			<div id="status-bar-bg"><div id="status-bar-fill"></div></div>
 			<div id="status-detail">正在连接云端画卷分片...</div>
 			<div id="status-notice"></div>
@@ -158,7 +158,7 @@ body {
 (function installChunkedFetch() {
 	const origFetch = window.fetch.bind(window);
 	let manifestPromise = null;
-	const chunkProgress = { doneChunks: 0, totalChunks: 66, bytesLoaded: 0 };
+	const chunkProgress = { doneChunks: 0, totalChunks: 74, bytesLoaded: 0 };
 
 	window.__updateBootBanner = function (msg, pct) {
 		const det = document.getElementById('status-detail');
@@ -187,7 +187,7 @@ body {
 
 	async function fetchOneChunk(part, preferGz) {
 		const useGz = preferGz && typeof DecompressionStream !== 'undefined' && part.gz_size < part.size * 0.75;
-		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=0f32e32b';
+		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=2da5b35a';
 		for (let attempt = 1; attempt <= 4; attempt++) {
 			try {
 				const resp = await origFetch(url);
@@ -262,7 +262,7 @@ body {
 	};
 })();
 		</script>
-		<script src="index.js?b=0f32e32b"></script>
+		<script src="index.js?b=2da5b35a"></script>
 		<script>
 async function probeIndexedDBAvailable() {
 	if (!window.__IDB_GETTER_OK__) return false;
@@ -385,7 +385,7 @@ async function probeWasmCspAllowed() {
 		"ensureCrossOriginIsolationHeaders": false,
 		"executable": "index",
 		"experimentalVK": false,
-		"fileSizes": {"index.pck": 66505648, "index.wasm": 35376909},
+		"fileSizes": {"index.pck": 79870384, "index.wasm": 35376909},
 		"focusCanvas": true,
 		"gdextensionLibs": [],
 		"persistentPaths": idbOk ? ["/userfs"] : []
