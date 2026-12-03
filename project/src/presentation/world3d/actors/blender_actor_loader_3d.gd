@@ -12,13 +12,11 @@ static var _static_prop_cache: Dictionary = {}
 static var _gu_tex_cache: Dictionary = {}
 
 const GLB_PATHS: Dictionary = {
-	"gu_changqing": "res://assets/models_3d/chr_gu_changqing.glb",
 	"shen_qinghe": "res://assets/models_3d/chr_shen_qinghe.glb",
 	"pei_zhao": "res://assets/models_3d/chr_pei_zhao.glb",
 	"wuxia_villager": "res://assets/models_3d/chr_wuxia_villager.glb",
 	"boss_mist_wolf_king": "res://assets/models_3d/chr_boss_mist_wolf_king.glb",
 	"prop_herb_basket": "res://assets/models_3d/prop_herb_basket.glb",
-	"prop_gu_hand_r_peaceful": "res://assets/models_3d/prop_gu_hand_r_peaceful.glb",
 	"prop_gu_back_scabbard": "res://assets/models_3d/prop_gu_back_scabbard.glb",
 	"prop_gu_sword_hilt_sheathed": "res://assets/models_3d/prop_gu_sword_hilt_sheathed.glb",
 	"prop_gu_qingfeng_unsheathed": "res://assets/models_3d/prop_gu_qingfeng_unsheathed.glb",
@@ -27,18 +25,18 @@ const GLB_PATHS: Dictionary = {
 
 
 static func supports_actor(p_sprite_id: String, is_humanoid: bool, is_golem: bool) -> bool:
-	if is_golem:
+	if is_golem or p_sprite_id == "gu_changqing":
 		return false
 	if p_sprite_id == "boss_mist_wolf_king":
-		return ResourceLoader.exists(GLB_PATHS["boss_mist_wolf_king"])
+		return ResourceLoader.exists(str(GLB_PATHS["boss_mist_wolf_king"]))
 	if is_humanoid:
 		var glb_key: String = _resolve_human_glb_key(p_sprite_id)
-		return ResourceLoader.exists(GLB_PATHS[glb_key])
+		return GLB_PATHS.has(glb_key) and ResourceLoader.exists(str(GLB_PATHS[glb_key]))
 	return false
 
 
 static func _resolve_human_glb_key(p_sprite_id: String) -> String:
-	if p_sprite_id == "gu_changqing" or p_sprite_id == "shen_qinghe" or p_sprite_id == "pei_zhao":
+	if p_sprite_id == "shen_qinghe" or p_sprite_id == "pei_zhao":
 		return p_sprite_id
 	return "wuxia_villager"
 

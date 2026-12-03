@@ -874,6 +874,31 @@ func sync_actor_state_3d(
 	var astate: String = str(actor_2d.get("_anim_state"))
 	var atimer: float = float(actor_2d.get("_anim_timer"))
 	var occ_a: float = float(actor_2d.get("occlusion_silhouette_alpha"))
+	if a3.sprite_id == "gu_changqing":
+		var has_gaze: bool = false
+		var best_d2: float = 18.0
+		var best_pos3: Vector3 = Vector3.ZERO
+		for other_k: Variant in actor_3d_map.keys():
+			var other_id: int = int(other_k)
+			if other_id == iid:
+				continue
+			var other_obj: Object = instance_from_id(other_id)
+			var other_a3: ProceduralActor3D = actor_3d_map[other_k] as ProceduralActor3D
+			if not (is_instance_valid(other_obj) and other_obj is Node2D and is_instance_valid(other_a3) and other_a3.visible):
+				continue
+			var on2d: Node2D = other_obj as Node2D
+			var is_tgt: bool = bool(on2d.get("is_targeted"))
+			var d2: float = a3.position.distance_squared_to(other_a3.position)
+			if is_tgt:
+				best_pos3 = other_a3.position + Vector3(0.0, 1.38, 0.0)
+				has_gaze = true
+				break
+			elif (not NotifyHub.combat_active) and d2 < best_d2 and d2 > 0.25:
+				best_d2 = d2
+				best_pos3 = other_a3.position + Vector3(0.0, 1.48, 0.0)
+				has_gaze = true
+		a3.set_gaze_target_world(best_pos3, has_gaze)
+
 	a3.step_pose_3d(
 		fdir,
 		astate,

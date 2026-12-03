@@ -7,6 +7,7 @@ extends Node3D
 
 const HeroGuChangqingMod = preload("res://src/presentation/world3d/actors/hero_gu_changqing_3d.gd")
 const BlenderActorLoaderMod = preload("res://src/presentation/world3d/actors/blender_actor_loader_3d.gd")
+const TripoCharacterRigMod = preload("res://src/presentation/world3d/actors/tripo_character_rig_3d.gd")
 
 const HUMAN_PROFILES: Dictionary = {
 	"gu_changqing": {
@@ -171,9 +172,10 @@ var chest_attach: BoneAttachment3D = null
 var head_attach: BoneAttachment3D = null
 var weapon_tip_marker: Marker3D = null
 var chest_vfx_marker: Marker3D = null
-var weapon_mesh_node: MeshInstance3D = null
+var weapon_mesh_node: Node3D = null
 var peaceful_hand_r_node: MeshInstance3D = null
-var sheathed_hilt_node: MeshInstance3D = null
+var sheathed_hilt_node: Node3D = null
+var tripo_rig: TripoCharacterRig3D = null
 
 var _orbit_swords_root: Node3D = null
 var _orbit_sword_nodes: Array[Node3D] = []
@@ -188,6 +190,12 @@ var _assist_leap_y: float = 0.0
 var _standing_height_m: float = 1.76
 
 
+func set_gaze_target_world(world_pos: Vector3, enabled: bool = true) -> void:
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		tripo_rig.has_gaze_target = enabled
+		tripo_rig.gaze_target_world = world_pos
+
+
 func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	sprite_id = p_sprite_id
 	for ch: Node in get_children():
@@ -197,6 +205,7 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	_orbit_swords_root = null
 	weapon_mesh_node = null
 	sheathed_hilt_node = null
+	tripo_rig = null
 	actor_surface_mats.clear()
 	outline_surface_mats.clear()
 
@@ -223,6 +232,25 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	is_humanoid = HUMAN_PROFILES.has(p_sprite_id) or is_golem_unit or not is_quad_beast
 	if DisplayServer.get_name() == "headless":
 		return
+
+	if TripoCharacterRigMod.is_available_for(p_sprite_id):
+		var trig: TripoCharacterRig3D = TripoCharacterRigMod.new()
+		trig.name = "TripoCharacterRig3D"
+		add_child(trig)
+		if trig.setup_gu_changqing():
+			tripo_rig = trig
+			skeleton = trig.skeleton
+			body_mesh_inst = trig.body_mesh_inst
+			weapon_tip_marker = trig.weapon_tip_marker
+			chest_vfx_marker = trig.chest_vfx_marker
+			weapon_mesh_node = trig.weapon_mesh_node
+			sheathed_hilt_node = trig.sheathed_hilt_node
+			SongArchBuilder3D.spawn_contact_shadow_disc_node(self, 0.48, 0.82, Vector3.ZERO)
+			var gu_scale: float = p_scale_mult * 1.22
+			scale = Vector3.ONE * gu_scale
+			_standing_height_m = 1.78 * gu_scale
+			return
+		trig.queue_free()
 
 	var uses_glb: bool = BlenderActorLoaderMod.supports_actor(p_sprite_id, is_humanoid, is_golem_unit)
 	if not uses_glb:
@@ -1288,6 +1316,10 @@ func step_pose_3d(
 			var bob: float = sin(_anim_clock * 3.2 + float(i) * 1.4) * 0.045
 			sn.position = Vector3(fan_t * 0.24, 1.24 + bob - absf(fan_t) * 0.06, -0.28)
 			sn.rotation = Vector3(0.14, 0.0, -fan_t * 0.36)
+
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		tripo_rig.step_rig(anim_state, anim_timer, combat_delta, combo_idx, hf_c, al_c, oc_c, _cur_yaw)
+		return
 
 	if skeleton == null:
 		return

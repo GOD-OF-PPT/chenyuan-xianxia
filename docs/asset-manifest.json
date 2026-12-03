@@ -415,16 +415,6 @@
       "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
     },
     {
-      "path": "project/assets/models_3d/chr_gu_changqing.glb",
-      "source_path": "assets_src/models_3d/chr_gu_changqing_src.json",
-      "category": "models_3d_actor",
-      "dimensions": "n/a",
-      "sha256": "f512aaa52b116500ed0cf4d3672a5cb7214c65edb9c3223e425503985c8c0da6",
-      "creation_method": "tools/build_gu_changqing_glb.py -> Blender 4.0.2 headless Python (assets_src/models_3d/gu_changqing_master_blender.py) | Gu Changqing v0.7.1 Master Body (真实镂空杏仁眼眶+三维水线眼睑+三庭五眼立体鼻唇耳、34缕纵向丝槽乌发高髻、360度绕颈高立交领、同轴十道折裥束袖入镶铜牛皮护腕、斜跨负剑绶带、分片开衩剑裳与小牛皮皂靴; Subsurf L2 + Solidify + Bevel + 56-ray BVH AO)",
-      "generated_date": "2026-12-02",
-      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
-    },
-    {
       "path": "project/assets/models_3d/chr_pei_zhao.glb",
       "source_path": "assets_src/models_3d/chr_pei_zhao_src.json",
       "category": "models_3d_actor",
@@ -465,16 +455,6 @@
       "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
     },
     {
-      "path": "project/assets/models_3d/prop_gu_hand_r_peaceful.glb",
-      "source_path": "assets_src/models_3d/prop_gu_hand_r_peaceful_src.json",
-      "category": "models_3d_actor",
-      "dimensions": "n/a",
-      "sha256": "3bb942aef9a5e748d0613ba9225ae2b1734433e26c0e31dc23375f1974cfac08",
-      "creation_method": "tools/build_gu_changqing_glb.py -> Blender 4.0.2 headless Python (assets_src/models_3d/gu_changqing_master_blender.py) | Gu Changqing Peaceful Relaxed Right Hand (解剖级掌弓、大鱼际、虎口连蹼与四指自然阶梯微曲垂掌; Subsurf L2 + 56-ray BVH AO)",
-      "generated_date": "2026-12-02",
-      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
-    },
-    {
       "path": "project/assets/models_3d/prop_gu_qingfeng_unsheathed.glb",
       "source_path": "assets_src/models_3d/prop_gu_qingfeng_unsheathed_src.json",
       "category": "models_3d_actor",
@@ -503,26 +483,6 @@
       "creation_method": "tools/build_v070_actor_glbs.py -> Blender 4.0.2 headless Python (assets_src/models_3d/build_actor_cast_blender.py) | Woven Bamboo Medicinal Herb Basket (双层竹篾篮身、卷边提梁与灵草簇; Solidify+Bevel+40-ray BVH AO)",
       "generated_date": "2026-12-02",
       "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
-    },
-    {
-      "path": "project/assets/models_3d/tex_gu_face_iris_albedo.png",
-      "source_path": "assets_src/models_3d/tex_gu_face_iris_albedo_src.json",
-      "category": "models_3d_actor_tex",
-      "dimensions": "1024x1024",
-      "sha256": "5f6ca46b7f399607026058eb3ef00aa10c9008fb35865db173d9297ae77058b4",
-      "creation_method": "tools/build_gu_changqing_textures.py | Gu Changqing 1024x1024 2x-supersampled anatomical facial complexion, vector hairline/sword-brows, Cupid's-bow lips & gongbi radial iris",
-      "generated_date": "2026-12-02",
-      "license": "Original Procedural Multi-Channel Texture Bake (CC0 / First-Party Commercial)"
-    },
-    {
-      "path": "project/assets/models_3d/tex_gu_face_norm_rough.png",
-      "source_path": "assets_src/models_3d/tex_gu_face_norm_rough_src.json",
-      "category": "models_3d_actor_tex",
-      "dimensions": "1024x1024",
-      "sha256": "c86154730b47717ce8ef0b3d90d5a75db490caa3f66fbec2a7dcbdabf12bd6a5",
-      "creation_method": "tools/build_gu_changqing_textures.py | Gu Changqing 1024x1024 2x-supersampled tangent-space dermal pores, brow hairs, double-eyelid crease, vertical lip lines & roughness",
-      "generated_date": "2026-12-02",
-      "license": "Original Procedural Multi-Channel Texture Bake (CC0 / First-Party Commercial)"
     },
     {
       "path": "project/assets/models_3d/tex_gu_garment_albedo_ao.png",
