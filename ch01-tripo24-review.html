@@ -77,7 +77,7 @@
     display: flex; flex-direction: column;
   }
   .studio-card img {
-    width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: #1c2022; cursor: zoom-in;
+    width: 100%; aspect-ratio: 1 / 1; object-fit: contain; display: block; background: #292e30; cursor: zoom-in;
   }
   .sc-body { padding: 11px 13px 13px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
   .sc-tag { font-size: 12px; color: var(--jade); font-weight: bold; }
@@ -122,8 +122,8 @@
   <div class="kpi-grid">
     <div class="kpi">
       <div class="k-lbl">PR #47 母盘与运行时水密拓扑</div>
-      <div class="k-val">24 / 24 水密 (0 破洞)</div>
-      <div class="k-sub">merge_vertices=True + 法线清理，狼王/妖狼/火狐/药篓 0 裂口</div>
+      <div class="k-val">重点4项 0/0 破洞 · 48/48 流形 nm=0</div>
+      <div class="k-sub">22/24 全闭合 bnd=0（余袖口微边）· 面部/手爪保护减面</div>
     </div>
     <div class="kpi">
       <div class="k-lbl">骨骼绑定与循环动作核验</div>
@@ -137,7 +137,7 @@
     </div>
     <div class="kpi">
       <div class="k-lbl">TA-08 WebGL2 包体与分片预算</div>
-      <div class="k-val">84.16 MiB (&lt; 85.00 MiB)</div>
+      <div class="k-val">83.96 MiB (&lt; 85.00 MiB)</div>
       <div class="k-sub">PortableCompressedTexture2D 分档 WebP + &le;1.5 MiB 分片校验</div>
     </div>
     <div class="kpi">
@@ -201,7 +201,7 @@
       <a href="ch01-tripo24-review-assets/ch01_tripo24_tingyu_town_1080p.png" target="_blank" rel="noopener">
         <img src="ch01-tripo24-review-assets/ch01_tripo24_tingyu_town_1080p.png" alt="1080p 实机 3：听雨镇济世药庐前院">
       </a>
-      <div class="note"><strong>图版 3 · 听雨镇实机（济世药庐正堂 #22 + 炼丹炉 #21 + 引灵石碑 #20 + 主角团与周管事 #19）</strong>：35° 正交俯视相机实拍（软件渲染遥测：<code>457</code> Draw Calls / <code>486977</code> Prims），矿物色阶守卫零荧光像素。</div>
+      <div class="note"><strong>图版 3 · 听雨镇实机（济世药庐正堂 #22 + 炼丹炉 #21 + 引灵石碑 #20 + 主角团与周管事 #19）</strong>：35° 正交俯视相机实拍（软件渲染遥测：<code>459</code> Draw Calls / <code>512021</code> Prims），矿物色阶守卫零荧光像素。</div>
     </div>
     <div class="plate">
       <a href="ch01-tripo24-review-assets/ch01_tripo24_tingyu_bridge_1080p.png" target="_blank" rel="noopener">
@@ -213,13 +213,13 @@
       <a href="ch01-tripo24-review-assets/ch01_tripo24_qinglan_pass_temple_1080p.png" target="_blank" rel="noopener">
         <img src="ch01-tripo24-review-assets/ch01_tripo24_qinglan_pass_temple_1080p.png" alt="1080p 实机 5：青岚山道破庙前庭遭遇战">
       </a>
-      <div class="note"><strong>图版 5 · 青岚山道实机（青岚破庙 #24 + 引灵石碑 #20 + 散修刀客 #10/#11 + 瘴气巫祝 #12/#13 + 青岚火狐 #15）</strong>：破庙注册 <code>roof_occluders</code>（进入北侧遮挡区触发 <code>55%</code> Bayer 半透屋檐），软件渲染遥测：<code>361</code> Draw Calls / <code>531853</code> Prims。</div>
+      <div class="note"><strong>图版 5 · 青岚山道实机（青岚破庙 #24 + 引灵石碑 #20 + 散修刀客 #10/#11 + 瘴气巫祝 #12/#13 + 青岚火狐 #15）</strong>：破庙注册 <code>roof_occluders</code>（进入北侧遮挡区触发 <code>55%</code> Bayer 半透屋檐），软件渲染遥测：<code>366</code> Draw Calls / <code>550327</code> Prims。</div>
     </div>
     <div class="plate">
       <a href="ch01-tripo24-review-assets/ch01_tripo24_cangmu_wolf_king_1080p.png" target="_blank" rel="noopener">
         <img src="ch01-tripo24-review-assets/ch01_tripo24_cangmu_wolf_king_1080p.png" alt="1080p 实机 6：苍木古窟雾隐狼王首领战">
       </a>
-      <div class="note"><strong>图版 6 · 苍木古窟终战实机（雾隐狼王 #08 + 腐爪妖狼 #09 + 木石傀儡 #14 + 玄甲灵龟 #16 + 三人小队）</strong>：二阶段狼王读条危招圈与琥珀金打断提示正常联动，软件渲染遥测：<code>349</code> Draw Calls / <code>316375</code> Prims。</div>
+      <div class="note"><strong>图版 6 · 苍木古窟终战实机（雾隐狼王 #08 + 腐爪妖狼 #09 + 木石傀儡 #14 + 玄甲灵龟 #16 + 三人小队）</strong>：二阶段狼王读条危招圈与琥珀金打断提示正常联动，软件渲染遥测：<code>352</code> Draw Calls / <code>332485</code> Prims。</div>
     </div>
   </div>
 
@@ -249,7 +249,7 @@
         <div class="sc-title">青锋长剑（顾长青佩剑）</div>
         <div class="sc-meta"><code>project/assets/models/weapons/wpn_gu_qingfeng_sword.glb</code></div>
         <div class="sc-spec">静态水密网格 · 1.00m · 握心(0,0,0) -Z刃向 · 15指节刚性包覆</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 3000 / 1100 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 4430 / 1050 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=wpn_gu_qingfeng_sword" target="_blank" rel="noopener">▶ WebGL2 实时检视 #01 ↗</a>
         </div>
@@ -264,7 +264,7 @@
         <div class="sc-title">青锋剑鞘（乌木八棱鞘）</div>
         <div class="sc-meta"><code>project/assets/models/weapons/wpn_gu_scabbard.glb</code></div>
         <div class="sc-spec">静态水密网格 · 0.78m · 鲤口对齐(0,0,0) · Spine2斜佩挂点</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 2800 / 1050 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 4772 / 1000 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=wpn_gu_scabbard" target="_blank" rel="noopener">▶ WebGL2 实时检视 #02 ↗</a>
         </div>
@@ -279,7 +279,7 @@
         <div class="sc-title">本命断玉剑匣（顾长青背饰 · 预览背挂：gu_changqing_jade）</div>
         <div class="sc-meta"><code>project/assets/models/props/prop_gu_broken_jade_box.glb</code></div>
         <div class="sc-spec">静态水密网格 · 0.92m · 背贴Z=0 · 御剑数&gt;0联动显隐</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 3400 / 1250 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 4582 / 1150 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=prop_gu_broken_jade_box" target="_blank" rel="noopener">▶ WebGL2 实时检视 #03 ↗</a> <a class="mini-btn sec" href="./?viewer=gu&amp;asset=gu_changqing_jade" target="_blank" rel="noopener">顾长青背匣实装 ↗</a>
         </div>
@@ -294,7 +294,7 @@
         <div class="sc-title">沈清禾（医修同伴 · 背负 #05 药篓）</div>
         <div class="sc-meta"><code>project/assets/models/characters/shen_qinghe.glb</code></div>
         <div class="sc-spec">65骨 · 1.66m · 4动作（idle/walk/run LOOP_LINEAR + slash）· Spine2背挂药篓</div>
-        <div class="sc-stat">骨骼 65 | LOD tris: 12500 / 4500 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | Spine2背饰挂点</div>
+        <div class="sc-stat">骨骼 65 | LOD tris: 13096 / 3800 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | Spine2背饰挂点</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=shen_qinghe" target="_blank" rel="noopener">▶ WebGL2 实时检视 #04 ↗</a>
         </div>
@@ -309,7 +309,7 @@
         <div class="sc-title">竹编采药篓（沈清禾背饰）</div>
         <div class="sc-meta"><code>project/assets/models/props/prop_shen_herb_basket.glb</code></div>
         <div class="sc-spec">静态水密网格（0裂缝）· 0.56m · 背贴Z=0 · 药草葫芦朝外</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 16422 / 16142 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 21530 / 16274 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=prop_shen_herb_basket" target="_blank" rel="noopener">▶ WebGL2 实时检视 #05 ↗</a>
         </div>
@@ -324,7 +324,7 @@
         <div class="sc-title">裴照（镇岳剑修同伴 · 执 #07 霜刃剑）</div>
         <div class="sc-meta"><code>project/assets/models/characters/pei_zhao.glb</code></div>
         <div class="sc-spec">65骨 · 1.82m · 4动作（idle/walk/run LOOP_LINEAR + slash）· u=0.34拔收剑</div>
-        <div class="sc-stat">骨骼 65 | LOD tris: 12502 / 6994 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点</div>
+        <div class="sc-stat">骨骼 65 | LOD tris: 14856 / 7082 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=pei_zhao" target="_blank" rel="noopener">▶ WebGL2 实时检视 #06 ↗</a>
         </div>
@@ -339,7 +339,7 @@
         <div class="sc-title">镇岳霜刃剑（裴照佩剑）</div>
         <div class="sc-meta"><code>project/assets/models/weapons/wpn_pei_frost_blade.glb</code></div>
         <div class="sc-spec">静态水密网格 · 1.04m · 握心(0,0,0) -Z刃向 · 背负/右手双态切换</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 3200 / 1552 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 4432 / 1558 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=wpn_pei_frost_blade" target="_blank" rel="noopener">▶ WebGL2 实时检视 #07 ↗</a>
         </div>
@@ -354,7 +354,7 @@
         <div class="sc-title">雾隐狼王（第一章终战首领）</div>
         <div class="sc-meta"><code>project/assets/models/enemies/boss_mist_wolf_king.glb</code></div>
         <div class="sc-spec">41骨水密毛发（0破洞）· 肩高2.60m/体长3.50m · 3动作+扑咬/咆哮叠加 · +Z朝向</div>
-        <div class="sc-stat">骨骼 41 | LOD tris: 14498 / 8664 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True</div>
+        <div class="sc-stat">骨骼 41 | LOD tris: 15000 / 8474 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=boss_mist_wolf_king" target="_blank" rel="noopener">▶ WebGL2 实时检视 #08 ↗</a>
         </div>
@@ -369,7 +369,7 @@
         <div class="sc-title">腐爪妖狼（群怪 / 0.76x幼狼共用）</div>
         <div class="sc-meta"><code>project/assets/models/enemies/enemy_rot_wolf.glb</code></div>
         <div class="sc-spec">43骨水密毛发（0破洞）· 肩高1.10m · 3动作（idle/walk/run LOOP_LINEAR）· +Z朝向</div>
-        <div class="sc-stat">骨骼 43 | LOD tris: 9930 / 9776 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True</div>
+        <div class="sc-stat">骨骼 43 | LOD tris: 11998 / 9692 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=enemy_rot_wolf" target="_blank" rel="noopener">▶ WebGL2 实时检视 #09 ↗</a>
         </div>
@@ -384,7 +384,7 @@
         <div class="sc-title">散修刀客（执 #11 寒铁环首刀）</div>
         <div class="sc-meta"><code>project/assets/models/enemies/enemy_rogue_cultivator.glb</code></div>
         <div class="sc-spec">65骨 · 1.78m · 4动作（idle/walk/run LOOP_LINEAR + slash）· 右手常驻握刀</div>
-        <div class="sc-stat">骨骼 65 | LOD tris: 8500 / 8200 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点</div>
+        <div class="sc-stat">骨骼 65 | LOD tris: 12922 / 8276 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=enemy_rogue_cultivator" target="_blank" rel="noopener">▶ WebGL2 实时检视 #10 ↗</a>
         </div>
@@ -399,7 +399,7 @@
         <div class="sc-title">寒铁环首刀（散修刀客兵刃）</div>
         <div class="sc-meta"><code>project/assets/models/weapons/wpn_rogue_saber.glb</code></div>
         <div class="sc-spec">静态水密网格 · 0.98m · 握心(0,0,0) -Z刃向 · 15指节刚性握持</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 2798 / 1854 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 4212 / 1864 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=wpn_rogue_saber" target="_blank" rel="noopener">▶ WebGL2 实时检视 #11 ↗</a>
         </div>
@@ -414,7 +414,7 @@
         <div class="sc-title">瘴气巫祝（执 #13 枯木盘蛇杖）</div>
         <div class="sc-meta"><code>project/assets/models/enemies/enemy_miasma_shaman.glb</code></div>
         <div class="sc-spec">65骨 · 1.74m · 4动作（idle/walk/run LOOP_LINEAR + slash）· 吟唱举杖联动</div>
-        <div class="sc-stat">骨骼 65 | LOD tris: 10382 / 10184 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点</div>
+        <div class="sc-stat">骨骼 65 | LOD tris: 14818 / 10188 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=enemy_miasma_shaman" target="_blank" rel="noopener">▶ WebGL2 实时检视 #12 ↗</a>
         </div>
@@ -429,7 +429,7 @@
         <div class="sc-title">枯木盘蛇杖（瘴气巫祝法杖）</div>
         <div class="sc-meta"><code>project/assets/models/weapons/wpn_shaman_staff.glb</code></div>
         <div class="sc-spec">静态水密网格 · 1.48m · 握心(0,0,0) 蛇首晶石朝-Z</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 8980 / 8826 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 10200 / 8896 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=wpn_shaman_staff" target="_blank" rel="noopener">▶ WebGL2 实时检视 #13 ↗</a>
         </div>
@@ -444,7 +444,7 @@
         <div class="sc-title">木石傀儡（苍木古窟精英护卫）</div>
         <div class="sc-meta"><code>project/assets/models/enemies/enemy_wood_golem.glb</code></div>
         <div class="sc-spec">65骨 · 2.26m巨型体格 · 4动作（idle/walk/run LOOP_LINEAR + slash）</div>
-        <div class="sc-stat">骨骼 65 | LOD tris: 11000 / 4000 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True</div>
+        <div class="sc-stat">骨骼 65 | LOD tris: 9800 / 3400 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=enemy_wood_golem" target="_blank" rel="noopener">▶ WebGL2 实时检视 #14 ↗</a>
         </div>
@@ -459,7 +459,7 @@
         <div class="sc-title">青岚火狐（契约灵宠）</div>
         <div class="sc-meta"><code>project/assets/models/pets/pet_fire_fox.glb</code></div>
         <div class="sc-spec">39骨水密毛发（0破洞）· 肩高1.02m · 3动作（idle/walk/run LOOP_LINEAR）· +Z朝向</div>
-        <div class="sc-stat">骨骼 39 | LOD tris: 13698 / 13410 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True</div>
+        <div class="sc-stat">骨骼 39 | LOD tris: 15200 / 13210 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=pet_fire_fox" target="_blank" rel="noopener">▶ WebGL2 实时检视 #15 ↗</a>
         </div>
@@ -474,7 +474,7 @@
         <div class="sc-title">玄甲灵龟（契约灵宠）</div>
         <div class="sc-meta"><code>project/assets/models/pets/pet_spirit_turtle.glb</code></div>
         <div class="sc-spec">33骨刚性龟甲保护 · 肩高0.68m · 3动作稳态爬行 + 头颈顶撞叠加 · +Z朝向</div>
-        <div class="sc-stat">骨骼 33 | LOD tris: 8002 / 2900 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True</div>
+        <div class="sc-stat">骨骼 33 | LOD tris: 8360 / 2600 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=pet_spirit_turtle" target="_blank" rel="noopener">▶ WebGL2 实时检视 #16 ↗</a>
         </div>
@@ -489,7 +489,7 @@
         <div class="sc-title">樵夫长者（听雨镇 NPC）</div>
         <div class="sc-meta"><code>project/assets/models/characters/npc_elder.glb</code></div>
         <div class="sc-spec">65骨 · 1.69m · 2动作（idle/walk LOOP_LINEAR，run平滑回退walk）</div>
-        <div class="sc-stat">骨骼 65 | LOD tris: 8000 / 2900 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True</div>
+        <div class="sc-stat">骨骼 65 | LOD tris: 8298 / 2600 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=npc_elder" target="_blank" rel="noopener">▶ WebGL2 实时检视 #17 ↗</a>
         </div>
@@ -504,7 +504,7 @@
         <div class="sc-title">云游商贩（听雨镇行商 NPC）</div>
         <div class="sc-meta"><code>project/assets/models/characters/npc_peddler.glb</code></div>
         <div class="sc-spec">65骨 · 1.74m · 2动作（idle/walk LOOP_LINEAR）· 碰撞r=34 / 交互r=144</div>
-        <div class="sc-stat">骨骼 65 | LOD tris: 8000 / 2900 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True</div>
+        <div class="sc-stat">骨骼 65 | LOD tris: 8328 / 2600 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=npc_peddler" target="_blank" rel="noopener">▶ WebGL2 实时检视 #18 ↗</a>
         </div>
@@ -519,7 +519,7 @@
         <div class="sc-title">周管事（济世药庐管事 NPC）</div>
         <div class="sc-meta"><code>project/assets/models/characters/npc_steward_zhou.glb</code></div>
         <div class="sc-spec">65骨 · 1.75m · 2动作（idle/walk LOOP_LINEAR）· 袍摆去权重串扰</div>
-        <div class="sc-stat">骨骼 65 | LOD tris: 8000 / 2900 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True</div>
+        <div class="sc-stat">骨骼 65 | LOD tris: 9516 / 2602 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=npc_steward_zhou" target="_blank" rel="noopener">▶ WebGL2 实时检视 #19 ↗</a>
         </div>
@@ -533,8 +533,8 @@
         <div class="sc-tag">#20 · 世界重器</div>
         <div class="sc-title">引灵石碑（三区四处存盘灵碑）</div>
         <div class="sc-meta"><code>project/assets/models/world/prop_spirit_stele.glb</code></div>
-        <div class="sc-spec">静态水密须弥座 · 2.80m · Y=0接地 · 翠玉灵纹微光 + 碰撞r=40</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 6500 / 2400 | 水密流形 OK</div>
+        <div class="sc-spec">静态水密须弥座 · 2.80m · Y=0接地 · 翠玉灵纹微光 + 四处全量碰撞(r=40/38)</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 6780 / 2200 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=prop_spirit_stele" target="_blank" rel="noopener">▶ WebGL2 实时检视 #20 ↗</a>
         </div>
@@ -549,7 +549,7 @@
         <div class="sc-title">济世炼丹炉（药庐前院丹鼎）</div>
         <div class="sc-meta"><code>project/assets/models/world/prop_alchemy_cauldron.glb</code></div>
         <div class="sc-spec">静态水密三足鼎 · 1.80m · Y=0接地 · 暖火膛光联动 + 碰撞r=52</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 6498 / 2400 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 6648 / 2200 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=prop_alchemy_cauldron" target="_blank" rel="noopener">▶ WebGL2 实时检视 #21 ↗</a>
         </div>
@@ -564,7 +564,7 @@
         <div class="sc-title">医馆正堂（听雨镇济世药庐主殿）</div>
         <div class="sc-meta"><code>project/assets/models/world/arch_yaolu_main_hall.glb</code></div>
         <div class="sc-spec">静态水密台基 · 7.80m宽 · Mipmaps开启 · 北侧遮挡区55% Bayer半透屋檐 + 碰撞r=85</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 12496 / 10254 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 16820 / 10296 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=arch_yaolu_main_hall" target="_blank" rel="noopener">▶ WebGL2 实时检视 #22 ↗</a>
         </div>
@@ -579,7 +579,7 @@
         <div class="sc-title">江南石拱桥（听雨镇南河道跨桥）</div>
         <div class="sc-meta"><code>project/assets/models/world/arch_stone_arch_bridge.glb</code></div>
         <div class="sc-spec">静态水密桥洞贯通 · 7.60m跨度 · 对齐河堤缺口x=1055..1275实机通行</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 11500 / 4400 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 10800 / 3998 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=arch_stone_arch_bridge" target="_blank" rel="noopener">▶ WebGL2 实时检视 #23 ↗</a>
         </div>
@@ -594,7 +594,7 @@
         <div class="sc-title">青岚破庙（青岚山道残殿剑祠）</div>
         <div class="sc-meta"><code>project/assets/models/world/arch_qinglan_ruined_temple.glb</code></div>
         <div class="sc-spec">静态水密石基 · 8.20m宽 · Mipmaps开启 · 北侧遮挡区55% Bayer半透屋檐 + 碰撞r=115</div>
-        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 12500 / 6004 | 水密流形 OK</div>
+        <div class="sc-stat">静态双级LOD | LOD0/LOD1 tris: 12596 / 5998 | 水密流形 OK</div>
         <div class="sc-actions">
           <a class="mini-btn" href="./?viewer=gu&amp;asset=arch_qinglan_ruined_temple" target="_blank" rel="noopener">▶ WebGL2 实时检视 #24 ↗</a>
         </div>
@@ -623,152 +623,152 @@
         <td><strong>#01</strong><br><span style="color:#82cbb2;font-size:12.5px">静态兵刃</span></td>
         <td><strong>青锋长剑（顾长青佩剑）</strong><br><code>project/assets/models/weapons/wpn_gu_qingfeng_sword.glb</code></td>
         <td>静态水密网格 · 1.00m · 握心(0,0,0) -Z刃向 · 15指节刚性包覆</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 3000 / 1100 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_gu_qingfeng_sword" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_gu_qingfeng_sword) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 4430 / 1050 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_gu_qingfeng_sword" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_gu_qingfeng_sword) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#02</strong><br><span style="color:#82cbb2;font-size:12.5px">静态兵刃</span></td>
         <td><strong>青锋剑鞘（乌木八棱鞘）</strong><br><code>project/assets/models/weapons/wpn_gu_scabbard.glb</code></td>
         <td>静态水密网格 · 0.78m · 鲤口对齐(0,0,0) · Spine2斜佩挂点</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 2800 / 1050 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_gu_scabbard" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_gu_scabbard) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 4772 / 1000 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_gu_scabbard" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_gu_scabbard) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#03</strong><br><span style="color:#82cbb2;font-size:12.5px">静态背饰</span></td>
         <td><strong>本命断玉剑匣（顾长青背饰 · 预览背挂：gu_changqing_jade）</strong><br><code>project/assets/models/props/prop_gu_broken_jade_box.glb</code></td>
         <td>静态水密网格 · 0.92m · 背贴Z=0 · 御剑数&gt;0联动显隐</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 3400 / 1250 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=prop_gu_broken_jade_box" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=prop_gu_broken_jade_box) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 4582 / 1150 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=prop_gu_broken_jade_box" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=prop_gu_broken_jade_box) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#04</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼人形</span></td>
         <td><strong>沈清禾（医修同伴 · 背负 #05 药篓）</strong><br><code>project/assets/models/characters/shen_qinghe.glb</code></td>
         <td>65骨 · 1.66m · 4动作（idle/walk/run LOOP_LINEAR + slash）· Spine2背挂药篓</td>
-        <td>骨骼 65 | LOD tris: 12500 / 4500 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | Spine2背饰挂点<br><a href="./?viewer=gu&amp;asset=shen_qinghe" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=shen_qinghe) ↗</a></td>
+        <td>骨骼 65 | LOD tris: 13096 / 3800 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | Spine2背饰挂点<br><a href="./?viewer=gu&amp;asset=shen_qinghe" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=shen_qinghe) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#05</strong><br><span style="color:#82cbb2;font-size:12.5px">静态背饰</span></td>
         <td><strong>竹编采药篓（沈清禾背饰）</strong><br><code>project/assets/models/props/prop_shen_herb_basket.glb</code></td>
         <td>静态水密网格（0裂缝）· 0.56m · 背贴Z=0 · 药草葫芦朝外</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 16422 / 16142 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=prop_shen_herb_basket" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=prop_shen_herb_basket) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 21530 / 16274 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=prop_shen_herb_basket" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=prop_shen_herb_basket) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#06</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼人形</span></td>
         <td><strong>裴照（镇岳剑修同伴 · 执 #07 霜刃剑）</strong><br><code>project/assets/models/characters/pei_zhao.glb</code></td>
         <td>65骨 · 1.82m · 4动作（idle/walk/run LOOP_LINEAR + slash）· u=0.34拔收剑</td>
-        <td>骨骼 65 | LOD tris: 12502 / 6994 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点<br><a href="./?viewer=gu&amp;asset=pei_zhao" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=pei_zhao) ↗</a></td>
+        <td>骨骼 65 | LOD tris: 14856 / 7082 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点<br><a href="./?viewer=gu&amp;asset=pei_zhao" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=pei_zhao) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#07</strong><br><span style="color:#82cbb2;font-size:12.5px">静态兵刃</span></td>
         <td><strong>镇岳霜刃剑（裴照佩剑）</strong><br><code>project/assets/models/weapons/wpn_pei_frost_blade.glb</code></td>
         <td>静态水密网格 · 1.04m · 握心(0,0,0) -Z刃向 · 背负/右手双态切换</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 3200 / 1552 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_pei_frost_blade" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_pei_frost_blade) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 4432 / 1558 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_pei_frost_blade" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_pei_frost_blade) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#08</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼四足</span></td>
         <td><strong>雾隐狼王（第一章终战首领）</strong><br><code>project/assets/models/enemies/boss_mist_wolf_king.glb</code></td>
         <td>41骨水密毛发（0破洞）· 肩高2.60m/体长3.50m · 3动作+扑咬/咆哮叠加 · +Z朝向</td>
-        <td>骨骼 41 | LOD tris: 14498 / 8664 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=boss_mist_wolf_king" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=boss_mist_wolf_king) ↗</a></td>
+        <td>骨骼 41 | LOD tris: 15000 / 8474 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=boss_mist_wolf_king" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=boss_mist_wolf_king) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#09</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼四足</span></td>
         <td><strong>腐爪妖狼（群怪 / 0.76x幼狼共用）</strong><br><code>project/assets/models/enemies/enemy_rot_wolf.glb</code></td>
         <td>43骨水密毛发（0破洞）· 肩高1.10m · 3动作（idle/walk/run LOOP_LINEAR）· +Z朝向</td>
-        <td>骨骼 43 | LOD tris: 9930 / 9776 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=enemy_rot_wolf" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=enemy_rot_wolf) ↗</a></td>
+        <td>骨骼 43 | LOD tris: 11998 / 9692 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=enemy_rot_wolf" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=enemy_rot_wolf) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#10</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼人形</span></td>
         <td><strong>散修刀客（执 #11 寒铁环首刀）</strong><br><code>project/assets/models/enemies/enemy_rogue_cultivator.glb</code></td>
         <td>65骨 · 1.78m · 4动作（idle/walk/run LOOP_LINEAR + slash）· 右手常驻握刀</td>
-        <td>骨骼 65 | LOD tris: 8500 / 8200 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点<br><a href="./?viewer=gu&amp;asset=enemy_rogue_cultivator" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=enemy_rogue_cultivator) ↗</a></td>
+        <td>骨骼 65 | LOD tris: 12922 / 8276 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点<br><a href="./?viewer=gu&amp;asset=enemy_rogue_cultivator" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=enemy_rogue_cultivator) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#11</strong><br><span style="color:#82cbb2;font-size:12.5px">静态兵刃</span></td>
         <td><strong>寒铁环首刀（散修刀客兵刃）</strong><br><code>project/assets/models/weapons/wpn_rogue_saber.glb</code></td>
         <td>静态水密网格 · 0.98m · 握心(0,0,0) -Z刃向 · 15指节刚性握持</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 2798 / 1854 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_rogue_saber" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_rogue_saber) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 4212 / 1864 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_rogue_saber" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_rogue_saber) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#12</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼人形</span></td>
         <td><strong>瘴气巫祝（执 #13 枯木盘蛇杖）</strong><br><code>project/assets/models/enemies/enemy_miasma_shaman.glb</code></td>
         <td>65骨 · 1.74m · 4动作（idle/walk/run LOOP_LINEAR + slash）· 吟唱举杖联动</td>
-        <td>骨骼 65 | LOD tris: 10382 / 10184 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点<br><a href="./?viewer=gu&amp;asset=enemy_miasma_shaman" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=enemy_miasma_shaman) ↗</a></td>
+        <td>骨骼 65 | LOD tris: 14818 / 10188 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True | 右手握持挂点<br><a href="./?viewer=gu&amp;asset=enemy_miasma_shaman" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=enemy_miasma_shaman) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#13</strong><br><span style="color:#82cbb2;font-size:12.5px">静态兵刃</span></td>
         <td><strong>枯木盘蛇杖（瘴气巫祝法杖）</strong><br><code>project/assets/models/weapons/wpn_shaman_staff.glb</code></td>
         <td>静态水密网格 · 1.48m · 握心(0,0,0) 蛇首晶石朝-Z</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 8980 / 8826 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_shaman_staff" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_shaman_staff) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 10200 / 8896 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=wpn_shaman_staff" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=wpn_shaman_staff) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#14</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼人形</span></td>
         <td><strong>木石傀儡（苍木古窟精英护卫）</strong><br><code>project/assets/models/enemies/enemy_wood_golem.glb</code></td>
         <td>65骨 · 2.26m巨型体格 · 4动作（idle/walk/run LOOP_LINEAR + slash）</td>
-        <td>骨骼 65 | LOD tris: 11000 / 4000 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=enemy_wood_golem" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=enemy_wood_golem) ↗</a></td>
+        <td>骨骼 65 | LOD tris: 9800 / 3400 | 动作 4 段 (idle,run,slash,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=enemy_wood_golem" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=enemy_wood_golem) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#15</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼四足</span></td>
         <td><strong>青岚火狐（契约灵宠）</strong><br><code>project/assets/models/pets/pet_fire_fox.glb</code></td>
         <td>39骨水密毛发（0破洞）· 肩高1.02m · 3动作（idle/walk/run LOOP_LINEAR）· +Z朝向</td>
-        <td>骨骼 39 | LOD tris: 13698 / 13410 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=pet_fire_fox" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=pet_fire_fox) ↗</a></td>
+        <td>骨骼 39 | LOD tris: 15200 / 13210 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=pet_fire_fox" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=pet_fire_fox) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#16</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼四足</span></td>
         <td><strong>玄甲灵龟（契约灵宠）</strong><br><code>project/assets/models/pets/pet_spirit_turtle.glb</code></td>
         <td>33骨刚性龟甲保护 · 肩高0.68m · 3动作稳态爬行 + 头颈顶撞叠加 · +Z朝向</td>
-        <td>骨骼 33 | LOD tris: 8002 / 2900 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=pet_spirit_turtle" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=pet_spirit_turtle) ↗</a></td>
+        <td>骨骼 33 | LOD tris: 8360 / 2600 | 动作 3 段 (idle,run,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=pet_spirit_turtle" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=pet_spirit_turtle) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#17</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼人形</span></td>
         <td><strong>樵夫长者（听雨镇 NPC）</strong><br><code>project/assets/models/characters/npc_elder.glb</code></td>
         <td>65骨 · 1.69m · 2动作（idle/walk LOOP_LINEAR，run平滑回退walk）</td>
-        <td>骨骼 65 | LOD tris: 8000 / 2900 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=npc_elder" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=npc_elder) ↗</a></td>
+        <td>骨骼 65 | LOD tris: 8298 / 2600 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=npc_elder" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=npc_elder) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#18</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼人形</span></td>
         <td><strong>云游商贩（听雨镇行商 NPC）</strong><br><code>project/assets/models/characters/npc_peddler.glb</code></td>
         <td>65骨 · 1.74m · 2动作（idle/walk LOOP_LINEAR）· 碰撞r=34 / 交互r=144</td>
-        <td>骨骼 65 | LOD tris: 8000 / 2900 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=npc_peddler" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=npc_peddler) ↗</a></td>
+        <td>骨骼 65 | LOD tris: 8328 / 2600 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=npc_peddler" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=npc_peddler) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#19</strong><br><span style="color:#82cbb2;font-size:12.5px">骨骼人形</span></td>
         <td><strong>周管事（济世药庐管事 NPC）</strong><br><code>project/assets/models/characters/npc_steward_zhou.glb</code></td>
         <td>65骨 · 1.75m · 2动作（idle/walk LOOP_LINEAR）· 袍摆去权重串扰</td>
-        <td>骨骼 65 | LOD tris: 8000 / 2900 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=npc_steward_zhou" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=npc_steward_zhou) ↗</a></td>
+        <td>骨骼 65 | LOD tris: 9516 / 2602 | 动作 2 段 (idle,walk) | LOOP_LINEAR=True<br><a href="./?viewer=gu&amp;asset=npc_steward_zhou" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=npc_steward_zhou) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#20</strong><br><span style="color:#82cbb2;font-size:12.5px">世界重器</span></td>
         <td><strong>引灵石碑（三区四处存盘灵碑）</strong><br><code>project/assets/models/world/prop_spirit_stele.glb</code></td>
-        <td>静态水密须弥座 · 2.80m · Y=0接地 · 翠玉灵纹微光 + 碰撞r=40</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 6500 / 2400 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=prop_spirit_stele" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=prop_spirit_stele) ↗</a></td>
+        <td>静态水密须弥座 · 2.80m · Y=0接地 · 翠玉灵纹微光 + 四处全量碰撞(r=40/38)</td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 6780 / 2200 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=prop_spirit_stele" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=prop_spirit_stele) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#21</strong><br><span style="color:#82cbb2;font-size:12.5px">世界重器</span></td>
         <td><strong>济世炼丹炉（药庐前院丹鼎）</strong><br><code>project/assets/models/world/prop_alchemy_cauldron.glb</code></td>
         <td>静态水密三足鼎 · 1.80m · Y=0接地 · 暖火膛光联动 + 碰撞r=52</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 6498 / 2400 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=prop_alchemy_cauldron" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=prop_alchemy_cauldron) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 6648 / 2200 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=prop_alchemy_cauldron" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=prop_alchemy_cauldron) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#22</strong><br><span style="color:#82cbb2;font-size:12.5px">宋明古建</span></td>
         <td><strong>医馆正堂（听雨镇济世药庐主殿）</strong><br><code>project/assets/models/world/arch_yaolu_main_hall.glb</code></td>
         <td>静态水密台基 · 7.80m宽 · Mipmaps开启 · 北侧遮挡区55% Bayer半透屋檐 + 碰撞r=85</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 12496 / 10254 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=arch_yaolu_main_hall" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=arch_yaolu_main_hall) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 16820 / 10296 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=arch_yaolu_main_hall" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=arch_yaolu_main_hall) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#23</strong><br><span style="color:#82cbb2;font-size:12.5px">宋明古建</span></td>
         <td><strong>江南石拱桥（听雨镇南河道跨桥）</strong><br><code>project/assets/models/world/arch_stone_arch_bridge.glb</code></td>
         <td>静态水密桥洞贯通 · 7.60m跨度 · 对齐河堤缺口x=1055..1275实机通行</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 11500 / 4400 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=arch_stone_arch_bridge" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=arch_stone_arch_bridge) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 10800 / 3998 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=arch_stone_arch_bridge" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=arch_stone_arch_bridge) ↗</a></td>
       </tr>
       <tr>
         <td><strong>#24</strong><br><span style="color:#82cbb2;font-size:12.5px">宋明古建</span></td>
         <td><strong>青岚破庙（青岚山道残殿剑祠）</strong><br><code>project/assets/models/world/arch_qinglan_ruined_temple.glb</code></td>
         <td>静态水密石基 · 8.20m宽 · Mipmaps开启 · 北侧遮挡区55% Bayer半透屋檐 + 碰撞r=115</td>
-        <td>静态双级LOD | LOD0/LOD1 tris: 12500 / 6004 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=arch_qinglan_ruined_temple" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=arch_qinglan_ruined_temple) ↗</a></td>
+        <td>静态双级LOD | LOD0/LOD1 tris: 12596 / 5998 | 水密流形 OK<br><a href="./?viewer=gu&amp;asset=arch_qinglan_ruined_temple" target="_blank" rel="noopener" style="color:#d6b26e">打开实时 3D 审查台 (?asset=arch_qinglan_ruined_temple) ↗</a></td>
       </tr>
     </tbody>
   </table>
 
   <div class="scope-box">
     <strong>诚实说明 · 验证覆盖范围与未执行项边界（遵循 AGENTS.md 与 T2-F16-05）：</strong><br>
-    1. <strong>已完成验证</strong>：全部 24 项 Tripo 资产母盘校验（<code>verify_archive.py</code> 683 文件零误差）、资产清单 SHA-256 与 Tripo 许可协议核验（<code>manifest_guard.py --check</code> 373 项通过）、运行时网格水密性检验（0 边界裂缝）、Godot 4.3 实机三区渲染与碰撞回归、自动化检查套件验证，以及 Web / Linux / Windows 三端构建导出。<br>
+    1. <strong>已完成验证</strong>：全部 24 项 Tripo 资产母盘校验（<code>verify_archive.py</code> 683 文件零误差）、资产清单 SHA-256 与 Tripo 许可协议核验（<code>manifest_guard.py --check</code> 373 项通过）、运行时网格拓扑检验（重点4项 0/0 破洞 · 48/48 网格流形 nm=0、22/24 全闭合）、Godot 4.3 实机三区渲染与碰撞回归、自动化检查套件验证，以及 Web / Linux / Windows 三端构建导出。<br>
     2. <strong>软件渲染遥测说明</strong>：页面所列三区帧耗时与 Draw Calls 采集自云端无头 Xvfb 环境（<code>Mesa llvmpipe</code> CPU 软件光栅化）；在本地浏览器硬件 GPU 下点击上方任意 <code>?viewer=gu&amp;asset=...</code> 按钮可实时查看硬件帧率、切换 <code>① 实机正交 35° / ② 半身 / ③ 微距</code> 机位并按 <code>Space</code> 测试战术凝时。<br>
     3. <strong>真实玩家盲测状态</strong>：5–8 名外部真实目标玩家的独立盲测体验（Gate 5 人工试玩环节）尚未在云端自动化环境中执行，特此如实标注，绝不将自动化测试冒充为真人盲测通过。
   </div>
