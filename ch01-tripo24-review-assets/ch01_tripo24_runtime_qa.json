@@ -1,0 +1,321 @@
+{
+	"humanoids": {
+		"enemy_miasma_shaman": {
+			"anims": [
+				"idle",
+				"run",
+				"slash",
+				"walk"
+			],
+			"bones": 65,
+			"has_dorsal_socket": false,
+			"has_weapon_socket": true,
+			"lod_tris": [
+				10382,
+				10184
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"enemy_rogue_cultivator": {
+			"anims": [
+				"idle",
+				"run",
+				"slash",
+				"walk"
+			],
+			"bones": 65,
+			"has_dorsal_socket": false,
+			"has_weapon_socket": true,
+			"lod_tris": [
+				8500,
+				8200
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"enemy_wood_golem": {
+			"anims": [
+				"idle",
+				"run",
+				"slash",
+				"walk"
+			],
+			"bones": 65,
+			"has_dorsal_socket": false,
+			"has_weapon_socket": false,
+			"lod_tris": [
+				11000,
+				4000
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"gu_changqing_jade": {
+			"anims": [
+				"grip_ref",
+				"idle",
+				"run",
+				"walk",
+				"wuxia/sword_idle",
+				"wuxia/sword_run",
+				"wuxia/sword_slash",
+				"wuxia/sword_slash_1",
+				"wuxia/sword_slash_2",
+				"wuxia/sword_slash_3",
+				"wuxia/sword_slash_combo",
+				"wuxia/sword_walk"
+			],
+			"bones": 87,
+			"has_dorsal_socket": true,
+			"has_weapon_socket": true,
+			"lod_tris": [
+				94422,
+				31159,
+				17940
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"npc_elder": {
+			"anims": [
+				"idle",
+				"walk"
+			],
+			"bones": 65,
+			"has_dorsal_socket": false,
+			"has_weapon_socket": false,
+			"lod_tris": [
+				8000,
+				2900
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"npc_peddler": {
+			"anims": [
+				"idle",
+				"walk"
+			],
+			"bones": 65,
+			"has_dorsal_socket": false,
+			"has_weapon_socket": false,
+			"lod_tris": [
+				8000,
+				2900
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"npc_steward_zhou": {
+			"anims": [
+				"idle",
+				"walk"
+			],
+			"bones": 65,
+			"has_dorsal_socket": false,
+			"has_weapon_socket": false,
+			"lod_tris": [
+				8000,
+				2900
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"pei_zhao": {
+			"anims": [
+				"idle",
+				"run",
+				"slash",
+				"walk"
+			],
+			"bones": 65,
+			"has_dorsal_socket": false,
+			"has_weapon_socket": true,
+			"lod_tris": [
+				12502,
+				6994
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"shen_qinghe": {
+			"anims": [
+				"idle",
+				"run",
+				"slash",
+				"walk"
+			],
+			"bones": 65,
+			"has_dorsal_socket": true,
+			"has_weapon_socket": false,
+			"lod_tris": [
+				12500,
+				4500
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		}
+	},
+	"quadrupeds": {
+		"boss_mist_wolf_king": {
+			"anims": [
+				"idle",
+				"run",
+				"walk"
+			],
+			"bones": 41,
+			"lod_tris": [
+				14498,
+				8664
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"enemy_rot_wolf": {
+			"anims": [
+				"idle",
+				"run",
+				"walk"
+			],
+			"bones": 43,
+			"lod_tris": [
+				9930,
+				9776
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"pet_fire_fox": {
+			"anims": [
+				"idle",
+				"run",
+				"walk"
+			],
+			"bones": 39,
+			"lod_tris": [
+				13698,
+				13410
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		},
+		"pet_spirit_turtle": {
+			"anims": [
+				"idle",
+				"run",
+				"walk"
+			],
+			"bones": 33,
+			"lod_tris": [
+				8002,
+				2900
+			],
+			"loop_linear_ok": true,
+			"ok": true
+		}
+	},
+	"static_assets": {
+		"arch_qinglan_ruined_temple": {
+			"lod_tris": [
+				12500,
+				6004
+			],
+			"ok": true
+		},
+		"arch_stone_arch_bridge": {
+			"lod_tris": [
+				11500,
+				4400
+			],
+			"ok": true
+		},
+		"arch_yaolu_main_hall": {
+			"lod_tris": [
+				12496,
+				10254
+			],
+			"ok": true
+		},
+		"prop_alchemy_cauldron": {
+			"lod_tris": [
+				6498,
+				2400
+			],
+			"ok": true
+		},
+		"prop_gu_broken_jade_box": {
+			"lod_tris": [
+				3400,
+				1250
+			],
+			"ok": true
+		},
+		"prop_shen_herb_basket": {
+			"lod_tris": [
+				16422,
+				16142
+			],
+			"ok": true
+		},
+		"prop_spirit_stele": {
+			"lod_tris": [
+				6500,
+				2400
+			],
+			"ok": true
+		},
+		"wpn_gu_qingfeng_sword": {
+			"lod_tris": [
+				3000,
+				1100
+			],
+			"ok": true
+		},
+		"wpn_gu_scabbard": {
+			"lod_tris": [
+				2800,
+				1050
+			],
+			"ok": true
+		},
+		"wpn_pei_frost_blade": {
+			"lod_tris": [
+				3200,
+				1552
+			],
+			"ok": true
+		},
+		"wpn_rogue_saber": {
+			"lod_tris": [
+				2798,
+				1854
+			],
+			"ok": true
+		},
+		"wpn_shaman_staff": {
+			"lod_tris": [
+				8980,
+				8826
+			],
+			"ok": true
+		}
+	},
+	"live_telemetry": {
+		"cangmu_cave": {
+			"draw_calls": 349,
+			"primitives": 316375,
+			"process_ms": 2036.89
+		},
+		"qinglan_pass": {
+			"draw_calls": 361,
+			"primitives": 531853,
+			"process_ms": 3411.6
+		},
+		"tingyu_town": {
+			"draw_calls": 457,
+			"primitives": 486977,
+			"process_ms": 3081.45
+		}
+	}
+}
