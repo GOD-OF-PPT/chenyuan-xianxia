@@ -1,597 +1,1109 @@
 {
-	"humanoids": {
-		"enemy_miasma_shaman": {
-			"anims": [
-				"idle",
-				"run",
-				"slash",
-				"walk"
-			],
-			"bones": 65,
-			"has_dorsal_socket": false,
-			"has_weapon_socket": true,
-			"lod_tris": [
-				14818,
-				3388
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"enemy_rogue_cultivator": {
-			"anims": [
-				"idle",
-				"run",
-				"slash",
-				"walk"
-			],
-			"bones": 65,
-			"has_dorsal_socket": false,
-			"has_weapon_socket": true,
-			"lod_tris": [
-				12922,
-				3764
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"enemy_wood_golem": {
-			"anims": [
-				"idle",
-				"run",
-				"slash",
-				"walk"
-			],
-			"bones": 65,
-			"has_dorsal_socket": false,
-			"has_weapon_socket": false,
-			"lod_tris": [
-				9800,
-				3400
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"gu_changqing_jade": {
-			"anims": [
-				"grip_ref",
-				"idle",
-				"run",
-				"walk",
-				"wuxia/sword_idle",
-				"wuxia/sword_run",
-				"wuxia/sword_slash",
-				"wuxia/sword_slash_1",
-				"wuxia/sword_slash_2",
-				"wuxia/sword_slash_3",
-				"wuxia/sword_slash_combo",
-				"wuxia/sword_walk"
-			],
-			"bones": 87,
-			"has_dorsal_socket": true,
-			"has_weapon_socket": true,
-			"lod_tris": [
-				94422,
-				31159,
-				17940
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"npc_elder": {
-			"anims": [
-				"idle",
-				"walk"
-			],
-			"bones": 65,
-			"has_dorsal_socket": false,
-			"has_weapon_socket": false,
-			"lod_tris": [
-				8298,
-				2576
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"npc_peddler": {
-			"anims": [
-				"idle",
-				"walk"
-			],
-			"bones": 65,
-			"has_dorsal_socket": false,
-			"has_weapon_socket": false,
-			"lod_tris": [
-				8328,
-				2602
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"npc_steward_zhou": {
-			"anims": [
-				"idle",
-				"walk"
-			],
-			"bones": 65,
-			"has_dorsal_socket": false,
-			"has_weapon_socket": false,
-			"lod_tris": [
-				9516,
-				2618
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"pei_zhao": {
-			"anims": [
-				"idle",
-				"run",
-				"slash",
-				"walk"
-			],
-			"bones": 65,
-			"has_dorsal_socket": false,
-			"has_weapon_socket": true,
-			"lod_tris": [
-				14856,
-				3864
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"shen_qinghe": {
-			"anims": [
-				"idle",
-				"run",
-				"slash",
-				"walk"
-			],
-			"bones": 65,
-			"has_dorsal_socket": true,
-			"has_weapon_socket": false,
-			"lod_tris": [
-				13096,
-				3762
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		}
-	},
-	"quadrupeds": {
-		"boss_mist_wolf_king": {
-			"anims": [
-				"idle",
-				"run",
-				"walk"
-			],
-			"bones": 41,
-			"has_vfx_sockets": true,
-			"lod_tris": [
-				15000,
-				4622
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"enemy_rot_wolf": {
-			"anims": [
-				"idle",
-				"run",
-				"walk"
-			],
-			"bones": 43,
-			"has_vfx_sockets": true,
-			"lod_tris": [
-				11998,
-				3320
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"pet_fire_fox": {
-			"anims": [
-				"idle",
-				"run",
-				"walk"
-			],
-			"bones": 39,
-			"has_vfx_sockets": true,
-			"lod_tris": [
-				15200,
-				2904
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		},
-		"pet_spirit_turtle": {
-			"anims": [
-				"idle",
-				"run",
-				"walk"
-			],
-			"bones": 33,
-			"has_vfx_sockets": true,
-			"lod_tris": [
-				8360,
-				2340
-			],
-			"loop_linear_ok": true,
-			"ok": true
-		}
-	},
-	"static_assets": {
-		"arch_qinglan_ruined_temple": {
-			"lod_tris": [
-				12596,
-				4290
-			],
-			"ok": true
-		},
-		"arch_stone_arch_bridge": {
-			"lod_tris": [
-				10800,
-				3998
-			],
-			"ok": true
-		},
-		"arch_yaolu_main_hall": {
-			"lod_tris": [
-				16820,
-				4332
-			],
-			"ok": true
-		},
-		"prop_alchemy_cauldron": {
-			"lod_tris": [
-				6648,
-				2200
-			],
-			"ok": true
-		},
-		"prop_gu_broken_jade_box": {
-			"lod_tris": [
-				4582,
-				1150
-			],
-			"ok": true
-		},
-		"prop_shen_herb_basket": {
-			"lod_tris": [
-				21530,
-				1530
-			],
-			"ok": true
-		},
-		"prop_spirit_stele": {
-			"lod_tris": [
-				6780,
-				2200
-			],
-			"ok": true
-		},
-		"wpn_gu_qingfeng_sword": {
-			"lod_tris": [
-				4430,
-				1050
-			],
-			"ok": true
-		},
-		"wpn_gu_scabbard": {
-			"lod_tris": [
-				4772,
-				1000
-			],
-			"ok": true
-		},
-		"wpn_pei_frost_blade": {
-			"lod_tris": [
-				4432,
-				1558
-			],
-			"ok": true
-		},
-		"wpn_rogue_saber": {
-			"lod_tris": [
-				4212,
-				1864
-			],
-			"ok": true
-		},
-		"wpn_shaman_staff": {
-			"lod_tris": [
-				10200,
-				1278
-			],
-			"ok": true
-		}
-	},
-	"live_telemetry": {
-		"bridge_walk_ok": true,
-		"cangmu_cave": {
-			"draw_calls": 352,
-			"primitives": 303013,
-			"process_ms": 1476.08,
-			"stele_collision_ok": true
-		},
-		"qinglan_pass": {
-			"draw_calls": 366,
-			"primitives": 392415,
-			"process_ms": 1640.23,
-			"stele_collision_ok": true
-		},
-		"stele_collisions_ok": true,
-		"tingyu_town": {
-			"bridge_end_pos": [
-				1165,
-				1300
-			],
-			"bridge_walk_ok": true,
-			"draw_calls": 459,
-			"primitives": 439637,
-			"process_ms": 3480
-		}
-	},
-	"bridge_walk_ok": true,
-	"mesh_quality": {
-		"npc_elder": {
-			"lod0_tris": 8298,
-			"top200_area": 0.1593,
-			"inv_nrm": 0.0076,
-			"lod1_tris": 2576,
-			"lod1_top200_area": 0.2798,
-			"lod1_inv_nrm": 0.0012,
-			"lod1_paw_tris": 235,
-			"lod1_limbs": {
-				"L_hand": 112,
-				"R_hand": 123
-			}
-		},
-		"npc_peddler": {
-			"lod0_tris": 8328,
-			"top200_area": 0.1592,
-			"inv_nrm": 0.003,
-			"lod1_tris": 2602,
-			"lod1_top200_area": 0.2846,
-			"lod1_inv_nrm": 0.0012,
-			"lod1_paw_tris": 343,
-			"lod1_limbs": {
-				"L_hand": 203,
-				"R_hand": 140
-			}
-		},
-		"npc_steward_zhou": {
-			"lod0_tris": 9516,
-			"top200_area": 0.1248,
-			"inv_nrm": 0.0009,
-			"lod1_tris": 2618,
-			"lod1_top200_area": 0.3136,
-			"lod1_inv_nrm": 0.0008,
-			"lod1_paw_tris": 404,
-			"lod1_limbs": {
-				"L_hand": 189,
-				"R_hand": 215
-			}
-		},
-		"pei_zhao": {
-			"lod0_tris": 14856,
-			"top200_area": 0.0956,
-			"inv_nrm": 0.0096,
-			"lod1_tris": 3864,
-			"lod1_top200_area": 0.2625,
-			"lod1_inv_nrm": 0.0008,
-			"lod1_paw_tris": 309,
-			"lod1_limbs": {
-				"L_hand": 160,
-				"R_hand": 149
-			}
-		},
-		"shen_qinghe": {
-			"lod0_tris": 13096,
-			"top200_area": 0.1098,
-			"inv_nrm": 0.0047,
-			"lod1_tris": 3762,
-			"lod1_top200_area": 0.2493,
-			"lod1_inv_nrm": 0.0003,
-			"lod1_paw_tris": 352,
-			"lod1_limbs": {
-				"L_hand": 187,
-				"R_hand": 165
-			}
-		},
-		"boss_mist_wolf_king": {
-			"lod0_tris": 15000,
-			"top200_area": 0.1435,
-			"inv_nrm": 0.0149,
-			"lod1_tris": 4622,
-			"lod1_top200_area": 0.2262,
-			"lod1_inv_nrm": 0.0002,
-			"lod1_paw_tris": 839,
-			"lod1_limbs": {
-				"0_left": 231,
-				"0_right": 260,
-				"1_left": 86,
-				"1_right": 262
-			}
-		},
-		"enemy_miasma_shaman": {
-			"lod0_tris": 14818,
-			"top200_area": 0.0946,
-			"inv_nrm": 0.0176,
-			"lod1_tris": 3388,
-			"lod1_top200_area": 0.2743,
-			"lod1_inv_nrm": 0.0009,
-			"lod1_paw_tris": 182,
-			"lod1_limbs": {
-				"L_hand": 106,
-				"R_hand": 76
-			}
-		},
-		"enemy_rogue_cultivator": {
-			"lod0_tris": 12922,
-			"top200_area": 0.1072,
-			"inv_nrm": 0.0147,
-			"lod1_tris": 3764,
-			"lod1_top200_area": 0.2822,
-			"lod1_inv_nrm": 0.0013,
-			"lod1_paw_tris": 504,
-			"lod1_limbs": {
-				"L_hand": 234,
-				"R_hand": 270
-			}
-		},
-		"enemy_rot_wolf": {
-			"lod0_tris": 11998,
-			"top200_area": 0.1443,
-			"inv_nrm": 0.0193,
-			"lod1_tris": 3320,
-			"lod1_top200_area": 0.317,
-			"lod1_inv_nrm": 0.0018,
-			"lod1_paw_tris": 717,
-			"lod1_limbs": {
-				"0_left": 208,
-				"0_right": 199,
-				"1_left": 146,
-				"1_right": 164
-			}
-		},
-		"enemy_wood_golem": {
-			"lod0_tris": 9800,
-			"top200_area": 0.1567,
-			"inv_nrm": 0.0042,
-			"lod1_tris": 3400,
-			"lod1_top200_area": 0.4468,
-			"lod1_inv_nrm": 0.0106,
-			"lod1_paw_tris": 631,
-			"lod1_limbs": {
-				"L_hand": 310,
-				"R_hand": 321
-			}
-		},
-		"pet_fire_fox": {
-			"lod0_tris": 15200,
-			"top200_area": 0.171,
-			"inv_nrm": 0.0166,
-			"lod1_tris": 2904,
-			"lod1_top200_area": 0.3093,
-			"lod1_inv_nrm": 0.0003,
-			"lod1_paw_tris": 404,
-			"lod1_limbs": {
-				"0_left": 233,
-				"0_right": 58,
-				"1_left": 31,
-				"1_right": 82
-			}
-		},
-		"pet_spirit_turtle": {
-			"lod0_tris": 8360,
-			"top200_area": 0.1373,
-			"inv_nrm": 0.0013,
-			"lod1_tris": 2340,
-			"lod1_top200_area": 0.2559,
-			"lod1_inv_nrm": 0.0009,
-			"lod1_paw_tris": 536,
-			"lod1_limbs": {
-				"0_left": 144,
-				"0_right": 160,
-				"1_left": 119,
-				"1_right": 113
-			}
-		},
-		"prop_gu_broken_jade_box": {
-			"lod0_tris": 4582,
-			"top200_area": 0.1412,
-			"inv_nrm": 0.0048,
-			"lod1_tris": 1150,
-			"lod1_top200_area": 0.7785,
-			"lod1_inv_nrm": 0.0226
-		},
-		"prop_shen_herb_basket": {
-			"lod0_tris": 21530,
-			"top200_area": 0.0742,
-			"inv_nrm": 0.0166,
-			"lod1_tris": 1530,
-			"lod1_top200_area": 0.3075,
-			"lod1_inv_nrm": 0.0
-		},
-		"wpn_gu_qingfeng_sword": {
-			"lod0_tris": 4430,
-			"top200_area": 0.173,
-			"inv_nrm": 0.0043,
-			"lod1_tris": 1050,
-			"lod1_top200_area": 0.8778,
-			"lod1_inv_nrm": 0.0086
-		},
-		"wpn_gu_scabbard": {
-			"lod0_tris": 4772,
-			"top200_area": 0.1585,
-			"inv_nrm": 0.0038,
-			"lod1_tris": 1000,
-			"lod1_top200_area": 0.9437,
-			"lod1_inv_nrm": 0.013
-		},
-		"wpn_pei_frost_blade": {
-			"lod0_tris": 4432,
-			"top200_area": 0.1508,
-			"inv_nrm": 0.0106,
-			"lod1_tris": 1558,
-			"lod1_top200_area": 0.7992,
-			"lod1_inv_nrm": 0.018
-		},
-		"wpn_rogue_saber": {
-			"lod0_tris": 4212,
-			"top200_area": 0.187,
-			"inv_nrm": 0.0104,
-			"lod1_tris": 1864,
-			"lod1_top200_area": 0.8066,
-			"lod1_inv_nrm": 0.0188
-		},
-		"wpn_shaman_staff": {
-			"lod0_tris": 10200,
-			"top200_area": 0.151,
-			"inv_nrm": 0.0225,
-			"lod1_tris": 1278,
-			"lod1_top200_area": 0.3186,
-			"lod1_inv_nrm": 0.0
-		},
-		"arch_qinglan_ruined_temple": {
-			"lod0_tris": 12596,
-			"top200_area": 0.1744,
-			"inv_nrm": 0.0125,
-			"lod1_tris": 4290,
-			"lod1_top200_area": 0.3108,
-			"lod1_inv_nrm": 0.0014
-		},
-		"arch_stone_arch_bridge": {
-			"lod0_tris": 10800,
-			"top200_area": 0.1681,
-			"inv_nrm": 0.0011,
-			"lod1_tris": 3998,
-			"lod1_top200_area": 0.3148,
-			"lod1_inv_nrm": 0.0025
-		},
-		"arch_yaolu_main_hall": {
-			"lod0_tris": 16820,
-			"top200_area": 0.0819,
-			"inv_nrm": 0.0151,
-			"lod1_tris": 4332,
-			"lod1_top200_area": 0.3034,
-			"lod1_inv_nrm": 0.0012
-		},
-		"prop_alchemy_cauldron": {
-			"lod0_tris": 6648,
-			"top200_area": 0.1466,
-			"inv_nrm": 0.0066,
-			"lod1_tris": 2200,
-			"lod1_top200_area": 0.7262,
-			"lod1_inv_nrm": 0.0159
-		},
-		"prop_spirit_stele": {
-			"lod0_tris": 6780,
-			"top200_area": 0.1506,
-			"inv_nrm": 0.0021,
-			"lod1_tris": 2200,
-			"lod1_top200_area": 0.4733,
-			"lod1_inv_nrm": 0.0095
-		}
-	}
+  "humanoids": {
+    "enemy_miasma_shaman": {
+      "anims": [
+        "idle",
+        "run",
+        "slash",
+        "walk"
+      ],
+      "bones": 65,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0.005,
+      "ground_ok": true,
+      "has_dorsal_socket": false,
+      "has_scabbard": false,
+      "has_weapon_socket": true,
+      "lod_tris": [
+        14152,
+        3322
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true,
+      "weapon_tip_z_m": -0.808
+    },
+    "enemy_rogue_cultivator": {
+      "anims": [
+        "idle",
+        "run",
+        "slash",
+        "walk"
+      ],
+      "bones": 65,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0.006,
+      "ground_ok": true,
+      "has_dorsal_socket": false,
+      "has_scabbard": false,
+      "has_weapon_socket": true,
+      "lod_tris": [
+        12728,
+        3384
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true,
+      "weapon_tip_z_m": -0.814
+    },
+    "enemy_wood_golem": {
+      "anims": [
+        "idle",
+        "run",
+        "slash",
+        "walk"
+      ],
+      "bones": 65,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0.007,
+      "ground_ok": true,
+      "has_dorsal_socket": false,
+      "has_scabbard": false,
+      "has_weapon_socket": false,
+      "lod_tris": [
+        9800,
+        3400
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true,
+      "weapon_tip_z_m": -0.805
+    },
+    "gu_changqing_jade": {
+      "anims": [
+        "grip_ref",
+        "idle",
+        "run",
+        "walk",
+        "wuxia/sword_idle",
+        "wuxia/sword_run",
+        "wuxia/sword_slash",
+        "wuxia/sword_slash_1",
+        "wuxia/sword_slash_2",
+        "wuxia/sword_slash_3",
+        "wuxia/sword_slash_combo",
+        "wuxia/sword_walk"
+      ],
+      "bones": 87,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0,
+      "ground_ok": true,
+      "has_dorsal_socket": true,
+      "has_scabbard": true,
+      "has_weapon_socket": true,
+      "lod_tris": [
+        95420,
+        31488,
+        18128
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true,
+      "weapon_tip_z_m": -0.805
+    },
+    "npc_elder": {
+      "anims": [
+        "idle",
+        "walk"
+      ],
+      "bones": 65,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0.004,
+      "ground_ok": true,
+      "has_dorsal_socket": false,
+      "has_scabbard": false,
+      "has_weapon_socket": false,
+      "lod_tris": [
+        8298,
+        2576
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true,
+      "weapon_tip_z_m": -0.805
+    },
+    "npc_peddler": {
+      "anims": [
+        "idle",
+        "walk"
+      ],
+      "bones": 65,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0.005,
+      "ground_ok": true,
+      "has_dorsal_socket": false,
+      "has_scabbard": false,
+      "has_weapon_socket": false,
+      "lod_tris": [
+        8328,
+        2602
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true,
+      "weapon_tip_z_m": -0.805
+    },
+    "npc_steward_zhou": {
+      "anims": [
+        "idle",
+        "walk"
+      ],
+      "bones": 65,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0.006,
+      "ground_ok": true,
+      "has_dorsal_socket": false,
+      "has_scabbard": false,
+      "has_weapon_socket": false,
+      "lod_tris": [
+        8078,
+        2572
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true,
+      "weapon_tip_z_m": -0.805
+    },
+    "pei_zhao": {
+      "anims": [
+        "idle",
+        "run",
+        "slash",
+        "walk"
+      ],
+      "bones": 65,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0.006,
+      "ground_ok": true,
+      "has_dorsal_socket": false,
+      "has_scabbard": true,
+      "has_weapon_socket": true,
+      "lod_tris": [
+        13740,
+        3718
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true,
+      "weapon_tip_z_m": -0.9
+    },
+    "shen_qinghe": {
+      "anims": [
+        "idle",
+        "run",
+        "slash",
+        "walk"
+      ],
+      "bones": 65,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0.005,
+      "ground_ok": true,
+      "has_dorsal_socket": true,
+      "has_scabbard": false,
+      "has_weapon_socket": false,
+      "lod_tris": [
+        12394,
+        3426
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true,
+      "weapon_tip_z_m": -0.805
+    }
+  },
+  "quadrupeds": {
+    "boss_mist_wolf_king": {
+      "anims": [
+        "idle",
+        "run",
+        "walk"
+      ],
+      "bones": 41,
+      "down_zero_dt_ok": true,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": -0.053,
+      "ground_ok": true,
+      "has_vfx_sockets": true,
+      "lod_tris": [
+        15000,
+        5094
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true
+    },
+    "enemy_rot_wolf": {
+      "anims": [
+        "idle",
+        "run",
+        "walk"
+      ],
+      "bones": 43,
+      "down_zero_dt_ok": true,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": -0.022,
+      "ground_ok": true,
+      "has_vfx_sockets": true,
+      "lod_tris": [
+        11998,
+        3320
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true
+    },
+    "pet_fire_fox": {
+      "anims": [
+        "idle",
+        "run",
+        "walk"
+      ],
+      "bones": 39,
+      "down_zero_dt_ok": true,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": -0.033,
+      "ground_ok": true,
+      "has_vfx_sockets": true,
+      "lod_tris": [
+        15200,
+        2904
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true
+    },
+    "pet_spirit_turtle": {
+      "anims": [
+        "idle",
+        "run",
+        "walk"
+      ],
+      "bones": 33,
+      "down_zero_dt_ok": true,
+      "forward_plus_z_ok": true,
+      "ground_min_y_m": 0.002,
+      "ground_ok": true,
+      "has_vfx_sockets": true,
+      "lod_tris": [
+        8360,
+        2340
+      ],
+      "loop_linear_ok": true,
+      "loop_none_ok": true,
+      "ok": true
+    }
+  },
+  "static_assets": {
+    "arch_qinglan_ruined_temple": {
+      "ground_min_y_m": 0,
+      "ground_ok": true,
+      "lod_tris": [
+        12596,
+        4290
+      ],
+      "ok": true
+    },
+    "arch_stone_arch_bridge": {
+      "ground_min_y_m": 0,
+      "ground_ok": true,
+      "lod_tris": [
+        10800,
+        3998
+      ],
+      "ok": true
+    },
+    "arch_yaolu_main_hall": {
+      "ground_min_y_m": 0,
+      "ground_ok": true,
+      "lod_tris": [
+        15648,
+        4186
+      ],
+      "ok": true
+    },
+    "prop_alchemy_cauldron": {
+      "ground_min_y_m": 0,
+      "ground_ok": true,
+      "lod_tris": [
+        6648,
+        2200
+      ],
+      "ok": true
+    },
+    "prop_gu_broken_jade_box": {
+      "ground_min_y_m": -0.459,
+      "ground_ok": true,
+      "lod_tris": [
+        3780,
+        1248
+      ],
+      "ok": true
+    },
+    "prop_shen_herb_basket": {
+      "ground_min_y_m": -0.269,
+      "ground_ok": true,
+      "lod_tris": [
+        20844,
+        778
+      ],
+      "ok": true
+    },
+    "prop_spirit_stele": {
+      "ground_min_y_m": 0,
+      "ground_ok": true,
+      "lod_tris": [
+        6780,
+        2200
+      ],
+      "ok": true
+    },
+    "wpn_gu_qingfeng_sword": {
+      "ground_min_y_m": -0.056,
+      "ground_ok": true,
+      "lod_tris": [
+        3722,
+        1144
+      ],
+      "ok": true
+    },
+    "wpn_gu_scabbard": {
+      "ground_min_y_m": -0.042,
+      "ground_ok": true,
+      "lod_tris": [
+        3514,
+        1000
+      ],
+      "ok": true
+    },
+    "wpn_pei_frost_blade": {
+      "ground_min_y_m": -0.067,
+      "ground_ok": true,
+      "lod_tris": [
+        3736,
+        1052
+      ],
+      "ok": true
+    },
+    "wpn_rogue_saber": {
+      "ground_min_y_m": -0.04,
+      "ground_ok": true,
+      "lod_tris": [
+        3530,
+        994
+      ],
+      "ok": true
+    },
+    "wpn_shaman_staff": {
+      "ground_min_y_m": -0.062,
+      "ground_ok": true,
+      "lod_tris": [
+        10200,
+        1278
+      ],
+      "ok": true
+    }
+  },
+  "live_telemetry": {
+    "bridge_walk_ok": true,
+    "cangmu_cave": {
+      "draw_calls": 354,
+      "primitives": 433537,
+      "process_ms": 4467.58,
+      "stele_collision_ok": true
+    },
+    "qinglan_pass": {
+      "draw_calls": 368,
+      "primitives": 604539,
+      "process_ms": 5671.98,
+      "stele_collision_ok": true
+    },
+    "stele_collisions_ok": true,
+    "tingyu_town": {
+      "bridge_end_pos": [
+        1165,
+        1300
+      ],
+      "bridge_walk_ok": true,
+      "draw_calls": 461,
+      "landmarks_lod_registered": 4,
+      "primitives": 529849,
+      "process_ms": 6011.48
+    }
+  },
+  "failures": [],
+  "overall_pass": true,
+  "bridge_walk_ok": true,
+  "mesh_quality": {
+    "npc_elder": {
+      "sha256": "24cc17658856fb2d71be77a28319ebf017a71caab090f5af466390d3c7dd0ac9",
+      "size_bytes": 1420952,
+      "lod0_tris": 8298,
+      "lod0_budget": 7600,
+      "lod0_budget_ratio": 1.0918,
+      "top200_area": 0.1593,
+      "inv_nrm": 0.0076,
+      "lod0_signed_vol": 0.090467,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -362,
+      "lod1_tris": 2576,
+      "lod1_budget": 2600,
+      "lod1_budget_ratio": 0.9908,
+      "lod1_top200_area": 0.2798,
+      "lod1_inv_nrm": 0.0012,
+      "lod1_signed_vol": 0.058216,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -153,
+      "lod0_head_tris": 3190,
+      "lod0_paw_tris": 1070,
+      "lod1_paw_tris": 235,
+      "lod1_limbs": {
+        "L_hand": 112,
+        "R_hand": 123
+      }
+    },
+    "npc_peddler": {
+      "sha256": "b1714d87762c322b1fe47027a3795e7137420e5a5652cb331d625aab07f9e9cd",
+      "size_bytes": 1229432,
+      "lod0_tris": 8328,
+      "lod0_budget": 7600,
+      "lod0_budget_ratio": 1.0958,
+      "top200_area": 0.1592,
+      "inv_nrm": 0.003,
+      "lod0_signed_vol": 0.1056,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -156,
+      "lod1_tris": 2602,
+      "lod1_budget": 2600,
+      "lod1_budget_ratio": 1.0008,
+      "lod1_top200_area": 0.2846,
+      "lod1_inv_nrm": 0.0012,
+      "lod1_signed_vol": 0.103802,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -156,
+      "lod0_head_tris": 2388,
+      "lod0_paw_tris": 1359,
+      "lod1_paw_tris": 343,
+      "lod1_limbs": {
+        "L_hand": 203,
+        "R_hand": 140
+      }
+    },
+    "npc_steward_zhou": {
+      "sha256": "ef34facca0f4350002d2a76e95e51c8f873c636d59a357abf87a3f521aac3c2c",
+      "size_bytes": 1301684,
+      "lod0_tris": 8078,
+      "lod0_budget": 7600,
+      "lod0_budget_ratio": 1.0629,
+      "top200_area": 0.2471,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.120967,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -64,
+      "lod1_tris": 2572,
+      "lod1_budget": 2600,
+      "lod1_budget_ratio": 0.9892,
+      "lod1_top200_area": 0.3281,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.118754,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -64,
+      "lod0_head_tris": 3298,
+      "lod0_paw_tris": 1426,
+      "lod1_paw_tris": 404,
+      "lod1_limbs": {
+        "L_hand": 189,
+        "R_hand": 215
+      }
+    },
+    "pei_zhao": {
+      "sha256": "bd1e75cf28cbaee46b57f4656e18fd6eb0f70f64349b52007775992434bbeddc",
+      "size_bytes": 2798140,
+      "lod0_tris": 13740,
+      "lod0_budget": 12800,
+      "lod0_budget_ratio": 1.0734,
+      "top200_area": 0.1484,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.079653,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -1246,
+      "lod1_tris": 3718,
+      "lod1_budget": 4000,
+      "lod1_budget_ratio": 0.9295,
+      "lod1_top200_area": 0.2992,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.071376,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -329,
+      "lod0_head_tris": 8824,
+      "lod0_paw_tris": 1015,
+      "lod1_paw_tris": 294,
+      "lod1_limbs": {
+        "L_hand": 149,
+        "R_hand": 145
+      }
+    },
+    "shen_qinghe": {
+      "sha256": "b51ea03b4dfe110e7b213f20ec9dd4219373ad82432f4560231d884d128d61cb",
+      "size_bytes": 2144620,
+      "lod0_tris": 12394,
+      "lod0_budget": 11500,
+      "lod0_budget_ratio": 1.0777,
+      "top200_area": 0.145,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.078672,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -358,
+      "lod1_tris": 3426,
+      "lod1_budget": 3800,
+      "lod1_budget_ratio": 0.9016,
+      "lod1_top200_area": 0.3995,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.001315,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -241,
+      "lod0_head_tris": 5594,
+      "lod0_paw_tris": 1816,
+      "lod1_paw_tris": 319,
+      "lod1_limbs": {
+        "L_hand": 171,
+        "R_hand": 148
+      }
+    },
+    "boss_mist_wolf_king": {
+      "sha256": "13358f14a3b037ec300181e42f03ea4871d00e7335639e3f3136058dbd09d3b7",
+      "size_bytes": 3557404,
+      "lod0_tris": 15000,
+      "lod0_budget": 15000,
+      "lod0_budget_ratio": 1.0,
+      "top200_area": 0.1435,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 1.592732,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -1258,
+      "lod1_tris": 5094,
+      "lod1_budget": 4800,
+      "lod1_budget_ratio": 1.0613,
+      "lod1_top200_area": 0.396,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.075446,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -657,
+      "lod0_head_tris": 8980,
+      "lod0_paw_tris": 1797,
+      "lod1_paw_tris": 566,
+      "lod1_limbs": {
+        "0_left": 124,
+        "0_right": 155,
+        "1_left": 26,
+        "1_right": 261
+      }
+    },
+    "enemy_miasma_shaman": {
+      "sha256": "3612ec325f1713ee56f5a6ab18bc4493fdddc44b7e53308cfaa4148e62ae5d35",
+      "size_bytes": 3187388,
+      "lod0_tris": 14152,
+      "lod0_budget": 13200,
+      "lod0_budget_ratio": 1.0721,
+      "top200_area": 0.1256,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.077542,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -1706,
+      "lod1_tris": 3322,
+      "lod1_budget": 3100,
+      "lod1_budget_ratio": 1.0716,
+      "lod1_top200_area": 0.3564,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.013219,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -383,
+      "lod0_head_tris": 7667,
+      "lod0_paw_tris": 595,
+      "lod1_paw_tris": 115,
+      "lod1_limbs": {
+        "L_hand": 74,
+        "R_hand": 41
+      }
+    },
+    "enemy_rogue_cultivator": {
+      "sha256": "f77a2bba8b74bb61d081aadf8bb42cd1e69b82c1ab84843dae44353792c056d1",
+      "size_bytes": 2848880,
+      "lod0_tris": 12728,
+      "lod0_budget": 11800,
+      "lod0_budget_ratio": 1.0786,
+      "top200_area": 0.1162,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.119941,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -1350,
+      "lod1_tris": 3384,
+      "lod1_budget": 3100,
+      "lod1_budget_ratio": 1.0916,
+      "lod1_top200_area": 0.4739,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.036504,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -391,
+      "lod0_head_tris": 5645,
+      "lod0_paw_tris": 509,
+      "lod1_paw_tris": 503,
+      "lod1_limbs": {
+        "L_hand": 234,
+        "R_hand": 269
+      }
+    },
+    "enemy_rot_wolf": {
+      "sha256": "3b79447fb3c22787ad1db941c16be0f6b35cfaaf2a53b48c25daed11f6e024e5",
+      "size_bytes": 2475056,
+      "lod0_tris": 11998,
+      "lod0_budget": 12000,
+      "lod0_budget_ratio": 0.9998,
+      "top200_area": 0.1443,
+      "inv_nrm": 0.0193,
+      "lod0_signed_vol": 0.117016,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -1450,
+      "lod1_tris": 3320,
+      "lod1_budget": 3000,
+      "lod1_budget_ratio": 1.1067,
+      "lod1_top200_area": 0.317,
+      "lod1_inv_nrm": 0.0018,
+      "lod1_signed_vol": 0.049835,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -291,
+      "lod0_head_tris": 5820,
+      "lod0_paw_tris": 714,
+      "lod1_paw_tris": 717,
+      "lod1_limbs": {
+        "0_left": 208,
+        "0_right": 199,
+        "1_left": 146,
+        "1_right": 164
+      }
+    },
+    "enemy_wood_golem": {
+      "sha256": "d08c9aa5fe03c41e802ec2000bc790d91a8bb60931cab503bb863566766eaaec",
+      "size_bytes": 1702708,
+      "lod0_tris": 9800,
+      "lod0_budget": 9800,
+      "lod0_budget_ratio": 1.0,
+      "top200_area": 0.1567,
+      "inv_nrm": 0.0042,
+      "lod0_signed_vol": 0.381948,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -214,
+      "lod1_tris": 3400,
+      "lod1_budget": 3400,
+      "lod1_budget_ratio": 1.0,
+      "lod1_top200_area": 0.4468,
+      "lod1_inv_nrm": 0.0106,
+      "lod1_signed_vol": 0.358683,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -214,
+      "lod0_head_tris": 2265,
+      "lod0_paw_tris": 1883,
+      "lod1_paw_tris": 631,
+      "lod1_limbs": {
+        "L_hand": 310,
+        "R_hand": 321
+      }
+    },
+    "pet_fire_fox": {
+      "sha256": "11dbaf45c6bb85562fa7957077cffa2e7f1eb9ea87ed04def13d2575f20b3867",
+      "size_bytes": 2741056,
+      "lod0_tris": 15200,
+      "lod0_budget": 15200,
+      "lod0_budget_ratio": 1.0,
+      "top200_area": 0.171,
+      "inv_nrm": 0.0166,
+      "lod0_signed_vol": 0.095216,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -2100,
+      "lod1_tris": 2904,
+      "lod1_budget": 3400,
+      "lod1_budget_ratio": 0.8541,
+      "lod1_top200_area": 0.3093,
+      "lod1_inv_nrm": 0.0003,
+      "lod1_signed_vol": 0.033079,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -264,
+      "lod0_head_tris": 2934,
+      "lod0_paw_tris": 407,
+      "lod1_paw_tris": 404,
+      "lod1_limbs": {
+        "0_left": 233,
+        "0_right": 58,
+        "1_left": 31,
+        "1_right": 82
+      }
+    },
+    "pet_spirit_turtle": {
+      "sha256": "22c9fcbaf5014c63c662fadd5f6422ea04a3c2e836f04cae8f4fe5e991019a1f",
+      "size_bytes": 1257140,
+      "lod0_tris": 8360,
+      "lod0_budget": 7600,
+      "lod0_budget_ratio": 1.1,
+      "top200_area": 0.1373,
+      "inv_nrm": 0.0013,
+      "lod0_signed_vol": 0.140681,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -30,
+      "lod1_tris": 2340,
+      "lod1_budget": 2600,
+      "lod1_budget_ratio": 0.9,
+      "lod1_top200_area": 0.2559,
+      "lod1_inv_nrm": 0.0009,
+      "lod1_signed_vol": 0.140362,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -30,
+      "lod0_head_tris": 2326,
+      "lod0_paw_tris": 3119,
+      "lod1_paw_tris": 536,
+      "lod1_limbs": {
+        "0_left": 144,
+        "0_right": 160,
+        "1_left": 119,
+        "1_right": 113
+      }
+    },
+    "prop_gu_broken_jade_box": {
+      "sha256": "e9ac3233e1cd7c3246109aa4de8142c3a0874b251c95eea2dfae46b35e57068d",
+      "size_bytes": 405088,
+      "lod0_tris": 3780,
+      "lod0_budget": 3400,
+      "lod0_budget_ratio": 1.1118,
+      "top200_area": 0.2207,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.042924,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -76,
+      "lod1_tris": 1248,
+      "lod1_budget": 1150,
+      "lod1_budget_ratio": 1.0852,
+      "lod1_top200_area": 0.6626,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.042943,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -76
+    },
+    "prop_shen_herb_basket": {
+      "sha256": "276b5ceb3bede5d8631aaf29ccc978746b72dd147c3b33f2465e8040744d7197",
+      "size_bytes": 1897928,
+      "lod0_tris": 20844,
+      "lod0_budget": 19500,
+      "lod0_budget_ratio": 1.0689,
+      "top200_area": 0.0952,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.02651,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -3224,
+      "lod1_tris": 778,
+      "lod1_budget": 1250,
+      "lod1_budget_ratio": 0.6224,
+      "lod1_top200_area": 0.7884,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.024165,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -106
+    },
+    "wpn_gu_qingfeng_sword": {
+      "sha256": "f3f20cb3ade92fb226e199be034fd021d152d65e730889aeb43475250651eae6",
+      "size_bytes": 457612,
+      "lod0_tris": 3722,
+      "lod0_budget": 3400,
+      "lod0_budget_ratio": 1.0947,
+      "top200_area": 0.2786,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.000817,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -120,
+      "lod1_tris": 1144,
+      "lod1_budget": 1050,
+      "lod1_budget_ratio": 1.0895,
+      "lod1_top200_area": 0.7955,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.000776,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -120
+    },
+    "wpn_gu_scabbard": {
+      "sha256": "506b6c0f03215e69f1a4cf241efc3cef2d5460d53b5a679cc2f8652af995026f",
+      "size_bytes": 386808,
+      "lod0_tris": 3514,
+      "lod0_budget": 3200,
+      "lod0_budget_ratio": 1.0981,
+      "top200_area": 0.3251,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.00045,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -144,
+      "lod1_tris": 1000,
+      "lod1_budget": 1000,
+      "lod1_budget_ratio": 1.0,
+      "lod1_top200_area": 0.9437,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 6.6e-05,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -144
+    },
+    "wpn_pei_frost_blade": {
+      "sha256": "dc1f51d7d4b5342cb6a108a55a313ec490d5b53be376a7e3a78d8c4851332fc5",
+      "size_bytes": 493212,
+      "lod0_tris": 3736,
+      "lod0_budget": 3400,
+      "lod0_budget_ratio": 1.0988,
+      "top200_area": 0.2485,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.000783,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -260,
+      "lod1_tris": 1052,
+      "lod1_budget": 1100,
+      "lod1_budget_ratio": 0.9564,
+      "lod1_top200_area": 0.7082,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.000313,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -64
+    },
+    "wpn_rogue_saber": {
+      "sha256": "8070893ffe1b19a68dd9f7d7dbf22ef922f65123c277a607296ef059ccda696e",
+      "size_bytes": 473840,
+      "lod0_tris": 3530,
+      "lod0_budget": 3200,
+      "lod0_budget_ratio": 1.1031,
+      "top200_area": 0.322,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 0.000337,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -356,
+      "lod1_tris": 994,
+      "lod1_budget": 1000,
+      "lod1_budget_ratio": 0.994,
+      "lod1_top200_area": 0.8154,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.000382,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -169
+    },
+    "wpn_shaman_staff": {
+      "sha256": "902d6210043e4c732374417f2dd0db043022e1baabad6890ccd781cdad0b1b2f",
+      "size_bytes": 825728,
+      "lod0_tris": 10200,
+      "lod0_budget": 10200,
+      "lod0_budget_ratio": 1.0,
+      "top200_area": 0.151,
+      "inv_nrm": 0.0225,
+      "lod0_signed_vol": 0.00102,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -1940,
+      "lod1_tris": 1278,
+      "lod1_budget": 1150,
+      "lod1_budget_ratio": 1.1113,
+      "lod1_top200_area": 0.3186,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 0.000463,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": 38
+    },
+    "arch_qinglan_ruined_temple": {
+      "sha256": "576c22d5ec4cb24320636fdfa289990b086258bd73edcce0e4a6e197c70728ac",
+      "size_bytes": 1430916,
+      "lod0_tris": 12596,
+      "lod0_budget": 11800,
+      "lod0_budget_ratio": 1.0675,
+      "top200_area": 0.1744,
+      "inv_nrm": 0.0125,
+      "lod0_signed_vol": 119.89032,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -1064,
+      "lod1_tris": 4290,
+      "lod1_budget": 4400,
+      "lod1_budget_ratio": 0.975,
+      "lod1_top200_area": 0.3108,
+      "lod1_inv_nrm": 0.0014,
+      "lod1_signed_vol": 26.866226,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -452
+    },
+    "arch_stone_arch_bridge": {
+      "sha256": "fe9f1237d4bfe30a304bb663cbdab5c97de867672baaef09d95919f53c5a0e7c",
+      "size_bytes": 970428,
+      "lod0_tris": 10800,
+      "lod0_budget": 10800,
+      "lod0_budget_ratio": 1.0,
+      "top200_area": 0.1681,
+      "inv_nrm": 0.0011,
+      "lod0_signed_vol": 18.276796,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -2,
+      "lod1_tris": 3998,
+      "lod1_budget": 4000,
+      "lod1_budget_ratio": 0.9995,
+      "lod1_top200_area": 0.3148,
+      "lod1_inv_nrm": 0.0025,
+      "lod1_signed_vol": 18.241121,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -2
+    },
+    "arch_yaolu_main_hall": {
+      "sha256": "7dc33646d9f0d364460e473c34dc7a5ffa66ae1ed73c883aa5e6cfd4d126d9ee",
+      "size_bytes": 1948516,
+      "lod0_tris": 15648,
+      "lod0_budget": 14800,
+      "lod0_budget_ratio": 1.0573,
+      "top200_area": 0.1231,
+      "inv_nrm": 0.0,
+      "lod0_signed_vol": 114.536934,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -1828,
+      "lod1_tris": 4186,
+      "lod1_budget": 4500,
+      "lod1_budget_ratio": 0.9302,
+      "lod1_top200_area": 0.3447,
+      "lod1_inv_nrm": 0.0,
+      "lod1_signed_vol": 46.272053,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -322
+    },
+    "prop_alchemy_cauldron": {
+      "sha256": "f5d68a785adf57bc2ea4d32432e57bd36ab50038138898831ac54d8f43593619",
+      "size_bytes": 725160,
+      "lod0_tris": 6648,
+      "lod0_budget": 6000,
+      "lod0_budget_ratio": 1.108,
+      "top200_area": 0.1466,
+      "inv_nrm": 0.0066,
+      "lod0_signed_vol": 0.368723,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -354,
+      "lod1_tris": 2200,
+      "lod1_budget": 2200,
+      "lod1_budget_ratio": 1.0,
+      "lod1_top200_area": 0.7262,
+      "lod1_inv_nrm": 0.0159,
+      "lod1_signed_vol": 0.383439,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -354
+    },
+    "prop_spirit_stele": {
+      "sha256": "490d2eb28c2a07d2f4aa69d95454d1982461111703816ae8144894506a9789bf",
+      "size_bytes": 646108,
+      "lod0_tris": 6780,
+      "lod0_budget": 6000,
+      "lod0_budget_ratio": 1.13,
+      "top200_area": 0.1506,
+      "inv_nrm": 0.0021,
+      "lod0_signed_vol": 1.038082,
+      "lod0_bnd": 0,
+      "lod0_nm": 0,
+      "lod0_deg": 0,
+      "lod0_euler_chi": -50,
+      "lod1_tris": 2200,
+      "lod1_budget": 2200,
+      "lod1_budget_ratio": 1.0,
+      "lod1_top200_area": 0.4733,
+      "lod1_inv_nrm": 0.0095,
+      "lod1_signed_vol": 1.036154,
+      "lod1_bnd": 0,
+      "lod1_nm": 0,
+      "lod1_deg": 0,
+      "lod1_euler_chi": -50
+    }
+  },
+  "compose_failures": [],
+  "build_tag": "54a64f72",
+  "commit_sha": "54a64f72b93bdcb713eb5c23cec55eb53ec9f602"
 }

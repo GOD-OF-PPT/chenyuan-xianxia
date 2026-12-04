@@ -96,13 +96,14 @@ body {
 
 		<div id="status">
 			<div id="status-title">《尘缘问道》</div>
-			<div id="status-sub">第一卷 · 山雨欲来风满楼（青岚境 v0.9.0-slice）</div>
+			<div id="status-sub">第一卷 · 山雨欲来风满楼（青岚境 v0.9.1-slice · 54a64f72）</div>
 			<div id="status-bar-bg"><div id="status-bar-fill"></div></div>
 			<div id="status-detail">正在连接云端画卷分片...</div>
 			<div id="status-notice"></div>
 		</div>
 
 		<script>
+window.__BUILD_TAG__ = "54a64f72";
 (function shieldSandboxAPIs() {
 	let idbGetterOk = false;
 	try {
@@ -187,7 +188,7 @@ body {
 
 	async function fetchOneChunk(part, preferGz) {
 		const useGz = preferGz && typeof DecompressionStream !== 'undefined' && part.gz_size < part.size * 0.75;
-		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=72967910';
+		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=54a64f72';
 		for (let attempt = 1; attempt <= 4; attempt++) {
 			try {
 				const resp = await origFetch(url);
@@ -262,7 +263,7 @@ body {
 	};
 })();
 		</script>
-		<script src="index.js?b=72967910"></script>
+		<script src="index.js?b=54a64f72"></script>
 		<script>
 async function probeIndexedDBAvailable() {
 	if (!window.__IDB_GETTER_OK__) return false;
@@ -385,7 +386,7 @@ async function probeWasmCspAllowed() {
 		"ensureCrossOriginIsolationHeaders": false,
 		"executable": "index",
 		"experimentalVK": false,
-		"fileSizes": {"index.pck": 51085600, "index.wasm": 35376909},
+		"fileSizes": {"index.pck": 53250736, "index.wasm": 35376909},
 		"focusCanvas": true,
 		"gdextensionLibs": [],
 		"persistentPaths": idbOk ? ["/userfs"] : []

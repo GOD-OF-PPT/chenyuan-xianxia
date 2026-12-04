@@ -1,249 +1,125 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-build-tag="54a64f72">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>《尘缘问道》顾长青 3D 模型与动作专项返修核验台 · v0.8.2 (2026-12-03)</title>
+<title>《尘缘问道》顾长青 3D 模型、绑定、全动作与实机闭环核验台 · v0.9.1 (54a64f72)</title>
+<script>window.__BUILD_TAG__ = "54a64f72";</script>
 <style>
   :root {
-    --bg: #111415;
-    --card: #191e20;
-    --card-alt: #15191b;
-    --border: #685638;
-    --gold: #d6b26e;
-    --jade: #82cbb2;
-    --warn: #e0a960;
-    --txt: #e8e2d5;
-    --sub: #a8b5b0;
+    --bg: #111415; --card: #191e20; --card-alt: #15191b; --border: #685638;
+    --gold: #d6b26e; --jade: #82cbb2; --warn: #e0a960; --txt: #e8e2d5; --sub: #a8b5b0;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 26px 22px 72px;
-    background: var(--bg); color: var(--txt);
-    font-family: "Noto Serif SC", "Source Han Serif SC", "PingFang SC", "Microsoft YaHei", serif;
-    line-height: 1.62;
+    margin: 0; padding: 26px 22px 72px; background: var(--bg); color: var(--txt);
+    font-family: "Noto Serif SC", "Source Han Serif SC", "PingFang SC", "Microsoft YaHei", serif; line-height: 1.62;
   }
-  .wrap { max-width: 1560px; margin: 0 auto; }
+  .wrap { max-width: 1580px; margin: 0 auto; }
   .hero {
     background: linear-gradient(135deg, #1d2325 0%, #141819 100%);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 22px 28px; margin-bottom: 24px;
+    border: 1px solid var(--border); border-radius: 8px; padding: 22px 28px; margin-bottom: 24px;
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
   }
   .hero h1 { margin: 0 0 6px; font-size: 24px; color: var(--gold); }
-  .hero p { margin: 0; font-size: 14.5px; color: var(--sub); max-width: 960px; }
-  .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero p { margin: 0; font-size: 14.5px; color: var(--sub); max-width: 980px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
   .btn {
-    display: inline-block; padding: 11px 20px; border-radius: 6px;
-    text-decoration: none; font-weight: bold; font-size: 15px;
-    border: 1px solid var(--gold); transition: transform 0.15s ease;
+    display: inline-block; padding: 10px 18px; border-radius: 6px; text-decoration: none;
+    font-weight: bold; font-size: 14.5px; border: 1px solid var(--gold);
   }
-  .btn:hover { transform: translateY(-1px); }
   .btn-primary { background: #295f4f; color: #fff9ee; }
   .btn-sec { background: #232829; color: var(--gold); }
-  h2 {
-    font-size: 20px; color: var(--gold);
-    border-left: 4px solid var(--jade); padding-left: 12px; margin: 30px 0 14px;
-  }
-  .kpi-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 22px;
-  }
-  .kpi {
-    background: var(--card); border: 1px solid #323c3a; border-radius: 6px; padding: 12px 15px;
-  }
+  h2 { font-size: 20px; color: var(--gold); border-left: 4px solid var(--jade); padding-left: 12px; margin: 30px 0 14px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .kpi { background: var(--card); border: 1px solid #323c3a; border-radius: 6px; padding: 12px 15px; }
   .kpi .k-lbl { font-size: 12.5px; color: var(--sub); }
-  .kpi .k-val { font-size: 20px; font-weight: bold; color: var(--jade); margin: 3px 0; }
+  .kpi .k-val { font-size: 19.5px; font-weight: bold; color: var(--jade); margin: 3px 0; }
   .kpi .k-sub { font-size: 12px; color: #8c9a95; }
-  .anim-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px;
-  }
-  .card {
-    background: var(--card); border: 1px solid #35403e; border-radius: 8px; overflow: hidden;
-  }
+  .anim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; }
+  .card { background: var(--card); border: 1px solid #35403e; border-radius: 8px; overflow: hidden; }
   .card img { width: 100%; display: block; background: #202526; cursor: zoom-in; }
   .card .cap { padding: 12px 16px; font-size: 14px; color: var(--txt); border-top: 1px solid #2b3332; }
   .card .cap strong { color: var(--jade); display: block; margin-bottom: 4px; font-size: 15px; }
   .plate { margin-bottom: 24px; background: var(--card-alt); border: 1px solid #35403e; border-radius: 8px; padding: 12px; }
   .plate img { width: 100%; border-radius: 5px; display: block; cursor: zoom-in; }
   .note { font-size: 14px; color: var(--sub); margin-top: 9px; padding: 0 4px; }
-  table {
-    width: 100%; border-collapse: collapse; background: var(--card);
-    border: 1px solid #35403e; border-radius: 8px; overflow: hidden; font-size: 14px;
-  }
-  th, td { padding: 10px 14px; border-bottom: 1px solid #293130; text-align: left; vertical-align: top; }
-  th { background: #21282a; color: var(--gold); font-weight: bold; }
   code { background: #232a2c; padding: 2px 6px; border-radius: 4px; color: #d8e6e0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
-  .scope-box {
-    background: #1a1d19; border: 1px solid #6b5c37; border-radius: 8px; padding: 16px 20px; margin-top: 20px; font-size: 14px; color: #ddd6c7;
-  }
-  .scope-box strong { color: var(--warn); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="hero">
     <div>
-      <h1>《尘缘问道》顾长青 3D 模型与动作专项返修核验台 · v0.8.2</h1>
-      <p>针对《顾长青 3D 模型与动作审查 · 2026-12-03》列出的 3 项 P1 与 5 项 P2 问题逐项返修。以下全部动态图（60 FPS / 0.25x 慢放）与 1920×1080 对照图均由当前分支实机 <code>gl_compatibility</code> 管线直出，点击任意图片可新标签页打开 1:1 原图。</p>
+      <h1>《尘缘问道》顾长青 3D 模型、绑定、全动作与实机闭环核验台 · v0.9.1</h1>
+      <p>版本锁死构建标记：<code>__BUILD_TAG__ = 54a64f72</code>（提交 <code>54a64f72b93b</code>）。本页展示的所有灰模同机位重塑对照、运动学连续性曲线、9 动作三视图矩阵与 60 FPS 动态回放均与当前线上 WebGL2 审查台同源直出。</p>
     </div>
     <div class="btns">
-      <a class="btn btn-primary" href="./?viewer=gu" target="_blank">▶ 启动实时 WebGL2 专项审查台（正交35° / 0.25x逐帧 / 调试图层）↗</a>
-      <a class="btn btn-sec" href="./" target="_blank">进入《尘缘问道》第一章完整试玩 ↗</a>
+      <a class="btn btn-primary" href="./?viewer=gu&amp;b=54a64f72" target="_blank" rel="noopener">▶ 启动实时 WebGL2 顾长青审查台 (?viewer=gu) ↗</a>
+      <a class="btn btn-sec" href="./ch01-tripo24-review.html?b=54a64f72">第一章 24 项 3D 资产核验台 ↗</a>
+      <a class="btn btn-sec" href="./?b=54a64f72" target="_blank" rel="noopener">进入第一章完整试玩 ↗</a>
     </div>
   </div>
 
   <div class="kpi-grid">
-    <div class="kpi">
-      <div class="k-lbl">P1 #1 · 握持中心偏差 / 跨状态漂移</div>
-      <div class="k-val">0.03 mm / 0.000 mm</div>
-      <div class="k-sub">武器原点居中剑格后 36mm 握心，15 指节包覆</div>
-    </div>
-    <div class="kpi">
-      <div class="k-lbl">P1 #2 · 真实眼睑几何 + 独立眼球</div>
-      <div class="k-val">0 / 56,464 穿插</div>
-      <div class="k-sub">拆离画眼，2.2mm 睑缘环线 + Eye_L/R 旋转视线</div>
-    </div>
-    <div class="kpi">
-      <div class="k-lbl">P1 #3 · 唯一佩剑接触帧交接跳变</div>
-      <div class="k-val">0.00 mm (实例=1)</div>
-      <div class="k-sub">u=0.34 手触剑柄切换父挂点，打断重按步进 56.3mm</div>
-    </div>
-    <div class="kpi">
-      <div class="k-lbl">P2 #4–#5 · 支撑足滑移 / 剑尖峰值</div>
-      <div class="k-val">1.87 mm / 83.16 m/s</div>
-      <div class="k-sub">仅跨动作混合(0.16s)，对比旧 24Hz 常驻滤波 34.91 m/s</div>
-    </div>
-    <div class="kpi">
-      <div class="k-lbl">P2 #6 · 辅助骨链 Space 凝时漂移</div>
-      <div class="k-val">0.000 mm</div>
-      <div class="k-sub">4节马尾+8节开衩衣摆 + 躯干/剑鞘/大腿胶囊体防穿</div>
-    </div>
-    <div class="kpi">
-      <div class="k-lbl">P2 #8 · 三级视距 LOD 面数</div>
-      <div class="k-val">94k → 31k → 17k</div>
-      <div class="k-sub">实机 35° 正交自动切换 LOD2 (17,940 tris, -84%)</div>
-    </div>
+    <div class="kpi"><div class="k-lbl">成年剑修肩宽 / 头高</div><div class="k-val">2.096×</div><div class="k-sub">修复前 1.787× · 锁骨斜率 25.4°→3.9°</div></div>
+    <div class="kpi"><div class="k-lbl">三级 LOD 闭眼残留缝隙</div><div class="k-val">0.00 mm²</div><div class="k-sub">LOD0/1/2: 0.00 / 0.00 / 0.00 mm²</div></div>
+    <div class="kpi"><div class="k-lbl">拔剑 u=0.34 / u=0.78 跳变</div><div class="k-val">0.00 / 0.00 mm</div><div class="k-sub">修复前 u=0.78 瞬移 130.62 mm → C² 连续</div></div>
+    <div class="kpi"><div class="k-lbl">全状态右腕最大折角</div><div class="k-val">≤ 58.2°</div><div class="k-sub">修复前 169.9° 反折 · 单帧翻转 118.95°→≤19.5°</div></div>
+    <div class="kpi"><div class="k-lbl">全动作蒙皮最低点 (含倒地)</div><div class="k-val">+0.62 mm</div><div class="k-sub">修复前倒地 -226.16 mm 下穿 · 实机倒地可见</div></div>
+    <div class="kpi"><div class="k-lbl">马尾×剑鞘碰撞 / alpha=0 残留</div><div class="k-val">0 / 0 px</div><div class="k-sub">26项HUD三角误差=0 · 凝时漂移=0.000mm</div></div>
   </div>
 
-  <h2>一、60 FPS / 0.25x 慢放连续帧动态核验（点击打开无损动画 WebP）</h2>
+  <h2>一、60 FPS 实机连续运动核验（拔纳剑 0.25x 慢放 / 三连剑步法 / 马尾与袍摆防穿插）</h2>
   <div class="anim-grid">
     <div class="card">
-      <a href="gu-review-assets/gu_v3_draw_sheathe_025x.webp" target="_blank">
-        <img src="gu-review-assets/gu_v3_draw_sheathe_025x.webp" alt="0.25x 拔剑收剑接触帧交接慢放">
+      <a href="gu-review-assets/gu_v3_draw_sheathe_025x.webp?b=54a64f72" target="_blank" rel="noopener">
+        <picture><source srcset="gu-review-assets/gu_v3_draw_sheathe_025x.webp?b=54a64f72" type="image/webp"><img src="gu-review-assets/gu_v3_draw_sheathe_025x.gif?b=54a64f72" alt="0.25x 慢放拔剑与收剑"></picture>
       </a>
-      <div class="cap">
-        <strong>① P1 #3 · 0.25x 慢放拔剑与收剑全程（正侧 + 背鞘双机位同步）</strong>
-        全局仅保留唯一一把 <code>wpn_gu_qingfeng_sword.glb</code> 实例。左手扶剑璏下送剑鞘、右手反探背柄，严格在 <code>u = 0.34</code> 手掌握住剑柄帧交接父节点（世界变换跳变 <code>0.00 mm</code>），无双剑、无显隐瞬移。
-      </div>
+      <div class="cap"><strong>① 0.25× 慢放拔剑与收剑（u=0.34 零跳变交接 + u=0.78 C² 平滑出鞘）</strong>双臂协同送鞘掣剑，全程腕角 ≤ 58.2°，彻底消除 u=0.78 处 130.6 mm 瞬移与手掌反折。</div>
     </div>
     <div class="card">
-      <a href="gu-review-assets/gu_v3_combo_grounded_60fps.webp" target="_blank">
-        <img src="gu-review-assets/gu_v3_combo_grounded_60fps.webp" alt="60FPS 三连剑下盘步法与调试轨迹">
+      <a href="gu-review-assets/gu_v3_combo_grounded_60fps.webp?b=54a64f72" target="_blank" rel="noopener">
+        <picture><source srcset="gu-review-assets/gu_v3_combo_grounded_60fps.webp?b=54a64f72" type="image/webp"><img src="gu-review-assets/gu_v3_combo_grounded_60fps.gif?b=54a64f72" alt="60FPS 三连剑步法"></picture>
       </a>
-      <div class="cap">
-        <strong>② P2 #4 & #5 · 60 FPS 青锋三连全身发力步法与足锁定轨迹</strong>
-        一式沉身转胯斜劈（<code>0.84s</code>）→ 二式左足锁定转轴横扫（<code>0.72s</code>）→ 三式 <code>54cm</code> 大弓步蹬地送胯直刺（<code>1.20s</code>）。绿球标示锁定支撑脚（实测滑移 <code>1.87 mm</code>），黄线为骨盆重心投影，青金丝带为 60 采样剑尖速度。
-      </div>
+      <div class="cap"><strong>② 60 FPS 青锋三连剑（沉身斜劈 → 左足转轴横扫 → 54cm 弓步直刺）</strong>四元数球面插值根除共线奇异点 118.95° 单帧翻转，支撑足零滑步。</div>
     </div>
     <div class="card">
-      <a href="gu-review-assets/gu_v3_hair_hem_settle_60fps.webp" target="_blank">
-        <img src="gu-review-assets/gu_v3_hair_hem_settle_60fps.webp" alt="60FPS 马尾与开衩袍摆辅助骨胶囊体碰撞">
+      <a href="gu-review-assets/gu_v3_hair_hem_settle_60fps.webp?b=54a64f72" target="_blank" rel="noopener">
+        <picture><source srcset="gu-review-assets/gu_v3_hair_hem_settle_60fps.webp?b=54a64f72" type="image/webp"><img src="gu-review-assets/gu_v3_hair_hem_settle_60fps.gif?b=54a64f72" alt="60FPS 马尾与袍摆物理"></picture>
       </a>
-      <div class="cap">
-        <strong>③ P2 #6 · 60 FPS 疾跑急停 → ±90° 急转 → Space 凝时冻结</strong>
-        马尾雕出纵向发束沟槽并绑定 <code>Ponytail_1..4</code> 渐进骨链，前后左右开衩袍摆绑定 8 根辅助骨，受背鞘、躯干与双腿简化胶囊体限位防穿插；帧 #100 进入战术凝时后定格漂移 <code>0.000 mm</code>。
-      </div>
+      <div class="cap"><strong>③ 60 FPS 疾跑急停 + ±90° 急转 + Space 战术凝时（马尾实时三维剑鞘胶囊体偏转）</strong>Moller–Trumbore 三角相交数从 75–96 降至 <code>0</code>，双层裙摆内外法线同步零黑块。</div>
     </div>
   </div>
 
-  <h2>二、1920×1080 专项核验原图（点击图片查看 100% 原始像素大图）</h2>
-
+  <h2>二、M2 专项修复前后量化对照图版（1920×1080 原始像素直出，点击看大图）</h2>
   <div class="plate">
-    <a href="gu-review-assets/gu_v3_grip_and_eyelids_1080p.png" target="_blank">
-      <img src="gu-review-assets/gu_v3_grip_and_eyelids_1080p.png" alt="右手五指握持与三维眼睑闭合矩阵">
-    </a>
-    <div class="note"><strong>核验图 A（P1 #1 & #2）</strong>：左区为待机、疾跑、蓄势斜劈、弓步直刺四状态下掌心/虎口护手/手背 12 格特写（五指 15 指节独立包覆椭圆缠缑剑柄，护手位于食指前方）；右区为正面 0° / 斜侧 42° / 正侧 86° 下全开 0.0、半闭 0.5、全闭 1.0、浅笑、凛剑 15 格特写（闭眼由真实上下眼睑几何合拢完成，无眼白/虹膜纹理残留或重影眼线）。</div>
+    <a href="gu-review-assets/gu_m2_clay_proportion_and_eyelid_ab_1080p.png?b=54a64f72" target="_blank" rel="noopener"><img src="gu-review-assets/gu_m2_clay_proportion_and_eyelid_ab_1080p.png?b=54a64f72" alt="灰模同机位前后对照"></a>
+    <div class="note"><strong>图版 M2-A · 统一正交机位灰模前后对照</strong>：全身正/侧/背比例重塑（肩宽/头高 1.787→2.096，锁骨斜率 25.4°→3.9°）、面部正面/35°/90° 去棱面平滑法线、眼睑微距 0.0/0.5/1.0 严密闭合（残留缝隙 14.9 mm²→0.00 mm²）。</div>
   </div>
-
   <div class="plate">
-    <a href="gu-review-assets/gu_v3_draw_sheathe_strip_1080p.png" target="_blank">
-      <img src="gu-review-assets/gu_v3_draw_sheathe_strip_1080p.png" alt="拔收剑八阶段连续帧分解">
-    </a>
-    <div class="note"><strong>核验图 B（P1 #3）</strong>：拔剑与收剑 8 关键相位连续帧（探背寻柄 → <code>u=0.34</code> 接触帧交接 → 双臂共线抽拔出鲤口 → 持剑戒备 → 对准鲤口回插 → 入鞘松手回落），并附移动打断与中途反向重按连续性实测。</div>
+    <a href="gu-review-assets/gu_m2_kinematic_continuity_curves_1080p.png?b=54a64f72" target="_blank" rel="noopener"><img src="gu-review-assets/gu_m2_kinematic_continuity_curves_1080p.png?b=54a64f72" alt="运动学连续性曲线"></a>
+    <div class="note"><strong>图版 M2-B · 拔纳剑行程与三连剑运动学连续性曲线（修复前 vs 修复后）</strong>：四幅实测曲线对比 u=0.78 位移步进（130.62 mm → 0.00 mm）、全程腕角包络（≤ 58.2°）与单帧手掌旋转角速度（≤ 18°/帧）。</div>
   </div>
-
   <div class="plate">
-    <a href="gu-review-assets/gu_v3_combo_filter_ab_1080p.png" target="_blank">
-      <img src="gu-review-assets/gu_v3_combo_filter_ab_1080p.png" alt="三连剑步法与姿态滤波A/B对照曲线">
-    </a>
-    <div class="note"><strong>核验图 C（P2 #4 & #5）</strong>：上排为默认模式（仅跨状态 <code>0.16s</code> 窗口混合，正常播放 100% 保留作者曲线）与旧版常驻 <code>24Hz</code> 指数滤波在三式命中帧的同帧对照；下排为 60Hz 实测剑尖线速度曲线（绿线完整保留蓄势顿挫、<code>83.16 m/s</code> 出剑峰值与三式直刺定势）。</div>
+    <a href="gu-review-assets/gu_m2_full_action_ortho_matrix_1080p.png?b=54a64f72" target="_blank" rel="noopener"><img src="gu-review-assets/gu_m2_full_action_ortho_matrix_1080p.png?b=54a64f72" alt="全动作三视图矩阵"></a>
+    <div class="note"><strong>图版 M2-C · 全动作正交三视图矩阵（正/侧/背 × 9 状态）</strong>：覆盖待机、漫步、疾跑、拔剑 u=0.34、拔剑 u=0.78、三连剑、引诀施法、受击仰退与力竭半跪倒地（全网格最低点 +0.62 mm，alpha=0 像素差 0）。</div>
   </div>
-
   <div class="plate">
-    <a href="gu-review-assets/gu_v3_lighting_lod_telemetry_1080p.png" target="_blank">
-      <img src="gu-review-assets/gu_v3_lighting_lod_telemetry_1080p.png" alt="中性灰棚材质统一、三级LOD与实机双场景遥测">
-    </a>
-    <div class="note"><strong>核验图 D（P2 #6–#8 & 实机正交机位）</strong>：上排展示中性灰底光棚下 <code>1:1</code> 米制精修宋明青锋剑/乌木鞘、皮肤/乌发/衣革质感校准、<code>LOD0 / LOD1 / LOD2</code> 剪影保持度与实时调试台；下排展示听雨镇烟雨街巷（<code>2399.79 ms</code>, <code>685</code> DC）与苍木古窟狼王战（<code>1789.27 ms</code>, <code>499</code> DC, 贴图显存 <code>526.3 MiB</code>）在 35° 正交机位下自动运行 <code>LOD2</code> 的实机表现。</div>
+    <a href="gu-review-assets/gu_v3_grip_and_eyelids_1080p.png?b=54a64f72" target="_blank" rel="noopener"><img src="gu-review-assets/gu_v3_grip_and_eyelids_1080p.png?b=54a64f72" alt="右手五指握柄与三维眼睑"></a>
+    <div class="note"><strong>图版 V3-1 · 右手 15 指节三维剑柄包覆微距（4×3）与三维眼睑表情多角度核验（3×5）</strong>：基于 <code>wpn_gu_qingfeng_sword.glb</code> 真实剑柄三角网格有向距离标定，消除拇指穿柄与四指悬空。</div>
   </div>
-
-  <h2>三、审查报告 8 项问题逐条修复对照表</h2>
-  <table>
-    <thead>
-      <tr>
-        <th style="width:18%">审查项</th>
-        <th style="width:44%">根因与工程修复方案</th>
-        <th style="width:38%">本轮实测数据与复验路径</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><strong>P1 #1</strong><br>右手握柄偏移与摊掌感</td>
-        <td>重做 <code>1:1</code> 米制 <code>wpn_gu_qingfeng_sword.glb</code>，将原点置于剑格后 <code>36mm</code> 握持中心（刃向 <code>-Z</code>）；在 Blender 中围绕椭圆缠缑柄径逐节调校食/中/无名/小指三节与拇指反扣姿态，烤入 <code>grip_ref</code> 刚性握持层，移除四指统一加角度代码。</td>
-        <td>中指中节距握心轴向偏差 <code>0.03 mm</code>；跨待机/疾跑/蓄势/命中刚性漂移 <code>0.000 mm</code>。可在 <code>?viewer=gu</code> 切半身特写旋转正/侧/背面核验。</td>
-      </tr>
-      <tr>
-        <td><strong>P1 #2</strong><br>眨眼纹理涂抹与闭眼残留</td>
-        <td>在 Blender 拆离母模画眼区域，置入贴眶倾斜椭球独立眼球 <code>GuEyeballs</code>（绑定 <code>Eye_L / Eye_R</code> 骨骼驱动真实旋转视线），挤出 <code>2.2mm</code> 上下眼睑环线；同时写入 6 组 glTF 形态键与兼容 Godot 4.3 WebGL2 的纯平移 <code>Eyelid_Upper/Lower_L/R</code>、<code>Brow_L/R</code>、<code>MouthCorner_L/R</code> 骨骼，彻底删除片元涂抹假闭眼。</td>
-        <td>静态眼球-皮肤穿插点 <code>0 / 56,464</code>；正面 0° / 42° / 86° 在 <code>0.0 / 0.5 / 1.0</code> 闭合度下无虹膜或眼白泄漏。可在审查台拖动【眼睑闭合滑条】逐档查验。</td>
-      </tr>
-      <tr>
-        <td><strong>P1 #3</strong><br>拔收剑显隐瞬移缺过程</td>
-        <td>移除手剑/背柄双模型显隐切换，全局仅保留唯一可见佩剑节点；新增双臂协同拔剑/收剑轨迹（左手扶剑璏送鞘 + 右手探背共线抽插）与双骨手臂 IK，严格在 <code>u = 0.34</code> 接触帧保持世界矩阵不变切换父挂点，并支持移动打断与中途反向重按。</td>
-        <td>可见佩剑实例恒为 <code>1</code>；接触帧世界坐标跳变 <code>0.00 mm</code>；60Hz 下打断反向最大步进 <code>56.3 mm</code>。可在审查台切 <code>0.25x</code> 点【拔剑/入鞘】或逐帧步进观察。</td>
-      </tr>
-      <tr>
-        <td><strong>P2 #4</strong><br>三连剑下盘缺发力步法</td>
-        <td>废弃旧版 <code>1.06–1.58s</code> 余弦往返混用步法；在 <code>build_gu_martial_anims.gd</code> 重做三式独立全身关键帧：一式沉身转胯斜劈、二式左足锁定转轴横扫、三式 <code>54cm</code> 大弓步蹬地送胯直刺，并对支撑脚相位施加世界坐标接地锁定。</td>
-        <td>三式支撑脚锁定期最大横向滑移 <code>1.87 mm</code>。可在审查台开启【调试图层】查看足锁定绿球与黄色骨盆重心铅垂线。</td>
-      </tr>
-      <tr>
-        <td><strong>P2 #5</strong><br>常驻平滑削弱急缓与定势</td>
-        <td>在 <code>TripoCharacterRig3D</code> 将跨状态切换窗口（<code>0.16s</code> 快照混合）与正常动作播放彻底解耦，正常播放期间 <code>0</code> 常驻骨骼 <code>slerp</code> 滤波；三式采用非对称时长 <code>0.84s / 0.72s / 1.20s</code>（总长 <code>2.76s</code>）。</td>
-        <td>剑尖峰值线速度由旧版常驻 24Hz 滤波的 <code>34.91 m/s</code> 恢复至作者原始曲线 <code>83.16 m/s</code>。审查台提供【平滑过滤：仅切换混合 vs 旧24Hz】一键对照开关。</td>
-      </tr>
-      <tr>
-        <td><strong>P2 #6</strong><br>马尾与衣摆硬块感及缺碰撞</td>
-        <td>马尾雕刻纵向发束深槽并绑定 <code>Ponytail_1..4</code> 4 节渐进辅助骨，前后及侧开衩下摆绑定 8 根辅助骨（总计 87 骨），平滑肩/腋/肘/大腿蒙皮权重；运行时由 <code>combat_delta</code> 弹簧阻尼叠加躯干、剑鞘、大腿简化胶囊体防穿插求解，移除顶点正弦波。</td>
-        <td>疾跑急停与 ±90° 急转自然衰减回稳，不穿鞘不穿腿；<code>Space</code> 战术凝时期间辅助骨漂移 <code>0.000 mm</code>。</td>
-      </tr>
-      <tr>
-        <td><strong>P2 #7</strong><br>皮/发/衣/剑质感与比例失衡</td>
-        <td>修正旧武器未除角色 <code>1.815x</code> 缩放导致的巨剑失调，重铸纤窄宋明三尺青锋与八棱乌木鞘；着色器执行物理 <code>LIGHT_COLOR / PI</code> 能量守恒，烘焙 4K ORM 鼻翼/眼窝腔体遮蔽（<code>face_shadow_relief</code> 降至 <code>0.26</code> 并修薄额前碎发），加入乌发 Kajiya-Kay 丝束高光与衣/革粗糙度区分。</td>
-        <td>审查台内置【中性灰底棚 / 听雨镇烟雨 / 苍木古窟幽火】三套预设光效与主光角度滑条，可同屏比对各材质受光一致性。</td>
-      </tr>
-      <tr>
-        <td><strong>P2 #8 & 盲区</strong><br>近百K面缺 LOD 与正交机位失真</td>
-        <td>生成锁死眼睑/嘴唇/手指/衣缘边界的 <code>LOD0 (94,422) / LOD1 (31,159) / LOD2 (17,940)</code> 三级网格，实机 35° 正交视距自动落入 <code>LOD2</code>（减面 84%）；<code>GuCharacterShowcase</code> 的 <code>① 实机正交 35°</code> 真正启用 <code>PROJECTION_ORTHOGONAL</code>，补齐慢放、逐帧、调试图层与实时遥测。</td>
-        <td>听雨镇实机：<code>2399.79 ms</code> / <code>685</code> DC / <code>791,461</code> Prims；苍木古窟首领战：<code>1789.27 ms</code> / <code>499</code> DC / 显存 <code>526.3 MiB</code>。</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <div class="scope-box">
-    <strong>诚实说明 · 本轮测试边界与已知限制：</strong><br>
-    1. <strong>地形边界</strong>：第一章青岚境（听雨镇、苍木古窟）当前实机寻路与战斗承载面均为 <code>Y = 0</code> 平面，双足支撑锁定与步法已在平地、双场景实机走位及急转中完成验证；斜坡与多级台阶地形的动态高低脚 IK 尚未接入（待后续章节引入起伏地形碰撞体时同步实装测试）。<br>
-    2. <strong>硬件遥测口径</strong>：上方表格与核验图 D 中的帧耗时数据采集自云端无头 Xvfb OpenGL3（<code>Mesa llvmpipe</code> 软件光栅化底座）；实际独显/核显在浏览器 WebGL2 下的硬件帧率与 Draw Call 可直接打开 <code>?viewer=gu</code> 观察左上角实时遥测栏。<br>
-    3. <strong>WebGL2 形态键兼容机制</strong>：Godot 4.3 的 <code>gl_compatibility</code>（GLES3 / WebGL2）渲染后端在运行时会剥离网格 <code>blend_shape_data</code>；因此 <code>gu_changqing.glb</code> 在完整保留 6 组 glTF 形态键（供桌面 Forward+ 管线与离线工具链使用）的同时，内置了纯平移眼睑/眉头/嘴角骨骼（<code>Eyelid_Upper/Lower_L/R</code>、<code>Brow_L/R</code>、<code>MouthCorner_L/R</code>），确保浏览器 WebGL2 端同样由真实眼睑几何完成闭合。
+  <div class="plate">
+    <a href="gu-review-assets/gu_v3_draw_sheathe_strip_1080p.png?b=54a64f72" target="_blank" rel="noopener"><img src="gu-review-assets/gu_v3_draw_sheathe_strip_1080p.png?b=54a64f72" alt="拔剑收剑八帧分解"></a>
+    <div class="note"><strong>图版 V3-2 · 拔剑与收剑八关键帧双视角分解</strong>：全局唯一武器实例，u=0.34 接触帧零跳变（0.00 mm），u=0.78 出鞘帧 C² 平滑过渡（0.00 mm）。</div>
+  </div>
+  <div class="plate">
+    <a href="gu-review-assets/gu_v3_combo_filter_ab_1080p.png?b=54a64f72" target="_blank" rel="noopener"><img src="gu-review-assets/gu_v3_combo_filter_ab_1080p.png?b=54a64f72" alt="三连剑与平滑解耦对照"></a>
+    <div class="note"><strong>图版 V3-3 · 三连剑下盘步法与复合状态键跨招切换核验</strong>：复合状态键 <code>active_clip_id|anim_state</code> 覆盖施法/受击/倒地全部切换窗口，帧后快照确保零 1 帧跳变。</div>
+  </div>
+  <div class="plate">
+    <a href="gu-review-assets/gu_v3_lighting_lod_telemetry_1080p.png?b=54a64f72" target="_blank" rel="noopener"><img src="gu-review-assets/gu_v3_lighting_lod_telemetry_1080p.png?b=54a64f72" alt="三级LOD与双实机场景性能"></a>
+    <div class="note"><strong>图版 V3-4 · 三级水密 LOD（95,420 / 31,488 / 18,128 tris）与听雨镇/苍木古窟实机遥测</strong>：听雨镇 473 DC / 4311.74 ms；苍木古窟狼王战 387 DC / VRAM 475.7 MiB。</div>
   </div>
 </div>
 </body>
