@@ -1,0 +1,47 @@
+{
+  "candidate_sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+  "walk": [
+    {
+      "group": "0_Left",
+      "max_step_m": 0.0030166387488439095,
+      "phase_at_max": 0.45416666666666666
+    },
+    {
+      "group": "0_Right",
+      "max_step_m": 0.002348476909954623,
+      "phase_at_max": 0.975
+    },
+    {
+      "group": "1_Left",
+      "max_step_m": 0.002258319490502779,
+      "phase_at_max": 0.31666666666666665
+    },
+    {
+      "group": "1_Right",
+      "max_step_m": 0.0030905660422602633,
+      "phase_at_max": 0.725
+    }
+  ],
+  "run": [
+    {
+      "group": "0_Left",
+      "max_step_m": 0.008888565284216936,
+      "phase_at_max": 0.20833333333333334
+    },
+    {
+      "group": "0_Right",
+      "max_step_m": 0.006577172367338556,
+      "phase_at_max": 0.25
+    },
+    {
+      "group": "1_Left",
+      "max_step_m": 0.0041543735103665375,
+      "phase_at_max": 0.020833333333333332
+    },
+    {
+      "group": "1_Right",
+      "max_step_m": 0.008105921237622977,
+      "phase_at_max": 0.9375
+    }
+  ]
+}

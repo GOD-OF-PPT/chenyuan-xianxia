@@ -1,0 +1,110 @@
+{
+  "order": 9,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "366b01a3ccdc9a5413b8d5c82e3ff573dc0bc5cce7ac775d404d298a86343d8e"
+    },
+    "enemy_rot_wolf_source.glb": {
+      "bytes": 14526984,
+      "sha256": "808d867fde6770d029c54f92fd5df0657decca11c838f7fd945eba0dec4a77c0",
+      "triangles": 73590,
+      "vertices": 70963,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "enemy_rot_wolf.glb": {
+      "bytes": 12828620,
+      "sha256": "96a7bb0ccfc62545312d8cf95129023ccfe7f90bfa0877f8bb64cefa42f2fcf2",
+      "triangles": 73590,
+      "vertices": 70963,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        43
+      ],
+      "animations": [
+        "idle",
+        "walk",
+        "run"
+      ]
+    },
+    "enemy_rot_wolf_rigged_raw.glb": {
+      "bytes": 12193280,
+      "sha256": "917e2b010604852a50c0610aa0eb1ddc513a3771851a3eb5243da9a89d74e41c",
+      "triangles": 73590,
+      "vertices": 70963,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        43
+      ],
+      "animations": [
+        "preset:quadruped:walk"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

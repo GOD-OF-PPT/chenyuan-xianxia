@@ -1,0 +1,685 @@
+{
+  "asset_file": "pet_fire_fox.glb",
+  "intended_target": "project/assets/models/pets/pet_fire_fox.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 80000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "quadruped",
+    "animations": [
+      "idle",
+      "walk",
+      "run"
+    ]
+  },
+  "original_prompt": "Single full-body 3D game spirit pet, clean 3/4 front-left studio view of an agile Chinese Xianxia young spirit fire-fox (Qinglan Fire Fox) standing symmetrically on all four paws on a plain neutral middle-grey studio background. Graceful compact vulpine proportions, rich warm cinnabar-russet (#B84332) and ochre-gold (#D6A85A) soft fur with cream-white chest fur and dark tipped ears, a delicate antique-gold flame birthmark on its forehead, intelligent dark amber eyes, one large fluffy crimson-tipped tail held gracefully upward and backward completely clear of the hind legs. All four legs straight and clearly separated for quadruped auto-rigging. Realistic 4K PBR natural fur texture (not plastic, not cartoon), soft even studio lighting, no fire particles, no base, no collage.",
+  "actual_reference_prompt": "Single full-body 3D game spirit pet, clean 3/4 front-left studio view of an agile Chinese Xianxia young spirit fire-fox (Qinglan Fire Fox) standing symmetrically on all four paws on a plain neutral middle-grey studio background. Graceful compact vulpine proportions, rich warm cinnabar-russet (#B84332) and ochre-gold (#D6A85A) soft fur with cream-white chest fur and dark tipped ears, a delicate antique-gold flame birthmark on its forehead, intelligent dark amber eyes, one large fluffy crimson-tipped tail held gracefully upward and backward completely clear of the hind legs. All four legs straight and clearly separated for quadruped auto-rigging. Realistic 4K PBR natural fur texture (not plastic, not cartoon), soft even studio lighting, no fire particles, no base, no collage. Keep the complete creature, all four paws, both ear tips and the whole bushy tail fully inside the image with generous empty grey margins. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "40543557-931b-4107-bc6f-54188f7f7d30",
+    "model_task_id": "f586592d-a80d-4b53-991a-fff8ca2d3f6f",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/f586592d-a80d-4b53-991a-fff8ca2d3f6f",
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": {
+    "record": "processing/README.md",
+    "description": "Exact local processing, source preservation, parameters and reproduction are recorded in the archived processing instructions.",
+    "animation_changes": {
+      "idle": "Local bind-pose breathing, head/tail and planted-paw IK,4s",
+      "walk": "Tripo2.583333s source single stride .866667s extracted; body/secondary drift conditioned; source footXZ waveform rebased on actual bind feet at65% excursion; foot orientation/contacts conditioned",
+      "run": "Independent local spatial stance/swing trajectories, paired footfalls, actual-chain/virtual-toe analytic IK, torso flexion, limited paw roll and flight,.66s; not retimed walk"
+    }
+  },
+  "animation_provenance": {
+    "idle": "Local bind-pose breathing, head/tail and planted-paw IK,4s",
+    "walk": "Tripo2.583333s source single stride .866667s extracted; body/secondary drift conditioned; source footXZ waveform rebased on actual bind feet at65% excursion; foot orientation/contacts conditioned",
+    "run": "Independent local spatial stance/swing trajectories, paired footfalls, actual-chain/virtual-toe analytic IK, torso flexion, limited paw roll and flight,.66s; not retimed walk"
+  },
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Independent A121 full-mesh poses per clip agree with B: valid normalized weights and indices, no unweighted vertices or invalid data, loop RMS0, positive ground clearance (run minimum1.96mm). B241 sole review: walk2-3supports/no flight; run18.75% flight, 2 transitions per foot. Real 48-phase both-side ground and24-phase front/back motion, large-tail silhouette and12cm/18cm underarm closeups inspected. Prior above-back knee fold eliminated by actual asymmetric chains/right virtual toe. Local fur-edge stretch up to19.3mm retained with continuous covered fur surface, no black hole/detached piece/new isolated long spike in inspected views.",
+  "controller_acceptance": {
+    "sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+    "verified_at": "2026-12-03T16:59:33.858769+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected both-side groundrun andback walk/run, and12cm/18cm multi-angleunderarmcloseups: noabovebackkneefold,deepsquat,blackhole,detachedpieceornewisolatedlongspike. Short0.466mmedgecanstretchto19.3mm withincoveredfurfold; retainedaslocaldeformationlimit,notrigidityclaim. Raw40retained; final39removesonlyneutralafter7specificUVgroupweightrepairs,originalgeometry/maps/othernamedjoints/AIGCkept. Master independentlyreplayedraw40→fixed39→spatialIK byteidentical; 121fullmesh/241sole/tail/loopchecksboundexactSHA. Runindependentspatialgaitwithvirtualrighttoeandactualasymmetricchains;explicitlocalprovenance. AoriginalownerverifiedandadoptedBisolatedassistance.",
+    "scope": "4K master; sampledflatground/visualQA,notruntime terrainIK/controller/collision/LOD integration."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "fox_candidate.animation_recipe.json": {
+      "bytes": 4975,
+      "sha256": "ceadac55d22e57755160d3ab019febb75537363d4e0bac717d1f8e8e3cc447d0"
+    },
+    "fox_candidate.gait_diagnostics.json": {
+      "bytes": 416399,
+      "sha256": "e4e4863b5c4c6443cc1a44e6ef02cc8c233a5d14681aafbb532151e6e1c49cb8"
+    },
+    "local_qa_A/closeup_poses.json": {
+      "bytes": 1215,
+      "sha256": "65aebe1755186f3f7f5e64d72a68627e630e6d385b9c8df1a0f37c09e0e27d6d"
+    },
+    "local_qa_A/fox_candidate.glb": {
+      "bytes": 12149160,
+      "sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e"
+    },
+    "local_qa_A/qa_armpit_closeup.jpg": {
+      "bytes": 399746,
+      "sha256": "98c256edc6c930bbb98ba06b71995ec86dfcd45c2aa77bd8ca044371231acc3f"
+    },
+    "local_qa_A/qa_armpit_review.json": {
+      "bytes": 969,
+      "sha256": "1437379aebaa14ec13429e050969f7e6c973f46273dc8ba5ad1196b3fffe507f"
+    },
+    "local_qa_A/qa_edge_detail.json": {
+      "bytes": 819,
+      "sha256": "f25cd5aa4ae55ee96ef4445a5c3a7436ba69d89fe90c47946d06b3372e10eff2"
+    },
+    "local_qa_A/qa_independent.json": {
+      "bytes": 1982,
+      "sha256": "d5e5ea874029084420ed478e1b66c372117d137b119822f96761aa45309a7d4f"
+    },
+    "local_qa_A/qa_original_integrity_independent.json": {
+      "bytes": 680,
+      "sha256": "c0bd065d8c6db894848376b3f375b5b10fa7382c3335939fcc45e4d60cb5e554"
+    },
+    "local_qa_A/render_armpit.gd": {
+      "bytes": 2996,
+      "sha256": "9f73fca0292f40b8e11efcd82f292520957273cf1b91a237d5802c5a6eda044c"
+    },
+    "local_qa_B/README_ASSIST15.md": {
+      "bytes": 3043,
+      "sha256": "c0b98a120da47c4d88ebdf60bd2739a3e9e041607a2b1540a37db8104e75393d"
+    },
+    "local_qa_B/foot_contact_review.json": {
+      "bytes": 5723,
+      "sha256": "94792b0ad63c1dc049ed875bfd9a915781dbdfb586bb1d735f9d82a0e453010e"
+    },
+    "local_qa_B/foot_contact_review.png": {
+      "bytes": 169695,
+      "sha256": "f93c621da103a4ede9690759a398ffe123869803edf40a64626526757243818d"
+    },
+    "local_qa_B/foot_contact_samples.npz": {
+      "bytes": 104276,
+      "sha256": "107bbf57cdeaacab6f0d749a1410cadcf8e14d65257b5a528f9ae2428ece4926"
+    },
+    "local_qa_B/fox_candidate.animation_recipe.json": {
+      "bytes": 4975,
+      "sha256": "ceadac55d22e57755160d3ab019febb75537363d4e0bac717d1f8e8e3cc447d0"
+    },
+    "local_qa_B/fox_candidate.gait_diagnostics.json": {
+      "bytes": 416399,
+      "sha256": "e4e4863b5c4c6443cc1a44e6ef02cc8c233a5d14681aafbb532151e6e1c49cb8"
+    },
+    "local_qa_B/fox_candidate.glb": {
+      "bytes": 12149160,
+      "sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e"
+    },
+    "local_qa_B/handoff_manifest.json": {
+      "bytes": 8340,
+      "sha256": "74d7563177c504355b3a97c60d7fddaae73a72f90f6880028b565b00dd4a2db7"
+    },
+    "local_qa_B/initial_contact.jpg": {
+      "bytes": 140001,
+      "sha256": "86e03d646a0561dd1e8e057d89369596f1eaa1e8f89e56a901a112f97e7af853"
+    },
+    "local_qa_B/neutral_integrity_check.json": {
+      "bytes": 614,
+      "sha256": "6c30cd9a46459ab26b62a7a5adf714b49ad065701ea1d7e7659d2e55f9d695da"
+    },
+    "local_qa_B/pet_fire_fox_rigged39.glb": {
+      "bytes": 11570824,
+      "sha256": "a451819623c2ae49a1e94fbf660a6056fd598aa958cf01d5b4d80c0d62ddef39"
+    },
+    "local_qa_B/pet_fire_fox_rigged39.neutral_fix.json": {
+      "bytes": 1689,
+      "sha256": "48db6f21ca37da97d646832e072b43d0364a04c563f45910565bded0eba9d053"
+    },
+    "local_qa_B/pet_fire_fox_rigged_raw.glb": {
+      "bytes": 11567332,
+      "sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96"
+    },
+    "local_qa_B/processing/audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "local_qa_B/processing/audit_deformation_detail.py": {
+      "bytes": 6064,
+      "sha256": "98796ac118a89fc4128b3d34e49dda51272d547851209a7a2387c87f7216e2ff"
+    },
+    "local_qa_B/processing/audit_quadruped.py": {
+      "bytes": 573,
+      "sha256": "cb39ed0051f6b6fdf57f2613101101bc4421e1dd57914ba6926a07af8a224ae6"
+    },
+    "local_qa_B/processing/audit_tail.py": {
+      "bytes": 6594,
+      "sha256": "24bcf184668d0e01490cb2b15ab1790632999ff1b02ebd655c56be8480c9ab54"
+    },
+    "local_qa_B/processing/author_fox_ik.py": {
+      "bytes": 24044,
+      "sha256": "6b88e1451e48c177d889b868648323ae6b77d539523573a84dd243442efc3e3f"
+    },
+    "local_qa_B/processing/author_quadruped_ik.py": {
+      "bytes": 20569,
+      "sha256": "b0c70150970091406831704c7c7a4728cc26dd132f81e4468584a2baf70bf725"
+    },
+    "local_qa_B/processing/fix_neutral.py": {
+      "bytes": 4072,
+      "sha256": "41cf538f9f13e3d40858d075d8ba479c9d8eb3b7bf5bfdf7b777b4965189c6a2"
+    },
+    "local_qa_B/processing/pack_playback.py": {
+      "bytes": 1398,
+      "sha256": "aa83b75197c60c022fa322e2ee96a6872702cb29c94a27a0a30c6c1e5f217d8a"
+    },
+    "local_qa_B/processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "local_qa_B/processing/render_quadruped.gd": {
+      "bytes": 4097,
+      "sha256": "78cc9a167027f94781fc62ac5c0b410a1fb8a3f80bd4629a87184b3007f0235e"
+    },
+    "local_qa_B/processing/render_side_ground.gd": {
+      "bytes": 4914,
+      "sha256": "6b8a4c0fb6cec788badaf2b795f95a4ba53a40f2d89fa036b2b7d8e133639dae"
+    },
+    "local_qa_B/processing/render_spot.gd": {
+      "bytes": 4095,
+      "sha256": "24204055e4d160d6b1aa53ec530c0bf546abdb5b5ce5655f2971ae597b9bf64f"
+    },
+    "local_qa_B/processing/render_underarm.gd": {
+      "bytes": 3383,
+      "sha256": "0a10e8c62ea55cb2794ea578b6ff4bca2a6e6e3c15055313e6221b765e8a8dd4"
+    },
+    "local_qa_B/processing/reproduce_assist15.py": {
+      "bytes": 1335,
+      "sha256": "2e71c805fd7f465d70ca0575dd53535942d1f75d2e92032ee4f8960558165b71"
+    },
+    "local_qa_B/processing/review_fox_contacts.py": {
+      "bytes": 5547,
+      "sha256": "f55f7af9826701577f9b8f31e556ca98b532ad406f3f86a3e77e0af690c369b0"
+    },
+    "local_qa_B/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "local_qa_B/qa_candidate.json": {
+      "bytes": 2112,
+      "sha256": "07dea2f30126e4c314b69265879a4069a61b2e7f7e638a12d45b304ae244f9b0"
+    },
+    "local_qa_B/qa_deformation_detail.json": {
+      "bytes": 3329,
+      "sha256": "200c6feb1a90c966905dcac7e4a5ec9609eb21ccc0ebfb0d71fdb5604ac6829a"
+    },
+    "local_qa_B/qa_idle_back.gif": {
+      "bytes": 1239125,
+      "sha256": "de3260af5e2ff510485ef9d1e4fc7e3323e9e6b9976c299979e759ad9d0a3bf5"
+    },
+    "local_qa_B/qa_idle_back_contact.jpg": {
+      "bytes": 188504,
+      "sha256": "eadc329f6218ae8b5627e43ca4d4ae7cc92d37f89e607adc862b41d3d226ade0"
+    },
+    "local_qa_B/qa_idle_front.gif": {
+      "bytes": 1262886,
+      "sha256": "c384f0c583e2b2f9b757092c0e423678191b44ef5cdcc23a6d268f7d2e4f2c4d"
+    },
+    "local_qa_B/qa_idle_front_contact.jpg": {
+      "bytes": 205659,
+      "sha256": "ccc7306307a071933e851cb868f18c6b8b74c8870a95e04f350fe05deace0053"
+    },
+    "local_qa_B/qa_run_back.gif": {
+      "bytes": 1197064,
+      "sha256": "99dd8c9e70f996d4d55b61b26b0a2c91cc69c97c64633b1d8aa47f8bf4f6fcbe"
+    },
+    "local_qa_B/qa_run_back_contact.jpg": {
+      "bytes": 181560,
+      "sha256": "a12bfd4c23896d1292a7a40a583335d1f2b4a4af8ac9d44e97c2f0860b0398de"
+    },
+    "local_qa_B/qa_run_front.gif": {
+      "bytes": 1223753,
+      "sha256": "ad34f2ea7fbeddb15725460b0081bc2e955056531d7c206b0866fe6837b12544"
+    },
+    "local_qa_B/qa_run_front_contact.jpg": {
+      "bytes": 198500,
+      "sha256": "42b3cb9253b693fa013dee854e1e5414e452c9518428ab0014020004977c2fbf"
+    },
+    "local_qa_B/qa_run_side-1_contact.jpg": {
+      "bytes": 396342,
+      "sha256": "911ae86210a5b67a5b39fde09bacabf9c796c5f02517bf7274d23da0ccc4e76b"
+    },
+    "local_qa_B/qa_run_side-1_slow.gif": {
+      "bytes": 2382458,
+      "sha256": "9c3abc0b07416093063e4e3f75ad66bffe2cd0fc96db5ce5a99634426d81b83e"
+    },
+    "local_qa_B/qa_run_side1_contact.jpg": {
+      "bytes": 389278,
+      "sha256": "07506109820a7f5f77357ae1435c912a1a26070d576b974b2e9b9d155bf92c43"
+    },
+    "local_qa_B/qa_run_side1_slow.gif": {
+      "bytes": 2373928,
+      "sha256": "436f5f2b1763b041bd1fd0876177a631381a2ac893935c703b4aea7358a46d62"
+    },
+    "local_qa_B/qa_tail.json": {
+      "bytes": 2789,
+      "sha256": "ecfb990b8b1cbb1959da25384fdce08f82be2085e0e0c9f50407d9ff07f8cb55"
+    },
+    "local_qa_B/qa_walk_back.gif": {
+      "bytes": 1218993,
+      "sha256": "d5f2df7eb8616a76cd9a522a978d8730d83447bd6685816f3ee47ea715bb3071"
+    },
+    "local_qa_B/qa_walk_back_contact.jpg": {
+      "bytes": 184881,
+      "sha256": "555814ad179d3f348485f5dfd4dcc54b8364868ceac29c6825c0a2f3b450e2e3"
+    },
+    "local_qa_B/qa_walk_front.gif": {
+      "bytes": 1242620,
+      "sha256": "3487cbf382a2fa439c036c5d8c2cf04df68c5fb58ee1043594ef78074e47a640"
+    },
+    "local_qa_B/qa_walk_front_contact.jpg": {
+      "bytes": 202432,
+      "sha256": "1ea588c3b7d0d8ff192d3014e36bfd63654c183dc903172b3f2f5703b5b4dd8c"
+    },
+    "local_qa_B/qa_walk_side-1_contact.jpg": {
+      "bytes": 403306,
+      "sha256": "325db754d75cf7c910f85e42bdb9dc162d2f6db8dae8e16ad47b626d3a321e3d"
+    },
+    "local_qa_B/qa_walk_side-1_slow.gif": {
+      "bytes": 2418893,
+      "sha256": "60b500d44fd0cdd701e9cece4ecfc6b2ed009fd036c8920c0cd124f05b80fa54"
+    },
+    "local_qa_B/qa_walk_side1_contact.jpg": {
+      "bytes": 395247,
+      "sha256": "a1313a897bcda387ba30ef23f22d14d14d1bf3f41ab0b74992c1062dde388ca3"
+    },
+    "local_qa_B/qa_walk_side1_slow.gif": {
+      "bytes": 2409068,
+      "sha256": "62a932de4d3c0a5f4e48d082a58a0e9ac00a3dd7d2fe467422a7d9c07c92248e"
+    },
+    "local_qa_B/rejected_v1/author_fox_ik.py": {
+      "bytes": 21197,
+      "sha256": "cf9bf295363de36cd2bea0b3fccea04b8b186e140e3b231f304ea0740269ee42"
+    },
+    "local_qa_B/rejected_v1/foot_contact_review.json": {
+      "bytes": 5683,
+      "sha256": "673fbab75f66358c0da216e659391063f426f6894161133aac6b44f2a5f21b2e"
+    },
+    "local_qa_B/rejected_v1/foot_contact_review.png": {
+      "bytes": 163985,
+      "sha256": "171bb7ed0c6525761f659c138fdb2e1e8ce2d8ee06db27d1c6c0890fe04be843"
+    },
+    "local_qa_B/rejected_v1/foot_contact_samples.npz": {
+      "bytes": 104276,
+      "sha256": "5cd83a2ac31f68915ff94735d31d53ae6c57e38016dcb5b0bafb41079af59570"
+    },
+    "local_qa_B/rejected_v1/fox_candidate.animation_recipe.json": {
+      "bytes": 4045,
+      "sha256": "5ebcebd81d1e34988ab5ba5f386755b76af08c66f40c7f86e72e9912e45228d8"
+    },
+    "local_qa_B/rejected_v1/fox_candidate.gait_diagnostics.json": {
+      "bytes": 415863,
+      "sha256": "144e865222676f0ab4800b03fc08aa1bdb541e9d84ca17a8ffe53db7a251091a"
+    },
+    "local_qa_B/rejected_v1/fox_candidate.glb": {
+      "bytes": 12148488,
+      "sha256": "b63cb2738455ef3611ee6e0bf5414de65068e981a4e71712b890329046851f4f"
+    },
+    "local_qa_B/rejected_v1/initial_contact.jpg": {
+      "bytes": 140001,
+      "sha256": "86e03d646a0561dd1e8e057d89369596f1eaa1e8f89e56a901a112f97e7af853"
+    },
+    "local_qa_B/rejected_v1/qa_candidate.json": {
+      "bytes": 1979,
+      "sha256": "878f2f79d4261c3ea40996d14b79847aa7ea4dbea765d7e9b67270d74d90b3b8"
+    },
+    "local_qa_B/rejected_v1/qa_tail.json": {
+      "bytes": 2651,
+      "sha256": "b8faa43814da8f67d78503379f070623c8ed06288f666b5b90f9a031d0c9df4a"
+    },
+    "local_qa_B/rejected_v2_walk_crouch/author_fox_ik.py": {
+      "bytes": 21870,
+      "sha256": "72ac1c13c4e350f566a20992f4b038feb2abfbc1c6a1a0d9b16f098a32673a9d"
+    },
+    "local_qa_B/rejected_v2_walk_crouch/fox_candidate.animation_recipe.json": {
+      "bytes": 4011,
+      "sha256": "0282ff31c9e95e084c9d2af17a00874ce4b83aecc1b6ed6de5c4952048f5453c"
+    },
+    "local_qa_B/rejected_v2_walk_crouch/fox_candidate.gait_diagnostics.json": {
+      "bytes": 416043,
+      "sha256": "9df7a68c6a2275f0cd59adec20bcfd3fe72e7d9fa93e9a0b196165b953c4f098"
+    },
+    "local_qa_B/rejected_v2_walk_crouch/fox_candidate.glb": {
+      "bytes": 12148508,
+      "sha256": "a4125b8493aa7b894f7ef38d2363d988dd47c88b3376050d5847d2713379652c"
+    },
+    "local_qa_B/rejected_v3_run_fold/author_fox_ik.py": {
+      "bytes": 22446,
+      "sha256": "5210b70a02558d90602426d4220c1fb00cb66f4682e52c67fe2e095db7895788"
+    },
+    "local_qa_B/rejected_v3_run_fold/fox_candidate.animation_recipe.json": {
+      "bytes": 4150,
+      "sha256": "fe5ccf3a30927807e8fbdf798fd0454404abca61e206c9ac6ea1ccafbb601044"
+    },
+    "local_qa_B/rejected_v3_run_fold/fox_candidate.gait_diagnostics.json": {
+      "bytes": 416465,
+      "sha256": "e0d7c4c74dc2c23ebe98c2522e46167c36c55fbd4bfe18fd2c6552cff4eab58b"
+    },
+    "local_qa_B/rejected_v3_run_fold/fox_candidate.glb": {
+      "bytes": 12148652,
+      "sha256": "af818616a3f60401b071907ae41173abb9264f80e69c9abcc444c23e3ec300ec"
+    },
+    "local_qa_B/reproduction_check.json": {
+      "bytes": 755,
+      "sha256": "5857a21e64270e4cd737b637bd55ee07a94764143f3905a9ac64083d97ff3c97"
+    },
+    "local_qa_B/review_back_walk_run.jpg": {
+      "bytes": 193201,
+      "sha256": "ca62261f6cf283a78fe305b0fb359007dc8984383e26f5bafb4bd2cea26728b9"
+    },
+    "local_qa_B/review_run_both_sides.jpg": {
+      "bytes": 215024,
+      "sha256": "90ecc447361560f54d5d19c5a62f422ff5338df07c49b91d6fd71bca20a72d46"
+    },
+    "local_qa_B/spot_v2/contact.jpg": {
+      "bytes": 92341,
+      "sha256": "b3d77d3a2e67b5a4b8f909d5e233602e7cc48de14fb51203ecaba726ccbb1fa3"
+    },
+    "local_qa_B/spot_v4/contact.jpg": {
+      "bytes": 92813,
+      "sha256": "ede06b1e638713463d145202da43b5117d944698d4611b2a379042620e4be2e8"
+    },
+    "local_qa_B/spot_v5/contact.jpg": {
+      "bytes": 92778,
+      "sha256": "fdf5d3ce489e4a345e8aa868060fbea2ed1abf92fa00c2ffa82c0a5d5715f905"
+    },
+    "local_qa_B/stable/foot_contact_review.json": {
+      "bytes": 5723,
+      "sha256": "94792b0ad63c1dc049ed875bfd9a915781dbdfb586bb1d735f9d82a0e453010e"
+    },
+    "local_qa_B/stable/foot_contact_review.png": {
+      "bytes": 169695,
+      "sha256": "f93c621da103a4ede9690759a398ffe123869803edf40a64626526757243818d"
+    },
+    "local_qa_B/stable/foot_contact_samples.npz": {
+      "bytes": 104276,
+      "sha256": "107bbf57cdeaacab6f0d749a1410cadcf8e14d65257b5a528f9ae2428ece4926"
+    },
+    "local_qa_B/stable/fox_candidate.animation_recipe.json": {
+      "bytes": 4975,
+      "sha256": "ceadac55d22e57755160d3ab019febb75537363d4e0bac717d1f8e8e3cc447d0"
+    },
+    "local_qa_B/stable/fox_candidate.gait_diagnostics.json": {
+      "bytes": 416399,
+      "sha256": "e4e4863b5c4c6443cc1a44e6ef02cc8c233a5d14681aafbb532151e6e1c49cb8"
+    },
+    "local_qa_B/stable/fox_candidate.glb": {
+      "bytes": 12149160,
+      "sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e"
+    },
+    "local_qa_B/stable/neutral_integrity_check.json": {
+      "bytes": 614,
+      "sha256": "6c30cd9a46459ab26b62a7a5adf714b49ad065701ea1d7e7659d2e55f9d695da"
+    },
+    "local_qa_B/stable/pet_fire_fox_rigged39.neutral_fix.json": {
+      "bytes": 1689,
+      "sha256": "48db6f21ca37da97d646832e072b43d0364a04c563f45910565bded0eba9d053"
+    },
+    "local_qa_B/stable/qa_candidate.json": {
+      "bytes": 2112,
+      "sha256": "07dea2f30126e4c314b69265879a4069a61b2e7f7e638a12d45b304ae244f9b0"
+    },
+    "local_qa_B/stable/qa_tail.json": {
+      "bytes": 2789,
+      "sha256": "ecfb990b8b1cbb1959da25384fdce08f82be2085e0e0c9f50407d9ff07f8cb55"
+    },
+    "local_qa_B/stable/step_continuity.json": {
+      "bytes": 1052,
+      "sha256": "6a472a0d19ebe95a42f01db9d37a5fdb3896d5293f9a8f15ffdc3b38ced3a68a"
+    },
+    "local_qa_B/step_continuity.json": {
+      "bytes": 1052,
+      "sha256": "6a472a0d19ebe95a42f01db9d37a5fdb3896d5293f9a8f15ffdc3b38ced3a68a"
+    },
+    "local_qa_B/underarm/underarm_contact.jpg": {
+      "bytes": 129397,
+      "sha256": "164f384eeda689d84f47e334ac7ab0f8b9e4c9f642794b6c62b6b4d8804aa1ab"
+    },
+    "local_qa_B/underarm_closeup_jobs.json": {
+      "bytes": 576,
+      "sha256": "454acb644cc0a9c9a4005c7a8bc720d6ccb02bb4c7fcda23edbb1486a6538e0b"
+    },
+    "local_qa_B/underarm_review.json": {
+      "bytes": 1113,
+      "sha256": "3b9f057507cf0614a7d0583cc0c9340695a35ed88abbfb9ea86fcdf4fec20a3b"
+    },
+    "local_qa_B/v4_knee_constraint/author_fox_ik.py": {
+      "bytes": 22803,
+      "sha256": "b89b0c8b546913d6a8cfb456943d2fea3ace9100c2006e1596b98f028c5947d5"
+    },
+    "local_qa_B/v4_knee_constraint/fox_candidate.animation_recipe.json": {
+      "bytes": 4147,
+      "sha256": "047862b27a5ebbaa0452a055bc7aeee6a92ada60e09b65279e54838708b8fb67"
+    },
+    "local_qa_B/v4_knee_constraint/fox_candidate.gait_diagnostics.json": {
+      "bytes": 416449,
+      "sha256": "65edfe7e8bc492919e9bf420ae9958a3ce45fc4d4e5fc2c7cea019e848f543e6"
+    },
+    "local_qa_B/v4_knee_constraint/fox_candidate.glb": {
+      "bytes": 12148592,
+      "sha256": "fc198b78e4a31092d4f752944497d6184c16ddfddb2b73867ba5e3efe8c7f460"
+    },
+    "pet_fire_fox.glb": {
+      "bytes": 12149160,
+      "sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e"
+    },
+    "pet_fire_fox_rigged39.glb": {
+      "bytes": 11570824,
+      "sha256": "a451819623c2ae49a1e94fbf660a6056fd598aa958cf01d5b4d80c0d62ddef39"
+    },
+    "pet_fire_fox_rigged_raw.glb": {
+      "bytes": 11567332,
+      "sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96"
+    },
+    "pet_fire_fox_source.glb": {
+      "bytes": 12301820,
+      "sha256": "d3479bbdd1dfbe7ea6cc3a83030c39553630e2e0b009774e76a8d4d336eae9e6"
+    },
+    "processing/README.md": {
+      "bytes": 4081,
+      "sha256": "101760951e39ee6457c8af814e0a1e5d8a864967fb5e53825fecd62a4e7c2345"
+    },
+    "processing/audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "processing/audit_deformation_detail.py": {
+      "bytes": 6064,
+      "sha256": "98796ac118a89fc4128b3d34e49dda51272d547851209a7a2387c87f7216e2ff"
+    },
+    "processing/audit_quadruped.py": {
+      "bytes": 573,
+      "sha256": "cb39ed0051f6b6fdf57f2613101101bc4421e1dd57914ba6926a07af8a224ae6"
+    },
+    "processing/audit_tail.py": {
+      "bytes": 6594,
+      "sha256": "24bcf184668d0e01490cb2b15ab1790632999ff1b02ebd655c56be8480c9ab54"
+    },
+    "processing/author_fox_ik.py": {
+      "bytes": 24044,
+      "sha256": "6b88e1451e48c177d889b868648323ae6b77d539523573a84dd243442efc3e3f"
+    },
+    "processing/author_quadruped_ik.py": {
+      "bytes": 20569,
+      "sha256": "b0c70150970091406831704c7c7a4728cc26dd132f81e4468584a2baf70bf725"
+    },
+    "processing/fix_neutral.py": {
+      "bytes": 4072,
+      "sha256": "41cf538f9f13e3d40858d075d8ba479c9d8eb3b7bf5bfdf7b777b4965189c6a2"
+    },
+    "processing/hashes.json": {
+      "bytes": 1637,
+      "sha256": "48c6e4939d14f25e2a9080c9dc57aeba973c0360b512ab88734d2992e790a79e"
+    },
+    "processing/pack_playback.py": {
+      "bytes": 1398,
+      "sha256": "aa83b75197c60c022fa322e2ee96a6872702cb29c94a27a0a30c6c1e5f217d8a"
+    },
+    "processing/pack_side_review.py": {
+      "bytes": 1898,
+      "sha256": "eacb1c6db1ed4797f23064ca1430dece37ea5782cdc15c9b751cfb8e07801d71"
+    },
+    "processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "processing/render_quadruped.gd": {
+      "bytes": 4097,
+      "sha256": "78cc9a167027f94781fc62ac5c0b410a1fb8a3f80bd4629a87184b3007f0235e"
+    },
+    "processing/render_side_ground.gd": {
+      "bytes": 4914,
+      "sha256": "6b8a4c0fb6cec788badaf2b795f95a4ba53a40f2d89fa036b2b7d8e133639dae"
+    },
+    "processing/render_spot.gd": {
+      "bytes": 4095,
+      "sha256": "24204055e4d160d6b1aa53ec530c0bf546abdb5b5ce5655f2971ae597b9bf64f"
+    },
+    "processing/render_underarm.gd": {
+      "bytes": 3383,
+      "sha256": "0a10e8c62ea55cb2794ea578b6ff4bca2a6e6e3c15055313e6221b765e8a8dd4"
+    },
+    "processing/reproduce.py": {
+      "bytes": 1918,
+      "sha256": "335b31946f96bb4373fe61d065de623e324af8eadf24d6807b988ce7cc2f7978"
+    },
+    "processing/reproduce_assist15.py": {
+      "bytes": 199,
+      "sha256": "d89e5fb47d8076830a77a93a509daa7492f5717617e290a707722a4e4694fb6a"
+    },
+    "processing/review_fox_contacts.py": {
+      "bytes": 5547,
+      "sha256": "f55f7af9826701577f9b8f31e556ca98b532ad406f3f86a3e77e0af690c369b0"
+    },
+    "qa_final.json": {
+      "bytes": 2240,
+      "sha256": "2570f1cc8a36844e6c35aa071d8a720ff653d40424e559cae9e4c5ee987e6197"
+    },
+    "qa_source_data.json": {
+      "bytes": 621,
+      "sha256": "295e93888da7262811bf18764f7cadbe94d9902e44acd7ffcc6fdb68eacf778c"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 55821,
+      "sha256": "4b82765c55ebd25d206db165d2966bc559e2c51ffc6c6364bfdeda0979b99790"
+    },
+    "raw_export_verification.json": {
+      "bytes": 780,
+      "sha256": "19992af17505d64af5bf6829e8f9a429ca9314e28f125ad41cf499f5150a1951"
+    },
+    "reference_front.png": {
+      "bytes": 2050648,
+      "sha256": "45d9a5882b430de90bb83ad46eeb68093fde5074e648204f4d391555b197609d"
+    },
+    "reference_original.webp": {
+      "bytes": 1688754,
+      "sha256": "47622d0c7dc7cfe439ab164265b11fdd376fb37f65835c9b586f47db320e65e8"
+    },
+    "rejected_A_initial/pet_fire_fox.animation_recipe.json": {
+      "bytes": 2893,
+      "sha256": "f254da2ff7891c54c33f5beb1875fe90e2d47ffb4bebed84ab75f17077b6146d"
+    },
+    "rejected_A_initial/pet_fire_fox.gait_diagnostics.json": {
+      "bytes": 415890,
+      "sha256": "5d51857fb8dfc8f6685e5e34e3076908d0f5fdb995a1611324f8d399bd4f1e42"
+    },
+    "rejected_A_initial/pet_fire_fox.glb": {
+      "bytes": 12144272,
+      "sha256": "de1856c7245a60679c3d7aa7939c78216f15b3bafe74cd6a3e3f6645f03d65ae"
+    },
+    "rejected_A_initial/processing/audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "rejected_A_initial/processing/audit_quadruped.py": {
+      "bytes": 573,
+      "sha256": "cb39ed0051f6b6fdf57f2613101101bc4421e1dd57914ba6926a07af8a224ae6"
+    },
+    "rejected_A_initial/processing/author_quadruped_ik.py": {
+      "bytes": 20721,
+      "sha256": "c505bc84f2b0a6e1a386873f65c4d1fafb22424ae1b423e7c25ae35a058b9b87"
+    },
+    "rejected_A_initial/processing/pack_playback.py": {
+      "bytes": 1452,
+      "sha256": "ed286b9adb89d8b1955643c68f34c82b91acf47c73e8804779b9f58ad7b849ad"
+    },
+    "rejected_A_initial/processing/pack_side_review.py": {
+      "bytes": 1898,
+      "sha256": "eacb1c6db1ed4797f23064ca1430dece37ea5782cdc15c9b751cfb8e07801d71"
+    },
+    "rejected_A_initial/processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "rejected_A_initial/processing/render_quadruped.gd": {
+      "bytes": 4097,
+      "sha256": "78cc9a167027f94781fc62ac5c0b410a1fb8a3f80bd4629a87184b3007f0235e"
+    },
+    "rejected_A_initial/processing/render_side_ground.gd": {
+      "bytes": 4914,
+      "sha256": "6b8a4c0fb6cec788badaf2b795f95a4ba53a40f2d89fa036b2b7d8e133639dae"
+    },
+    "reproduction_verification.json": {
+      "bytes": 780,
+      "sha256": "6368e45075bec3b9bd0219920f97de422e52a8af207300f076026846a767f5ed"
+    },
+    "prompts.json": {
+      "bytes": 3080,
+      "sha256": "72164e1b23af093e57461cdecce45b05400463e4cec5c7bb309b08f1f8bf24bb"
+    },
+    "qa_controller.json": {
+      "bytes": 2131,
+      "sha256": "8a527b104780a9dd20fbe9ab5ff059c00d04ea1d8363bef9dc8a7766d2c5c74d"
+    },
+    "qa_controller_reproduction.json": {
+      "bytes": 368,
+      "sha256": "eb34910c222448277cbc7ee6627d3a9b81e9d01b51a226a9dd3a30b8ef45ccaf"
+    },
+    "qa_controller_skeleton.json": {
+      "bytes": 645,
+      "sha256": "df1a1e33abed740d62bbc38f1e59de0a79ffd148f4413c6ff9b21eab1085bb00"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:39.265692+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/15-pet_fire_fox",
+    "source_provenance_sha256": "c71da2cedf59359aa55720bf68371020e7093804e8d7126b17d672ff95aa556b",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

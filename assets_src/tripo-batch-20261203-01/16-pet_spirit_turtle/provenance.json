@@ -1,0 +1,369 @@
+{
+  "asset_file": "pet_spirit_turtle.glb",
+  "intended_target": "project/assets/models/pets/pet_spirit_turtle.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 80000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "quadruped",
+    "animations": [
+      "idle",
+      "walk",
+      "run"
+    ]
+  },
+  "original_prompt": "Single full-body 3D game spirit pet, clean 3/4 front-left studio view of an ancient Chinese Xianxia mystic armored tortoise (Xuanjia Spirit Turtle) standing high on all four sturdy legs on a plain neutral middle-grey studio background. Domed heavy carapace crafted like dark slate-celadon stone and weathered bronze plates engraved with recessed Lo-Shu Bagua trigrams and water-wave patterns, wise ancient reptile head with short barbels, thick scaly dark-slate legs lifting the plastron well off the ground with clear separation between all four feet and a short tail clear at the back for quadruped rigging. Realistic 4K PBR stone-shell, bronze patina, and reptile scale texture, soft even studio lighting, no water splashes, no pedestal base.",
+  "actual_reference_prompt": "Single full-body 3D game spirit pet, clean 3/4 front-left studio view of an ancient Chinese Xianxia mystic armored tortoise (Xuanjia Spirit Turtle) standing high on all four sturdy legs on a plain neutral middle-grey studio background. Domed heavy carapace crafted like dark slate-celadon stone and weathered bronze plates engraved with recessed Lo-Shu Bagua trigrams and water-wave patterns, wise ancient reptile head with short barbels, thick scaly dark-slate legs lifting the plastron well off the ground with clear separation between all four feet and a short tail clear at the back for quadruped rigging. Realistic 4K PBR stone-shell, bronze patina, and reptile scale texture, soft even studio lighting, no water splashes, no pedestal base. Keep the complete tortoise, entire domed shell, full head, all four distinct sturdy legs and feet, and complete short tail fully inside the image with generous grey margins. Keep the shell lifted above all four clearly separated feet; do not hide a far-side foot behind another leg. The tail extends backward with visible air gap from both rear feet. No water, display stand, ground slab, extra animal or collage. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": "Preserve exactly the same single armored tortoise, domed dark stone-and-bronze engraved shell, wise reptile face, four sturdy separated legs and all four feet, raised plastron, short free tail, full-object framing and neutral grey background. Correct ONLY the two chin barbels: shorten both hanging whiskers to two small sturdy chin barbels no longer than one eighth of the head height, ending close to the chin. No long dangling strings or beard. Preserve all four feet, the complete tail and all shell edges with grey margins. Keep realistic PBR materials, no extra object, stand, text or collage.",
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "68d492c5-ffc8-47dd-b01e-cb617279b8ea",
+    "model_task_id": "9e0e515d-03cf-4062-9c67-d73e3fad58da",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/9e0e515d-03cf-4062-9c67-d73e3fad58da",
+    "export_task_id": "9ddab202-4472-4a4a-9c8a-434340a32742"
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": [
+    "Kept originalTripo walk untouched inpet_spirit_turtle_rigged_raw.glb. Finalslowwalkandbriskcrawl locallyauthoredwithspecies-specificspatialsoletrajectoriesandanalytictwo-linkIK;notretimedwalk.",
+    "Slowwalk2.6s/82percentplannedstance/0.60stridegain;fastcrawl1.3s/72percentplannedstance/largerstride. Fourbeatphases,zeroaerialcomponent,stablelowbody,rigidshellposture.",
+    "Idle4s locallyauthoredsubtlehead/shorttailmotionwithfourfeetplanted. Loopsclosedandper-footsolecontactcorrected. Mesh/skinweights/skeleton/UV/PBR/originalAIGCunchanged.",
+    "Rejectedfirstcandidatefinalwalkbecauseretargetedsourcewalkhadtransientonesupportfoot;v1evidenceretained."
+  ],
+  "animation_provenance": {
+    "idle": "Locallyauthored4srest/head/tailmotionwithfourfeetplanted.",
+    "walk": "Locallyauthoredspecies-adapted2.6sslowcrawl,independentspatialsoletrajectories+two-linkIK;notunchangedStudio preset.",
+    "run": "Locallyauthored1.3sbriskgroundedcrawl,independentlargerstride/shorterstance/differentclearanceandlowbodyposture+two-linkIK;notretimedwalk.",
+    "original_Studio_walk": "Untouchedpreset:quadruped:walk exists onlyinpet_spirit_turtle_rigged_raw.glb;notexportedasfinalwalk."
+  },
+  "skeleton_validation": {
+    "actual_bones": 33,
+    "names": [
+      "tripo::Root",
+      "bone_1",
+      "bone_2",
+      "bone_3",
+      "bone_4",
+      "bone_5",
+      "bone_6",
+      "tripo::1_Left_Limb_0",
+      "tripo::1_Left_Limb_1",
+      "tripo::1_Left_Limb_2",
+      "tripo::1_Right_Limb_0",
+      "tripo::1_Right_Limb_1",
+      "tripo::1_Right_Limb_2",
+      "tripo::0_Left_Limb_0",
+      "tripo::0_Left_Limb_1",
+      "tripo::0_Left_Limb_2",
+      "tripo::0_Right_Limb_0",
+      "tripo::0_Right_Limb_1",
+      "tripo::0_Right_Limb_2",
+      "tripo::Spine_0",
+      "bone_20",
+      "tripo::Head_0",
+      "tripo::Head_1",
+      "tripo::Head_2",
+      "tripo::Head_3",
+      "bone_25",
+      "tripo::Head_4",
+      "bone_27",
+      "bone_28",
+      "tripo::Spine_1",
+      "bone_30",
+      "bone_31",
+      "bone_32"
+    ],
+    "leg_chains": {
+      "0_Left": [
+        "tripo::0_Left_Limb_0",
+        "tripo::0_Left_Limb_1",
+        "tripo::0_Left_Limb_2"
+      ],
+      "0_Right": [
+        "tripo::0_Right_Limb_0",
+        "tripo::0_Right_Limb_1",
+        "tripo::0_Right_Limb_2"
+      ],
+      "1_Left": [
+        "tripo::1_Left_Limb_0",
+        "tripo::1_Left_Limb_1",
+        "tripo::1_Left_Limb_2"
+      ],
+      "1_Right": [
+        "tripo::1_Right_Limb_0",
+        "tripo::1_Right_Limb_1",
+        "tripo::1_Right_Limb_2"
+      ]
+    },
+    "tail_chain": [
+      "bone_1",
+      "bone_2",
+      "bone_3",
+      "bone_4",
+      "bone_5",
+      "bone_6"
+    ],
+    "head_chain": [
+      "bone_20",
+      "tripo::Head_0",
+      "tripo::Head_1",
+      "tripo::Head_2",
+      "tripo::Head_3",
+      "bone_25"
+    ],
+    "body_shell_joints": [
+      "tripo::Root",
+      "tripo::Spine_0",
+      "tripo::Spine_1",
+      "bone_31",
+      "bone_32"
+    ],
+    "note": "ActualtortoiseOtherauto-rigadapted33bones;fourcontinuous3jointlegchains,6jointtail,headbodycomplete. Notartificiallypaddedtoobservedwolf41. FinalshellrigidityandmotionQAseparate.",
+    "raw_sha256": "2768e077bd3fc356436ae57b578a2ee19a4d43046b966ae8221b3b6fc3b50999"
+  },
+  "manual_adjustment_reproduction": {
+    "script": "processing/reproduce.py",
+    "authoring_script": "processing/author_turtle_ik.py",
+    "helpers": [
+      "processing/audit.py"
+    ],
+    "source_sha256": "2768e077bd3fc356436ae57b578a2ee19a4d43046b966ae8221b3b6fc3b50999",
+    "candidate_sha256": "32c41aeee573fbaa6e6b40c34e7fc0c7ea90245800de74a5908a233b36df9844",
+    "final_sha256": "32c41aeee573fbaa6e6b40c34e7fc0c7ea90245800de74a5908a233b36df9844",
+    "byte_identical_replay": true,
+    "direct_arguments": [
+      "pet_spirit_turtle_rigged_raw.glb",
+      "pet_spirit_turtle_candidate.glb"
+    ]
+  },
+  "quality_limitations": [
+    "Offlineassetanimationonly;noruntimecontroller,collision,LOD,terrainIKorformalgameintegration.",
+    "Turtlefastlocomotionisgroundedbriskcrawl(run clip),notairbornequadrupedgallop.",
+    "Sampledvisual/numericalQAdoesnotguaranteeabsenceofeverypossibleintersection."
+  ],
+  "quality_review": "77,156triangles<=80k,3embedded4096²PBRmaps;actualOther33bone quadruped skeleton complete. Godotfront/back24phaseidle/walk/runplayback andpure-sidegroundplayback inspected:fourfeetclear,tailclear,stablelowbody,rigidshell,noaerialjumporvisiblemajorintersection.121framefullmesh+241frameindependentsole/shelltests passed;loopRMS0,allverticesweighted. Bothlocomotionclips3–4supports/zeroaerialframes,perfoot2contacttransitions. Shell1251points/228pairsrunrelativedistancechange<0.042percent. Raworiginalwalk preserved, finalclipslocallyauthoredspeciesadaptation. Archivedreproducer ran andproducedbyteidenticalfinal.",
+  "controller_acceptance": {
+    "sha256": "32c41aeee573fbaa6e6b40c34e7fc0c7ea90245800de74a5908a233b36df9844",
+    "verified_at": "2026-12-03T15:56:26.667997+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected actual idle/slowcrawl/briskcrawl and ground-referenced side phases: rigid shell, stable lowbody, separated legs and tail, no aerial leap. Actual33bone topology independently verified rather than padded to41. Allthreefinalclips are explicitly local authoring; originalcloudwalk preserved inraw. Master independently reran archivedauthoring pipeline inisolateddirectory: byte-identicalfinal.121framefullmesh and241framesole/shell data match finalSHA;3–4supports,2transitions/foot,positiveclearance,shelldistanceratioswithin0.05percent. OriginalAIGC retained.",
+    "scope": "4K master. Briskcrawl is species-specific run; no runtime terrainIK/controller/LOD integration."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "candidate-qa/contact_v1.jpg": {
+      "bytes": 138479,
+      "sha256": "c1a2f6530962ea591b90605a8d80d11f4de18417d7b29f8da4e8dd9e27599a05"
+    },
+    "foot_contact_review.json": {
+      "bytes": 6275,
+      "sha256": "5a270f89b11485ebe34c88c5f9cbaed718ea989d403b43647f59b9c94964ebc3"
+    },
+    "foot_contact_review.png": {
+      "bytes": 135446,
+      "sha256": "4390ebd925919ed76749dc619f34a3327c7df7147fcead0c044c3a9a08539241"
+    },
+    "foot_contact_review_v1.json": {
+      "bytes": 6256,
+      "sha256": "1a257068c0cbccf3391eeeb9898d2e9910a7ce1d1e115e4a10150676d506cfc9"
+    },
+    "foot_contact_review_v1.png": {
+      "bytes": 146567,
+      "sha256": "59d3cec37e030b7d30f7a007a9628dda9f3ee59289fcbe0eea020b244d2a8f6c"
+    },
+    "pet_spirit_turtle.glb": {
+      "bytes": 10625364,
+      "sha256": "32c41aeee573fbaa6e6b40c34e7fc0c7ea90245800de74a5908a233b36df9844"
+    },
+    "pet_spirit_turtle_candidate.animation_recipe.json": {
+      "bytes": 3298,
+      "sha256": "8084f483c41c0af84c11d1854c4dc9eb6b8a470027085d1633dfebc059eedd73"
+    },
+    "pet_spirit_turtle_candidate.gait_diagnostics.json": {
+      "bytes": 411945,
+      "sha256": "70786318b5583491557c6e35b2f6259e932daaaed66863bdf8a017afe7901a8e"
+    },
+    "pet_spirit_turtle_candidate.glb": {
+      "bytes": 10625364,
+      "sha256": "32c41aeee573fbaa6e6b40c34e7fc0c7ea90245800de74a5908a233b36df9844"
+    },
+    "pet_spirit_turtle_candidate_v1.glb": {
+      "bytes": 10625244,
+      "sha256": "7c8c519851b7d9f2a4c037624007a9d8e64058563f93a3ad64bfe65e1e104ca0"
+    },
+    "pet_spirit_turtle_rigged_raw.glb": {
+      "bytes": 10134800,
+      "sha256": "2768e077bd3fc356436ae57b578a2ee19a4d43046b966ae8221b3b6fc3b50999"
+    },
+    "pet_spirit_turtle_source.glb": {
+      "bytes": 17164208,
+      "sha256": "dad0d89b1b0603f3e57774637658dd1c1b76f5be1729fd5555ea66d9371e64c0"
+    },
+    "processing/README.md": {
+      "bytes": 2449,
+      "sha256": "086a5e834b773269dcbbad6131d6527194199aedf68a4978e04b39144294fa20"
+    },
+    "processing/audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "processing/audit_quadruped.py": {
+      "bytes": 573,
+      "sha256": "cb39ed0051f6b6fdf57f2613101101bc4421e1dd57914ba6926a07af8a224ae6"
+    },
+    "processing/author_turtle_ik.py": {
+      "bytes": 21207,
+      "sha256": "c671c4f34f226886e3f78ccc7146e10d5dba1700df50d1551e35557364966716"
+    },
+    "processing/author_turtle_v1_rejected_walk.py": {
+      "bytes": 20857,
+      "sha256": "055d7ebd8aade20f02bd1b800cdd81517b8c49de30a5deb7ceb501f964b2e5da"
+    },
+    "processing/render_quadruped.gd": {
+      "bytes": 4097,
+      "sha256": "78cc9a167027f94781fc62ac5c0b410a1fb8a3f80bd4629a87184b3007f0235e"
+    },
+    "processing/render_side_ground.gd": {
+      "bytes": 4819,
+      "sha256": "1134460ca70daf5e9215247dfeee879fcd03d290d83333f2d262ef5c3dade308"
+    },
+    "processing/reproduce.py": {
+      "bytes": 1083,
+      "sha256": "b01c0c71e964c16984584f6c123152b88cde962ee0f5aa324c58c318d2fff060"
+    },
+    "processing/turtle_gait_qa.py": {
+      "bytes": 6229,
+      "sha256": "59c1d365b4b4c82bc1ffb1071de0c191fdb0752418d4ee114834f6d2ce2e6d71"
+    },
+    "qa_candidate_numeric.json": {
+      "bytes": 1974,
+      "sha256": "5626f7e46d0b9b8b91a4906c4e73494a82d04c9bc06a47892d4166a6aea22f00"
+    },
+    "qa_candidate_numeric_v1.json": {
+      "bytes": 1978,
+      "sha256": "3d9a54d3e19c1468ebefabe8b5b399b748324920bf2ed9168565ef7058764cb4"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 139769,
+      "sha256": "f9513081492a003cde6c90a6360cb768c05c91fb575bcb166b8db6d1fc2804f6"
+    },
+    "qa_idle_back.gif": {
+      "bytes": 1447880,
+      "sha256": "c670056574d922067935751c306de71242e3fd20866fe591e44c7e20b5dda50b"
+    },
+    "qa_idle_front.gif": {
+      "bytes": 1422799,
+      "sha256": "1f270d004136b0be5645c9da9f9d0cf8134ab84f686fe513ffc4e7d12461d430"
+    },
+    "qa_numeric.json": {
+      "bytes": 2088,
+      "sha256": "c6da2d3d103a50ebb4f2cfaa6bd7876b22912e805a0284cca48ef6d52b0b4f21"
+    },
+    "qa_raw_numeric.json": {
+      "bytes": 1371,
+      "sha256": "fe2254b5c546dcbeac31d12c0cea94fdda669df7a4d55ea3ff7faa4eea42f47f"
+    },
+    "qa_run_back.gif": {
+      "bytes": 1413983,
+      "sha256": "722c795730f7c84d838e4123a87dabf8b866c4014ef52121c87c618b69ecf290"
+    },
+    "qa_run_front.gif": {
+      "bytes": 1390904,
+      "sha256": "4124a7debd84aa445312095719ad9f47954f33dfa2e1540a92ab06ef04241fbc"
+    },
+    "qa_run_side_ground.gif": {
+      "bytes": 1446613,
+      "sha256": "63beb0a34c08298eab39a6e82d83efa662a67bb6c87937496906cf56ab845aec"
+    },
+    "qa_side_ground_comparison.jpg": {
+      "bytes": 210343,
+      "sha256": "af32071f771ca7d55149f0e2476bc4ad1994cd1686d4bde438cb4e5692b9c74b"
+    },
+    "qa_source_contact.jpg": {
+      "bytes": 61562,
+      "sha256": "6e3a088985e4cd9ed8deded7685aca40d30f61753c38956209ea00adf9bdbb1c"
+    },
+    "qa_source_numeric.json": {
+      "bytes": 1549,
+      "sha256": "295f2e563ef1d5848277a474c5612d18ad050ed912cbfb30feaaefa793fbd006"
+    },
+    "qa_walk_back.gif": {
+      "bytes": 1432265,
+      "sha256": "3bfc14c90fc7a40b2b21878d54537d85a6c83129afe6aa8702a1531ffd786c8f"
+    },
+    "qa_walk_front.gif": {
+      "bytes": 1408779,
+      "sha256": "20733861f9fb1c56738f69e97f4664f93ff13ccd8e8c88f5417089ae6cc533eb"
+    },
+    "qa_walk_side_ground.gif": {
+      "bytes": 1453976,
+      "sha256": "d368cd830bd6a6ca2985195ede2fd4213db91dc6b3a0682ce0ecf6ee98e356ef"
+    },
+    "reference_download.webp": {
+      "bytes": 2068946,
+      "sha256": "7dac1f5b59fe77ba02d8bddebdea44b68977a15fa029460d250e39addfd898da"
+    },
+    "reference_edited_download.webp": {
+      "bytes": 1177860,
+      "sha256": "98e6e020be798ca8562e3f93fa7aca5fcd07b5d8ac15fd7c1ff45a95f911aaba"
+    },
+    "reference_front.png": {
+      "bytes": 1446019,
+      "sha256": "20ddefb7a8ec947052097c76bdd98c4bd5c8542fa1422a4d0d80612988458fe2"
+    },
+    "reference_initial_front.png": {
+      "bytes": 2569924,
+      "sha256": "d5fa2f393013b2f425db8b98a85802708ba00dbb1612079edae65fd952ce7711"
+    },
+    "reproduction_check.json": {
+      "bytes": 482,
+      "sha256": "f964c058aea1978f295914fcefd28d597b8447c9d57f96f847907c85b6d57416"
+    },
+    "prompts.json": {
+      "bytes": 3923,
+      "sha256": "2c405e71e7fac285ff577836171c797118b4adb5c1f0e9184e4711d7dab0c395"
+    },
+    "qa_controller.json": {
+      "bytes": 2146,
+      "sha256": "62fce750ec41a80443bf4df22257aac75563fc021008cce6de1e7f84d5a1cee6"
+    },
+    "qa_controller_reproduction.json": {
+      "bytes": 317,
+      "sha256": "a6c4e045b7b21d2613f8cb0f3650e0818f5252eff05460f79db36974e0b58f42"
+    },
+    "qa_controller_skeleton.json": {
+      "bytes": 1033,
+      "sha256": "1208fc70d92257acecc217afeb7682a7f96c18a9af4e5e63847e53eb5e3ec107"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:39.730784+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/16-pet_spirit_turtle",
+    "source_provenance_sha256": "d4800f850c8020936408875f305759561943c9b38b3a1ad39336661eb27794df",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

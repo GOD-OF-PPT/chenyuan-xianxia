@@ -1,0 +1,110 @@
+{
+  "order": 8,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "edaedd93d2a0f413002129df9716292917b2f4c05151b618ce366425e8fb1580"
+    },
+    "boss_mist_wolf_king_source.glb": {
+      "bytes": 15296488,
+      "sha256": "69b654ed354b74caecacf7dcb557a0cac9bcd67a1c2711e06801b73bd3bc0a80",
+      "triangles": 94032,
+      "vertices": 88142,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "boss_mist_wolf_king.glb": {
+      "bytes": 13981812,
+      "sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec",
+      "triangles": 94032,
+      "vertices": 88142,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        41
+      ],
+      "animations": [
+        "idle",
+        "walk",
+        "run"
+      ]
+    },
+    "boss_mist_wolf_king_rigged_raw.glb": {
+      "bytes": 13389688,
+      "sha256": "1352b600728eca97da1aa8e9bcadddc74f37795712dcffc5863b21ad0707565c",
+      "triangles": 94032,
+      "vertices": 88142,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        41
+      ],
+      "animations": [
+        "preset:quadruped:walk"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

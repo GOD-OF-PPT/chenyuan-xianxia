@@ -1,0 +1,36 @@
+{
+  "file": "enemy_rot_wolf_B_assist_rigged_raw.glb",
+  "bytes": 12193280,
+  "sha256": "917e2b010604852a50c0610aa0eb1ddc513a3771851a3eb5243da9a89d74e41c",
+  "triangles": 73590,
+  "bones": 43,
+  "clips": [
+    "preset:quadruped:walk"
+  ],
+  "images": [
+    {
+      "name": "enemy_rot_wolf_B_assist_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_rot_wolf_B_assist_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_rot_wolf_B_assist_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "ProduceID": "2f07a5f1-bdb8-4cfb-ad27-aa9552d347a6",
+  "cost_actual": 0,
+  "operation": "NormalStudioUIexistingassetfreeexportassistanceonly"
+}

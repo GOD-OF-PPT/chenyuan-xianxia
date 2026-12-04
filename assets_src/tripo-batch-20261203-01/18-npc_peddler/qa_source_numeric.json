@@ -1,0 +1,73 @@
+{
+  "file": "npc_peddler_source.glb",
+  "bytes": 11881540,
+  "sha256": "99c336f3b2206957be17f47217729db0ce5d99cca315b3a0e66e6023224b1bea",
+  "vertices": 50728,
+  "triangles": 84906,
+  "triangle_limit": 90000,
+  "primitives": [
+    {
+      "vertices": 50728,
+      "triangles": 84906,
+      "bounds_min": [
+        -0.34535473585128784,
+        0.0,
+        -0.10440187901258469
+      ],
+      "bounds_max": [
+        0.34535473585128784,
+        1.0,
+        0.10440187901258469
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "npc_peddler_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_peddler_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_peddler_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_b7b83159-9d61-4332-9da2-fd50038d1152",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

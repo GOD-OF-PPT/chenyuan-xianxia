@@ -1,0 +1,118 @@
+{
+  "file": "pei_zhao_rigged_raw.glb",
+  "vertices": 63165,
+  "triangles": 96482,
+  "bones": 65,
+  "height_m": 0.9809,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    63
+  ],
+  "textures": [
+    {
+      "name": "pei_zhao_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pei_zhao_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pei_zhao_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "slash",
+      "duration": 6.5833,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 78.71,
+      "p99_edge_stretch": 2.286,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        -0.0119,
+        -0.00678
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.04675000160932541,
+        0.0
+      ]
+    },
+    {
+      "name": "idle",
+      "duration": 15.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 40.42,
+      "p99_edge_stretch": 1.332,
+      "endpoint_vertex_rms": 7e-05,
+      "lowest_vertex_y_range": [
+        -0.0113,
+        -0.00677
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.0088900001719594,
+        0.0
+      ]
+    },
+    {
+      "name": "walk",
+      "duration": 2.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 43.245,
+      "p99_edge_stretch": 1.347,
+      "endpoint_vertex_rms": 6e-05,
+      "lowest_vertex_y_range": [
+        -0.01178,
+        -0.00528
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.02005000039935112,
+        0.0
+      ]
+    },
+    {
+      "name": "run",
+      "duration": 1.25,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 76.462,
+      "p99_edge_stretch": 2.036,
+      "endpoint_vertex_rms": 0.01867,
+      "lowest_vertex_y_range": [
+        -0.01215,
+        0.03794
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.03367999941110611,
+        0.0
+      ]
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "No cloth or ponytail physics bones in the exported Mixamo rig."
+  ]
+}

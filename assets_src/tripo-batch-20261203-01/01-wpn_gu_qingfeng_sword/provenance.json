@@ -1,0 +1,100 @@
+{
+  "asset_file": "wpn_gu_qingfeng_sword.glb",
+  "intended_target": "project/assets/models/weapons/wpn_gu_qingfeng_sword.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2",
+    "H3.5 Preview"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 50000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game weapon asset, orthographic front view of an ancient Chinese Song-Ming Wuxia straight double-edged Jian longsword standing vertically, full sword completely visible from pommel to sharp tip on a plain neutral middle-grey studio background. Forged dark Damascus-like cold steel lozenge-cross-section blade with subtle celadon-silver sheen and central fuller ridge, antique matte cast-bronze cloud-pattern crossguard and pommel cap, hilt wrapped in weathered dark charcoal cord over ray-skin. Crisp symmetrical hard-surface craftsmanship, realistic 4K PBR metal and cord micro-texture, soft even delight-friendly studio lighting, no scabbard, no hands, no stand, no aura effects, no text.",
+  "actual_reference_prompt": "Single isolated 3D game weapon asset, orthographic front view of an ancient Chinese Song-Ming Wuxia straight double-edged Jian longsword standing vertically, full sword completely visible from pommel to sharp tip on a plain neutral middle-grey studio background. Forged dark Damascus-like cold steel lozenge-cross-section blade with subtle celadon-silver sheen and central fuller ridge, antique matte cast-bronze cloud-pattern crossguard and pommel cap, hilt wrapped in weathered dark charcoal cord over ray-skin. Crisp symmetrical hard-surface craftsmanship, realistic 4K PBR metal and cord micro-texture, soft even delight-friendly studio lighting, no scabbard, no hands, no stand, no aura effects, no text. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "62e44a31-7c76-42de-96ff-2777258eb495",
+    "model_task_id": "25d385e3-b046-44af-b209-f0b7e183c872",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 70,
+  "manual_adjustment": "None; original generated static mesh retained unchanged.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Four-side Godot render inspected: hilt, guard, blade and tip complete; no display base; 45340 triangles, 3 embedded 4K PBR maps. Static master preserved at original approximately 1m unit scale; weapon socket/paired scabbard fit remains a separate integration check.",
+  "controller_acceptance": {
+    "sha256": "96b81b6d881b290a08c9316021eb654a9595aa46ca521f9de7d1b3bc8bd26d8c",
+    "verified_at": "2026-12-03T13:20:18.500125+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected original four/five side Godot render sheets; complete silhouette, back and thickness. Existing biped raw/final QA and sampled motion sheets retained.",
+    "scope": "Master asset; runtime integration not included."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "qa_data.json": {
+      "bytes": 636,
+      "sha256": "518a4c23785183aab42d4cba568ece92595152b7c8d3fcc60e269bd9bfab3e7d"
+    },
+    "qa_materials.json": {
+      "bytes": 344,
+      "sha256": "9f2efe4c23fdca8b5693787993e6d87a54e29ca7fea45be45231048783c462f7"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 22061,
+      "sha256": "e1488767ae0c4710d6ac56a97ae625d356b58714fc78f7ccb2020c438c1eee9a"
+    },
+    "reference_front.png": {
+      "bytes": 720351,
+      "sha256": "d2bb65cf307bfaac127d92a0198a0bb4761733d8cd3e392470d4e589a878c31d"
+    },
+    "wpn_gu_qingfeng_sword.glb": {
+      "bytes": 11499936,
+      "sha256": "96b81b6d881b290a08c9316021eb654a9595aa46ca521f9de7d1b3bc8bd26d8c"
+    },
+    "wpn_gu_qingfeng_sword_source.glb": {
+      "bytes": 11499936,
+      "sha256": "96b81b6d881b290a08c9316021eb654a9595aa46ca521f9de7d1b3bc8bd26d8c"
+    },
+    "prompts.json": {
+      "bytes": 2285,
+      "sha256": "6fb4c32bb4ceef326ea12f4326ca2b516e55d81fe93d45d48fe58a2194aef195"
+    },
+    "qa_controller.json": {
+      "bytes": 1447,
+      "sha256": "c26a28fee80a5b075a6144bc395bdc0a7f3b74c6ec3897244a3fbe5150473bfe"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:34.542720+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/01-wpn_gu_qingfeng_sword",
+    "source_provenance_sha256": "d282f3154fc6718f0878f29188ca30495f4261a998554185ed84d9368596f4c8",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "audit.py": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe",
+  "reproduce.py": "523f93884c449fe4197de4712aae5385041f6cdd0cce4b921c58bbeea26b20bf",
+  "author_quadruped_ik.py": "b0c70150970091406831704c7c7a4728cc26dd132f81e4468584a2baf70bf725",
+  "render_side_ground.gd": "6b8a4c0fb6cec788badaf2b795f95a4ba53a40f2d89fa036b2b7d8e133639dae",
+  "render_quadruped.gd": "78cc9a167027f94781fc62ac5c0b410a1fb8a3f80bd4629a87184b3007f0235e",
+  "pack_playback.py": "aa83b75197c60c022fa322e2ee96a6872702cb29c94a27a0a30c6c1e5f217d8a",
+  "README.md": "04b2165aa262f6fd39704feb5473a7a7291a464bd53f31b6430df635a14cea22",
+  "audit_quadruped.py": "cb39ed0051f6b6fdf57f2613101101bc4421e1dd57914ba6926a07af8a224ae6",
+  "project.godot": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+}

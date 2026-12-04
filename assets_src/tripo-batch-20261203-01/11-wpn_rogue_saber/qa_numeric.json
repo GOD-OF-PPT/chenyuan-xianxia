@@ -1,0 +1,73 @@
+{
+  "file": "wpn_rogue_saber.glb",
+  "bytes": 10401568,
+  "sha256": "0d53231be74a7660f3a825d3cb05d508a1de82c1a6ea0dad8f9ce27490cb9912",
+  "vertices": 28798,
+  "triangles": 43320,
+  "triangle_limit": 45000,
+  "primitives": [
+    {
+      "vertices": 28798,
+      "triangles": 43320,
+      "bounds_min": [
+        -0.05981960520148277,
+        0.0,
+        -0.1271132379770279
+      ],
+      "bounds_max": [
+        0.05981960520148277,
+        1.0,
+        0.1271132379770279
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "wpn_rogue_saber_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "wpn_rogue_saber_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "wpn_rogue_saber_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_79572eef-d888-40f8-920c-707a5bde3ced",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

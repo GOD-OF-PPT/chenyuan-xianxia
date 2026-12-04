@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-03T16:07:11.600413+00:00",
+  "source_raw_sha256": "1352b600728eca97da1aa8e9bcadddc74f37795712dcffc5863b21ad0707565c",
+  "final_sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec",
+  "byte_identical_reproduction": true,
+  "verified_command": "processing/reproduce.py",
+  "python": "3.11.4",
+  "numpy": "1.26.4",
+  "scipy": "1.10.1",
+  "pillow": "12.1.1",
+  "skeleton_bones": 41,
+  "actual_Godot_frames": {
+    "front_back": 148,
+    "pure_side_ground": 192
+  },
+  "evidence_root": "working_ik",
+  "qa_scene_ground_in_glb": false
+}

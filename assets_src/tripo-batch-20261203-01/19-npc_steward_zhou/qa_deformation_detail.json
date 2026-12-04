@@ -1,0 +1,120 @@
+{
+  "file": "npc_steward_zhou.glb",
+  "vertices": 51615,
+  "triangles": 89330,
+  "bones": 65,
+  "height_m": 0.98096,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    63
+  ],
+  "textures": [
+    {
+      "name": "npc_steward_zhou_B_idle_walk_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_steward_zhou_B_idle_walk_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_steward_zhou_B_idle_walk_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 15.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 27.686,
+      "p99_edge_stretch": 2.078,
+      "endpoint_vertex_rms": 0.0,
+      "sampled_floor_min_m": 0.00163,
+      "sampled_floor_max_m": 0.00379,
+      "largest_stretched_edge": {
+        "time": 11.755555311838787,
+        "rest_edge_m": 0.0027942732579968924,
+        "posed_edge_m": 0.07736196862538529,
+        "rest_center": [
+          0.07165,
+          0.2394,
+          0.09808
+        ],
+        "bones": [
+          [
+            "mixamorig:LeftUpLeg",
+            "mixamorig:LeftLeg"
+          ],
+          [
+            "mixamorig:LeftUpLeg",
+            "mixamorig:LeftLeg",
+            "mixamorig:LeftHandPinky3"
+          ]
+        ]
+      },
+      "hip_translation_span": [
+        0.0,
+        0.009089999832212925,
+        0.0
+      ]
+    },
+    {
+      "name": "walk",
+      "duration": 2.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 26.792,
+      "p99_edge_stretch": 1.98,
+      "endpoint_vertex_rms": 0.0,
+      "sampled_floor_min_m": 1e-05,
+      "sampled_floor_max_m": 0.00298,
+      "largest_stretched_edge": {
+        "time": 2.0999999284744266,
+        "rest_edge_m": 0.0027942732579968924,
+        "posed_edge_m": 0.07486395873475903,
+        "rest_center": [
+          0.07165,
+          0.2394,
+          0.09808
+        ],
+        "bones": [
+          [
+            "mixamorig:LeftUpLeg",
+            "mixamorig:LeftLeg"
+          ],
+          [
+            "mixamorig:LeftUpLeg",
+            "mixamorig:LeftLeg",
+            "mixamorig:LeftHandPinky3"
+          ]
+        ]
+      },
+      "hip_translation_span": [
+        0.0,
+        0.020509999245405197,
+        0.0
+      ]
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "No cloth or ponytail physics bones in the exported Mixamo rig."
+  ]
+}

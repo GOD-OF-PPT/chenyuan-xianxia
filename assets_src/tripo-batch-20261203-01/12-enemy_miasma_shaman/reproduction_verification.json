@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-03T16:13:33.569093+00:00",
+  "final_sha256": "efb565862a36c2b18fc897f65eb7139e97125718598573c9a06cc03b10b49e59",
+  "source_raw_sha256": "41444740758381c7a93eb2332d9cbf696524aa52f8d3340ce054e0e1812b0a37",
+  "byte_identical_reproduction": true,
+  "verified_command": "processing/reproduce.py",
+  "actual_Godot_review": "4 front + 4 back phases per 4 clips; rest 4 views; two full open five-finger palms; mask/crown/torso details"
+}

@@ -1,0 +1,71 @@
+{
+  "order": 3,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "fa3d81535ba2a478316e00623fc1ea506f3d7c1f2dbe9ebb6eb920ed7b829b23"
+    },
+    "prop_gu_broken_jade_box_source.glb": {
+      "bytes": 13974144,
+      "sha256": "9b3924fab70ab67fb652664786b2dcc8fef8f8fc194baa6727470f5fa17b7c61",
+      "triangles": 56194,
+      "vertices": 35252,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "prop_gu_broken_jade_box.glb": {
+      "bytes": 13974144,
+      "sha256": "9b3924fab70ab67fb652664786b2dcc8fef8f8fc194baa6727470f5fa17b7c61",
+      "triangles": 56194,
+      "vertices": 35252,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

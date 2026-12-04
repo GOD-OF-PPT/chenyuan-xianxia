@@ -1,0 +1,118 @@
+{
+  "file": "enemy_rogue_cultivator.glb",
+  "vertices": 74611,
+  "triangles": 97796,
+  "bones": 65,
+  "height_m": 0.9812,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    63
+  ],
+  "textures": [
+    {
+      "name": "enemy_rogue_cultivator_A_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "enemy_rogue_cultivator_A_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "enemy_rogue_cultivator_A_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 15.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 8.086,
+      "p99_edge_stretch": 1.346,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.00307,
+        0.00593
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.009379999712109566,
+        0.0
+      ]
+    },
+    {
+      "name": "slash",
+      "duration": 6.5833,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 25.122,
+      "p99_edge_stretch": 2.379,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.003,
+        0.01114
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.0492900013923645,
+        0.0
+      ]
+    },
+    {
+      "name": "walk",
+      "duration": 2.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 7.081,
+      "p99_edge_stretch": 1.432,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.003,
+        0.0067
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.021150000393390656,
+        0.0
+      ]
+    },
+    {
+      "name": "run",
+      "duration": 1.25,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 13.034,
+      "p99_edge_stretch": 2.056,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.003,
+        0.03981
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.03551999852061272,
+        0.0
+      ]
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "No cloth or ponytail physics bones in the exported Mixamo rig."
+  ]
+}

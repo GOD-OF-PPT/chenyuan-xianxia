@@ -1,0 +1,73 @@
+{
+  "file": "npc_steward_zhou_source.glb",
+  "bytes": 9493376,
+  "sha256": "c0178b6db93b096093a88f685b199e6335fcec7af70eefaa390b1c5311446759",
+  "vertices": 51611,
+  "triangles": 89330,
+  "triangle_limit": 90000,
+  "primitives": [
+    {
+      "vertices": 51611,
+      "triangles": 89330,
+      "bounds_min": [
+        -0.30277812480926514,
+        0.0,
+        -0.1148153617978096
+      ],
+      "bounds_max": [
+        0.30277812480926514,
+        1.0,
+        0.1148153617978096
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "npc_steward_zhou_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_steward_zhou_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_steward_zhou_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_2377fc70-c232-4445-82a3-a1cb32478669",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

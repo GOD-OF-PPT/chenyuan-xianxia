@@ -1,0 +1,129 @@
+{
+  "asset_file": "prop_spirit_stele.glb",
+  "intended_target": "project/assets/models/world/prop_spirit_stele.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 80000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game environment landmark asset, 35-degree isometric 3/4 front view of an ancient Chinese Xianxia Song-Ming carved bluestone Spirit-Guiding Stele (2.8 meters tall) on a plain neutral middle-grey studio background. Weathered damp dark bluestone tablet crowned with intertwined carved stone hornless dragons (Chilong), central tablet face deeply chiselled with ancient seal-script talismanic grooves inlaid with softly luminous celadon-green jade mineral veins, resting securely on a carved stone lotus-petal Sumeru pedestal with subtle damp green moss in crevices and a flat watertight bottom edge. Realistic 4K PBR carved stone, moss, and jade texture, soft even studio lighting, no surrounding grass terrain slab, no floating particles.",
+  "actual_reference_prompt": "Single isolated 3D game environment landmark asset, 35-degree isometric 3/4 front view of an ancient Chinese Xianxia Song-Ming carved bluestone Spirit-Guiding Stele (2.8 meters tall) on a plain neutral middle-grey studio background. Weathered damp dark bluestone tablet crowned with intertwined carved stone hornless dragons (Chilong), central tablet face deeply chiselled with ancient seal-script talismanic grooves inlaid with softly luminous celadon-green jade mineral veins, resting securely on a carved stone lotus-petal Sumeru pedestal with subtle damp green moss in crevices and a flat watertight bottom edge. Realistic 4K PBR carved stone, moss, and jade texture, soft even studio lighting, no surrounding grass terrain slab, no floating particles. Keep the entire stele, all dragon ornaments and integral lotus-petal Sumeru stone foot completely visible with generous grey margins. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture. Clarification: the integral carved LOTUS SUMERU SUPPORT explicitly described as part of this stele is REQUIRED functional construction and MUST remain. The negative base/pedestal/platform words forbid only an unrelated added display stand or terrain slab. Preserve decorative carved seal-script grooves, without printed labels, captions or watermark.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "5aae36cb-4ffb-409c-a70c-b407cca803b1",
+    "model_task_id": "51fbf398-ddf8-49fa-b597-945a2fccf42e",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": "Studio free static GLB export did not expose separate exportUUID.",
+  "credits_actual": 70,
+  "manual_adjustment": [
+    "FinalGLB root transform uniformlyscaled x2.8 to fulfill requestedphysicalheight2.8m;sourceGLB preserved unchanged;mesh/indices/PBR BIN unchanged."
+  ],
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": {
+    "script": "processing/set_physical_scale.py",
+    "arguments": [
+      "prop_spirit_stele_source.glb",
+      "prop_spirit_stele.glb",
+      "2.8"
+    ],
+    "source_sha256": "ad093c31add981cf9de81f0466eda2f50dc1eeba7b64677b7fd3da074cd0050a",
+    "final_sha256": "6e8f7bee71de33d470285dd1c9712ef8b92b39b7b1ae1a175ea88f9015e8d24e",
+    "byte_identical_replay": true
+  },
+  "quality_limitations": [],
+  "quality_review": "Final physicalheight2.8m verified in Godot worldAABB and numericworldbounds; localmesh1m withuniformrootx2.8. Godot8views(front/back/sides/top/bottom/lowfrontback)inspected, integral functional support and flatclosedunderside intact. Positionweldedtopology0boundary/0nonmanifoldedges. 76420triangles withinlimit;3embedded4096²PBRmaps;static0bones/animations. Source retained unchanged. Gameplaycollision/LOD/runtimeinteraction integration remains separate.",
+  "controller_acceptance": {
+    "sha256": "6e8f7bee71de33d470285dd1c9712ef8b92b39b7b1ae1a175ea88f9015e8d24e",
+    "verified_at": "2026-12-03T14:42:12.098946+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected eight-side/top/underside/low-angle render sheet. Functional integral support retained with closed flat underside, no extra terrain stand. Independent hierarchy-transformed world bounds match requested physical height; source preserved and final root transform documented.",
+    "scope": "4K master asset; runtime scene/controller/socket/collision/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "processing/README.md": {
+      "bytes": 333,
+      "sha256": "2ed73bba29544d94025b5706d3b59e9b4b3cffbf47e6436f2b988d7596bf9c53"
+    },
+    "processing/set_physical_scale.py": {
+      "bytes": 1006,
+      "sha256": "83ab6da102b689c95a02f10605061c32c86a71c3245f3921f3c9c74b2cdc4817"
+    },
+    "prop_spirit_stele.glb": {
+      "bytes": 21503972,
+      "sha256": "6e8f7bee71de33d470285dd1c9712ef8b92b39b7b1ae1a175ea88f9015e8d24e"
+    },
+    "prop_spirit_stele_source.glb": {
+      "bytes": 21503636,
+      "sha256": "ad093c31add981cf9de81f0466eda2f50dc1eeba7b64677b7fd3da074cd0050a"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 143834,
+      "sha256": "d06756c605d8637c6986233c1173beae88e967e4df7cdaa2cb81fd6411b47ea4"
+    },
+    "qa_numeric.json": {
+      "bytes": 1560,
+      "sha256": "edc9b013dee0cf61ac4baffe8dccbfb54b6128ff71d9e45bf3fa10e5886491b2"
+    },
+    "qa_support.json": {
+      "bytes": 728,
+      "sha256": "d144a4c09282720dc0a819c04edd062ee63d1bc2e33e3f8c06077c29c63e8a43"
+    },
+    "reference_download.webp": {
+      "bytes": 1367556,
+      "sha256": "1ef010ba88c0bb70bffaa0ab52696af8c402026ab89e3dcb54248b9934968c55"
+    },
+    "reference_front.png": {
+      "bytes": 1707068,
+      "sha256": "a5284804e6c7f65170f9a149d18191a5ccd7aa8cac9e661b4c722b59f0681fb9"
+    },
+    "prompts.json": {
+      "bytes": 2864,
+      "sha256": "b5414e4103bb14697ced2085fd1b867f389e4bfdee1151866d6ec38b87066e98"
+    },
+    "qa_controller.json": {
+      "bytes": 1440,
+      "sha256": "f998399d460062e474ed477ea92f3e4e9b185d3f22bed4eaddf61d4c4d8c4976"
+    },
+    "qa_controller_dimensions.json": {
+      "bytes": 345,
+      "sha256": "27220c338c5775a3809679ed9c6d1cd620d615886c147e7dd6c6df9110448ee4"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:40.636602+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/20-prop_spirit_stele",
+    "source_provenance_sha256": "453036988df8885028d43237156ce0c435e8cea23e9405dbbe8d13281fa8e366",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

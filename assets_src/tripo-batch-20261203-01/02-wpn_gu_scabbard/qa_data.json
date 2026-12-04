@@ -1,0 +1,34 @@
+{
+  "path": "wpn_gu_scabbard.glb",
+  "triangles": 49214,
+  "vertices": 31062,
+  "face_cap": 50000,
+  "within_face_cap": true,
+  "textures": [
+    {
+      "name": "wpn_gu_scabbard_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "wpn_gu_scabbard_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "wpn_gu_scabbard_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "skins": 0,
+  "animations": [],
+  "bytes": 10192168,
+  "sha256": "c4f9ba32b2ba1a4a1e9ccec7166baea4e40305f4f8edcea610c2211b4d2e236b"
+}

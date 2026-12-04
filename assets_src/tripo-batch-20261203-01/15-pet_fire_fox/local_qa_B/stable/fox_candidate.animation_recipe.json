@@ -1,0 +1,168 @@
+{
+  "source": "pet_fire_fox_rigged39.glb",
+  "source_sha256": "a451819623c2ae49a1e94fbf660a6056fd598aa958cf01d5b4d80c0d62ddef39",
+  "species": "fox",
+  "profile": {
+    "period": 0.66,
+    "duty": 0.28,
+    "pitch": 2.5,
+    "flex": 1.2,
+    "flight": 0.025,
+    "tail": 2.0,
+    "phases": {
+      "1_Left": 0.0,
+      "1_Right": 0.08,
+      "0_Left": 0.52,
+      "0_Right": 0.6
+    },
+    "stride_ratio": 0.3,
+    "lift_ratio": 0.18,
+    "crouch_ratio": 0.03,
+    "toe_off": 7.0,
+    "fold": 10.0,
+    "forelean": -1.5
+  },
+  "source_landing_phases": {
+    "0_Left": 0.875,
+    "0_Right": 0.3333333333333333,
+    "1_Left": 0.6354166666666666,
+    "1_Right": 0.15625
+  },
+  "source_stance_fractions": {
+    "0_Left": 0.4270833333333333,
+    "0_Right": 0.5729166666666666,
+    "1_Left": 0.5833333333333334,
+    "1_Right": 0.3541666666666667
+  },
+  "grounding": {
+    "walk": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.015194209573816944,
+        -0.0001834985163911676
+      ],
+      "max_support_sole_error": 2.877198418306179e-06,
+      "max_reach_error": 8.795213385299032e-07,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "idle": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.0028086954022689525,
+        -0.0016255714742222846
+      ],
+      "max_support_sole_error": 2.220446049250313e-16,
+      "max_reach_error": 3.2901812694177686e-07,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "run": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.045719043021841155,
+        0.008225228389328572
+      ],
+      "max_support_sole_error": 8.832340554538413e-06,
+      "max_reach_error": 1.07880688281251e-06,
+      "contact_margin": 0.003,
+      "common_half_stride": 0.1172654986381888,
+      "virtual_forward_speed": 1.2691071281189263
+    }
+  },
+  "provenance": {
+    "walk": "Tripo sourcewalk singlecycle extracted; shoulder/body drift limited; soleXZ waveform rebased around actualbindfeet at65percentexcursion, footorientationconditioned, individualsoleIKcontactcleanup. Rawsourcepreserved.",
+    "idle": "Locally authored bind-pose breathing, head and tail motion",
+    "run": "Locally authored spatial stance/swing trajectories, analytic limb IK, paw roll, body flexion and species-specific aerial/crawl profile; not retimed walk"
+  },
+  "unchanged": "mesh geometry, skin weights, skeleton, UVs, textures and original AIGC metadata",
+  "validation_status": "requires numerical and actual playback review",
+  "actual_fox_leg_chains": {
+    "0_Left": {
+      "nodes": [
+        "tripo::0_Left_Limb_0",
+        "tripo::0_Left_Limb_1",
+        "tripo::0_Left_Limb_2",
+        "tripo::0_Left_Limb_3",
+        "tripo::0_Left_Limb_4"
+      ],
+      "sole_vertex_count": 248,
+      "ankle_descendant_skin_joints": [
+        8,
+        7
+      ],
+      "virtual_toe": false,
+      "toe_offset": [
+        -4.284083843231201e-08,
+        0.07295945286750793,
+        -2.7124769985675812e-08
+      ],
+      "full_chain_length_m": 0.40260823071005025
+    },
+    "0_Right": {
+      "nodes": [
+        "tripo::0_Right_Limb_0",
+        "tripo::0_Right_Limb_1",
+        "tripo::0_Right_Limb_2",
+        "tripo::0_Right_Limb_3"
+      ],
+      "sole_vertex_count": 289,
+      "ankle_descendant_skin_joints": [
+        13,
+        12
+      ],
+      "virtual_toe": false,
+      "toe_offset": [
+        -5.2619725465774536e-08,
+        0.07235561311244965,
+        7.479684427380562e-09
+      ],
+      "full_chain_length_m": 0.3908849954606294
+    },
+    "1_Left": {
+      "nodes": [
+        "bone_23",
+        "tripo::1_Left_Limb_0",
+        "tripo::1_Left_Limb_1",
+        "tripo::1_Left_Limb_2"
+      ],
+      "sole_vertex_count": 263,
+      "ankle_descendant_skin_joints": [
+        26,
+        25
+      ],
+      "virtual_toe": false,
+      "toe_offset": [
+        4.307366907596588e-09,
+        0.12050506472587585,
+        -4.6566128730773926e-09
+      ],
+      "full_chain_length_m": 0.44825296506075823
+    },
+    "1_Right": {
+      "nodes": [
+        "tripo::1_Right_Limb_0",
+        "tripo::1_Right_Limb_1",
+        "tripo::1_Right_Limb_2"
+      ],
+      "sole_vertex_count": 367,
+      "ankle_descendant_skin_joints": [
+        38
+      ],
+      "virtual_toe": true,
+      "toe_offset": [
+        -0.12045060742155683,
+        0.05149004342018385,
+        0.027436649043452263
+      ],
+      "full_chain_length_m": 0.4617106939389777
+    }
+  },
+  "gait_method": "spatial paw targets + actual foxchain two-link IK",
+  "source_walk_duration_original": 2.5833332538604736,
+  "source_walk_extracted_period": 0.8666666666666648,
+  "source_period_fit_error_degrees": 0.36218269864511027,
+  "gait_diagnostics_file": "fox_candidate.gait_diagnostics.json"
+}

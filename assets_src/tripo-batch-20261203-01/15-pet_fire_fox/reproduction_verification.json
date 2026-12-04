@@ -1,0 +1,19 @@
+{
+  "owner": "A",
+  "helper": "B",
+  "original_raw40_sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96",
+  "neutral_corrected39_sha256": "a451819623c2ae49a1e94fbf660a6056fd598aa958cf01d5b4d80c0d62ddef39",
+  "final_sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+  "byte_identical_reproduction": true,
+  "pipeline": [
+    "original raw40",
+    "seven active weight vertices corrected; neutral removed",
+    "actual asymmetric leg chains and virtual right toe IK; final39"
+  ],
+  "scope": "Isolated temporary replay using archived owner processing scripts; master/raw remain unchanged.",
+  "verified_at": "2026-12-03T16:53:42.551298+00:00",
+  "python": "3.11.4",
+  "numpy": "1.26.4",
+  "scipy": "1.10.1",
+  "pillow": "12.1.1"
+}

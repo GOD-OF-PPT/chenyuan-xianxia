@@ -1,0 +1,9 @@
+{
+  "render_biped.gd": "131ca0e8d7dee843caa4a48da7ee4781993d93c8af51e07f37e5387f9fa9c982",
+  "audit.py": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe",
+  "reproduce.py": "c15eb4c522ea298d28fb69722cd727e7f927a5ba4b2be8d13ecb9ff693b0096c",
+  "README.md": "6492472ae91257f25b45d90a90c46598ce3ff323665955b774e9c7b6a6a98f0b",
+  "ground_offsets.json": "576a5866126e412c00cc28b674a63dbce509cdfc651e74abd714f3fb62e25edc",
+  "project.godot": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88",
+  "prepare_biped.py": "f37142802f5cf20ad15ccb6587d76579329f4d3b41d549d7cfe2ce789d3add42"
+}

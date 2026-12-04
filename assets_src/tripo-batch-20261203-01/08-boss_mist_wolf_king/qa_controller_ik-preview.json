@@ -1,0 +1,35 @@
+{
+  "bytes": 13981812,
+  "sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec",
+  "triangles": 94032,
+  "vertices": 88142,
+  "textures": [
+    [
+      4096,
+      4096
+    ],
+    [
+      4096,
+      4096
+    ],
+    [
+      4096,
+      4096
+    ]
+  ],
+  "materials": [
+    {
+      "base_color": true,
+      "metallic_roughness": true,
+      "normal": true
+    }
+  ],
+  "skins": [
+    41
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "run"
+  ]
+}

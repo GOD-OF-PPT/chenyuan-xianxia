@@ -1,0 +1,110 @@
+{
+  "order": 18,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "a14aad9bc340f752ab0d30037a33c5fde1bd3861aad08cf60b7317207e10755e"
+    },
+    "npc_peddler_source.glb": {
+      "bytes": 11881540,
+      "sha256": "99c336f3b2206957be17f47217729db0ce5d99cca315b3a0e66e6023224b1bea",
+      "triangles": 84906,
+      "vertices": 50728,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "npc_peddler.glb": {
+      "bytes": 9266320,
+      "sha256": "e668dda25fea8596fa223ab507628dd849fa7600fff4ca076d89a7d4039172f4",
+      "triangles": 84906,
+      "vertices": 50729,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "walk",
+        "idle"
+      ]
+    },
+    "npc_peddler_rigged_raw.glb": {
+      "bytes": 8805980,
+      "sha256": "5bdc231479cfc5c313ff7617f54e6f8290b0cffa5b46a37576dc6efa62eebc2c",
+      "triangles": 84906,
+      "vertices": 50729,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "walk",
+        "idle"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

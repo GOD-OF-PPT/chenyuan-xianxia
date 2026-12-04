@@ -1,0 +1,34 @@
+{
+  "path": "enemy_rogue_cultivator_source.glb",
+  "triangles": 97796,
+  "vertices": 74611,
+  "face_cap": 100000,
+  "within_face_cap": true,
+  "textures": [
+    {
+      "name": "enemy_rogue_cultivator_source_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_rogue_cultivator_source_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_rogue_cultivator_source_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "skins": 0,
+  "animations": [],
+  "bytes": 14080848,
+  "sha256": "029744026d35d4d70b25fc3f2c65b9603f3b64cc328fd909ab9c4effbca74fb1"
+}

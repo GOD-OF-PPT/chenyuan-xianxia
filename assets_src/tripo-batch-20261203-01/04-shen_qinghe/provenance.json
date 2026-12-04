@@ -1,0 +1,166 @@
+{
+  "asset_file": "shen_qinghe.glb",
+  "intended_target": "project/assets/models/characters/shen_qinghe.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 100000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "mixamo_biped",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "slash"
+    ]
+  },
+  "original_prompt": "Create ONE clean orthographic FRONT VIEW of a single 19-year-old Chinese Xianxia female herbalist healer character (Shen Qinghe), full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Gentle resilient East Asian young woman face, clear warm eyes, natural arched eyebrows, raven-black hair neatly half-up in a Song-Ming bun secured with a carved celadon jade hairpin and wooden comb, remaining hair hanging cleanly down the upper back separate from shoulders and arms. Wearing a Song-Ming apothecary outfit in muted sage-celadon (#527368) and warm unbleached ramie-white (#DFD8C8) cross-collar knee-length tunic with narrow tailored cuffs wrapped in linen wrist-guards, a woven herbalist waist sash with small cloth medicine pouches flat against the waist; the tunic has wide open FRONT and SIDE splits clearly exposing dark slate-grey tapered trousers and ankle-high embroidered dark cloth boots so both legs are individually separated for rigging. Pose optimized for 3D auto-rigging: symmetrical 45-degree A-pose, both straight arms extended diagonally down and out clear of the torso, wrists rotated so BOTH PALMS FACE THE CAMERA, each hand showing five anatomically distinct straight gently-splayed fingers with clear air gaps between every finger and thumb. Soft even studio lighting, no basket, no needles, no weapon, no pedestal base, no collage.",
+  "actual_reference_prompt": "Create ONE clean orthographic FRONT VIEW of a single 19-year-old Chinese Xianxia female herbalist healer character (Shen Qinghe), full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Gentle resilient East Asian young woman face, clear warm eyes, natural arched eyebrows, raven-black hair neatly half-up in a Song-Ming bun secured with a carved celadon jade hairpin and wooden comb, remaining hair hanging cleanly down the upper back separate from shoulders and arms. Wearing a Song-Ming apothecary outfit in muted sage-celadon (#527368) and warm unbleached ramie-white (#DFD8C8) cross-collar knee-length tunic with narrow tailored cuffs wrapped in linen wrist-guards, a woven herbalist waist sash with small cloth medicine pouches flat against the waist; the tunic has wide open FRONT and SIDE splits clearly exposing dark slate-grey tapered trousers and ankle-high embroidered dark cloth boots so both legs are individually separated for rigging. Pose optimized for 3D auto-rigging: symmetrical 45-degree A-pose, both straight arms extended diagonally down and out clear of the torso, wrists rotated so BOTH PALMS FACE THE CAMERA, each hand showing five anatomically distinct straight gently-splayed fingers with clear air gaps between every finger and thumb. Soft even studio lighting, no basket, no needles, no weapon, no pedestal base, no collage. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "439af024-0459-454f-9c4b-0e54b593079e",
+    "model_task_id": "d3aef49e-5dc0-4af7-a30c-4d1e5881bad1",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/d3aef49e-5dc0-4af7-a30c-4d1e5881bad1",
+    "export_task_id": "40608aa2-8247-4347-9929-63c7f09c3c55"
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": "prepare_biped.py: idle,walk,run,slash; height_offset=0.006; mesh/weights/skeleton/textures/scale unchanged",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Godot import/playback and 31 sampled frames per clip validated; front/back movement and separated five-finger hands inspected. 65 bones, no invalid/unweighted vertices; idle/walk/run loop endpoints closed and Hips XZ anchored. Added 0.006 source units to hip Y to prevent sampled flat-ground foot penetration while preserving flight. Original export and 4K source retained. No cloth/hair physics or runtime controller integration.",
+  "controller_acceptance": {
+    "sha256": "574962312f23591ea682343145554a8875ff6a45494f429d5811cf86d0250879",
+    "verified_at": "2026-12-03T13:20:18.591587+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected original four/five side Godot render sheets; complete silhouette, back and thickness. Existing biped raw/final QA and sampled motion sheets retained.",
+    "scope": "Master asset; runtime integration not included."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "processing/audit.py": {
+      "bytes": 5631,
+      "sha256": "646433d954fc8fbeb20355d0d768ec62e73f33cd19f914fcdb5028a27c403363"
+    },
+    "processing/prepare_biped.py": {
+      "bytes": 4456,
+      "sha256": "1f40736b7de7383723a5f449ad5952222c7a8a5f320a930834e227248216e1bd"
+    },
+    "processing/qa_contact_sheet.py": {
+      "bytes": 1186,
+      "sha256": "c1cb6a388996b362076fd343653db1d3893126181cd04431d885c73d768bed74"
+    },
+    "processing/render_biped.gd": {
+      "bytes": 4620,
+      "sha256": "eb4574b3dcb9d48e3fa096565caad60a0c41c2ff31b4782e6516060210db2ed9"
+    },
+    "qa_back_idle_sheet.jpg": {
+      "bytes": 31566,
+      "sha256": "e6caa6c4bffc54954fa8f22dc442c86358268d4eaea727df2127208610a30592"
+    },
+    "qa_back_run_sheet.jpg": {
+      "bytes": 33005,
+      "sha256": "28c627cdd38671896c7104642ee1462bd10d131cb4199c925c32b48111047a99"
+    },
+    "qa_back_slash_sheet.jpg": {
+      "bytes": 33422,
+      "sha256": "1451f812c62afb075d1ee5df1f110344901000ce42f80a45e5693d873ac8127c"
+    },
+    "qa_back_walk_sheet.jpg": {
+      "bytes": 33112,
+      "sha256": "7ecdd0236f76caf6706855ccf7e67214b0c70c9dd3e9aa2ed2507d682982a26a"
+    },
+    "qa_final.json": {
+      "bytes": 2458,
+      "sha256": "1a05b45aea97842f221b6a40bb26d216bd5baeb6bc49329e6f1a04115ab75777"
+    },
+    "qa_idle_sheet.jpg": {
+      "bytes": 36936,
+      "sha256": "459b5f67767c6d0609653d4e7e51e7477f80d053ec47d1cf48dea8158a9eaab9"
+    },
+    "qa_materials.json": {
+      "bytes": 341,
+      "sha256": "594f890e527aae4096fe86b83b30c19a25f501f8648f3c3f63b3d97ef430af40"
+    },
+    "qa_rigged_raw.json": {
+      "bytes": 2178,
+      "sha256": "3729fa8d411f23512e6500e4c85a22a13a98b2262ad8cda7c88e85416822e814"
+    },
+    "qa_run_sheet.jpg": {
+      "bytes": 37205,
+      "sha256": "bfb0773c6963bb746387c6d83e324697b642afc1172e7962755d04404a82ff6c"
+    },
+    "qa_slash_sheet.jpg": {
+      "bytes": 37467,
+      "sha256": "aad08c69858105c1911b0e2e4d3c735a453e356d1de3cebe60b4c63351935751"
+    },
+    "qa_source_data.json": {
+      "bytes": 618,
+      "sha256": "5bd651386b446e85b3a8a9c66c97725c3dc01c2063fd68cd87e590634451da2c"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 37662,
+      "sha256": "310a521c5be3c37d16584153d11bbb1ef1c6a53c71951277cf0ad0c924d849b8"
+    },
+    "qa_walk_sheet.jpg": {
+      "bytes": 38588,
+      "sha256": "68ba2bb195a007e326f407badfd68da5e21724fdbd72c26bbc8476fad1c1efbb"
+    },
+    "reference_front.png": {
+      "bytes": 1569666,
+      "sha256": "bfd1c6987012dc582b570f05da97e84a56c2265c314d274ac9de7d623a2d73a8"
+    },
+    "shen_qinghe.glb": {
+      "bytes": 9425924,
+      "sha256": "574962312f23591ea682343145554a8875ff6a45494f429d5811cf86d0250879"
+    },
+    "shen_qinghe_rigged_raw.glb": {
+      "bytes": 8885036,
+      "sha256": "7838a754ddc045ddbd67c7d60a2af5e0cbeba550aeb89d0a147699eca41e7ee3"
+    },
+    "shen_qinghe_source.glb": {
+      "bytes": 10851848,
+      "sha256": "18743ebf4a43c3c0324835c647ef3ef3fcc3afc37006bcc0465eee1928dad4bf"
+    },
+    "prompts.json": {
+      "bytes": 3701,
+      "sha256": "d145cbf46a008a40967da06b0c96b999e799fa222ca10c2b5e02c5b33bc418a2"
+    },
+    "qa_controller.json": {
+      "bytes": 2173,
+      "sha256": "cef9bcb9730b97f6fec527bff61812d9278e988cd70bb96f1ec5b8dbeae6ae70"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:34.850944+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/04-shen_qinghe",
+    "source_provenance_sha256": "df69376d4f56f5d943158c151a23d9247498951a9449c843614ad736352dd4d7",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

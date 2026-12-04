@@ -1,0 +1,34 @@
+{
+  "path": "enemy_miasma_shaman_source.glb",
+  "triangles": 94710,
+  "vertices": 71176,
+  "face_cap": 100000,
+  "within_face_cap": true,
+  "textures": [
+    {
+      "name": "enemy_miasma_shaman_source_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_miasma_shaman_source_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_miasma_shaman_source_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "skins": 0,
+  "animations": [],
+  "bytes": 15582156,
+  "sha256": "f94c7fe42fb2b61ed7cdd7fa9f409ff277738c1313da95090bed4b691d8f4135"
+}

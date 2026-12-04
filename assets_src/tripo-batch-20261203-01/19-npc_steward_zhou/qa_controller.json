@@ -1,0 +1,110 @@
+{
+  "order": 19,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "ed55aec14a3e05d7bf4bfc378ce25fcf3924889d766a575072572dc78c7a7fcb"
+    },
+    "npc_steward_zhou_source.glb": {
+      "bytes": 9493376,
+      "sha256": "c0178b6db93b096093a88f685b199e6335fcec7af70eefaa390b1c5311446759",
+      "triangles": 89330,
+      "vertices": 51611,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "npc_steward_zhou.glb": {
+      "bytes": 8617032,
+      "sha256": "68cb740013339548a2e9544c34c3ae982e43264d9b11656b3d1b76ea47e11015",
+      "triangles": 89330,
+      "vertices": 51615,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "npc_steward_zhou_rigged_raw.glb": {
+      "bytes": 8156896,
+      "sha256": "2ed918faa4e22950525cb0a0e35259f5b1519ff76060accf05703880afb8dd11",
+      "triangles": 89330,
+      "vertices": 51615,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

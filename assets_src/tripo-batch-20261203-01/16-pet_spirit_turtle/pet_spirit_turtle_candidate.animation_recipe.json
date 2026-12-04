@@ -1,0 +1,88 @@
+{
+  "source": "pet_spirit_turtle_rigged_raw.glb",
+  "source_sha256": "2768e077bd3fc356436ae57b578a2ee19a4d43046b966ae8221b3b6fc3b50999",
+  "species": "turtle",
+  "profile": {
+    "period": 1.3,
+    "duty": 0.72,
+    "pitch": 0.0,
+    "flex": 0.0,
+    "flight": 0.0,
+    "tail": 0.4,
+    "phases": {
+      "0_Left": 0.0,
+      "1_Right": 0.25,
+      "0_Right": 0.5,
+      "1_Left": 0.75
+    },
+    "stride_ratio": 0.26,
+    "lift_ratio": 0.12,
+    "crouch_ratio": 0.055,
+    "toe_off": 2.0,
+    "fold": 3.0,
+    "forelean": 0.0
+  },
+  "source_landing_phases": {
+    "1_Left": 0.6354166666666666,
+    "1_Right": 0.15625,
+    "0_Left": 0.8541666666666666,
+    "0_Right": 0.9791666666666666
+  },
+  "source_stance_fractions": {
+    "1_Left": 0.3645833333333333,
+    "1_Right": 0.3541666666666667,
+    "0_Left": 0.35,
+    "0_Right": 0.35
+  },
+  "grounding": {
+    "walk": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.016827486052265247,
+        -0.0006308309898712052
+      ],
+      "max_support_sole_error": 6.237076745519744e-06,
+      "max_reach_error": 5.5295237347518844e-08,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "idle": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.0013797571442988562,
+        -0.0013797571442988562
+      ],
+      "max_support_sole_error": 5.149526638437152e-15,
+      "max_reach_error": 4.530930047208561e-08,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "run": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.029952192088089434,
+        -0.009176927342829927
+      ],
+      "max_support_sole_error": 1.0337221629148213e-05,
+      "max_reach_error": 4.533745729080521e-08,
+      "contact_margin": 0.003,
+      "common_half_stride": 0.04108986179163857,
+      "virtual_forward_speed": 0.0877988499821337
+    }
+  },
+  "provenance": {
+    "walk": "OriginalTripo walk preservedunchangedinraw; finalspecies-adaptedslowwalk uses independentfourbeat spatialsoletrajectories,82percentduty and2.6scycle forcontinuousstable support. Originalgenericwalk had insufficientsupport and was not usedasfinal.",
+    "idle": "Locally authored rigidbody rest with subtle head and shorttail motion; shell no spineflex",
+    "run": "Locally authored spatial stance/swing trajectories, analytic limb IK, paw roll, body flexion and species-specific aerial/crawl profile; not retimed walk"
+  },
+  "unchanged": "mesh geometry, skin weights, skeleton, UVs, textures and original AIGC metadata",
+  "validation_status": "requires numerical and actual playback review",
+  "turtle_specific": "Rigid root/spine posture, lateral limb pole vectors, fourbeat72percentduty fastcrawl without flight; independent spatialfoot trajectories; originalTripo walk inraw retained",
+  "gait_method": "spatial paw targets + two-link IK",
+  "source_walk_duration_original": 2.5833332538604736,
+  "source_walk_extracted_period": 0.8666666666666648,
+  "source_period_fit_error_degrees": 0.37748534726116834,
+  "gait_diagnostics_file": "pet_spirit_turtle_candidate.gait_diagnostics.json"
+}

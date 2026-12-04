@@ -1,0 +1,100 @@
+{
+  "asset_file": "wpn_rogue_saber.glb",
+  "intended_target": "project/assets/models/weapons/wpn_rogue_saber.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 45000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game weapon asset, orthographic front view of a rugged Chinese Wuxia ring-pommel heavy single-edged saber (Huanshou Dao) standing vertically on a plain neutral middle-grey studio background. Thick battle-worn dark forged iron blade with chipped fuller and honed steel cutting edge, heavy iron disc guard, handle wrapped in worn brown hemp cord ending in an iron ring pommel. Realistic 4K PBR forged iron and cord texture, soft even studio lighting, no hands, no stand.",
+  "actual_reference_prompt": "Single isolated 3D game weapon asset, orthographic front view of a rugged Chinese Wuxia ring-pommel heavy single-edged saber (Huanshou Dao) standing vertically on a plain neutral middle-grey studio background. Thick battle-worn dark forged iron blade with chipped fuller and honed steel cutting edge, heavy iron disc guard, handle wrapped in worn brown hemp cord ending in an iron ring pommel. Realistic 4K PBR forged iron and cord texture, soft even studio lighting, no hands, no stand. Keep the complete saber, blade tip and entire ring pommel inside the frame with generous empty grey margins on all sides. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "92a7560e-347b-4eae-870f-39b9fbdf3edc",
+    "model_task_id": "2d7cdded-19d5-4419-a7b9-03fcbb375133",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": "Studio free direct GLB export does not display a separate export task ID; asset identity retained via model task URL and unique file name.",
+  "credits_actual": 70,
+  "manual_adjustment": "None; original generated static mesh retained unchanged.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Godot 4.6.1 Compatibility loaded successfully. Five rendered views inspected: complete ring pommel with open hole, grip, guard and curved blade; side views show thickness and backside is textured; no base or missing tip. 43,320 triangles <=45,000; three embedded 4096x4096 basecolor/metallic-roughness/normal maps; static no bones or animations. Source and final are identical; gameplay scale/socket/collision/LOD integration remains separate.",
+  "controller_acceptance": {
+    "sha256": "0d53231be74a7660f3a825d3cb05d508a1de82c1a6ea0dad8f9ce27490cb9912",
+    "verified_at": "2026-12-03T13:20:18.689862+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected qa_contact_sheet.jpg: complete ring hole, blade tip, guard, front/back/side thickness; no display base.",
+    "scope": "Master asset; runtime integration not included."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 40611,
+      "sha256": "d723a1663b0e00c162e0a09141be3ed5a2ae359a646e96488cf5955fa8c2509b"
+    },
+    "qa_numeric.json": {
+      "bytes": 1550,
+      "sha256": "fbc0df6958a41966784a9f830b7fbedc2765b4933bdd4db3cfe1bc5ad6bad682"
+    },
+    "reference_download.webp": {
+      "bytes": 518116,
+      "sha256": "27ad6a2cbe5ec9ba70fc17cc91b555c98746ce01e2a78ed6090bcbd7f3f71dfa"
+    },
+    "reference_front.png": {
+      "bytes": 653574,
+      "sha256": "217e8f31574c72f72a73300a56a2cc21163baeb72e9a3d1809af90fe6f34f4d2"
+    },
+    "wpn_rogue_saber.glb": {
+      "bytes": 10401568,
+      "sha256": "0d53231be74a7660f3a825d3cb05d508a1de82c1a6ea0dad8f9ce27490cb9912"
+    },
+    "wpn_rogue_saber_source.glb": {
+      "bytes": 10401568,
+      "sha256": "0d53231be74a7660f3a825d3cb05d508a1de82c1a6ea0dad8f9ce27490cb9912"
+    },
+    "prompts.json": {
+      "bytes": 1963,
+      "sha256": "ace3c5b3858e9cab77a8889c8593b497710236b87565fb2f2e9b37dcf735317e"
+    },
+    "qa_controller.json": {
+      "bytes": 1436,
+      "sha256": "792c2d20fbfb5d2b8a6a8c0dbf2f32a32778c3a59d691ca06a7e0cde8557f915"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:37.469544+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/11-wpn_rogue_saber",
+    "source_provenance_sha256": "7fd51a0448e09db04908d1b07f7445cbbed54695a788fba4ca3dffa4b79fdf64",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

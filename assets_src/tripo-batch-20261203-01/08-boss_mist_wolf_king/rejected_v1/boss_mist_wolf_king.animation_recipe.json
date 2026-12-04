@@ -1,0 +1,65 @@
+{
+  "source": "boss_mist_wolf_king_rigged_raw.glb",
+  "source_sha256": "1352b600728eca97da1aa8e9bcadddc74f37795712dcffc5863b21ad0707565c",
+  "species": "wolf",
+  "profile": {
+    "period": 0.8,
+    "duty": 0.28,
+    "gain": 1.28,
+    "pitch": 3.0,
+    "flex": 2.0,
+    "flight": 0.025,
+    "tail": 2.0,
+    "phases": {
+      "1_Left": 0.0,
+      "1_Right": 0.12,
+      "0_Left": 0.5,
+      "0_Right": 0.62
+    }
+  },
+  "source_landing_phases": {
+    "0_Left": 0.9479166666666666,
+    "0_Right": 0.44791666666666663,
+    "1_Left": 0.8645833333333333,
+    "1_Right": 0.020833333333333332
+  },
+  "source_stance_fractions": {
+    "0_Left": 0.35,
+    "0_Right": 0.35,
+    "1_Left": 0.35,
+    "1_Right": 0.35
+  },
+  "grounding": {
+    "walk": {
+      "translation_correction_range": [
+        0.003243386336063564,
+        0.02815554356624481
+      ],
+      "contact_margin": 0.003,
+      "aerial_height": 0.0
+    },
+    "idle": {
+      "translation_correction_range": [
+        0.0029997866493139576,
+        0.0034726507109421848
+      ],
+      "contact_margin": 0.003,
+      "aerial_height": 0.0
+    },
+    "run": {
+      "translation_correction_range": [
+        -0.007283001547209174,
+        0.050156517273723764
+      ],
+      "contact_margin": 0.003,
+      "aerial_height": 0.025
+    }
+  },
+  "provenance": {
+    "walk": "Tripo quadruped walk; loop/contact cleanup",
+    "idle": "Locally authored bind-pose breathing, head and tail motion",
+    "run": "Locally authored phased four-limb gait, stance/swing warp, increased excursion and coordinated body motion; species-specific aerial/crawl profile"
+  },
+  "unchanged": "mesh geometry, skin weights, skeleton, UVs, textures and original AIGC metadata",
+  "validation_status": "requires numerical and actual playback review"
+}

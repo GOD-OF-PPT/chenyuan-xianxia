@@ -1,0 +1,212 @@
+{
+  "asset_file": "enemy_miasma_shaman.glb",
+  "intended_target": "project/assets/models/enemies/enemy_miasma_shaman.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 100000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "mixamo_biped",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "slash"
+    ]
+  },
+  "original_prompt": "Create ONE clean orthographic FRONT VIEW of a single gaunt Chinese Xianxia swamp-miasma shaman cultist, full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Lean wiry build, wearing a carved weathered wood-and-bone half-mask crown over unkempt grey-black hair tied behind the neck, layered tattered ritual tunic in muted dark mulberry-purple (#5A3352) and moss-stained hemp linen adorned with dried wooden talisman tags and cord belt, bark-wrapped bracers; tunic has wide open FRONT and SIDE splits clearly separating both legs wrapped in dark linen shin-bindings and rough hide sandals. Pose optimized for 3D auto-rigging: upright symmetrical 45-degree A-pose, both straight arms extended diagonally down and out clear of the torso with no hanging sleeves blocking the armpits, wrists rotated so BOTH PALMS FACE THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps on each hand. Soft even studio lighting, no staff, no weapon, no base, no collage.",
+  "actual_reference_prompt": "Create ONE clean orthographic FRONT VIEW of a single gaunt Chinese Xianxia swamp-miasma shaman cultist, full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Lean wiry build, wearing a carved weathered wood-and-bone half-mask crown over unkempt grey-black hair tied behind the neck, layered tattered ritual tunic in muted dark mulberry-purple (#5A3352) and moss-stained hemp linen adorned with dried wooden talisman tags and cord belt, bark-wrapped bracers; tunic has wide open FRONT and SIDE splits clearly separating both legs wrapped in dark linen shin-bindings and rough hide sandals. Pose optimized for 3D auto-rigging: upright symmetrical 45-degree A-pose, both straight arms extended diagonally down and out clear of the torso with no hanging sleeves blocking the armpits, wrists rotated so BOTH PALMS FACE THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps on each hand. Soft even studio lighting, no staff, no weapon, no base, no collage. All garment panels end around the knees, with wide open front and side splits, and no trailing calf-length panels. Keep all five fingers distinctly separated on each hand, palms facing front, head and both boots fully in frame with grey margins. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "86df1fb6-d76b-4e6b-8025-658671c189bb",
+    "model_task_id": "5da36a94-aeaa-4fef-91d3-7c41de61296a",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/5da36a94-aeaa-4fef-91d3-7c41de61296a",
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": {
+    "record": "processing/README.md",
+    "description": "Exact local processing, source preservation, parameters and reproduction are recorded in the archived processing instructions.",
+    "animation_changes": {
+      "idle": "Tripo Studio preset, local cyclic seam and Hips XZ/Y cleanup",
+      "walk": "Tripo Studio preset, local cyclic seam and Hips XZ/Y cleanup",
+      "run": "Tripo Studio preset, local cyclic seam and Hips XZ/Y cleanup",
+      "slash": "Tripo Studio one-shot preset; local Hips XZ anchor and constant Y offset; original timing retained"
+    }
+  },
+  "animation_provenance": {
+    "idle": "Tripo Studio preset, local cyclic seam and Hips XZ/Y cleanup",
+    "walk": "Tripo Studio preset, local cyclic seam and Hips XZ/Y cleanup",
+    "run": "Tripo Studio preset, local cyclic seam and Hips XZ/Y cleanup",
+    "slash": "Tripo Studio one-shot preset; local Hips XZ anchor and constant Y offset; original timing retained"
+  },
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "All four Studio clips imported and played in Godot 4.6.1 Compatibility on Intel Mac. 31 sampled frames per clip: no invalid weights/indices, no unweighted vertices, lowest vertices >=3.5mm; idle/walk/run endpoints RMS0. Front/back action phases, full separate five-finger palms, mask/crown and split garment inspected; no large tears or detached headwear.",
+  "controller_acceptance": {
+    "sha256": "efb565862a36c2b18fc897f65eb7139e97125718598573c9a06cc03b10b49e59",
+    "verified_at": "2026-12-03T16:32:35.122559+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected foursidepose, front run/slash andseparatedhands/outfit/headwear; fourrequestedclips and31frames/clip numericalclearance/loop checks passed. Independentmasterreplay byteidentical. Originalrawbinaryprefix,meshes/skin/nodes/maps/AIGC unchanged; explicit localhipsXZ/loop/perclipheightcorrection recorded inprocessingREADME.",
+    "scope": "4K master; offlineflatgroundandposesampledQA,runtime scene/controller/terrainIK/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "enemy_miasma_shaman.glb": {
+      "bytes": 13870072,
+      "sha256": "efb565862a36c2b18fc897f65eb7139e97125718598573c9a06cc03b10b49e59"
+    },
+    "enemy_miasma_shaman_rigged_raw.glb": {
+      "bytes": 13328584,
+      "sha256": "41444740758381c7a93eb2332d9cbf696524aa52f8d3340ce054e0e1812b0a37"
+    },
+    "enemy_miasma_shaman_source.glb": {
+      "bytes": 15582156,
+      "sha256": "f94c7fe42fb2b61ed7cdd7fa9f409ff277738c1313da95090bed4b691d8f4135"
+    },
+    "processing/README.md": {
+      "bytes": 1824,
+      "sha256": "714577fbd68fec2da5611c60654af8a4b3ae41debf2e6859644435c2618fdfcc"
+    },
+    "processing/audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "processing/ground_offsets.json": {
+      "bytes": 75,
+      "sha256": "576a5866126e412c00cc28b674a63dbce509cdfc651e74abd714f3fb62e25edc"
+    },
+    "processing/hashes.json": {
+      "bytes": 613,
+      "sha256": "7246e78132a30073ad2f3228290ca1f0432204e4ef95fa82a1f9b7ce5029c930"
+    },
+    "processing/prepare_biped.py": {
+      "bytes": 4653,
+      "sha256": "f37142802f5cf20ad15ccb6587d76579329f4d3b41d549d7cfe2ce789d3add42"
+    },
+    "processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "processing/render_biped.gd": {
+      "bytes": 4970,
+      "sha256": "131ca0e8d7dee843caa4a48da7ee4781993d93c8af51e07f37e5387f9fa9c982"
+    },
+    "processing/reproduce.py": {
+      "bytes": 666,
+      "sha256": "c15eb4c522ea298d28fb69722cd727e7f927a5ba4b2be8d13ecb9ff693b0096c"
+    },
+    "qa_back_idle_sheet.jpg": {
+      "bytes": 42359,
+      "sha256": "41c4924149920d6641f7c386aca8a0bea08b895bbad33ea42c09d0dec1767307"
+    },
+    "qa_back_run_sheet.jpg": {
+      "bytes": 40787,
+      "sha256": "ed74b1ded33ea77395488e803612e3993551c2f70b604b5bbd8e69bd9972430d"
+    },
+    "qa_back_slash_sheet.jpg": {
+      "bytes": 42245,
+      "sha256": "bb435076ba1b4e4a0f30dbf7bb337c11c85dd726979009cbbf07006bfe2e2d8e"
+    },
+    "qa_back_walk_sheet.jpg": {
+      "bytes": 42799,
+      "sha256": "1e582e29f9847e87c4560ac1ec60006bd4ccb63af06b3b5f77b3fe0c91e456ac"
+    },
+    "qa_before_ground.json": {
+      "bytes": 2520,
+      "sha256": "dc7b91b836982e66121de922ea7cabd98ff896f0181115b80a6636210f9e19c6"
+    },
+    "qa_final.json": {
+      "bytes": 2513,
+      "sha256": "0e7f8857bdcc8018e9099a520514313a9045c1a540147444d80ee4474ca19171"
+    },
+    "qa_idle_sheet.jpg": {
+      "bytes": 46037,
+      "sha256": "f7c733b512f57e18e3421844b61805195e172ee789597ce7e18a77d484f667ee"
+    },
+    "qa_run_sheet.jpg": {
+      "bytes": 45179,
+      "sha256": "558f3a1c026a76bf8ca5224bebcfe8a8b1b7198ca1a571313844bb51dc423539"
+    },
+    "qa_slash_sheet.jpg": {
+      "bytes": 45278,
+      "sha256": "05c2a614a848a283b07c333fb0bcfa05c84a49adc567ff58f25724f49c90752d"
+    },
+    "qa_source_data.json": {
+      "bytes": 650,
+      "sha256": "48811171ad6f68707ecd9d2048c897fd657f29837e5baafe298a52307be7ae40"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 46161,
+      "sha256": "6ceff3d504d6d46c5766dba06964d91f1cf581e2d010539aeb39b221debc415a"
+    },
+    "qa_walk_sheet.jpg": {
+      "bytes": 47255,
+      "sha256": "9c0a7d6320f86814b0f0b5dd27dc6de75e062c2c88ee3eb6cae7ff9c2ec57672"
+    },
+    "raw_export_verification.json": {
+      "bytes": 827,
+      "sha256": "432dfac872717e35ae265dc20417c27664029bad44242e12033ee9f5e44fa98b"
+    },
+    "reference_front.png": {
+      "bytes": 2042700,
+      "sha256": "a2c34ad4b52bb939de0ffad405766447ed68b914ebb6200a86946702dcc472ea"
+    },
+    "reference_original.png": {
+      "bytes": 2345915,
+      "sha256": "d652f5b147356975ef61dbd0ec62b4ffc2fe9997edd7e8b351a483150f2166cc"
+    },
+    "reproduction_verification.json": {
+      "bytes": 449,
+      "sha256": "0fa190464f01349dcc8d0246e9d6c6099849460bc03a53970585e06f789a619f"
+    },
+    "prompts.json": {
+      "bytes": 3565,
+      "sha256": "4936c73a360f4021880fcd486b6758aaccdaa4b32e4141efd210bba1ff785bf3"
+    },
+    "qa_controller.json": {
+      "bytes": 2200,
+      "sha256": "df85ea63de9ae696b961ee0676a81022fdb6e46be901935f17d8762db8a0fb5d"
+    },
+    "qa_controller_original-preservation.json": {
+      "bytes": 317,
+      "sha256": "639eab7cc0910261341a3c85a2c9828d1e99754f5d987978fdf75601419d3e90"
+    },
+    "qa_controller_reproduction.json": {
+      "bytes": 317,
+      "sha256": "cf72165874dc58cc48e5ba8d70bbe066dfa9df559c335b70384506534b3bedd6"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:37.651766+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/12-enemy_miasma_shaman",
+    "source_provenance_sha256": "1700f63692c8a8e3627f6b1b0b4eed850a33e0b422ebe6b9f01436e6ebe634d0",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

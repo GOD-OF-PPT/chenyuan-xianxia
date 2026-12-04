@@ -1,0 +1,140 @@
+{
+  "source": "pet_fire_fox_rigged39.glb",
+  "source_sha256": "a451819623c2ae49a1e94fbf660a6056fd598aa958cf01d5b4d80c0d62ddef39",
+  "species": "fox",
+  "profile": {
+    "period": 0.6,
+    "duty": 0.26,
+    "pitch": 4.0,
+    "flex": 2.5,
+    "flight": 0.032,
+    "tail": 4.0,
+    "phases": {
+      "1_Left": 0.0,
+      "1_Right": 0.08,
+      "0_Left": 0.52,
+      "0_Right": 0.6
+    },
+    "stride_ratio": 0.45,
+    "lift_ratio": 0.38,
+    "crouch_ratio": 0.08,
+    "toe_off": 22.0,
+    "fold": 30.0,
+    "forelean": -4.0
+  },
+  "source_landing_phases": {
+    "0_Left": 0.8333333333333333,
+    "0_Right": 0.35416666666666663,
+    "1_Left": 0.6354166666666666,
+    "1_Right": 0.15625
+  },
+  "source_stance_fractions": {
+    "0_Left": 0.6041666666666666,
+    "0_Right": 0.5520833333333334,
+    "1_Left": 0.5833333333333334,
+    "1_Right": 0.3541666666666667
+  },
+  "grounding": {
+    "walk": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.08029422036721268,
+        -3.3081773113048805e-06
+      ],
+      "max_support_sole_error": 3.3566899260151217e-16,
+      "max_reach_error": 8.560761507870985e-07,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "idle": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.002808684555524559,
+        -0.0016255707159729908
+      ],
+      "max_support_sole_error": 2.5977484052752686e-16,
+      "max_reach_error": 3.3085632916097126e-07,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "run": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.026229895383594624,
+        -0.0006961769751297961
+      ],
+      "max_support_sole_error": 2.165099370082758e-05,
+      "max_reach_error": 7.922792964605526e-07,
+      "contact_margin": 0.003,
+      "common_half_stride": 0.11795367499731459,
+      "virtual_forward_speed": 1.5122266025296742
+    }
+  },
+  "provenance": {
+    "walk": "Tripo quadruped walk; loop and individual-paw IK contact cleanup",
+    "idle": "Locally authored bind-pose breathing, head and tail motion",
+    "run": "Locally authored spatial stance/swing trajectories, analytic limb IK, paw roll, body flexion and species-specific aerial/crawl profile; not retimed walk"
+  },
+  "unchanged": "mesh geometry, skin weights, skeleton, UVs, textures and original AIGC metadata",
+  "validation_status": "requires numerical and actual playback review",
+  "actual_fox_leg_chains": {
+    "0_Left": {
+      "nodes": [
+        "tripo::0_Left_Limb_0",
+        "tripo::0_Left_Limb_1",
+        "tripo::0_Left_Limb_2",
+        "tripo::0_Left_Limb_3",
+        "tripo::0_Left_Limb_4"
+      ],
+      "sole_vertex_count": 248,
+      "ankle_descendant_skin_joints": [
+        8,
+        7
+      ]
+    },
+    "0_Right": {
+      "nodes": [
+        "tripo::0_Right_Limb_0",
+        "tripo::0_Right_Limb_1",
+        "tripo::0_Right_Limb_2",
+        "tripo::0_Right_Limb_3"
+      ],
+      "sole_vertex_count": 289,
+      "ankle_descendant_skin_joints": [
+        13,
+        12
+      ]
+    },
+    "1_Left": {
+      "nodes": [
+        "bone_23",
+        "tripo::1_Left_Limb_0",
+        "tripo::1_Left_Limb_1",
+        "tripo::1_Left_Limb_2"
+      ],
+      "sole_vertex_count": 263,
+      "ankle_descendant_skin_joints": [
+        26,
+        25
+      ]
+    },
+    "1_Right": {
+      "nodes": [
+        "tripo::1_Right_Limb_0",
+        "tripo::1_Right_Limb_1",
+        "tripo::1_Right_Limb_2"
+      ],
+      "sole_vertex_count": 367,
+      "ankle_descendant_skin_joints": [
+        38
+      ]
+    }
+  },
+  "gait_method": "spatial paw targets + actual foxchain two-link IK",
+  "source_walk_duration_original": 2.5833332538604736,
+  "source_walk_extracted_period": 0.8666666666666648,
+  "source_period_fit_error_degrees": 0.36218269864511027,
+  "gait_diagnostics_file": "fox_candidate.gait_diagnostics.json"
+}

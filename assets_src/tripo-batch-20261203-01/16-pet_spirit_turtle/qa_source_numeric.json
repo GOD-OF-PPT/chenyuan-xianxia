@@ -1,0 +1,73 @@
+{
+  "file": "pet_spirit_turtle_source.glb",
+  "bytes": 17164208,
+  "sha256": "dad0d89b1b0603f3e57774637658dd1c1b76f5be1729fd5555ea66d9371e64c0",
+  "vertices": 43989,
+  "triangles": 77156,
+  "triangle_limit": 80000,
+  "primitives": [
+    {
+      "vertices": 43989,
+      "triangles": 77156,
+      "bounds_min": [
+        -0.5,
+        0.0,
+        -0.26183441281318665
+      ],
+      "bounds_max": [
+        0.5,
+        0.526779055595398,
+        0.26183441281318665
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "pet_spirit_turtle_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pet_spirit_turtle_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pet_spirit_turtle_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_913b28c7-f11e-41f7-ae41-91cf58c03ada",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

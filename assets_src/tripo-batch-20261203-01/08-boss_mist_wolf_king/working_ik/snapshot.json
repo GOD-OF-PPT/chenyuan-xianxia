@@ -1,0 +1,6 @@
+{
+  "source_sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec",
+  "checker_original": "review_contacts.py",
+  "checker_original_sha256": "635eaab901df1252dce4512c3442a86c206e28429472cd4126de468fcb0f2c3a",
+  "adaptation": "Only import path redirected to private A QA copy; contact/sole/241-frame logic unchanged."
+}

@@ -1,0 +1,104 @@
+{
+  "asset_file": "arch_qinglan_ruined_temple.glb",
+  "intended_target": "project/assets/models/world/arch_qinglan_ruined_temple.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 100000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game architectural asset, 35-degree isometric 3/4 front view of an abandoned ancient Chinese mountain shrine ruined hall (Qinglan Ruined Temple) completely visible on a plain neutral middle-grey studio background. Song-Ming timber-frame temple hall with weathered dark grey clay roof tiles partially weathered with moss, peeling faded dark-ochre timber columns, cracked lattice doors slightly ajar, moss-covered bluestone courtyard steps and broken stone incense brazier integrated on the front stone terrace, resting on a clean flat stone foundation base. Somber atmospheric Wuxia realism, 4K PBR aged wood, mossy stone, and tile texture, soft even studio lighting, no surrounding forest floor or trees.",
+  "actual_reference_prompt": "Single isolated 3D game architectural asset, 35-degree isometric 3/4 front view of an abandoned ancient Chinese mountain shrine ruined hall (Qinglan Ruined Temple) completely visible on a plain neutral middle-grey studio background. Song-Ming timber-frame temple hall with weathered dark grey clay roof tiles partially weathered with moss, peeling faded dark-ochre timber columns, cracked lattice doors slightly ajar, moss-covered bluestone courtyard steps and broken stone incense brazier integrated on the front stone terrace, resting on a clean flat stone foundation base. Somber atmospheric Wuxia realism, 4K PBR aged wood, mossy stone, and tile texture, soft even studio lighting, no surrounding forest floor or trees. Keep the entire roof/eave tips, allcolumns,fullsteps,frontterrace,brokenincensebrazier and rectangularfoundation insideframe with generousgrey margins. The integral stonefoundation and frontterrace are REQUIRED functionalparts; negative base/pedestal/platform terms forbid only unrelateddisplaystands or surroundingterrain. No extra trees,soil,scene backdrop,labels or watermark. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "28e43616-decc-4981-b2d9-bbca8a01c20a",
+    "model_task_id": "45881125-45aa-4b33-b5c1-1c87306fea09",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": "Free staticexport didnotexpose separateUUID.",
+  "credits_actual": 70,
+  "manual_adjustment": "None; original generated static mesh retained unchanged.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Godot8views(front/back/sides/top/bottom/lowfrontback)inspected: complete agedtemple,eavetips,roofdamage/moss,peelingcolumns,crackedajarfrontdoors,brokenincensebrazier,frontterrace/steps andintegralrectangularfoundation; flatclosedunderside. Positionwelded0boundary/0nonmanifoldedges.95,468triangles<=100k;3embedded4096²PBRmaps;static0bones/animations. Source/finalidentical. Generatedspan1mretained(noexactdimension specified),collision/interior/gameplayplacement/LODremain separateintegration.",
+  "controller_acceptance": {
+    "sha256": "0ce6ce47b1dcab9a51dc3ceb84016a6ea90868817a7f52e6b31865e74dfed2a7",
+    "verified_at": "2026-12-03T14:59:08.997855+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected eight views including aged mossy tiled roof, peeling timber columns, lattice doors, broken brazier, courtyard steps and integral foundation. Full roof extremities retained, closed flat textured underside, no forest/terrain tray. Source/final identical with complete embedded4K PBR.",
+    "scope": "4K master; gameplay interior/door/collision/placement/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "arch_qinglan_ruined_temple.glb": {
+      "bytes": 19167316,
+      "sha256": "0ce6ce47b1dcab9a51dc3ceb84016a6ea90868817a7f52e6b31865e74dfed2a7"
+    },
+    "arch_qinglan_ruined_temple_source.glb": {
+      "bytes": 19167316,
+      "sha256": "0ce6ce47b1dcab9a51dc3ceb84016a6ea90868817a7f52e6b31865e74dfed2a7"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 147230,
+      "sha256": "70f063344268f3b35ce6b69b05fb68f26878f258d01541b1b6db271ad4be63a9"
+    },
+    "qa_numeric.json": {
+      "bytes": 1610,
+      "sha256": "c8d1a1b0ce06be646a6674083504328837b6a61a4ef6f5d396d1c796068239d2"
+    },
+    "qa_support.json": {
+      "bytes": 599,
+      "sha256": "a1f712117004e70fb1f8da53d9bdb3d37e47eae1ca9d15a3f90fbf21d69da2c1"
+    },
+    "reference_download.webp": {
+      "bytes": 2079646,
+      "sha256": "f322174256063280abd8c30bf4735998432b0ee347d3ba096456abb9b37ab53c"
+    },
+    "reference_front.png": {
+      "bytes": 2606491,
+      "sha256": "d00f84ebd9ee69556cac8818195020642013d7e2279e92a3fb3abd8e7ee5d398"
+    },
+    "prompts.json": {
+      "bytes": 2693,
+      "sha256": "b93d7effe6dc7c93c99ec692d82687d77b8cf39322745d062df6a5c8e9c23cf6"
+    },
+    "qa_controller.json": {
+      "bytes": 1458,
+      "sha256": "5ac239e0bbd0283b13a36d6eefd651722f9fb902686ece8c9ef21f1b66818856"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:41.068455+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/24-arch_qinglan_ruined_temple",
+    "source_provenance_sha256": "88b7ff7ce4e5e8d2f80c0677d261eaf29e4cc2eaecda51737846c9693e0d6e40",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

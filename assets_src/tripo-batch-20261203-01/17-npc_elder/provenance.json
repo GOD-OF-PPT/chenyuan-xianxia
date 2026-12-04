@@ -1,0 +1,175 @@
+{
+  "asset_file": "npc_elder.glb",
+  "intended_target": "project/assets/models/characters/npc_elder.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 90000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "mixamo_biped",
+    "animations": [
+      "idle",
+      "walk"
+    ]
+  },
+  "original_prompt": "Create ONE clean orthographic FRONT VIEW of a single 60-year-old Chinese Song-Dynasty Jiangnan village woodcutter elder, full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Lean weathered frame, kindly wrinkled East Asian face, salt-and-pepper grey beard and hair wrapped in a humble grey cotton headcloth. Wearing a patched coarse brown-hemp cross-collar short work tunic tied at the waist with a braided hemp rope, rolled sleeves with cloth wrist-wraps, knee-length open hem clearly exposing dark grey rolled trousers, hemp shin-wraps, and woven straw sandals. Symmetrical 45-degree A-pose for auto-rigging: arms straight and out at 45 degrees clear of torso, wrists rotated so BOTH PALMS FACE THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps on each hand, legs slightly apart. Soft even studio lighting, no axe, no firewood bundle, no base, no collage.",
+  "actual_reference_prompt": "Create ONE clean orthographic FRONT VIEW of a single 60-year-old Chinese Song-Dynasty Jiangnan village woodcutter elder, full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Lean weathered frame, kindly wrinkled East Asian face, salt-and-pepper grey beard and hair wrapped in a humble grey cotton headcloth. Wearing a patched coarse brown-hemp cross-collar short work tunic tied at the waist with a braided hemp rope, rolled sleeves with cloth wrist-wraps, knee-length open hem clearly exposing dark grey rolled trousers, hemp shin-wraps, and woven straw sandals. Symmetrical 45-degree A-pose for auto-rigging: arms straight and out at 45 degrees clear of torso, wrists rotated so BOTH PALMS FACE THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps on each hand, legs slightly apart. Soft even studio lighting, no axe, no firewood bundle, no base, no collage. Keep every tunic panel ending around the knees, with wide open front and side splits. Keep all five fingers on each hand separate with generous air gaps; both hands and all sandals entirely inside the frame with grey margins. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": "Preserve the exact same single elderly Chinese woodcutter, kindly face, grey headcloth and beard, brown patched hemp cloth material, rolled sleeves, waist rope, trousers, shin wraps, straw sandals, 45-degree A-pose, BOTH palms facing the camera and five distinct separated fingers per hand. Change ONLY the lower tunic: remove the closed central apron-like flap between the thighs and make a clearly wide OPEN FRONT from just below the waist rope down to the hem, with two separate short knee-length front panels lying over the OUTER thighs and high side splits. The dark trouser crotch and both separate upper legs must be clearly visible through the central front opening, with open grey air space between the inner thighs. No sheet of cloth bridging the legs. Preserve full body, all fingertips and sandals with generous grey margins, neutral front orthographic view, no new objects, weapon, base, text or collage.",
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "e59d2c35-e273-43fb-850e-bb894e95ba26",
+    "model_task_id": "f186ad80-963c-46a5-9b2d-96cfcdcf15e6",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/f186ad80-963c-46a5-9b2d-96cfcdcf15e6",
+    "export_task_id": "325f69cb-0b93-49bf-960e-2da1fb960e7f"
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": [
+    "Kept requested idle and walk only; mesh, textures, weights, skeleton and original generated scale unchanged.",
+    "Smoothed final0.20s cyclic residual to close loop; fixed hips XZ at bind position for in-place playback.",
+    "Added0.0091m hip Y offset at original scale to avoid sampled flat-ground penetration; lowest final sampled y0.00001..0.00599m during walk and0.00204..0.00460m during idle."
+  ],
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": {
+    "script": "processing/prepare_biped.py",
+    "helper": "processing/audit.py",
+    "arguments": [
+      "npc_elder_rigged_raw.glb",
+      "npc_elder.glb",
+      "idle,walk",
+      "0.0091"
+    ],
+    "source_sha256": "d647d3d6d19c0c8c74bb1e10bf53cf2dbb55a725335597724a53158b0146f3a6",
+    "replayed_final_sha256": "2eab2ef17f07106887ca66f621fe94e86c32c7ef5dddbcf9565b143df7357fd7",
+    "byte_identical_replay": true
+  },
+  "quality_limitations": [
+    "No runtime controller, cloth/hair physics, gameplay collision, character-scale/socket or LOD integration.",
+    "Sampled numerical and visual checks do not guarantee absence of every possible intersection."
+  ],
+  "quality_review": "Godot 4.6.1 Compatibility loaded final GLB. Inspected front/back rest, hand closeups, idle/walk front/back phase renders and 24-frame playback artifacts. Five fingers separated; tunic front and back splits preserve separate legs; no runaway skin or visible large deformation. 85,816 triangles <=90k; 65 Mixamo bones; three embedded 4096² PBR maps; idle15.3333s and walk2.3333s each with195channels. All vertices weighted, weights sum error1.2e-7, finite sampled animation data, endpoint RMS0.",
+  "controller_acceptance": {
+    "sha256": "2eab2ef17f07106887ca66f621fe94e86c32c7ef5dddbcf9565b143df7357fd7",
+    "verified_at": "2026-12-03T14:03:14.460181+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected five separated fingers in hand closeups, front/back rest and idle/walk phase views, plus16 front/back frames extracted from24-frame walk GIFs. Separate legs and garment panels; no runaway or obvious large intersection. Source/raw/final retained; explicit local correction provenance and executable source archived.",
+    "scope": "Master asset. Sampled ground/contact checks; runtime/controller/cloth/LOD integration excluded."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "npc_elder.glb": {
+      "bytes": 10107940,
+      "sha256": "2eab2ef17f07106887ca66f621fe94e86c32c7ef5dddbcf9565b143df7357fd7"
+    },
+    "npc_elder_rigged_raw.glb": {
+      "bytes": 9648968,
+      "sha256": "d647d3d6d19c0c8c74bb1e10bf53cf2dbb55a725335597724a53158b0146f3a6"
+    },
+    "npc_elder_source.glb": {
+      "bytes": 12966032,
+      "sha256": "d0e7150b5e8f3ad34de2b23b5079b96ec1a1274cf62a2b38fda4d5a88adc7f26"
+    },
+    "processing/README.md": {
+      "bytes": 890,
+      "sha256": "67e75f8830b03d4806f0e539cf2742f42342552aaedce61889a2593bfac67d0c"
+    },
+    "processing/audit.py": {
+      "bytes": 5631,
+      "sha256": "646433d954fc8fbeb20355d0d768ec62e73f33cd19f914fcdb5028a27c403363"
+    },
+    "processing/prepare_biped.py": {
+      "bytes": 4456,
+      "sha256": "1f40736b7de7383723a5f449ad5952222c7a8a5f320a930834e227248216e1bd"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 131436,
+      "sha256": "eba440a2334a74de91771e471c2804103a57371ce311e7efdf8e7959879f5085"
+    },
+    "qa_idle_back.gif": {
+      "bytes": 970390,
+      "sha256": "0bb9dc419450d39af9955bf7ea21c1d958e44e76515c2acb4facb514d0bdbd55"
+    },
+    "qa_idle_front.gif": {
+      "bytes": 936400,
+      "sha256": "12c61465af368bdec25ce96e8565d72ce4dfb82f9b740b47ce21656c5ae8987d"
+    },
+    "qa_numeric.json": {
+      "bytes": 1702,
+      "sha256": "c4dba2ef9091ef017dc5fa53bc32f33ddeb00d7275aff62fed405c2022aee860"
+    },
+    "qa_raw_numeric.json": {
+      "bytes": 1723,
+      "sha256": "b3e1605e3889d1129a0ff5058ff6f0755c0e884d45cadbeb80892158508538d6"
+    },
+    "qa_source_numeric.json": {
+      "bytes": 1533,
+      "sha256": "8eedc1686af6a5276f1f44343257e4d5b8e96fbdb816266ac532df2350a1a15f"
+    },
+    "qa_walk_back.gif": {
+      "bytes": 1002808,
+      "sha256": "aaa4919bdfb3ba50521d76a551f4fd645b0326ce73a0bf482c9a32492c927f87"
+    },
+    "qa_walk_front.gif": {
+      "bytes": 964709,
+      "sha256": "d966dc0740812c5b71c0a3fba0e358f935fe50b17d4d05f56eed0438d05945e0"
+    },
+    "reference_download.png": {
+      "bytes": 2384958,
+      "sha256": "733a95ff722a472f18571850e7f91d8f1fbc7fee4df1c9ca3cf521fa8f5265a9"
+    },
+    "reference_edited_download.png": {
+      "bytes": 1345428,
+      "sha256": "c82d9aa4c616a79e2cb1c517b5e476182ede28a16f8f0c71b1736b695299f994"
+    },
+    "reference_front.png": {
+      "bytes": 1158942,
+      "sha256": "892f6ed82e384bdde9c2e8fd28430a59b5cd21193fc7c5d6a554d94f06de2822"
+    },
+    "reference_initial_front.png": {
+      "bytes": 2096525,
+      "sha256": "32abfaa03df277d3fe98a1ae3df6543907828138bd8bf5af1d3176cc9031cb74"
+    },
+    "prompts.json": {
+      "bytes": 3943,
+      "sha256": "f687b2167a394bdb3cea5127ae0c5d5f1b62c3b863dd2d7424bf5cefef1dd785"
+    },
+    "qa_controller.json": {
+      "bytes": 2105,
+      "sha256": "ff248d9df9c374c4b2b62a96fa2e1531c6801a07c2fa678219344fbf979d6de7"
+    },
+    "qa_controller_playback.jpg": {
+      "bytes": 204026,
+      "sha256": "41b912e4e8faa02ae0539c6b71e57c2f66954a6a893ce8f1deb231d34226bf3c"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:39.965882+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/17-npc_elder",
+    "source_provenance_sha256": "be661a12862fa9236b3f552c04164a0a2ac7cf7cd0188a8145b32feea1434eca",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

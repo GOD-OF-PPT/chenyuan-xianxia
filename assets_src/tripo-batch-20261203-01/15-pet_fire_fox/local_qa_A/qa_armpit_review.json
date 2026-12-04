@@ -1,0 +1,13 @@
+{
+  "candidate_sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+  "region": "Left foreleg armpit, edge7256-7283 at torso/foreleg weight transition",
+  "rest_edge_length_m": 0.0004662656810610472,
+  "posed_length_m": {
+    "idle": 0.008506012305990181,
+    "walk": 0.01459557344660478,
+    "run": 0.019143448955169107
+  },
+  "actual_Godot_closeup": "qa_armpit_closeup.jpg and closeup_* unmarked/marked PNGs; 18cm ortho view, 3 directions including underside for rest/idle/run",
+  "visual_findings": "Dense original triangular fur geometry and continuous armpit surface remain. No visible black opening, detached piece or new isolated long spike in inspected closeups. The stretched small edge is partly covered by outer fur. Retain as a measured local fur/crease deformation rather than claiming every edge is near-rigid.",
+  "scope": "Visual sampled positions and closeup directions, not proof of all possible runtime poses/intersections"
+}

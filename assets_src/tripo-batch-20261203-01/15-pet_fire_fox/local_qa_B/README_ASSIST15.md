@@ -1,0 +1,34 @@
+# FireFox isolated local animation assistance
+
+Owner:A. Helper:B. Allworkin `local_qa_B`; noAassetfolder/receipt/cloud/paidtaskchanges. A must independentlyverify and adopt the candidate into asset15.
+
+Candidate: `stable/fox_candidate.glb`
+
+SHA-256: `3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e`
+
+OriginalStudio Other raw40bones:`pet_fire_fox_rigged_raw.glb`,SHA-256 `9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96`,originalquadrupedwalkpreserved.
+
+Neutralrepair:exactly7activeweightvertices,threecoincidentUVgroups,normalizedhealthyone-ringweights;removedunanimatedneutraljoint/node. `pet_fire_fox_rigged39.glb` SHA-256 `a451819623c2ae49a1e94fbf660a6056fd598aa958cf01d5b4d80c0d62ddef39`. `neutral_integrity_check.json` provespositions/normals/UVs/indices/all3texturebytesunchanged,othernamedboneTRSunchanged,originalAIGCretained. Only7activeweightschange;zeroweightneutralindicesaresanitized.
+
+Actualchains:leftfore5/rightfore4,leftrearactual4includesunnamedbone23hip;rightrear3endsatankle. Rightvirtualtoeiscomputedfromactualc-dominantrestsolevertices andtoeheightfromleftrealtoe;itisanIKtargetonly,nonewemptybone. Solverusescompleteankledescendants,anatomicalrestpole/downwardkneeconstraintand8solecorrectioniterations.
+
+Clips:idle4s,walk0.866667s,run0.66s. WalkretainsStudio'ssingle-stridephase/waveform,removesgenericbodydrift,rebasesfootXZatbindposewith65percentexcursion,conditionsfootorientationandgroundcontacts. Runisindependentbind/spatialstance-swingtrajectory,pairedfootfalltiming,bodyflex,limitedpawrollandexplicitflight;notretimedwalk. Body/8-jointtailsecondarymotionisbounded.
+
+Reproducefromraw40throughfixed39tocandidate:
+
+```sh
+python3 processing/reproduce_assist15.py
+```
+
+Actualindependenttemporarydirectoryreplaypassedbyte-for-byte:`reproduction_check.json`. Python3.11+NumPy/SciPy/Pillow;Matplotlibonlyforcontactplot. Directcommands:
+
+```sh
+python3 processing/fix_neutral.py pet_fire_fox_rigged_raw.glb pet_fire_fox_rigged39.glb
+python3 processing/author_fox_ik.py pet_fire_fox_rigged39.glb fox_candidate.glb
+```
+
+Render/QA:Godot4.6.1Compatibility,allfront/back24phaseandbothsides48phasewith0.1mgrid/ground;6front/backGIFsand4slow-sideGIFs. `qa_candidate.json`,`qa_tail.json`,`qa_deformation_detail.json`sample121wholemeshposesperclip;`foot_contact_review.json`independentlysamples241perfootposes/clip. AllcyclesendpointRMS0,allverticesweightedandfinite,39actualbones,70718triangles,3embedded4096²PBRmaps. Walk2–3supports/noaerial;run18.75percentaerial,eachfoot2contacttransitionsand36.7–37.9percentcontact.
+
+TailP99edgeratios:idle1.012,walk1.036,run1.011;tailregionminimumY>0.259m,maxframevertexdisplacement8.61mm/121samples. Underarmworstshortedge0.466mm→19.3mmisdocumentedwith12cmfield-of-viewcloseupsin`underarm_review.json`;wholebodyandcloseupvisualassessmentcomplementratioaudit.
+
+Rejectedcandidatesanddiagnosticspotviewsretainedoutside`stable/`;neveradoptthem. Shippingruntimecollision/controller/terrainIK/secondaryphysics/LODarenotpartofthisofflineassetdeliverable.

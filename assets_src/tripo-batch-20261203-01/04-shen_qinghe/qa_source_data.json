@@ -1,0 +1,34 @@
+{
+  "path": "shen_qinghe_source.glb",
+  "triangles": 97466,
+  "vertices": 58211,
+  "face_cap": 100000,
+  "within_face_cap": true,
+  "textures": [
+    {
+      "name": "shen_qinghe_source_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "shen_qinghe_source_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "shen_qinghe_source_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "skins": 0,
+  "animations": [],
+  "bytes": 10851848,
+  "sha256": "18743ebf4a43c3c0324835c647ef3ef3fcc3afc37006bcc0465eee1928dad4bf"
+}

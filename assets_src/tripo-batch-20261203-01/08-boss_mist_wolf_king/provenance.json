@@ -1,0 +1,420 @@
+{
+  "asset_file": "boss_mist_wolf_king.glb",
+  "intended_target": "project/assets/models/enemies/boss_mist_wolf_king.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 100000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "quadruped",
+    "animations": [
+      "idle",
+      "walk",
+      "run"
+    ]
+  },
+  "original_prompt": "Single full-body 3D game boss creature, clean 3/4 front-left studio view of a colossal ancient Chinese Xianxia dire wolf boss (Mist Wolf King, corrupted forest guardian) standing symmetrically on all four legs on a plain neutral middle-grey studio background. Massive muscular lupine anatomy covered in dense weathered silver-ash and dark slate-grey fur, gnarled mossy ancient wood bark armor plates and twisted stag-like wooden spirit-antler branches growing organically from its shoulders and upper back, subtle dark miasma-violet (#5A3352) veins along the wooden plates, fierce amber-jade eyes, bared fangs, heavy razor-clawed paws. Pose optimized for quadruped auto-rigging: neutral level standing posture, all four legs straight and clearly separated with visible air space between left and right legs, thick bushy tail extended backward clear of the hind legs. Realistic 4K PBR fur clumps, bark, moss, and bone detail, soft even studio lighting, no ground base, no smoke effects, no collage.",
+  "actual_reference_prompt": "Single fictional 3D game creature reference, ancient Chinese Xianxia forest guardian in the form of a large muscular wolf. One complete wolf only, clean three-quarter front-left studio view, neutral level standing posture. Dense silver-ash and dark slate-grey fur, natural wolf muzzle and visible canine teeth, alert amber-jade eyes. Weathered ancient wood-bark armor plates with moss grow organically over the shoulders and upper back, with branching stag-like WOODEN ANTLERS growing from the SHOULDER and BACK armor, not a separate object. Subtle muted dark violet #5A3352 lines in the wooden armor. Four straight sturdy legs and four distinct large wolf paws, left and right legs clearly separated by visible air gaps. A thick bushy tail extends straight backward clear of both hind legs. Realistic PBR fur clumps, wood grain, moss and natural animal anatomy. Full body including all paws and tail completely visible with margins, soft even studio lighting, plain neutral middle-grey background. Neutral character modeling reference, no action scene, no smoke, no magical effects, no ground base, no display stand, no text, no collage, no extra views.",
+  "reference_edit_prompt": "Keep exactly the same single silver-ash wolf forest guardian, bark-and-moss shoulder armor, muted violet wood veins, shoulder/back branch antlers, amber-jade eyes, neutral four-legged standing pose and backward extended bushy tail. Correct ONLY framing: ZOOM OUT and extend the plain neutral middle-grey background so the ENTIRE creature, ALL uppermost branch-antler tips, ALL four paws and the COMPLETE tail are fully inside the image. Reconstruct the missing upper branch tips naturally. Leave at least 15 percent empty grey margin above the tallest branch and around every outer extremity. The creature should occupy at most 75 percent of the canvas width and 70 percent of its height. Preserve realistic PBR materials, current view and separated legs. No extra figure, collage, text, base or new object.",
+  "reference_attempts": [
+    {
+      "prompt": "Single full-body 3D game boss creature, clean 3/4 front-left studio view of a colossal ancient Chinese Xianxia dire wolf boss (Mist Wolf King, corrupted forest guardian) standing symmetrically on all four legs on a plain neutral middle-grey studio background. Massive muscular lupine anatomy covered in dense weathered silver-ash and dark slate-grey fur, gnarled mossy ancient wood bark armor plates and twisted stag-like wooden spirit-antler branches growing organically from its shoulders and upper back, subtle dark miasma-violet (#5A3352) veins along the wooden plates, fierce amber-jade eyes, bared fangs, heavy razor-clawed paws. Pose optimized for quadruped auto-rigging: neutral level standing posture, all four legs straight and clearly separated with visible air space between left and right legs, thick bushy tail extended backward clear of the hind legs. Realistic 4K PBR fur clumps, bark, moss, and bone detail, soft even studio lighting, no ground base, no smoke effects, no collage. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+      "result": "Provider rejected generation: 输入图片不符合模型安全规范。 No mesh submitted.",
+      "credits": 0
+    },
+    {
+      "prompt": "Single fictional 3D game creature reference, ancient Chinese Xianxia forest guardian in the form of a large muscular wolf. One complete wolf only, clean three-quarter front-left studio view, neutral level standing posture. Dense silver-ash and dark slate-grey fur, natural wolf muzzle and visible canine teeth, alert amber-jade eyes. Weathered ancient wood-bark armor plates with moss grow organically over the shoulders and upper back, with branching stag-like WOODEN ANTLERS growing from the SHOULDER and BACK armor, not a separate object. Subtle muted dark violet #5A3352 lines in the wooden armor. Four straight sturdy legs and four distinct large wolf paws, left and right legs clearly separated by visible air gaps. A thick bushy tail extends straight backward clear of both hind legs. Realistic PBR fur clumps, wood grain, moss and natural animal anatomy. Full body including all paws and tail completely visible with margins, soft even studio lighting, plain neutral middle-grey background. Neutral character modeling reference, no action scene, no smoke, no magical effects, no ground base, no display stand, no text, no collage, no extra views.",
+      "image_model": "GPT Image 2",
+      "result": "Second rejection: 输入图片不符合模型安全规范。",
+      "credits": 0
+    },
+    {
+      "image_task_id": "d912b4b9-47d1-441f-897d-f913c3704bd2",
+      "image_model": "GPT Image 2.5",
+      "file": "reference_attempt03_cropped.png",
+      "prompt": "Single fictional 3D game creature reference, ancient Chinese Xianxia forest guardian in the form of a large muscular wolf. One complete wolf only, clean three-quarter front-left studio view, neutral level standing posture. Dense silver-ash and dark slate-grey fur, natural wolf muzzle and visible canine teeth, alert amber-jade eyes. Weathered ancient wood-bark armor plates with moss grow organically over the shoulders and upper back, with branching stag-like WOODEN ANTLERS growing from the SHOULDER and BACK armor, not a separate object. Subtle muted dark violet #5A3352 lines in the wooden armor. Four straight sturdy legs and four distinct large wolf paws, left and right legs clearly separated by visible air gaps. A thick bushy tail extends straight backward clear of both hind legs. Realistic PBR fur clumps, wood grain, moss and natural animal anatomy. Full body including all paws and tail completely visible with margins, soft even studio lighting, plain neutral middle-grey background. Neutral character modeling reference, no action scene, no smoke, no magical effects, no ground base, no display stand, no text, no collage, no extra views.",
+      "result": "Four paws and tail separated, but upper branch tips cropped; revise framing before mesh."
+    }
+  ],
+  "tasks": {
+    "image_task_id": "ffa2f5f7-38ea-4439-b9ff-da025884669c",
+    "model_task_id": "4033af4b-0ccb-4cba-abb9-cc6994cc2b23",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/4033af4b-0ccb-4cba-abb9-cc6994cc2b23",
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 110,
+  "manual_adjustment": {
+    "record": "processing/README.md",
+    "description": "Exact local processing, source preservation, parameters and reproduction are recorded in the archived processing instructions.",
+    "animation_changes": {
+      "idle": "Local bind-pose breathing/head/tail with individual paw IK planting, 4 seconds",
+      "walk": "Tripo quadruped walk; autocorrelation-extracted single 0.866667s stride from 2.583333s multi-stride source; loop conditioning and individual paw IK contact cleanup",
+      "run": "Local spatial stance/swing trajectories, analytic two-link IK, paw roll, torso flexion and aerial phases, 0.8 seconds; not retimed walk"
+    }
+  },
+  "animation_provenance": {
+    "idle": "Local bind-pose breathing/head/tail with individual paw IK planting, 4 seconds",
+    "walk": "Tripo quadruped walk; autocorrelation-extracted single 0.866667s stride from 2.583333s multi-stride source; loop conditioning and individual paw IK contact cleanup",
+    "run": "Local spatial stance/swing trajectories, analytic two-link IK, paw roll, torso flexion and aerial phases, 0.8 seconds; not retimed walk"
+  },
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Accepted spatial-IK V2: source and raw retained; 121-frame all-mesh QA per clip has no invalid weights or errors, zero endpoint RMS and positive lowest vertex; independent 241-frame complete-paw contacts and actual Godot front/back + pure-side continuous frames inspected. No large tears, branches/tail stable. Original rejected V1 retained in rejected_v1.",
+  "controller_acceptance": {
+    "sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec",
+    "verified_at": "2026-12-03T16:11:31.937685+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected sideground walk/run comparisons and full front/back idle/run/walk phases, fullantlers/tailstable. V2run has distinctreach,push,recovery andbriefaerialphase; footcontactfragmentationfromrejectedV1 eliminated. 121fullmesh/241solechecks matchfinalSHA,loopsclosed,positiveclearance;walkalways2–3supports,run~36percentcontactswith2switches/foot. Independentlyreproducedfromraw byteidentical, originalgeometry/skin/nodes/maps/AIGC retained. Explicitlocalidle/run andsingle-periodTripo-walkcleanup provenance archived.",
+    "scope": "4K masterasset; sampledflatgroundQA,notruntime terrainIK/controller/LOD integration."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "author_quadruped.py": {
+      "bytes": 11708,
+      "sha256": "eea7d159b4caeeddb024d47f484f31b11764f1fedece7efb8c4a8270082853a4"
+    },
+    "author_quadruped_ik.py": {
+      "bytes": 20569,
+      "sha256": "b0c70150970091406831704c7c7a4728cc26dd132f81e4468584a2baf70bf725"
+    },
+    "boss_mist_wolf_king.animation_recipe.json": {
+      "bytes": 2883,
+      "sha256": "601e747804b8f9067c69b25179c54e7f066dc54baa32cd6c29f10625aa58c7c4"
+    },
+    "boss_mist_wolf_king.gait_diagnostics.json": {
+      "bytes": 417012,
+      "sha256": "507f9e44bfc14073c18d8e94d0dff14946db5a3a2fe06b4c199758ad2d8d3d7c"
+    },
+    "boss_mist_wolf_king.glb": {
+      "bytes": 13981812,
+      "sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec"
+    },
+    "boss_mist_wolf_king_rigged_raw.glb": {
+      "bytes": 13389688,
+      "sha256": "1352b600728eca97da1aa8e9bcadddc74f37795712dcffc5863b21ad0707565c"
+    },
+    "boss_mist_wolf_king_source.glb": {
+      "bytes": 15296488,
+      "sha256": "69b654ed354b74caecacf7dcb557a0cac9bcd67a1c2711e06801b73bd3bc0a80"
+    },
+    "build_ik_author.py": {
+      "bytes": 13009,
+      "sha256": "e941623c48a8ad723b4665035d4099d46f9e56940d41e982e8690024c3b5a8b3"
+    },
+    "pack_playback.py": {
+      "bytes": 1398,
+      "sha256": "aa83b75197c60c022fa322e2ee96a6872702cb29c94a27a0a30c6c1e5f217d8a"
+    },
+    "processing/README.md": {
+      "bytes": 2525,
+      "sha256": "4f64b5da8eb969a3175b4f5b96b0c4d6ca6c8c3cce8e3d67511652079da40d84"
+    },
+    "processing/audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "processing/audit_quadruped.py": {
+      "bytes": 573,
+      "sha256": "cb39ed0051f6b6fdf57f2613101101bc4421e1dd57914ba6926a07af8a224ae6"
+    },
+    "processing/author_quadruped_ik.py": {
+      "bytes": 20569,
+      "sha256": "b0c70150970091406831704c7c7a4728cc26dd132f81e4468584a2baf70bf725"
+    },
+    "processing/hashes.json": {
+      "bytes": 807,
+      "sha256": "c1f1538598495b0d2f76e38750d15d275eb99dddd656f66734b1e8094fd50ca9"
+    },
+    "processing/pack_playback.py": {
+      "bytes": 1398,
+      "sha256": "aa83b75197c60c022fa322e2ee96a6872702cb29c94a27a0a30c6c1e5f217d8a"
+    },
+    "processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "processing/render_quadruped.gd": {
+      "bytes": 4097,
+      "sha256": "78cc9a167027f94781fc62ac5c0b410a1fb8a3f80bd4629a87184b3007f0235e"
+    },
+    "processing/render_side_ground.gd": {
+      "bytes": 4914,
+      "sha256": "6b8a4c0fb6cec788badaf2b795f95a4ba53a40f2d89fa036b2b7d8e133639dae"
+    },
+    "processing/reproduce.py": {
+      "bytes": 765,
+      "sha256": "9da91315d8fb95b132109ea7ef20da7b2c5fb31b901647984355facc92fa8147"
+    },
+    "qa_final.json": {
+      "bytes": 1982,
+      "sha256": "b4f6d651b75828281ed2e2d1c46d7de5da942e2cf5fc7b83fecfdf97d9c7012b"
+    },
+    "qa_rigged_raw.json": {
+      "bytes": 1323,
+      "sha256": "58d4fa35ee37471907c7ea04e8f848699aa943ec500f147fd2ada118730a98f3"
+    },
+    "qa_source_data.json": {
+      "bytes": 650,
+      "sha256": "05e806f2524316c895fecf88a2b83d65fe8f0ffeaf8db42873a55e752ad353c5"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 41755,
+      "sha256": "1cfb11d635e07b652ed4037866d9ce1f298806ab754e02b1796edc0063e978af"
+    },
+    "reference_attempt03_cropped.png": {
+      "bytes": 1996986,
+      "sha256": "e28431053672419af4d65a1399e45c5f88dcdfe0fbf2b2d9b087f2b97622e239"
+    },
+    "reference_front.png": {
+      "bytes": 1008572,
+      "sha256": "edaedd93d2a0f413002129df9716292917b2f4c05151b618ce366425e8fb1580"
+    },
+    "rejected_v1/boss_mist_wolf_king.animation_recipe.json": {
+      "bytes": 1778,
+      "sha256": "9f6f5c43787a10f873279231e221e34aa8a909ee1e4716466d7b45416329d3c1"
+    },
+    "rejected_v1/boss_mist_wolf_king.glb": {
+      "bytes": 13981192,
+      "sha256": "21354ea3132d67f4627fb34991e3fc07df3c555425cf1ade7e9e96990f8337a7"
+    },
+    "rejected_v1/qa_authored_numeric.json": {
+      "bytes": 1983,
+      "sha256": "852f74743b13349d8d673a79089df871107f45efd55e0639b4c2f3ab5b0939e6"
+    },
+    "rejected_v1/qa_idle_back.gif": {
+      "bytes": 3302551,
+      "sha256": "dd9760c0ee5facde87ec3725ee5f63013978100bb8f60bd359cf423c5ba95557"
+    },
+    "rejected_v1/qa_idle_back_contact.jpg": {
+      "bytes": 407470,
+      "sha256": "248a1795cbcad6cbaeec4609a18ec372f59b1cc403e397ec39326a381e60fdd9"
+    },
+    "rejected_v1/qa_idle_front.gif": {
+      "bytes": 3194528,
+      "sha256": "c3d38a0939d0e8234fbe9d6037c1a9a76c916df3206f6f16023acfa09822a254"
+    },
+    "rejected_v1/qa_idle_front_contact.jpg": {
+      "bytes": 420345,
+      "sha256": "0c7b2f4eb9d53787ee250c1e8b45531452cc4ecd19b7b91ce3f4cb252901d995"
+    },
+    "rejected_v1/qa_run_back.gif": {
+      "bytes": 3291429,
+      "sha256": "67f09268dc6eee39d8e48b26e32160a49ceffdb2fe774de5a059f38b815a39ad"
+    },
+    "rejected_v1/qa_run_back_contact.jpg": {
+      "bytes": 413895,
+      "sha256": "21ece651ce4742ef4534601ff87184d8b68f829a733e636c2cad46f3e5ce99e1"
+    },
+    "rejected_v1/qa_run_front.gif": {
+      "bytes": 3204604,
+      "sha256": "f3f79e19236d37430f223dce4d4c5f991073f5e8db689d08a5242860d6875fa6"
+    },
+    "rejected_v1/qa_run_front_contact.jpg": {
+      "bytes": 426650,
+      "sha256": "e83149da2bdfd742750944291fdf65bbc70ad75ee51eb1d0c6c4d24c6fcfa727"
+    },
+    "rejected_v1/qa_walk_back.gif": {
+      "bytes": 3284546,
+      "sha256": "b16585483bf39cbebe3cbc3dbf75e599b9346043e0f29d5e78d276315d5c24ed"
+    },
+    "rejected_v1/qa_walk_back_contact.jpg": {
+      "bytes": 411849,
+      "sha256": "439b34a63b6e94c5e2ab92be92d389ef93277f06d143f3dba43e7f5e61dad410"
+    },
+    "rejected_v1/qa_walk_front.gif": {
+      "bytes": 3196275,
+      "sha256": "6eebad8fb10d5d7e363d0f357e8f6707d02c3ead8c325612ad4f28f2072a53bb"
+    },
+    "rejected_v1/qa_walk_front_contact.jpg": {
+      "bytes": 423218,
+      "sha256": "56b9cadc1d8de4968ff992cd815c98d01d299ba278fccbf7cc5223d2f884806e"
+    },
+    "reproduction_verification.json": {
+      "bytes": 573,
+      "sha256": "09b15cbbbde77a94c4c96236a14cb48bcdbd9d58de4175985840025e005889de"
+    },
+    "working_ik/boss_mist_wolf_king.animation_recipe.json": {
+      "bytes": 2883,
+      "sha256": "601e747804b8f9067c69b25179c54e7f066dc54baa32cd6c29f10625aa58c7c4"
+    },
+    "working_ik/boss_mist_wolf_king.gait_diagnostics.json": {
+      "bytes": 417012,
+      "sha256": "507f9e44bfc14073c18d8e94d0dff14946db5a3a2fe06b4c199758ad2d8d3d7c"
+    },
+    "working_ik/boss_mist_wolf_king.glb": {
+      "bytes": 13981812,
+      "sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec"
+    },
+    "working_ik/foot_contact_review.json": {
+      "bytes": 4075,
+      "sha256": "e29f3ea72b853e94e4be3cc76ec9451f7571d938c164d67ac3f75ce03d474756"
+    },
+    "working_ik/foot_contact_review.png": {
+      "bytes": 184258,
+      "sha256": "e8e7ac9423c5f168407082817f3395bf5b3e7a6773f3769e7e8035856ccb595b"
+    },
+    "working_ik/qa_authored_numeric.json": {
+      "bytes": 1982,
+      "sha256": "b4f6d651b75828281ed2e2d1c46d7de5da942e2cf5fc7b83fecfdf97d9c7012b"
+    },
+    "working_ik/qa_final_front_back_quick.jpg": {
+      "bytes": 222557,
+      "sha256": "b7de8cd58292d81cc00c0ec90cee2ab35974db6c87639e4964f5e227f8cebb4a"
+    },
+    "working_ik/qa_idle_back.gif": {
+      "bytes": 3293076,
+      "sha256": "b8268312d9fd5b303343f50f70112b49b3cf3a26ef08ba4cabcd3e3837bfcf28"
+    },
+    "working_ik/qa_idle_back_contact.jpg": {
+      "bytes": 406915,
+      "sha256": "155c24f056157b604f989c58a5a52ac6b27e7f82223f7501f86f8cf1c2bf1e00"
+    },
+    "working_ik/qa_idle_front.gif": {
+      "bytes": 3190345,
+      "sha256": "71512c87d8f8220d6928416e4406e9b0b5e9a6746f0c6523d74d4d804b654df9"
+    },
+    "working_ik/qa_idle_front_contact.jpg": {
+      "bytes": 419509,
+      "sha256": "a3c44699ad3b6ddb84036377b5bfb8a155cb87b2dfef6e92d0374ef64fdba895"
+    },
+    "working_ik/qa_run_back.gif": {
+      "bytes": 3101281,
+      "sha256": "e2619ec3b05843465fcb62f997042432cf56690073f56b408926e7376fb12526"
+    },
+    "working_ik/qa_run_back_contact.jpg": {
+      "bytes": 388347,
+      "sha256": "7734ccb0f16202c6d16d26b5edc87281665db8bbfd76ab4c41a483cc1fa95c54"
+    },
+    "working_ik/qa_run_front.gif": {
+      "bytes": 3001157,
+      "sha256": "324919ea4b0c6cdc59b4f99df1314e4e9955287d72661563c95e02596995b0d1"
+    },
+    "working_ik/qa_run_front_contact.jpg": {
+      "bytes": 399312,
+      "sha256": "bacb07de23b67dfbeed8c3282f41f35fc4de2dc1b65c68acedce8ce52fe6ae4e"
+    },
+    "working_ik/qa_side_ground_comparison.jpg": {
+      "bytes": 415293,
+      "sha256": "e537d4214ec1822b95c8bb17a5c6fb0a05a345c916e33f545d6bd241a222e664"
+    },
+    "working_ik/qa_side_ground_quick.jpg": {
+      "bytes": 430700,
+      "sha256": "3e1924a34fd0b249879df2f7f41f8c14db2b758d0d28f05325cb7cf5deec7c55"
+    },
+    "working_ik/qa_side_run_-1_contact.jpg": {
+      "bytes": 445194,
+      "sha256": "41ee3f2c58c949b3608400d26e38925f7c696b2c2d9384e85998b109e2819519"
+    },
+    "working_ik/qa_side_run_-1_slow.gif": {
+      "bytes": 6278363,
+      "sha256": "6932f3b58c346b63962279a2546c447345e438f4ba3917275d170d542941e487"
+    },
+    "working_ik/qa_side_run_1_contact.jpg": {
+      "bytes": 429613,
+      "sha256": "d942704f008049399f9c723b3d2e5c295a4e4697915dbbed47780275b592792c"
+    },
+    "working_ik/qa_side_run_1_slow.gif": {
+      "bytes": 6389818,
+      "sha256": "591916553513bab2a400fb1988e5c5241bc9089622ec29cea715b70266e0c4c4"
+    },
+    "working_ik/qa_side_walk_-1_contact.jpg": {
+      "bytes": 458608,
+      "sha256": "e4509ffd62007b15a4ebfc69ebfb3b1deba735f7ae66b0b947f2aa3a03f02758"
+    },
+    "working_ik/qa_side_walk_-1_slow.gif": {
+      "bytes": 6475454,
+      "sha256": "a96bd52f01f3cb5c451a2de3bab88837c39297611590ed70806b35dd7fbf33bb"
+    },
+    "working_ik/qa_side_walk_1_contact.jpg": {
+      "bytes": 442376,
+      "sha256": "599865356c12d429d204e4ee31d8865ebc17c8ff044982a634ed5f4f57b1bfe6"
+    },
+    "working_ik/qa_side_walk_1_slow.gif": {
+      "bytes": 6567493,
+      "sha256": "543b8c9ff067d8cb68786bd1b616d43baf693624ceeb10fe6a77880828f37b34"
+    },
+    "working_ik/qa_walk_back.gif": {
+      "bytes": 3240400,
+      "sha256": "7cd6be39ba1540f891bec0c2515c06bb89a6b76d4e0e8ea92bc39ea8f9b633cd"
+    },
+    "working_ik/qa_walk_back_contact.jpg": {
+      "bytes": 407713,
+      "sha256": "e879ea5162d8148bd6eb7c00c780165c4cb3d86141f33d7ef9a868cf165c6d8a"
+    },
+    "working_ik/qa_walk_front.gif": {
+      "bytes": 3153947,
+      "sha256": "1727f1696c5bf2b4fcad0ee19eb903e2b94deae0ed3a69accc4281f441d6a0b1"
+    },
+    "working_ik/qa_walk_front_contact.jpg": {
+      "bytes": 419948,
+      "sha256": "cf48e47184ff8b82c1a2bf1804307fff3bc27f83b754330ca1a5d60cd85b4e96"
+    },
+    "working_ik/review_contacts_independent.py": {
+      "bytes": 5282,
+      "sha256": "b9045842906b7b62ebb8816e1e736cd26442228a3101234c459d19b359502967"
+    },
+    "working_ik/snapshot.json": {
+      "bytes": 340,
+      "sha256": "5a30700a3f74f11c733cceb063cf05597ca3b53a1ccdaf5c577f955e89580e10"
+    },
+    "working_ik/wolf_candidate.glb": {
+      "bytes": 13981812,
+      "sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec"
+    },
+    "prompts.json": {
+      "bytes": 9002,
+      "sha256": "b93b59a634888637a0bfa9409f46d1339f41da0b884861fc7b7b37cb006497c3"
+    },
+    "qa_controller.json": {
+      "bytes": 2151,
+      "sha256": "7fe1c043d006500f7cf1bea7b94aece30915f4b755a3201ff4c59345cea7d300"
+    },
+    "qa_controller_ik-preview.json": {
+      "bytes": 472,
+      "sha256": "2cee7e8749f8d0f5687f3cd1e2d86e1c1cdb1ec03722cd460701fb3a41c3981f"
+    },
+    "qa_controller_original-preservation.json": {
+      "bytes": 439,
+      "sha256": "c41554936fb457a543e886f13e600d0284e19e97da930706d1077c3f6f5696bf"
+    },
+    "qa_controller_reproduction.json": {
+      "bytes": 317,
+      "sha256": "f0dcffc6ed387cd0f39f4ea5f65b719ddf580815be12c4b2b0afeb70dc4fb865"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:36.243906+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/08-boss_mist_wolf_king",
+    "source_provenance_sha256": "d2035171e2a5b4ca33933df596cf089a152dadc0ecc9ff89115d12e683ed4a4f",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

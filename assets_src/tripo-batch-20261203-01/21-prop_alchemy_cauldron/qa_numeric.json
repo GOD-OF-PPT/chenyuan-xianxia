@@ -1,0 +1,73 @@
+{
+  "file": "prop_alchemy_cauldron.glb",
+  "bytes": 17777176,
+  "sha256": "cbf8e13f5897ef7a74b5040eec21ff9c17882e4bb54611d5a2f5f64c407a25ee",
+  "vertices": 47487,
+  "triangles": 77804,
+  "triangle_limit": 80000,
+  "primitives": [
+    {
+      "vertices": 47487,
+      "triangles": 77804,
+      "bounds_min": [
+        -0.404844731092453,
+        0.0,
+        -0.35439440608024597
+      ],
+      "bounds_max": [
+        0.404844731092453,
+        1.0,
+        0.35439440608024597
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "prop_alchemy_cauldron_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "prop_alchemy_cauldron_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "prop_alchemy_cauldron_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_6527175b-5b95-44f1-b7bd-a62368ddbc26",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

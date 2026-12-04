@@ -1,0 +1,206 @@
+{
+  "asset_file": "enemy_wood_golem.glb",
+  "intended_target": "project/assets/models/enemies/enemy_wood_golem.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 100000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "mixamo_biped",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "slash"
+    ]
+  },
+  "original_prompt": "Create ONE clean orthographic FRONT VIEW of a single towering ancient Chinese Xianxia guardian wood-and-stone golem construct, full bipedal humanoid body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Broad powerful humanoid proportions constructed from interlocking petrified ancient camphor-tree trunks, twisted vine tendons, and moss-covered carved bluestone armor slabs, an engraved archaic bronze seal ring embedded in the center of the chest housing a muted celadon jade core, carved stone mask head with glowing celadon slit eyes. Pose optimized for bipedal auto-rigging: symmetrical 45-degree A-pose, clear neck, shoulder, elbow, hip, and knee joints, both heavy wooden arms extended diagonally down and out at 45 degrees clear of the torso, BOTH PALMS FACING THE CAMERA with five distinct articulated wooden fingers separated by clear air gaps, two sturdy pillar-like legs standing clearly apart. Soft even studio lighting, no weapon, no pedestal base, no collage.",
+  "actual_reference_prompt": "Create ONE clean orthographic FRONT VIEW of a single towering ancient Chinese Xianxia guardian wood-and-stone golem construct, full bipedal humanoid body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Broad powerful humanoid proportions constructed from interlocking petrified ancient camphor-tree trunks, twisted vine tendons, and moss-covered carved bluestone armor slabs, an engraved archaic bronze seal ring embedded in the center of the chest housing a muted celadon jade core, carved stone mask head with glowing celadon slit eyes. Pose optimized for bipedal auto-rigging: symmetrical 45-degree A-pose, clear neck, shoulder, elbow, hip, and knee joints, both heavy wooden arms extended diagonally down and out at 45 degrees clear of the torso, BOTH PALMS FACING THE CAMERA with five distinct articulated wooden fingers separated by clear air gaps, two sturdy pillar-like legs standing clearly apart. Soft even studio lighting, no weapon, no pedestal base, no collage. Keep the entire head, both hands, all ten articulated wooden fingers and both feet fully inside the frame with generous grey margins. Clearly separate the five wooden fingers on each front-facing palm from base to tip. Keep all neck, shoulder, elbow, hip and knee joints distinct and all limbs clear of the torso. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "ed0a3113-6392-4716-adb7-918722d30932",
+    "model_task_id": "ebe3036f-568e-43f4-a2a7-7a7837409f23",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/ebe3036f-568e-43f4-a2a7-7a7837409f23",
+    "export_task_id": "76c59dde-e1bf-456e-b89e-42b0bd24501c"
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": [
+    "OriginalMixamo raw had66bones including oneunanimatedneutralbone weighting exactlyvertex49148; transferred thatvertex to normalizedone-ringneighbourMixamoweights and removedextra joint/node. Final65standardbones.",
+    "Kept idle/walk/run/slash; closedidle/walk/run cyclicresiduals, fixedhipsXZ and raisedY+0.03539m at originalscale. Originalgeometry/indices/PBRunchanged."
+  ],
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": {
+    "scripts": [
+      "processing/remove_neutral_bone.py",
+      "processing/prepare_biped.py"
+    ],
+    "helper": "processing/audit.py",
+    "commands": [
+      [
+        "enemy_wood_golem_rigged_raw.glb",
+        "enemy_wood_golem_rigged65.glb"
+      ],
+      [
+        "enemy_wood_golem_rigged65.glb",
+        "enemy_wood_golem.glb",
+        "idle,walk,run,slash",
+        "0.03539"
+      ]
+    ],
+    "source_sha256": "104d2a427a761fe5071535be9343601e202857f805e15d47c91a7bb6b8e63285",
+    "final_sha256": "68735276b4fe6801af51f4bda8a218e9c4b04e9bb6581d4499fdb07be3c4cdde",
+    "byte_identical_replay": true
+  },
+  "quality_limitations": [
+    "No runtimecontroller,collision,LOD orformalgameintegration.",
+    "Stone/woodplates followMixamoskinning; noindependentphysicalrigidity orclothphysics.",
+    "Sampledvisual/numericaltests do not guaranteeabsenceofeverypossibleintersection."
+  ],
+  "quality_review": "Godot finalGLB65Mixamobones and idle/walk/run/slash loaded successfully. Front/back24frameplayback,restfront/back and fullhandcloseups inspected;fivewoodenfingers separated,limbs distinct, neutralvertexspike removed.95,822triangles<=100k;3embedded4096²PBRmaps;allverticesweighted;195channelsperclip. Idle/walk/run cyclicendpointRMS0,finite31sampleposesperclip, sampledflatgroundmin>=0. Raw66boneneutralproblem and65bonecorrection preserved withscripts andbyteidenticalreplay.",
+  "controller_acceptance": {
+    "sha256": "68735276b4fe6801af51f4bda8a218e9c4b04e9bb6581d4499fdb07be3c4cdde",
+    "verified_at": "2026-12-03T14:50:55.919652+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected separated articulated five-finger hands, front/back rest and idle/walk/run/slash pose sheet. Raw66 and corrected65-bone identities verified; only neutral bone removed, original AIGC kept. Full node/skin/scene/animation reference checks passed; source and reproduced final SHA/processing proof agree.",
+    "scope": "4K master asset; runtime scene/controller/collision/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "enemy_wood_golem.glb": {
+      "bytes": 12085020,
+      "sha256": "68735276b4fe6801af51f4bda8a218e9c4b04e9bb6581d4499fdb07be3c4cdde"
+    },
+    "enemy_wood_golem_rigged65.glb": {
+      "bytes": 11544044,
+      "sha256": "cb136b3946e596c50e7815db81b8c673c18a81fda91352969d1cbe919d10528e"
+    },
+    "enemy_wood_golem_rigged_original66.glb": {
+      "bytes": 11543752,
+      "sha256": "104d2a427a761fe5071535be9343601e202857f805e15d47c91a7bb6b8e63285"
+    },
+    "enemy_wood_golem_rigged_raw.glb": {
+      "bytes": 11543752,
+      "sha256": "104d2a427a761fe5071535be9343601e202857f805e15d47c91a7bb6b8e63285"
+    },
+    "enemy_wood_golem_source.glb": {
+      "bytes": 17908596,
+      "sha256": "5b3084ceb6a0443d2356b6483a24a56b008d1fd88694b2f330d82d5634b93b66"
+    },
+    "processing/README.md": {
+      "bytes": 962,
+      "sha256": "f96ee9ce601f375a1681bd6e671d36f26f42194b2b5f28c87ef1785fd35e7f8c"
+    },
+    "processing/audit.py": {
+      "bytes": 5631,
+      "sha256": "646433d954fc8fbeb20355d0d768ec62e73f33cd19f914fcdb5028a27c403363"
+    },
+    "processing/prepare_biped.py": {
+      "bytes": 4456,
+      "sha256": "1f40736b7de7383723a5f449ad5952222c7a8a5f320a930834e227248216e1bd"
+    },
+    "processing/remove_neutral_bone.py": {
+      "bytes": 2959,
+      "sha256": "f2fcbca240e265b2fb78b79b76deaa9f5c468bfd7dca23816e27b94627fbe3f5"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 203058,
+      "sha256": "2498aad0a8e2c2f686fbb875bd1f9a8f10f76ed3e48562cf85894b3f95eb4709"
+    },
+    "qa_idle_back.gif": {
+      "bytes": 1546810,
+      "sha256": "edde0a90623cf5bad67bda62ff0051a5c6bebb2120b2afb0c72c8ddcceddf1b8"
+    },
+    "qa_idle_front.gif": {
+      "bytes": 1572464,
+      "sha256": "2fed7f6c0380ea1feb066694785cf1fa8ff9c4e72b3cff947e28b6898a81f8e5"
+    },
+    "qa_initial_contact_sheet.jpg": {
+      "bytes": 211314,
+      "sha256": "10f29f13e98a45a0acae1fa7b05834f8aeec2f5081480328c6b27f1b5cafca7c"
+    },
+    "qa_numeric.json": {
+      "bytes": 4831,
+      "sha256": "34b36bee94b773da5e4f8ecc1f1b52e5981c2c4a9d3dd05dd7ef0863a1db4b5b"
+    },
+    "qa_raw_numeric.json": {
+      "bytes": 2530,
+      "sha256": "3bf7491407a19c5267c7b99d22a2a003aefd656c67950f65a2c80dc1c54e6076"
+    },
+    "qa_run_back.gif": {
+      "bytes": 1393522,
+      "sha256": "8e67395a50a67f06173033ae015906662284880f82d64ff501fa30576e88412e"
+    },
+    "qa_run_front.gif": {
+      "bytes": 1429122,
+      "sha256": "1bb11fe88a911b10146031e7daf26ad0f07843d1cf336de8431cd8c1b7bc04d4"
+    },
+    "qa_slash_back.gif": {
+      "bytes": 1335033,
+      "sha256": "d848b261ee1ae591ba0754e5814c3d5e2c4a5e61974d9de3c38ff25d5b341114"
+    },
+    "qa_slash_front.gif": {
+      "bytes": 1367442,
+      "sha256": "8c574807113756d84acad2026c864b7ad1c5a7ce104b6e6ca7b76e5ac48e1056"
+    },
+    "qa_source_numeric.json": {
+      "bytes": 1564,
+      "sha256": "f13f03eb93ccedde66ad6e7d3c646db794bc3bf9ba8611d434cc2b647d48e567"
+    },
+    "qa_walk_back.gif": {
+      "bytes": 1526069,
+      "sha256": "f542d20b662e064505e54af155f3f0a27083aa41ca185fa01a872316465438ef"
+    },
+    "qa_walk_front.gif": {
+      "bytes": 1561942,
+      "sha256": "004c48ce2177916f43411b8fa21c324768bc1a23a71927a12af0f4eb18dc2315"
+    },
+    "reference_download.webp": {
+      "bytes": 1783252,
+      "sha256": "6de455cbdedd6eb51e173a75ca7153a69506fc7f32f089c9367bcddbb53ffa13"
+    },
+    "reference_front.png": {
+      "bytes": 2201822,
+      "sha256": "46f4c512a2472e764e4eadbedce891031b1281e9ca7781199d35605afbdcce47"
+    },
+    "prompts.json": {
+      "bytes": 3251,
+      "sha256": "cf0dd5951a1ed217de4bb12eddadeac9a1ea660187ad5d428b63cf5341e7ad65"
+    },
+    "qa_controller.json": {
+      "bytes": 2191,
+      "sha256": "012f7ce7f7bb4523b8cd4860543369467c89927cc15a8a2d0ed235908bcf36e7"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:38.139951+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/14-enemy_wood_golem",
+    "source_provenance_sha256": "bb7e4e55491338428ad7e4e04e3850bbd2b3465b7779654574dcfc32809578cb",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "path": "enemy_rot_wolf_source.glb",
+  "triangles": 73590,
+  "vertices": 70963,
+  "face_cap": 80000,
+  "within_face_cap": true,
+  "textures": [
+    {
+      "name": "enemy_rot_wolf_source_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_rot_wolf_source_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_rot_wolf_source_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "skins": 0,
+  "animations": [],
+  "bytes": 14526984,
+  "sha256": "808d867fde6770d029c54f92fd5df0657decca11c838f7fd945eba0dec4a77c0"
+}

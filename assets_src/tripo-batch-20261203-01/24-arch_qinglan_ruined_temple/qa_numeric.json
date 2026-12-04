@@ -1,0 +1,73 @@
+{
+  "file": "arch_qinglan_ruined_temple.glb",
+  "bytes": 19167316,
+  "sha256": "0ce6ce47b1dcab9a51dc3ceb84016a6ea90868817a7f52e6b31865e74dfed2a7",
+  "vertices": 65388,
+  "triangles": 95468,
+  "triangle_limit": 100000,
+  "primitives": [
+    {
+      "vertices": 65388,
+      "triangles": 95468,
+      "bounds_min": [
+        -0.5000000596046448,
+        0.0,
+        -0.47256267070770264
+      ],
+      "bounds_max": [
+        0.5000000596046448,
+        0.7114725708961487,
+        0.47256267070770264
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "arch_qinglan_ruined_temple_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "arch_qinglan_ruined_temple_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "arch_qinglan_ruined_temple_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_08653929-09c6-40a9-bd0e-9977973660d2",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

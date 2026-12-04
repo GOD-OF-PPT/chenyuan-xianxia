@@ -1,0 +1,73 @@
+{
+  "file": "arch_stone_arch_bridge.glb",
+  "bytes": 21224088,
+  "sha256": "e200f4ea60b434d66484b70ca6301a8cbbe4d017b9d7f50764a4efb24ceaa157",
+  "vertices": 47274,
+  "triangles": 85280,
+  "triangle_limit": 90000,
+  "primitives": [
+    {
+      "vertices": 47274,
+      "triangles": 85280,
+      "bounds_min": [
+        -0.5,
+        0.0,
+        -0.1623164564371109
+      ],
+      "bounds_max": [
+        0.5,
+        0.4396466016769409,
+        0.1623164564371109
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "arch_stone_arch_bridge_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "arch_stone_arch_bridge_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "arch_stone_arch_bridge_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_7c83c02a-7672-4f8b-b151-efd9e591a17d",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

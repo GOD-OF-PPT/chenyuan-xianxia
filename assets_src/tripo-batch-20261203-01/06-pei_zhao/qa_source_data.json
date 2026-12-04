@@ -1,0 +1,34 @@
+{
+  "path": "pei_zhao_source.glb",
+  "triangles": 96482,
+  "vertices": 63161,
+  "face_cap": 100000,
+  "within_face_cap": true,
+  "textures": [
+    {
+      "name": "pei_zhao_source_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "pei_zhao_source_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "pei_zhao_source_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "skins": 0,
+  "animations": [],
+  "bytes": 12002216,
+  "sha256": "b88c08c490e8c70a67c2d449edf9acd7df9fa37b1a1a97fc3d6e86cbe9946e17"
+}

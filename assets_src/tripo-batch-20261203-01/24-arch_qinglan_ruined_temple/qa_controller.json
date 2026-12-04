@@ -1,0 +1,71 @@
+{
+  "order": 24,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "d00f84ebd9ee69556cac8818195020642013d7e2279e92a3fb3abd8e7ee5d398"
+    },
+    "arch_qinglan_ruined_temple_source.glb": {
+      "bytes": 19167316,
+      "sha256": "0ce6ce47b1dcab9a51dc3ceb84016a6ea90868817a7f52e6b31865e74dfed2a7",
+      "triangles": 95468,
+      "vertices": 65388,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "arch_qinglan_ruined_temple.glb": {
+      "bytes": 19167316,
+      "sha256": "0ce6ce47b1dcab9a51dc3ceb84016a6ea90868817a7f52e6b31865e74dfed2a7",
+      "triangles": 95468,
+      "vertices": 65388,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

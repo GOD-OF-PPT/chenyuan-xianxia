@@ -1,0 +1,114 @@
+{
+  "order": 14,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "46f4c512a2472e764e4eadbedce891031b1281e9ca7781199d35605afbdcce47"
+    },
+    "enemy_wood_golem_source.glb": {
+      "bytes": 17908596,
+      "sha256": "5b3084ceb6a0443d2356b6483a24a56b008d1fd88694b2f330d82d5634b93b66",
+      "triangles": 95822,
+      "vertices": 57074,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "enemy_wood_golem.glb": {
+      "bytes": 12085020,
+      "sha256": "68735276b4fe6801af51f4bda8a218e9c4b04e9bb6581d4499fdb07be3c4cdde",
+      "triangles": 95822,
+      "vertices": 57074,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "run",
+        "walk",
+        "slash",
+        "idle"
+      ]
+    },
+    "enemy_wood_golem_rigged_raw.glb": {
+      "bytes": 11543752,
+      "sha256": "104d2a427a761fe5071535be9343601e202857f805e15d47c91a7bb6b8e63285",
+      "triangles": 95822,
+      "vertices": 57074,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        66
+      ],
+      "animations": [
+        "run",
+        "walk",
+        "slash",
+        "idle"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

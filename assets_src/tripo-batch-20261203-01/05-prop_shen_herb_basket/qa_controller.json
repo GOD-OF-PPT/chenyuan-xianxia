@@ -1,0 +1,71 @@
+{
+  "order": 5,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "a6beca3800fc8a1e7eccb02db274940263b239af70275e8697874a922f76cf55"
+    },
+    "prop_shen_herb_basket_source.glb": {
+      "bytes": 11825460,
+      "sha256": "53417564a840a2512b669ebd52f8929831612f536dc01691c9ad45e76e960963",
+      "triangles": 56222,
+      "vertices": 52663,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "prop_shen_herb_basket.glb": {
+      "bytes": 11825460,
+      "sha256": "53417564a840a2512b669ebd52f8929831612f536dc01691c9ad45e76e960963",
+      "triangles": 56222,
+      "vertices": 52663,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

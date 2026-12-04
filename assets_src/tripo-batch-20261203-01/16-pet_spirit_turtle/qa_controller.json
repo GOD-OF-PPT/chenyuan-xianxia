@@ -1,0 +1,110 @@
+{
+  "order": 16,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "20ddefb7a8ec947052097c76bdd98c4bd5c8542fa1422a4d0d80612988458fe2"
+    },
+    "pet_spirit_turtle_source.glb": {
+      "bytes": 17164208,
+      "sha256": "dad0d89b1b0603f3e57774637658dd1c1b76f5be1729fd5555ea66d9371e64c0",
+      "triangles": 77156,
+      "vertices": 43989,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "pet_spirit_turtle.glb": {
+      "bytes": 10625364,
+      "sha256": "32c41aeee573fbaa6e6b40c34e7fc0c7ea90245800de74a5908a233b36df9844",
+      "triangles": 77156,
+      "vertices": 43991,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        33
+      ],
+      "animations": [
+        "idle",
+        "walk",
+        "run"
+      ]
+    },
+    "pet_spirit_turtle_rigged_raw.glb": {
+      "bytes": 10134800,
+      "sha256": "2768e077bd3fc356436ae57b578a2ee19a4d43046b966ae8221b3b6fc3b50999",
+      "triangles": 77156,
+      "vertices": 43991,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        33
+      ],
+      "animations": [
+        "preset:quadruped:walk"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

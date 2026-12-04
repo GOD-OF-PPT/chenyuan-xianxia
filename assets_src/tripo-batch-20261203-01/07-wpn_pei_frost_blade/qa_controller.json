@@ -1,0 +1,71 @@
+{
+  "order": 7,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "46e90377a32d1b110314a1f8990bdac8e7aa5f6985d06849e4501d0b564eb382"
+    },
+    "wpn_pei_frost_blade_source.glb": {
+      "bytes": 11078520,
+      "sha256": "c2060805a427ebcf79ae4781318a113c287fab02f7fa3cfc9687b84fcea1bd31",
+      "triangles": 46436,
+      "vertices": 29880,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "wpn_pei_frost_blade.glb": {
+      "bytes": 11078936,
+      "sha256": "fd979534fc04a76f4a77e400ea6642d8718ac12445d4b424904a24beaae664dc",
+      "triangles": 46436,
+      "vertices": 29880,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

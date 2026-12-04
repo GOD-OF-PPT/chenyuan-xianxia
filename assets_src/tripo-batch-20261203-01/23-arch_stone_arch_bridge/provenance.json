@@ -1,0 +1,105 @@
+{
+  "asset_file": "arch_stone_arch_bridge.glb",
+  "intended_target": "project/assets/models/world/arch_stone_arch_bridge.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 90000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game architectural asset, 35-degree isometric 3/4 view of a classic Chinese Song-Dynasty Jiangnan single-arch bluestone canal bridge completely visible on a plain neutral middle-grey studio background. Weathered interlocking grey bluestone blocks with damp moss along mortar joints, gentle stepped stone deck flanked by low carved stone balustrades with lotus-bud posts, semicircular stone arch ring with carved beast-head waterspout keystone at the crown, clean flat stone abutments at both ends. Realistic 4K PBR wet bluestone and moss texture, soft even studio lighting, no water plane attached, no surrounding riverbank terrain.",
+  "actual_reference_prompt": "Single isolated 3D game architectural asset, 35-degree isometric 3/4 view of a classic Chinese Song-Dynasty Jiangnan single-arch bluestone canal bridge completely visible on a plain neutral middle-grey studio background. Weathered interlocking grey bluestone blocks with damp moss along mortar joints, gentle stepped stone deck flanked by low carved stone balustrades with lotus-bud posts, semicircular stone arch ring with carved beast-head waterspout keystone at the crown, clean flat stone abutments at both ends. Realistic 4K PBR wet bluestone and moss texture, soft even studio lighting, no water plane attached, no surrounding riverbank terrain. Keep the entire single-arch bridge, both flat stone abutments, every balustrade post and full stairs inside the frame with generous grey margins. The semicircular arch opening must pass freely through beneath the bridge, with empty background visible through it. No water, riverbank slab, trees or unrelated display base. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture. Clarification: functional integral construction/support described in the main prompt is REQUIRED and must remain. Negative base/pedestal/platform terms forbid only unrelated added display stands or extra terrain, not this asset's own structural foot/hearth/foundation.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "a94c0885-68b0-4640-b1ab-9e03468204e9",
+    "model_task_id": "aea94d8d-944c-4b3d-ac9e-919a98f270aa",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": "Free staticexport didnotexpose separateUUID.",
+  "credits_actual": 70,
+  "manual_adjustment": "None; original generated static mesh retained unchanged.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Godot8views(front/back,sides/ends,top,bottom,lowfront/back)inspected: completebridge,stairs,lotusposts/railings,solidflatabutments,openarch.9rays throughcentralarch have0intersections;2solidabutmentcontrols each>=2hits. Positionwelded0boundary/0nonmanifoldedges.85,280triangles<=90k;3embedded4096²PBRmaps;static0bones/animations. Source/finalidentical. Originalgeneratedspan1mretained(noexactdimensionspecified);collision/navigation/gameplacement/LODremain integration.",
+  "controller_acceptance": {
+    "sha256": "e200f4ea60b434d66484b70ca6301a8cbbe4d017b9d7f50764a4efb24ceaa157",
+    "verified_at": "2026-12-03T14:57:24.819534+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected full eight-view bridge, both end abutments, stepped deck/balustrades and open semicircular arch, including underside. Nine arch rays pass through while solid-abutment controls intersect. Closed topology and original source/final SHA agree.",
+    "scope": "4K master; gameplay collision, navigation, placement and runtime LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "arch_stone_arch_bridge.glb": {
+      "bytes": 21224088,
+      "sha256": "e200f4ea60b434d66484b70ca6301a8cbbe4d017b9d7f50764a4efb24ceaa157"
+    },
+    "qa_arch_through.json": {
+      "bytes": 1604,
+      "sha256": "4ab33eb93e0994dbd8526023f1f7ddad7b706d2ea3f5af77b8bc003cb8b67c8d"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 85451,
+      "sha256": "dae97d30b5f12c2f481fc975999b15ded0ec50379106fb020f31212a2a719839"
+    },
+    "qa_numeric.json": {
+      "bytes": 1561,
+      "sha256": "0009fb9f319197f94bb556327fca43885b00915c55b8c1dfd7a1ef3efbb462ed"
+    },
+    "qa_support.json": {
+      "bytes": 564,
+      "sha256": "9ebd6a27f5decf3b62fbe0c45ed4ef9f4748d2771c0e7d90b0b05600598fcebb"
+    },
+    "reference_download.webp": {
+      "bytes": 1404798,
+      "sha256": "82e706d7412654363799014f2ebf22cce0b49ed4c746cf1c2d9ce09704073bee"
+    },
+    "reference_front.png": {
+      "bytes": 1784397,
+      "sha256": "e6d9fa336a13edcaea27e40a7b1dce0a45a39aa0691eabfa1efaff1c87978421"
+    },
+    "prompts.json": {
+      "bytes": 2760,
+      "sha256": "6c0b4b5033357672a9056fd621b8c3983ddd1876f397140b5f53d3ed905817c7"
+    },
+    "qa_controller.json": {
+      "bytes": 1450,
+      "sha256": "aef7d145d74e7360e9264f44c59eaf595a82d2f6103ce95a50a9a7c1569ddd7a"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:40.951784+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/23-arch_stone_arch_bridge",
+    "source_provenance_sha256": "65e6d538bdbd1c6c7b3c9c2ca7a9d7cebe13f2c62b638d8f0916d0356c3fd644",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained.",
+      "Deduplicated byte-identical arch_stone_arch_bridge_source.glb (same SHA-256 as arch_stone_arch_bridge.glb) to save 21 MB."
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "file": "enemy_miasma_shaman_B_assist_rigged_raw.glb",
+  "bytes": 13328584,
+  "sha256": "41444740758381c7a93eb2332d9cbf696524aa52f8d3340ce054e0e1812b0a37",
+  "triangles": 94710,
+  "bones": 65,
+  "clips": [
+    "idle",
+    "run",
+    "slash",
+    "walk"
+  ],
+  "images": [
+    {
+      "name": "enemy_miasma_shaman_B_assist_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_miasma_shaman_B_assist_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "enemy_miasma_shaman_B_assist_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "ProduceID": "8ba55660-1e98-4f25-8bbf-b95dab06bc72",
+  "cost_actual": 0,
+  "operation": "NormalStudioUIexistingassetfreeexportassistanceonly"
+}

@@ -1,0 +1,14 @@
+{
+  "file": "prop_gu_broken_jade_box.glb",
+  "embedded_binary": true,
+  "finite_position_normal_uv": true,
+  "materials": [
+    {
+      "name": "tripo_material_5bd5bf2b-4e1d-46f5-992a-36c6a179ea19",
+      "base_color_texture": true,
+      "metallic_roughness_texture": true,
+      "normal_texture": true,
+      "alpha_mode": "OPAQUE"
+    }
+  ]
+}

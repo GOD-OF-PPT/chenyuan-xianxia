@@ -1,0 +1,145 @@
+{
+  "candidate_sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec",
+  "height_m": 0.7356565755150511,
+  "sole_vertex_counts": {
+    "0_Left": 766,
+    "0_Right": 913,
+    "1_Left": 733,
+    "1_Right": 711
+  },
+  "contact_threshold_m": 0.01,
+  "clips": [
+    {
+      "name": "walk",
+      "duration": 0.8666666746139526,
+      "sample_count": 241,
+      "minimum_supporting_feet": 2,
+      "maximum_supporting_feet": 3,
+      "no_support_fraction": 0.0,
+      "per_foot": [
+        {
+          "group": "0_Left",
+          "contact_fraction": 0.5333333333333333,
+          "lowest_y_range_m": [
+            0.0029420732711949622,
+            0.039815158364102654
+          ],
+          "forward_excursion_m": 0.16892846015966728,
+          "max_step_displacement_m": 0.002896122719601621,
+          "contact_transition_phases": [
+            0.2667,
+            0.7333
+          ]
+        },
+        {
+          "group": "0_Right",
+          "contact_fraction": 0.55,
+          "lowest_y_range_m": [
+            0.002970492073132748,
+            0.03873216879327546
+          ],
+          "forward_excursion_m": 0.12285997772000723,
+          "max_step_displacement_m": 0.0026888564241566598,
+          "contact_transition_phases": [
+            0.2417,
+            0.7917
+          ]
+        },
+        {
+          "group": "1_Left",
+          "contact_fraction": 0.5666666666666667,
+          "lowest_y_range_m": [
+            0.002935179094772311,
+            0.04330483676887047
+          ],
+          "forward_excursion_m": 0.17516324043330525,
+          "max_step_displacement_m": 0.003994334180487219,
+          "contact_transition_phases": [
+            0.0625,
+            0.4958
+          ]
+        },
+        {
+          "group": "1_Right",
+          "contact_fraction": 0.5791666666666667,
+          "lowest_y_range_m": [
+            0.0029350629999590934,
+            0.04338344562435755
+          ],
+          "forward_excursion_m": 0.17264162202028926,
+          "max_step_displacement_m": 0.0037923653472853257,
+          "contact_transition_phases": [
+            0.5625,
+            0.9833
+          ]
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "duration": 0.800000011920929,
+      "sample_count": 241,
+      "minimum_supporting_feet": 0,
+      "maximum_supporting_feet": 2,
+      "no_support_fraction": 0.13333333333333333,
+      "per_foot": [
+        {
+          "group": "0_Left",
+          "contact_fraction": 0.35833333333333334,
+          "lowest_y_range_m": [
+            0.002954008954265368,
+            0.10112013242942502
+          ],
+          "forward_excursion_m": 0.24162028307964015,
+          "max_step_displacement_m": 0.005138737097500263,
+          "contact_transition_phases": [
+            0.4875,
+            0.8458
+          ]
+        },
+        {
+          "group": "0_Right",
+          "contact_fraction": 0.3625,
+          "lowest_y_range_m": [
+            0.0029557347210823997,
+            0.0982590296221377
+          ],
+          "forward_excursion_m": 0.23843954072151988,
+          "max_step_displacement_m": 0.005420225548914169,
+          "contact_transition_phases": [
+            0.5583,
+            0.9208
+          ]
+        },
+        {
+          "group": "1_Left",
+          "contact_fraction": 0.3541666666666667,
+          "lowest_y_range_m": [
+            0.0029390003470901645,
+            0.11049155242067502
+          ],
+          "forward_excursion_m": 0.2514071896512192,
+          "max_step_displacement_m": 0.005228498916770788,
+          "contact_transition_phases": [
+            0.3417,
+            0.9875
+          ]
+        },
+        {
+          "group": "1_Right",
+          "contact_fraction": 0.35833333333333334,
+          "lowest_y_range_m": [
+            0.002953555594934147,
+            0.11061719162053776
+          ],
+          "forward_excursion_m": 0.248738581234219,
+          "max_step_displacement_m": 0.0055851996296273935,
+          "contact_transition_phases": [
+            0.0625,
+            0.4208
+          ]
+        }
+      ]
+    }
+  ]
+}

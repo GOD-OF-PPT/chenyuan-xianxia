@@ -1,0 +1,71 @@
+{
+  "order": 1,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "d2bb65cf307bfaac127d92a0198a0bb4761733d8cd3e392470d4e589a878c31d"
+    },
+    "wpn_gu_qingfeng_sword_source.glb": {
+      "bytes": 11499936,
+      "sha256": "96b81b6d881b290a08c9316021eb654a9595aa46ca521f9de7d1b3bc8bd26d8c",
+      "triangles": 45340,
+      "vertices": 28275,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "wpn_gu_qingfeng_sword.glb": {
+      "bytes": 11499936,
+      "sha256": "96b81b6d881b290a08c9316021eb654a9595aa46ca521f9de7d1b3bc8bd26d8c",
+      "triangles": 45340,
+      "vertices": 28275,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

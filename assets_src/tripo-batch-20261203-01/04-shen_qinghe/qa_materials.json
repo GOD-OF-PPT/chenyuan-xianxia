@@ -1,0 +1,14 @@
+{
+  "file": "shen_qinghe_source.glb",
+  "embedded_binary": true,
+  "finite_position_normal_uv": true,
+  "materials": [
+    {
+      "name": "tripo_material_fb17ed1f-d4ad-43f8-bd4c-61d24d91d318",
+      "base_color_texture": true,
+      "metallic_roughness_texture": true,
+      "normal_texture": true,
+      "alpha_mode": "OPAQUE"
+    }
+  ]
+}

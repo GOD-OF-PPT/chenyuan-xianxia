@@ -1,0 +1,73 @@
+{
+  "file": "wpn_shaman_staff.glb",
+  "bytes": 9491504,
+  "sha256": "f820a0068397dc1dd43b172bb747bb92b2753efb9e85bf8d16df84b2faf6be53",
+  "vertices": 41223,
+  "triangles": 48518,
+  "triangle_limit": 50000,
+  "primitives": [
+    {
+      "vertices": 41223,
+      "triangles": 48518,
+      "bounds_min": [
+        -0.10163824260234833,
+        0.0,
+        -0.08256305009126663
+      ],
+      "bounds_max": [
+        0.10163824260234833,
+        1.0,
+        0.08256305009126663
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "wpn_shaman_staff_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "wpn_shaman_staff_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "wpn_shaman_staff_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_ff240416-1feb-4d05-b433-807ecd7b04cd",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

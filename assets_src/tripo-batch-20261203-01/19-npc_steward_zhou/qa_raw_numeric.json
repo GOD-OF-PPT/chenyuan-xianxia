@@ -1,0 +1,82 @@
+{
+  "file": "npc_steward_zhou_rigged_raw.glb",
+  "vertices": 51615,
+  "triangles": 89330,
+  "bones": 65,
+  "height_m": 0.98096,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    63
+  ],
+  "textures": [
+    {
+      "name": "npc_steward_zhou_B_idle_walk_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_steward_zhou_B_idle_walk_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_steward_zhou_B_idle_walk_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 15.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 27.686,
+      "p99_edge_stretch": 2.078,
+      "endpoint_vertex_rms": 6e-05,
+      "lowest_vertex_y_range": [
+        -0.01172,
+        -0.00956
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.009089999832212925,
+        0.0
+      ]
+    },
+    {
+      "name": "walk",
+      "duration": 2.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 26.792,
+      "p99_edge_stretch": 1.98,
+      "endpoint_vertex_rms": 8e-05,
+      "lowest_vertex_y_range": [
+        -0.01334,
+        -0.01037
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.020509999245405197,
+        0.0
+      ]
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "No cloth or ponytail physics bones in the exported Mixamo rig."
+  ]
+}

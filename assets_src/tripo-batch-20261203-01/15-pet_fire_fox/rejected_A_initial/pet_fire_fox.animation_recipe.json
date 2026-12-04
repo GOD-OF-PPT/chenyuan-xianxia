@@ -1,0 +1,87 @@
+{
+  "source": "pet_fire_fox_rigged_raw.glb",
+  "source_sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96",
+  "species": "fox",
+  "profile": {
+    "period": 0.6,
+    "duty": 0.26,
+    "pitch": 4.0,
+    "flex": 2.5,
+    "flight": 0.032,
+    "tail": 4.0,
+    "phases": {
+      "1_Left": 0.0,
+      "1_Right": 0.08,
+      "0_Left": 0.52,
+      "0_Right": 0.6
+    },
+    "stride_ratio": 0.45,
+    "lift_ratio": 0.38,
+    "crouch_ratio": 0.08,
+    "toe_off": 22.0,
+    "fold": 30.0,
+    "forelean": -4.0
+  },
+  "source_landing_phases": {
+    "0_Left": 0.8333333333333333,
+    "0_Right": 0.35416666666666663,
+    "1_Left": 0.6354166666666666,
+    "1_Right": 0.15625
+  },
+  "source_stance_fractions": {
+    "0_Left": 0.6041666666666666,
+    "0_Right": 0.5520833333333334,
+    "1_Left": 0.5833333333333334,
+    "1_Right": 0.3541666666666667
+  },
+  "grounding": {
+    "walk": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.08029422036721273,
+        -3.3081773113093067e-06
+      ],
+      "max_support_sole_error": 4.568716712579843e-07,
+      "max_reach_error": 5.977705434205419e-07,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "idle": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.002808684555524339,
+        -0.0016255707159731258
+      ],
+      "max_support_sole_error": 3.5263458819656535e-14,
+      "max_reach_error": 4.6609386738612586e-07,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "run": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.04415408264224725,
+        0.003109995634200772
+      ],
+      "max_support_sole_error": 0.010566745113741772,
+      "max_reach_error": 6.502722050871517e-07,
+      "contact_margin": 0.003,
+      "common_half_stride": 0.08439309855571313,
+      "virtual_forward_speed": 1.081962801996322
+    }
+  },
+  "provenance": {
+    "walk": "Tripo quadruped walk; loop and individual-paw IK contact cleanup",
+    "idle": "Locally authored bind-pose breathing, head and tail motion",
+    "run": "Locally authored spatial stance/swing trajectories, analytic limb IK, paw roll, body flexion and species-specific aerial/crawl profile; not retimed walk"
+  },
+  "unchanged": "mesh geometry, skin weights, skeleton, UVs, textures and original AIGC metadata",
+  "validation_status": "requires numerical and actual playback review",
+  "gait_method": "spatial paw targets + two-link IK",
+  "source_walk_duration_original": 2.5833332538604736,
+  "source_walk_extracted_period": 0.8666666666666648,
+  "source_period_fit_error_degrees": 0.36218269864511027,
+  "gait_diagnostics_file": "pet_fire_fox.gait_diagnostics.json"
+}
