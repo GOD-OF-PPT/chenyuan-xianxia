@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/prop_town_fence_vignette.png-f74acefea7028b55
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.58
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

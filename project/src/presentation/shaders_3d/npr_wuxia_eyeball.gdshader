@@ -14,10 +14,13 @@ uniform float occlusion_tint : hint_range(0.0, 1.0) = 0.0;
 varying float v_ao;
 
 void fragment() {
+	if (alpha_mul <= 0.001) {
+		discard;
+	}
 	if (alpha_mul < 0.99) {
 		vec2 p = floor(FRAGCOORD.xy);
 		float bayer = fract(dot(p, vec2(0.375, 0.125)) + p.x * p.y * 0.25);
-		if (alpha_mul < bayer) {
+		if (alpha_mul <= bayer) {
 			discard;
 		}
 	}

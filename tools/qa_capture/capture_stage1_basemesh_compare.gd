@@ -359,16 +359,13 @@ func _spawn_mpfb2_base(parent: Node3D, glb_abs_path: String, yaw_deg: float, mod
 			var ba_r: BoneAttachment3D = BoneAttachment3D.new()
 			ba_r.bone_name = "hand_r"
 			skel.add_child(ba_r)
-			var sw_pkg: Dictionary = BlenderActorLoader3D.get_static_prop_mesh_and_mats("prop_gu_qingfeng_unsheathed")
-			if sw_pkg.has("mesh"):
-				var sw_mi: MeshInstance3D = MeshInstance3D.new()
-				sw_mi.mesh = sw_pkg["mesh"] as ArrayMesh
-				var smats: Array = sw_pkg["actor_mats"] as Array
-				for si: int in range(mini(sw_mi.mesh.get_surface_count(), smats.size())):
-					sw_mi.set_surface_override_material(si, smats[si] as ShaderMaterial)
-				sw_mi.rotation_degrees = Vector3(-15.0, -85.0, 25.0)
-				sw_mi.position = Vector3(-0.02, -0.05, 0.04)
-				ba_r.add_child(sw_mi)
+			var sw_loader: TripoWorldAssetLoader3D = TripoWorldAssetLoader3D.new()
+			ba_r.add_child(sw_loader)
+			if sw_loader.setup_static_asset("wpn_gu_qingfeng_sword", {"cast_shadow": true}):
+				sw_loader.rotation_degrees = Vector3(-15.0, -85.0, 25.0)
+				sw_loader.position = Vector3(-0.02, -0.05, 0.04)
+			else:
+				sw_loader.free()
 		else:
 			_apply_world_bone_rot(skel, "clavicle_l", Basis(ax_z, deg_to_rad(-3.0)))
 			_apply_world_bone_rot(skel, "upperarm_l", Basis(ax_z, deg_to_rad(-32.0)) * Basis(ax_x, deg_to_rad(3.0)))

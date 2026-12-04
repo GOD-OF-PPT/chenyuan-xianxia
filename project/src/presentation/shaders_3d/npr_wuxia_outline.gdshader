@@ -20,6 +20,7 @@ uniform float sway_turn_lag = 0.0;
 uniform float alpha_mul = 1.0;
 
 varying float v_face_suppress;
+varying float v_inner_hem_discard;
 
 void vertex() {
 	vec3 p_m = VERTEX * mesh_to_meter;
@@ -27,9 +28,12 @@ void vertex() {
 
 	vec3 n_loc = normalize(NORMAL);
 	vec2 rad_dir = (r_xz > 0.01) ? (p_m.xz / r_xz) : vec2(0.0, 1.0);
-	float outward_shell = smoothstep(0.05, 0.35, dot(rad_dir, n_loc.xz));
+	float radial_dot = dot(rad_dir, n_loc.xz);
+	float outward_shell = smoothstep(0.22, 0.52, radial_dot);
 	float garment_zone = 1.0 - smoothstep(1.35, 1.48, p_m.y);
 	float lining_guard = mix(1.0, outward_shell, garment_zone);
+	float skirt_band = smoothstep(0.18, 0.24, p_m.y) * (1.0 - smoothstep(0.88, 0.98, p_m.y));
+	v_inner_hem_discard = skirt_band * (1.0 - smoothstep(-0.08, 0.14, radial_dot));
 
 	// Bind-pose facial feature mask (100% invariant to skeletal pose & camera):
 	// Eyes, inner palpebral rims, nose, and lips lie inside y in [1.49..1.66], z > 0.040, |x| < 0.076.
@@ -50,13 +54,16 @@ void vertex() {
 }
 
 void fragment() {
-	if (v_face_suppress < 0.25) {
+	if (alpha_mul <= 0.001) {
+		discard;
+	}
+	if (v_face_suppress < 0.25 || v_inner_hem_discard > 0.55) {
 		discard;
 	}
 	if (alpha_mul < 0.99) {
 		vec2 p = floor(FRAGCOORD.xy);
 		float bayer = fract(dot(p, vec2(0.375, 0.125)) + p.x * p.y * 0.25);
-		if (alpha_mul < bayer) {
+		if (alpha_mul <= bayer) {
 			discard;
 		}
 	}

@@ -11,6 +11,7 @@ const PITCH_DEG: float = 35.0
 const SIN_PITCH: float = 0.573576436
 const COS_PITCH: float = 0.819152044
 const CAM_DIST_M: float = 32.0
+const TripoWorldLoaderMod = preload("res://src/presentation/world3d/actors/tripo_world_asset_loader_3d.gd")
 
 var sub_vp: SubViewport = null
 var display_sprite: Sprite2D = null
@@ -32,6 +33,7 @@ var water_mat: ShaderMaterial = null
 
 ## 实体与建筑屋檐遮挡同步表
 var actor_3d_map: Dictionary = {} # instance_id (int) -> ProceduralActor3D
+var world_landmarks: Array[TripoWorldAssetLoader3D] = [] # Dynamically switched LOD0/LOD1 static Tripo landmarks
 var roof_occluders: Array[Dictionary] = [] # [{rect_2d: Rect2, mat: ShaderMaterial, cur_alpha: float}]
 var synced_omni_lights: Array[Dictionary] = [] # [{pl2d: PointLight2D, omni: OmniLight3D, base_energy: float}]
 
@@ -63,8 +65,11 @@ func _process(_delta: float) -> void:
 		if is_instance_valid(obj) and obj is Node2D and is_instance_valid(a3):
 			var n2d: Node2D = obj as Node2D
 			var standby: bool = bool(n2d.get("is_assist_standby"))
-			var alive_ok: bool = true if n2d.get("alive") == null else bool(n2d.get("alive"))
-			a3.visible = n2d.visible and (not standby) and alive_ok and n2d.modulate.a > 0.02
+			var is_party: bool = (str(n2d.get("faction")) == "party")
+			var dissolve_v: Variant = n2d.get("_death_dissolve")
+			var dissolving: bool = (dissolve_v != null and float(dissolve_v) < 1.15)
+			var alive_ok: bool = true if n2d.get("alive") == null else (bool(n2d.get("alive")) or is_party or dissolving)
+			a3.visible = n2d.visible and (not standby) and alive_ok and n2d.modulate.a > 0.001
 			if a3.visible:
 				a3.position = pos_2d_to_3d(n2d.position, 0.0)
 	var p_node: Node = get_parent()
@@ -280,8 +285,16 @@ func sync_camera_2d(cam_center_2d: Vector2, cam_zoom: Vector2) -> void:
 	if leaf_particles_3d != null:
 		leaf_particles_3d.position = target_3d + Vector3(4.0, 7.5, -1.5)
 
+	# Dynamically switch static Tripo landmark LOD0 (focal viewport < 14.0m) vs LOD1 (peripheral >= 14.0m or zoomed out)
+	for lm: TripoWorldAssetLoader3D in world_landmarks:
+		if is_instance_valid(lm):
+			var dist_xz: float = Vector2(lm.position.x - target_3d.x, lm.position.z - target_3d.z).length()
+			var want_lod: int = 1 if (camera_3d.size >= 20.0 or dist_xz >= 14.0) else 0
+			lm.set_lod_level(want_lod)
+
 
 func clear_all_3d_zone_content() -> void:
+	world_landmarks.clear()
 	roof_occluders.clear()
 	synced_omni_lights.clear()
 	for d: Dictionary in active_slashes:
@@ -609,7 +622,19 @@ func _build_tingyu_town_3d() -> void:
 	var gap_l: float = pos_2d_to_3d(Vector2(1055.0, 1228.0)).x
 	var gap_r: float = pos_2d_to_3d(Vector2(1275.0, 1228.0)).x
 	SongPropsBuilder3D.spawn_canal_embankment(zone_env_root, emb_x_min, emb_x_max, emb_z, Vector2(gap_l, gap_r))
-	SongPropsBuilder3D.spawn_stone_arch_bridge(zone_env_root, "TingyuStoneArchBridge", pos_2d_to_3d(Vector2(1165.0, 1265.0), -0.35))
+	var br_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+		zone_env_root,
+		"TingyuStoneArchBridge",
+		"arch_stone_arch_bridge",
+		pos_2d_to_3d(Vector2(1165.0, 1265.0), -0.36),
+		90.0,
+		Vector3.ONE,
+		{"roof_cutaway_min_y": 99.0, "ground_ao_height": 0.35, "ground_ao_strength": 0.18}
+	)
+	if bool(br_d.get("ok", false)) and br_d.get("root") is TripoWorldAssetLoader3D:
+		world_landmarks.append(br_d["root"] as TripoWorldAssetLoader3D)
+	else:
+		SongPropsBuilder3D.spawn_stone_arch_bridge(zone_env_root, "TingyuStoneArchBridgeFallback", pos_2d_to_3d(Vector2(1165.0, 1265.0), -0.35))
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatWest", pos_2d_to_3d(Vector2(436.0, 1335.0), -0.42), rad_to_deg(0.14))
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatEast", pos_2d_to_3d(Vector2(1618.0, 1335.0), -0.42), rad_to_deg(-0.14))
 
@@ -639,8 +664,24 @@ func _build_tingyu_town_3d() -> void:
 	SongBotanyBuilder3D.spawn_camphor_or_willow_tree(zone_env_root, "EastWillowTree3D", pos_2d_to_3d(Vector2(1818.0, 548.0)), 1.02, 102, true)
 	SongBotanyBuilder3D.spawn_camphor_or_willow_tree(zone_env_root, "CanalWillowTree3D", pos_2d_to_3d(Vector2(1388.0, 1168.0)), 0.90, 103, true)
 
-	# 6. Enclosed 济世药庐 Courtyard Compound (Main Hall + Tiled Walls + Gatehouse Plaque + Alchemy Shed + Tripod Cauldron + Herb Racks!)
-	SongArchBuilder3D.spawn_song_hall(zone_env_root, "YaoluMainHall3D", pos_2d_to_3d(Vector2(1245.0, 485.0)), Vector3(6.2, 3.15, 4.0), rad_to_deg(0.42), 1.68, true, "yaolu")
+	# 6. Enclosed 济世药庐 Courtyard Compound (Tripo #22 Main Hall + Tiled Walls + Gatehouse + Alchemy Shed + Tripo #21 Tripod Cauldron + Herb Racks!)
+	var yh_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+		zone_env_root,
+		"YaoluMainHall3D",
+		"arch_yaolu_main_hall",
+		pos_2d_to_3d(Vector2(1245.0, 485.0)),
+		rad_to_deg(0.42),
+		Vector3.ONE,
+		{"roof_cutaway_min_y": 2.35, "ground_ao_height": 0.48, "ground_ao_strength": 0.24}
+	)
+	if bool(yh_d.get("ok", false)):
+		if yh_d.get("root") is TripoWorldAssetLoader3D:
+			world_landmarks.append(yh_d["root"] as TripoWorldAssetLoader3D)
+		if yh_d.get("roof_mat") != null:
+			roof_occluders.append({"rect_2d": Rect2(1065.0, 320.0, 360.0, 175.0), "mat": yh_d["roof_mat"], "cur_alpha": 1.0})
+		SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 4.4, 0.72, pos_2d_to_3d(Vector2(1245.0, 485.0)))
+	else:
+		SongArchBuilder3D.spawn_song_hall(zone_env_root, "YaoluMainHall3D", pos_2d_to_3d(Vector2(1245.0, 485.0)), Vector3(6.2, 3.15, 4.0), rad_to_deg(0.42), 1.68, true, "yaolu")
 	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1118.0, 518.0)), 2.04, false)
 	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1078.0, 701.0)), 2.04, false)
 	var gate_d: Dictionary = SongArchBuilder3D.spawn_gatehouse_paifang(zone_env_root, "YaoluTimberGatehouse", pos_2d_to_3d(Vector2(1136.0, 730.0)), 4.2, rad_to_deg(-0.46), "yaolu")
@@ -649,11 +690,37 @@ func _build_tingyu_town_3d() -> void:
 	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1336.0, 822.0)), pos_2d_to_3d(Vector2(1742.0, 607.0)), 2.04, true)
 	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1742.0, 607.0)), pos_2d_to_3d(Vector2(1532.0, 500.0)), 2.04, false)
 	SongArchBuilder3D.spawn_thatch_pavilion(zone_env_root, "YaoluAlchemyPavilion", pos_2d_to_3d(Vector2(1508.0, 560.0)), Vector3(3.4, 2.35, 2.8), rad_to_deg(0.42), false, "")
-	SongPropsBuilder3D.spawn_archaic_cauldron(zone_env_root, "YaoluBronzeCauldron3D", pos_2d_to_3d(Vector2(1405.0, 618.0)))
+	var caul_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+		zone_env_root,
+		"YaoluBronzeCauldron3D",
+		"prop_alchemy_cauldron",
+		pos_2d_to_3d(Vector2(1405.0, 618.0)),
+		-22.0,
+		Vector3.ONE,
+		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.84, 0.42, 0.14), "emissive_strength": 0.40}
+	)
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.92, 0.80, pos_2d_to_3d(Vector2(1405.0, 618.0)))
+	if bool(caul_d.get("ok", false)) and caul_d.get("root") is TripoWorldAssetLoader3D:
+		world_landmarks.append(caul_d["root"] as TripoWorldAssetLoader3D)
+	else:
+		SongPropsBuilder3D.spawn_archaic_cauldron(zone_env_root, "YaoluBronzeCauldronFallback", pos_2d_to_3d(Vector2(1405.0, 618.0)))
 	SongPropsBuilder3D.spawn_herb_drying_rack(zone_env_root, "YaoluHerbDryingRack3D", pos_2d_to_3d(Vector2(1062.0, 616.0)), 24.0)
 
-	# 7. Carved Seal-Script Spirit Stele (1896, 756) + Lush Multi-Node Bamboo Groves & Garden Rockeries
-	SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGate3D", pos_2d_to_3d(Vector2(1896.0, 756.0)), true)
+	# 7. Tripo #20 Carved Seal-Script Spirit Stele (1896, 756) + Lush Multi-Node Bamboo Groves & Garden Rockeries
+	var st_town: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+		zone_env_root,
+		"SteleTingyuGate3D",
+		"prop_spirit_stele",
+		pos_2d_to_3d(Vector2(1896.0, 756.0)),
+		-14.0,
+		Vector3.ONE,
+		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.24, 0.68, 0.58), "emissive_strength": 0.34}
+	)
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1896.0, 756.0)))
+	if bool(st_town.get("ok", false)) and st_town.get("root") is TripoWorldAssetLoader3D:
+		world_landmarks.append(st_town["root"] as TripoWorldAssetLoader3D)
+	else:
+		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGateFallback", pos_2d_to_3d(Vector2(1896.0, 756.0)), true)
 	var bpts: Array[Vector2] = [
 		Vector2(128.0, 545.0), Vector2(88.0, 1165.0), Vector2(935.0, 365.0), Vector2(1695.0, 420.0),
 		Vector2(2152.0, 865.0), Vector2(2148.0, 1165.0), Vector2(1465.0, 1085.0), Vector2(765.0, 520.0),
@@ -718,12 +785,41 @@ func _build_qinglan_pass_3d() -> void:
 	SongMountainBuilder3D.spawn_fupi_cliff_formation(zone_env_root, "PassVistaSwordPeak", pos_2d_to_3d(Vector2(1785.0, 1145.0), -2.4), Vector3(2.35, 3.65, 1.95), 505, true)
 	SongMountainBuilder3D.spawn_ornate_treasure_chest(zone_env_root, "PassDistantPeakChest3D", pos_2d_to_3d(Vector2(1776.0, 1088.0), 0.35))
 
-	# 5. Ruined Mountain Sword-Shrine Compound (青岚剑祠匾额 + 残墙 + 古剑冢 + 引灵古碑)
-	var temple_d: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "RuinedMountainTemple3D", pos_2d_to_3d(Vector2(1890.0, 475.0)), Vector3(6.4, 3.25, 4.2), rad_to_deg(-0.06), 1.72, true, "shanmiao")
-	roof_occluders.append({"rect_2d": Rect2(1710.0, 310.0, 360.0, 165.0), "mat": temple_d["roof_mat"], "cur_alpha": 1.0})
+	# 5. Tripo #24 Ruined Mountain Sword-Shrine Compound + Courtyard Wall + Sword Mound + Tripo #20 Spirit Stele
+	var rt_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+		zone_env_root,
+		"RuinedMountainTemple3D",
+		"arch_qinglan_ruined_temple",
+		pos_2d_to_3d(Vector2(1890.0, 475.0)),
+		rad_to_deg(-0.06),
+		Vector3.ONE,
+		{"roof_cutaway_min_y": 2.40, "ground_ao_height": 0.52, "ground_ao_strength": 0.26}
+	)
+	if bool(rt_d.get("ok", false)):
+		if rt_d.get("root") is TripoWorldAssetLoader3D:
+			world_landmarks.append(rt_d["root"] as TripoWorldAssetLoader3D)
+		if rt_d.get("roof_mat") != null:
+			roof_occluders.append({"rect_2d": Rect2(1710.0, 310.0, 360.0, 165.0), "mat": rt_d["roof_mat"], "cur_alpha": 1.0})
+		SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 4.6, 0.76, pos_2d_to_3d(Vector2(1890.0, 475.0)))
+	else:
+		var temple_d: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "RuinedMountainTemple3D", pos_2d_to_3d(Vector2(1890.0, 475.0)), Vector3(6.4, 3.25, 4.2), rad_to_deg(-0.06), 1.72, true, "shanmiao")
+		roof_occluders.append({"rect_2d": Rect2(1710.0, 310.0, 360.0, 165.0), "mat": temple_d["roof_mat"], "cur_alpha": 1.0})
 	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1610.0, 485.0)), pos_2d_to_3d(Vector2(1695.0, 555.0)), 1.78, false)
 	SongMountainBuilder3D.spawn_ancient_sword_mound(zone_env_root, "PassTempleSwordMound3D", pos_2d_to_3d(Vector2(2110.0, 565.0)))
-	SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTempleCourtyard3D", pos_2d_to_3d(Vector2(1655.0, 605.0)), true)
+	var st_pass: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+		zone_env_root,
+		"SteleTempleCourtyard3D",
+		"prop_spirit_stele",
+		pos_2d_to_3d(Vector2(1655.0, 605.0)),
+		12.0,
+		Vector3.ONE,
+		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.24, 0.68, 0.58), "emissive_strength": 0.34}
+	)
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1655.0, 605.0)))
+	if bool(st_pass.get("ok", false)) and st_pass.get("root") is TripoWorldAssetLoader3D:
+		world_landmarks.append(st_pass["root"] as TripoWorldAssetLoader3D)
+	else:
+		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTempleCourtyardFallback", pos_2d_to_3d(Vector2(1655.0, 605.0)), true)
 
 
 func _build_cangmu_cave_3d() -> void:
@@ -761,10 +857,32 @@ func _build_cangmu_cave_3d() -> void:
 	SongCavernBuilder3D.spawn_carved_cavern_staircase(zone_env_root, "CaveMidStoneStairs", pos_2d_to_3d(Vector2(1078.0, 912.0)), 2.8, 3.2, 0.48, -0.62)
 	SongCavernBuilder3D.spawn_carved_cavern_staircase(zone_env_root, "CaveAltarStoneStairs", pos_2d_to_3d(Vector2(1485.0, 612.0)), 3.1, 3.6, 0.56, -0.52)
 
-	# 3. Wolf King Octagonal Bagua & Broken-Pillar Sovereign Altar at (2025, 545) + Spirit Steles + Bronze Beast Braziers + Crystal Stalagmites!
+	# 3. Wolf King Octagonal Bagua & Broken-Pillar Sovereign Altar at (2025, 545) + Tripo #20 Spirit Steles + Bronze Beast Braziers + Crystal Stalagmites!
 	SongCavernBuilder3D.spawn_wolf_sovereign_altar(zone_env_root, pos_2d_to_3d(Vector2(2025.0, 545.0)))
-	SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleCaveMid3D", pos_2d_to_3d(Vector2(1290.0, 725.0)), true)
-	SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleWolfAltar3D", pos_2d_to_3d(Vector2(1650.0, 505.0)), true)
+	var st_cm: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+		zone_env_root,
+		"SteleCaveMid3D",
+		"prop_spirit_stele",
+		pos_2d_to_3d(Vector2(1290.0, 725.0)),
+		16.0,
+		Vector3.ONE,
+		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.24, 0.68, 0.58), "emissive_strength": 0.36}
+	)
+	if bool(st_cm.get("ok", false)) and st_cm.get("root") is TripoWorldAssetLoader3D:
+		world_landmarks.append(st_cm["root"] as TripoWorldAssetLoader3D)
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1290.0, 725.0)))
+	var st_wa: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+		zone_env_root,
+		"SteleWolfAltar3D",
+		"prop_spirit_stele",
+		pos_2d_to_3d(Vector2(1650.0, 505.0)),
+		-18.0,
+		Vector3.ONE,
+		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.24, 0.68, 0.58), "emissive_strength": 0.40}
+	)
+	if bool(st_wa.get("ok", false)) and st_wa.get("root") is TripoWorldAssetLoader3D:
+		world_landmarks.append(st_wa["root"] as TripoWorldAssetLoader3D)
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1650.0, 505.0)))
 
 	for bz_pt: Vector2 in [Vector2(384.0, 995.0), Vector2(598.0, 952.0), Vector2(1832.0, 382.0)]:
 		SongCavernBuilder3D.spawn_bronze_beast_brazier(zone_env_root, pos_2d_to_3d(bz_pt))
@@ -864,7 +982,7 @@ func sync_actor_state_3d(
 	var a3: ProceduralActor3D = actor_3d_map[iid] as ProceduralActor3D
 	if not is_instance_valid(a3):
 		return
-	a3.visible = actor_2d.visible and alpha_val > 0.02
+	a3.visible = actor_2d.visible and alpha_val > 0.001
 	if not a3.visible:
 		return
 	a3.position = pos_2d_to_3d(actor_2d.position, 0.0)
@@ -986,11 +1104,13 @@ func spawn_dash_afterimage_3d(pos_2d: Vector2, facing_2d: Vector2, sprite_id: St
 	gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	gmat.albedo_color = Color(0.36, 0.72, 0.70, 0.42)
-	if ghost.body_mesh_inst != null:
-		ghost.body_mesh_inst.material_override = gmat
-		ghost.body_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for cdisc: MeshInstance3D in ghost._contact_shadow_discs:
+		if is_instance_valid(cdisc):
+			cdisc.visible = false
 	for ch_n: Node in ghost.find_children("*", "MeshInstance3D", true, false):
 		var mi_c: MeshInstance3D = ch_n as MeshInstance3D
+		if ghost._contact_shadow_discs.has(mi_c):
+			continue
 		mi_c.material_override = gmat
 		mi_c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

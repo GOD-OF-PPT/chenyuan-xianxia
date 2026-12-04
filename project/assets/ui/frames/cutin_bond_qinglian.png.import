@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/cutin_bond_qinglian.png-77dfffb7ec9f867c0a735
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.58
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

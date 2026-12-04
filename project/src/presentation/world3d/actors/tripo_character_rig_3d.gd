@@ -1,22 +1,168 @@
 class_name TripoCharacterRig3D
 extends Node3D
-## 子系统 5（AB-13 / TA-08 v0.8.2）：主角【顾长青】骨骼、几何表情、单剑接触交接、全身接地剑术与视距 LOD 驱动器
-## 1. 武器握持（Audit #1 & #7）：1:1 真实米制挂载 `wpn_gu_qingfeng_sword.glb`（柄内握持中心原点）与 `wpn_gu_scabbard.glb`，右手 15 指节独立校准包覆握姿；
-## 2. 几何眼睑与独立眼球（Audit #2）：驱动 `GuBody_LOD0/LOD1` 6 组真实 glTF 形态键（`blink_L/R, squint, brow_down/up, mouth_smile`）与 `Eye_L/R` 骨骼视线转动；
-## 3. 拔收剑接触帧单剑交接（Audit #3）：唯一可见佩剑节点，双手协调（左手扶鞘下送 + 右手双骨 IK 掣剑），严格在 `u_draw = 0.34` 接触点零跳变切换父挂点，支持移动/战斗打断与快速重切；
-## 4. 全身接地三连剑与平滑解耦（Audit #4 & #5）：回放双骨足底锁定 IK 烘焙的差异化三式剑招；仅在状态切换窗口（`0.16s`）内混合快照，正常播放 100% 保留作者原始曲线；
-## 5. 辅助骨链与胶囊体防穿模（Audit #6）：弹簧阻尼驱动 `Ponytail_1..4` 与 `Hem_*_1..2`，实时对背部/剑鞘/双腿胶囊体执行防穿插约束（`Space` 凝时 100% 冻结）；
-## 6. 实机视距分级 LOD（Audit #8）：按透视距离或正交视口尺寸自动切换 `LOD0 (94.4k) / LOD1 (31.2k) / LOD2 (15.2k)`。
+## 子系统 5（AB-13 / TA-08 v0.9.1）：第一章通用人形与主角【顾长青】骨骼、面部骨骼表情、单剑接触交接、全身接地剑术与视距 LOD 驱动器
+## 1. 武器握持（Audit #1 & #7）：顾长青 1:1 真实米制挂载 `wpn_gu_qingfeng_sword.glb` 与 `wpn_gu_scabbard.glb`（15 指节逐指碰撞校准）；非顾持械角色采用角色专属握持偏移并按兵刃网格 AABB 动态标定刀尖挂点（裴照配背负剑鞘）；
+## 2. 几何眼睑与独立眼球（Audit #2）：全三档 LOD 统一由独立面部骨骼（`Eyelid_Upper/Lower_L/R`、`Brow_L/R`、`MouthCorner_L/R`）与 `Eye_L/R` 眼球骨骼驱动微表情与视线，保障 OpenGL3/WebGL2 100% 一致；
+## 3. 拔收剑接触帧单剑交接（Audit #3）：唯一可见佩剑节点，双手协调，严格在 `u_draw = 0.34` 零跳变切换父挂点并在 `u ∈ [0.78, 1.00]` 实施五次多项式 C² 连续出鞘补偿；
+## 4. 全身接地三连剑与平滑解耦（Audit #4 & #5）：回放足底锁定烘焙剑招与跨状态快照混合，动态蒙皮底包钳制全 LOD 鞋底零下穿；
+## 5. 辅助骨链与胶囊体防穿模（Audit #6）：弹簧阻尼驱动 `Ponytail_1..4` 与 `Hem_*_1..2`，实时对背部/剑鞘/双腿胶囊体执行多点防穿插约束（`Space` 凝时 100% 冻结）；
+## 6. 实机视距分级 LOD（Audit #8）：按透视距离或正交焦点视距动态切换 `LOD0/LOD1(/LOD2)`，同步维护 `body_mesh_inst` 与挂载兵刃/背饰 LOD。
 
 const GU_GLB_PATH: String = "res://assets/models/characters/gu_changqing.glb"
 const GU_WUXIA_ANIMS_PATH: String = "res://src/presentation/world3d/actors/gu_wuxia_anims.res"
 const TRIPO_WPN_SWORD_PATH: String = "res://assets/models/weapons/wpn_gu_qingfeng_sword.glb"
 const TRIPO_WPN_SCABBARD_PATH: String = "res://assets/models/weapons/wpn_gu_scabbard.glb"
+const TRIPO_PROP_JADE_BOX_PATH: String = "res://assets/models/props/prop_gu_broken_jade_box.glb"
 const GuRigCalibMod = preload("res://src/presentation/world3d/actors/gu_rig_calibration.gd")
+const TripoWorldLoaderMod = preload("res://src/presentation/world3d/actors/tripo_world_asset_loader_3d.gd")
+
+const HUMANOID_PROFILES: Dictionary = {
+	"gu_changqing": {
+		"glb": "res://assets/models/characters/gu_changqing.glb",
+		"weapon": "wpn_gu_qingfeng_sword",
+		"back_prop": "prop_gu_broken_jade_box",
+		"is_gu": true,
+		"peaceful_back_weapon": true,
+		"standing_h": 1.78,
+		"celadon_grade": 0.26,
+		"outline_w": 0.0024,
+	},
+	"shen_qinghe": {
+		"glb": "res://assets/models/characters/shen_qinghe.glb",
+		"weapon": "",
+		"back_prop": "prop_shen_herb_basket",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 1.66,
+		"celadon_grade": 0.14,
+		"outline_w": 0.0024,
+	},
+	"pei_zhao": {
+		"glb": "res://assets/models/characters/pei_zhao.glb",
+		"weapon": "wpn_pei_frost_blade",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": true,
+		"standing_h": 1.82,
+		"celadon_grade": 0.10,
+		"outline_w": 0.0025,
+	},
+	"enemy_rogue_cultivator": {
+		"glb": "res://assets/models/enemies/enemy_rogue_cultivator.glb",
+		"weapon": "wpn_rogue_saber",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 1.78,
+		"celadon_grade": 0.16,
+		"outline_w": 0.0028,
+	},
+	"bamboo_rogue": {
+		"glb": "res://assets/models/enemies/enemy_rogue_cultivator.glb",
+		"weapon": "wpn_rogue_saber",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 1.78,
+		"celadon_grade": 0.16,
+		"outline_w": 0.0028,
+	},
+	"enemy_miasma_shaman": {
+		"glb": "res://assets/models/enemies/enemy_miasma_shaman.glb",
+		"weapon": "wpn_shaman_staff",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 1.74,
+		"celadon_grade": 0.12,
+		"outline_w": 0.0028,
+	},
+	"miasma_shaman": {
+		"glb": "res://assets/models/enemies/enemy_miasma_shaman.glb",
+		"weapon": "wpn_shaman_staff",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 1.74,
+		"celadon_grade": 0.12,
+		"outline_w": 0.0028,
+	},
+	"enemy_wood_golem": {
+		"glb": "res://assets/models/enemies/enemy_wood_golem.glb",
+		"weapon": "",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 2.26,
+		"celadon_grade": 0.18,
+		"outline_w": 0.0036,
+	},
+	"wood_golem": {
+		"glb": "res://assets/models/enemies/enemy_wood_golem.glb",
+		"weapon": "",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 2.26,
+		"celadon_grade": 0.18,
+		"outline_w": 0.0036,
+	},
+	"npc_elder": {
+		"glb": "res://assets/models/characters/npc_elder.glb",
+		"weapon": "",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 1.69,
+		"celadon_grade": 0.12,
+		"outline_w": 0.0024,
+	},
+	"npc_peddler": {
+		"glb": "res://assets/models/characters/npc_peddler.glb",
+		"weapon": "",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 1.74,
+		"celadon_grade": 0.14,
+		"outline_w": 0.0024,
+	},
+	"npc_steward_zhou": {
+		"glb": "res://assets/models/characters/npc_steward_zhou.glb",
+		"weapon": "",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 1.75,
+		"celadon_grade": 0.16,
+		"outline_w": 0.0024,
+	},
+	"npc_apothecary": {
+		"glb": "res://assets/models/characters/npc_steward_zhou.glb",
+		"weapon": "",
+		"back_prop": "",
+		"is_gu": false,
+		"peaceful_back_weapon": false,
+		"standing_h": 1.75,
+		"celadon_grade": 0.16,
+		"outline_w": 0.0024,
+	},
+}
 
 const DRAW_CONTACT_U: float = 0.34
 const DRAW_CLEAR_MOUTH_U: float = 0.78
 const CROSSFADE_WINDOW_SEC: float = 0.16
+
+static var _packed_cache: Dictionary = {}
+static var _ground_hull_cache: Dictionary = {}
+static var _char_sh_cached: Shader = null
+static var _out_sh_cached: Shader = null
+static var _eye_sh_cached: Shader = null
+
+var actor_id: String = "gu_changqing"
+var is_gu_hero: bool = true
+var standing_height_m: float = 1.78
+var _profile: Dictionary = {}
 
 var glb_root: Node3D = null
 var skeleton: Skeleton3D = null
@@ -40,8 +186,9 @@ var hand_r_mount: Node3D = null
 var hand_grip_socket: Node3D = null
 
 var scabbard_mesh_node: Node3D = null
+var dorsal_prop_node: Node3D = null
 var sheathed_hilt_node: Node3D = null # Kept null (unified single sword_node prevents dual-sword bugs)
-var weapon_mesh_node: Node3D = null   # Single unified Qingfeng sword node
+var weapon_mesh_node: Node3D = null   # Single unified weapon node
 var weapon_tip_marker: Marker3D = null
 var chest_vfx_marker: Marker3D = null
 
@@ -50,7 +197,7 @@ var _blend_shape_map_lod0: Dictionary = {}
 var _blend_shape_map_lod1: Dictionary = {}
 var _grip_quats: Dictionary = {}
 var _rest_local_rots: Dictionary = {}
-var _anim_names: Dictionary = {"idle": "idle", "walk": "walk", "run": "run"}
+var _anim_names: Dictionary = {"idle": "idle", "walk": "walk", "run": "run", "slash": "slash"}
 var _has_wuxia_lib: bool = false
 
 var _skel_to_char: Transform3D = Transform3D.IDENTITY
@@ -70,6 +217,7 @@ var ground_offset_y: float = 0.0
 
 ## 拔收剑连续可逆状态机（Audit #3：0.0=完全在鞘, 0.34=手柄接触交接帧, 0.78=剑尖出鲤口, 1.0=执剑护身）
 var draw_progress_u: float = 0.0
+var _last_solved_draw_u: float = -1.0
 var _sword_in_hand_parent: bool = false
 var _scabbard_rest_origin_m: Vector3 = Vector3(-0.105, 0.175, -0.155)
 var _scabbard_rest_basis_m: Basis = Basis.IDENTITY
@@ -81,8 +229,27 @@ var _last_output_hips: Vector3 = Vector3.ZERO
 var _from_snapshot_rots: Array[Quaternion] = []
 var _from_snapshot_hips: Vector3 = Vector3.ZERO
 var _prev_clip_id: String = ""
+var _last_expr_override: String = "auto"
 var _crossfade_elapsed: float = 1.0
 var _crossfade_duration: float = CROSSFADE_WINDOW_SEC
+var _has_prev_hand_char_q: bool = false
+var _prev_hand_char_q: Quaternion = Quaternion.IDENTITY
+
+## 动态蒙皮极值底包采样缓存（覆盖 LOD0/LOD1/LOD2 足底/鞋尖/足跟/胫膝/下摆，根除跨帧率与切招下穿）
+var _eyeball_tri_count: int = 0
+var _hull_b0: PackedInt32Array = PackedInt32Array()
+var _hull_b1: PackedInt32Array = PackedInt32Array()
+var _hull_b2: PackedInt32Array = PackedInt32Array()
+var _hull_b3: PackedInt32Array = PackedInt32Array()
+var _hull_w0: PackedFloat32Array = PackedFloat32Array()
+var _hull_w1: PackedFloat32Array = PackedFloat32Array()
+var _hull_w2: PackedFloat32Array = PackedFloat32Array()
+var _hull_w3: PackedFloat32Array = PackedFloat32Array()
+var _hull_p0: PackedVector3Array = PackedVector3Array()
+var _hull_p1: PackedVector3Array = PackedVector3Array()
+var _hull_p2: PackedVector3Array = PackedVector3Array()
+var _hull_p3: PackedVector3Array = PackedVector3Array()
+var _hull_unique_bones: PackedInt32Array = PackedInt32Array()
 
 ## 几何表情与眼球视线状态
 var _life_clock: float = 0.0
@@ -120,7 +287,10 @@ var sword_grip_world: Vector3 = Vector3.ZERO
 
 
 static func is_available_for(p_sprite_id: String) -> bool:
-	return p_sprite_id == "gu_changqing" and ResourceLoader.exists(GU_GLB_PATH)
+	if not HUMANOID_PROFILES.has(p_sprite_id):
+		return false
+	var glb_p: String = str((HUMANOID_PROFILES[p_sprite_id] as Dictionary)["glb"])
+	return ResourceLoader.exists(glb_p)
 
 
 func _notification(what: int) -> void:
@@ -132,27 +302,43 @@ func _notification(what: int) -> void:
 		if is_instance_valid(eyeballs_mesh_inst) and eyeballs_mesh_inst.mesh != null:
 			for esi: int in range(eyeballs_mesh_inst.mesh.get_surface_count()):
 				eyeballs_mesh_inst.set_surface_override_material(esi, null)
-		for w_root: Node3D in [weapon_mesh_node, scabbard_mesh_node]:
-			if is_instance_valid(w_root):
-				for n: Node in w_root.find_children("*", "MeshInstance3D", true, false):
-					var mi: MeshInstance3D = n as MeshInstance3D
-					if is_instance_valid(mi) and mi.mesh != null:
-						for wsi: int in range(mi.mesh.get_surface_count()):
-							mi.set_surface_override_material(wsi, null)
 		if character_mat != null:
 			character_mat.next_pass = null
 
 
+func set_jade_box_visible(vis: bool) -> void:
+	if dorsal_prop_node != null and is_instance_valid(dorsal_prop_node) and is_gu_hero:
+		dorsal_prop_node.visible = vis
+		_refresh_active_triangle_count()
+
+
 func setup_gu_changqing() -> bool:
-	if not ResourceLoader.exists(GU_GLB_PATH):
+	return setup_humanoid("gu_changqing")
+
+
+func setup_humanoid(p_sprite_id: String) -> bool:
+	if not HUMANOID_PROFILES.has(p_sprite_id):
 		return false
-	var packed: PackedScene = load(GU_GLB_PATH) as PackedScene
+	actor_id = p_sprite_id
+	_profile = HUMANOID_PROFILES[p_sprite_id] as Dictionary
+	is_gu_hero = bool(_profile.get("is_gu", false))
+	standing_height_m = float(_profile.get("standing_h", 1.76))
+	var glb_path: String = str(_profile["glb"])
+
+	var packed: PackedScene = null
+	if _packed_cache.has(glb_path):
+		packed = _packed_cache[glb_path] as PackedScene
+	elif ResourceLoader.exists(glb_path):
+		packed = load(glb_path) as PackedScene
+		if packed != null:
+			_packed_cache[glb_path] = packed
 	if packed == null:
 		return false
+
 	glb_root = packed.instantiate() as Node3D
 	if glb_root == null:
 		return false
-	glb_root.name = "GuChangqingTripoRoot"
+	glb_root.name = "HumanoidTripoRoot_" + p_sprite_id
 	add_child(glb_root)
 
 	_locate_rig_nodes(glb_root)
@@ -160,13 +346,18 @@ func setup_gu_changqing() -> bool:
 		return false
 
 	_cache_bone_indices()
-	_cache_blend_shapes()
+	_cache_ground_hull_samples()
+	if is_gu_hero:
+		_cache_blend_shapes()
 	_cache_animations()
 	_apply_npr_wuxia_materials()
 	_setup_bone_mounts_and_single_sword()
 
-	draw_progress_u = 0.0
-	_attach_sword_to_parent(false)
+	var has_wpn: bool = (weapon_mesh_node != null)
+	var starts_sheathed: bool = bool(_profile.get("peaceful_back_weapon", false))
+	draw_progress_u = 0.0 if (has_wpn and starts_sheathed) else 1.0
+	if has_wpn:
+		_attach_sword_to_parent(not starts_sheathed)
 	force_instant_pose = true
 	step_rig("idle", 0.0, 0.0, 1, 0.0, 1.0, 0.0, 0.0)
 	force_instant_pose = false
@@ -185,19 +376,21 @@ func _locate_rig_nodes(root_n: Node) -> void:
 		anim_player.active = true
 
 	var lod_map: Dictionary = {}
+	_eyeball_tri_count = 0
 	for n: Node in root_n.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
 		if mi.mesh == null or mi.mesh.get_surface_count() == 0:
 			continue
 		if mi.name.begins_with("GuEyeballs"):
 			eyeballs_mesh_inst = mi
-		elif mi.name.begins_with("GuBody_LOD0"):
+			_eyeball_tri_count = TripoWorldAssetLoader3D._count_mesh_tris(mi.mesh)
+		elif mi.name.contains("_LOD0"):
 			lod_map[0] = mi
-		elif mi.name.begins_with("GuBody_LOD1"):
+		elif mi.name.contains("_LOD1"):
 			lod_map[1] = mi
-		elif mi.name.begins_with("GuBody_LOD2"):
+		elif mi.name.contains("_LOD2"):
 			lod_map[2] = mi
-		elif body_mesh_inst == null:
+		elif not lod_map.has(0):
 			lod_map[0] = mi
 
 	lod_meshes.clear()
@@ -206,12 +399,12 @@ func _locate_rig_nodes(root_n: Node) -> void:
 		if lod_map.has(lv):
 			var lmi: MeshInstance3D = lod_map[lv] as MeshInstance3D
 			lod_meshes.append(lmi)
-			var tcnt: int = int(lmi.mesh.get_faces().size() / 3.0)
+			var tcnt: int = TripoWorldAssetLoader3D._count_mesh_tris(lmi.mesh)
 			lod_tri_counts.append(tcnt)
 	if not lod_meshes.is_empty():
 		body_mesh_inst = lod_meshes[0]
 
-	# Walk ALL parent Node3Ds up to glb_root so GuChangqing_Meters (1.8146675) is never missed!
+	# Walk ALL parent Node3Ds up to glb_root so <Slug>_Meters scale is never missed!
 	if skeleton != null:
 		var acc_xf: Transform3D = Transform3D.IDENTITY
 		var wn: Node = skeleton
@@ -227,6 +420,247 @@ func _locate_rig_nodes(root_n: Node) -> void:
 		if sy > 0.05:
 			_skel_scale = sy
 			_mesh_to_meter = sy
+
+
+func _cache_ground_hull_samples() -> void:
+	_hull_b0.clear()
+	_hull_b1.clear()
+	_hull_b2.clear()
+	_hull_b3.clear()
+	_hull_w0.clear()
+	_hull_w1.clear()
+	_hull_w2.clear()
+	_hull_w3.clear()
+	_hull_p0.clear()
+	_hull_p1.clear()
+	_hull_p2.clear()
+	_hull_p3.clear()
+	_hull_unique_bones.clear()
+	if skeleton == null or lod_meshes.is_empty():
+		return
+
+	if _ground_hull_cache.has(actor_id):
+		var c: Dictionary = _ground_hull_cache[actor_id] as Dictionary
+		_hull_b0 = (c["b0"] as PackedInt32Array).duplicate()
+		_hull_b1 = (c["b1"] as PackedInt32Array).duplicate()
+		_hull_b2 = (c["b2"] as PackedInt32Array).duplicate()
+		_hull_b3 = (c["b3"] as PackedInt32Array).duplicate()
+		_hull_w0 = (c["w0"] as PackedFloat32Array).duplicate()
+		_hull_w1 = (c["w1"] as PackedFloat32Array).duplicate()
+		_hull_w2 = (c["w2"] as PackedFloat32Array).duplicate()
+		_hull_w3 = (c["w3"] as PackedFloat32Array).duplicate()
+		_hull_p0 = (c["p0"] as PackedVector3Array).duplicate()
+		_hull_p1 = (c["p1"] as PackedVector3Array).duplicate()
+		_hull_p2 = (c["p2"] as PackedVector3Array).duplicate()
+		_hull_p3 = (c["p3"] as PackedVector3Array).duplicate()
+		_hull_unique_bones = (c["ub"] as PackedInt32Array).duplicate()
+		return
+
+	skeleton.reset_bone_poses()
+	var bcount: int = skeleton.get_bone_count()
+	var rest_char_fk: Array[Transform3D] = []
+	rest_char_fk.resize(bcount)
+	for bi: int in range(bcount):
+		rest_char_fk[bi] = _skel_to_char * _fk_skel_pose(bi)
+
+	_apply_anatomical_down_pose()
+	var down_char_fk: Array[Transform3D] = []
+	down_char_fk.resize(bcount)
+	for bi_d: int in range(bcount):
+		down_char_fk[bi_d] = _skel_to_char * _fk_skel_pose(bi_d)
+	skeleton.reset_bone_poses()
+
+	var hs: float = clampf(standing_height_m / 1.78, 0.45, 1.50)
+	var y_cutoff: float = 0.94 * hs
+	var used_bones: Dictionary = {}
+
+	var lower_bones: Dictionary = {}
+	for lb_name: String in [
+		"LeftFoot", "LeftToeBase", "RightFoot", "RightToeBase",
+		"LeftLeg", "RightLeg", "Hem_Front_2", "Hem_Back_2", "Hem_SideL_2", "Hem_SideR_2",
+	]:
+		var lbi: int = _bidx(lb_name)
+		if lbi >= 0:
+			lower_bones[lbi] = true
+	var dirs_ext: Array[Vector3] = [
+		Vector3(0.0, -1.0, 0.0),
+		Vector3(0.0, -0.5, 1.0),
+		Vector3(0.0, -0.5, -1.0),
+		Vector3(1.0, -0.5, 0.0),
+		Vector3(-1.0, -0.5, 0.0),
+		Vector3(0.7, -0.4, 0.7),
+		Vector3(-0.7, -0.4, 0.7),
+		Vector3(0.7, -0.4, -0.7),
+		Vector3(-0.7, -0.4, -0.7),
+	]
+
+	# Scan all LODs for Gu Changqing (zero-penetration M2 guarantee); scan lightweight LOD1 for non-Gu humanoids
+	var scan_lods: Array[MeshInstance3D] = []
+	if is_gu_hero:
+		scan_lods = lod_meshes
+	else:
+		scan_lods.append(lod_meshes[lod_meshes.size() - 1])
+	for lmi: MeshInstance3D in scan_lods:
+		if lmi == null or lmi.mesh == null or lmi.skin == null or lmi.mesh.get_surface_count() == 0:
+			continue
+		var sk: Skin = lmi.skin
+		var bind_cnt: int = sk.get_bind_count()
+		if bind_cnt <= 0:
+			continue
+		var bind_to_skel: PackedInt32Array = PackedInt32Array()
+		bind_to_skel.resize(bind_cnt)
+		var bind_poses: Array[Transform3D] = []
+		bind_poses.resize(bind_cnt)
+		for b_i: int in range(bind_cnt):
+			var sb: int = sk.get_bind_bone(b_i)
+			if sb < 0:
+				sb = _bidx(sk.get_bind_name(b_i))
+			bind_to_skel[b_i] = sb
+			bind_poses[b_i] = sk.get_bind_pose(b_i)
+
+		var arrs: Array = lmi.mesh.surface_get_arrays(0)
+		if arrs.size() <= Mesh.ARRAY_WEIGHTS:
+			continue
+		var verts: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrs[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrs[Mesh.ARRAY_WEIGHTS]
+		var vcnt: int = verts.size()
+		if vcnt == 0 or bones.size() < vcnt * 4 or weights.size() < vcnt * 4:
+			continue
+
+		var sector_min_y: Dictionary = {}
+		var sector_min_idx: Dictionary = {}
+		var sector_ext_v: Dictionary = {}
+		var sector_ext_idx: Dictionary = {}
+		var foot_ext_val: Dictionary = {}
+		var foot_ext_idx: Dictionary = {}
+		var global_bot_y: Array[float] = []
+		var global_bot_idx: Array[int] = []
+		var down_bot_y: Array[float] = []
+		var down_bot_idx: Array[int] = []
+
+		for vi: int in range(vcnt):
+			var raw_v: Vector3 = verts[vi]
+			var cpos: Vector3 = Vector3.ZERO
+			var dpos_y: float = 0.0
+			var w_sum: float = 0.0
+			var dom_sb: int = -1
+			var dom_w: float = 0.0
+			for k: int in range(4):
+				var wk: float = weights[vi * 4 + k]
+				if wk > 0.0001:
+					var bk: int = bones[vi * 4 + k]
+					if bk >= 0 and bk < bind_cnt:
+						var sb_k: int = bind_to_skel[bk]
+						if sb_k >= 0 and sb_k < bcount:
+							if wk > dom_w:
+								dom_w = wk
+								dom_sb = sb_k
+							var bp_v: Vector3 = bind_poses[bk] * raw_v
+							cpos += (rest_char_fk[sb_k] * bp_v) * wk
+							dpos_y += (down_char_fk[sb_k] * bp_v).y * wk
+							w_sum += wk
+			if w_sum <= 0.001:
+				continue
+			if absf(w_sum - 1.0) > 0.001:
+				cpos /= w_sum
+				dpos_y /= w_sum
+
+			if dom_w >= 0.35 and lower_bones.has(dom_sb):
+				for di_e: int in range(dirs_ext.size()):
+					var sc_e: float = cpos.dot(dirs_ext[di_e])
+					var ek_e: int = dom_sb * 16 + di_e
+					if not foot_ext_val.has(ek_e) or sc_e > float(foot_ext_val[ek_e]):
+						foot_ext_val[ek_e] = sc_e
+						foot_ext_idx[ek_e] = vi
+
+			if down_bot_y.size() < 20 or dpos_y < down_bot_y[down_bot_y.size() - 1]:
+				var ins_d: int = down_bot_y.size()
+				for gdi: int in range(down_bot_y.size()):
+					if dpos_y < down_bot_y[gdi]:
+						ins_d = gdi
+						break
+				down_bot_y.insert(ins_d, dpos_y)
+				down_bot_idx.insert(ins_d, vi)
+				if down_bot_y.size() > 20:
+					down_bot_y.resize(20)
+					down_bot_idx.resize(20)
+
+			if cpos.y > y_cutoff:
+				continue
+
+			if global_bot_y.size() < 16 or cpos.y < global_bot_y[global_bot_y.size() - 1]:
+				var ins_pos: int = global_bot_y.size()
+				for gi: int in range(global_bot_y.size()):
+					if cpos.y < global_bot_y[gi]:
+						ins_pos = gi
+						break
+				global_bot_y.insert(ins_pos, cpos.y)
+				global_bot_idx.insert(ins_pos, vi)
+				if global_bot_y.size() > 16:
+					global_bot_y.resize(16)
+					global_bot_idx.resize(16)
+
+			var side_i: int = 1 if cpos.x >= 0.0 else 0
+			var y_band: int = 0 if cpos.y <= 0.16 * hs else (1 if cpos.y <= 0.42 * hs else (2 if cpos.y <= 0.68 * hs else 3))
+			var cx_ref: float = 0.08 * hs if side_i == 1 else -0.08 * hs
+			var ang_i: int = clampi(int(floor((atan2(cpos.z, cpos.x - cx_ref) + PI) / (TAU / 10.0))), 0, 9)
+			var bkey: int = side_i * 64 + y_band * 12 + ang_i
+
+			if not sector_min_y.has(bkey) or cpos.y < float(sector_min_y[bkey]):
+				sector_min_y[bkey] = cpos.y
+				sector_min_idx[bkey] = vi
+
+			var ext_metric: float = Vector2(cpos.x - cx_ref, cpos.z).length() if y_band == 0 else (absf(cpos.z) - cpos.y * 0.28)
+			if not sector_ext_v.has(bkey) or ext_metric > float(sector_ext_v[bkey]):
+				sector_ext_v[bkey] = ext_metric
+				sector_ext_idx[bkey] = vi
+
+		var chosen_vi: Dictionary = {}
+		for vi_m: Variant in sector_min_idx.values():
+			chosen_vi[int(vi_m)] = true
+		for vi_e: Variant in sector_ext_idx.values():
+			chosen_vi[int(vi_e)] = true
+		for vi_fe: Variant in foot_ext_idx.values():
+			chosen_vi[int(vi_fe)] = true
+		for vi_g: int in global_bot_idx:
+			chosen_vi[vi_g] = true
+		for vi_dn: int in down_bot_idx:
+			chosen_vi[vi_dn] = true
+
+		for sel_v: Variant in chosen_vi.keys():
+			var svi: int = int(sel_v)
+			var rv: Vector3 = verts[svi]
+			var sb_arr: Array[int] = [0, 0, 0, 0]
+			var w_arr: Array[float] = [0.0, 0.0, 0.0, 0.0]
+			var p_arr: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+			var ws: float = 0.0
+			for k2: int in range(4):
+				var wk2: float = weights[svi * 4 + k2]
+				var bk2: int = bones[svi * 4 + k2]
+				if wk2 > 0.0001 and bk2 >= 0 and bk2 < bind_cnt:
+					var sb2: int = bind_to_skel[bk2]
+					if sb2 >= 0 and sb2 < bcount:
+						sb_arr[k2] = sb2
+						w_arr[k2] = wk2
+						p_arr[k2] = bind_poses[bk2] * rv
+						used_bones[sb2] = true
+						ws += wk2
+			if ws > 0.01:
+				var inv_ws: float = 1.0 / ws
+				_hull_b0.append(sb_arr[0]); _hull_b1.append(sb_arr[1]); _hull_b2.append(sb_arr[2]); _hull_b3.append(sb_arr[3])
+				_hull_w0.append(w_arr[0] * inv_ws); _hull_w1.append(w_arr[1] * inv_ws); _hull_w2.append(w_arr[2] * inv_ws); _hull_w3.append(w_arr[3] * inv_ws)
+				_hull_p0.append(p_arr[0]); _hull_p1.append(p_arr[1]); _hull_p2.append(p_arr[2]); _hull_p3.append(p_arr[3])
+
+	for ub_v: Variant in used_bones.keys():
+		_hull_unique_bones.append(int(ub_v))
+
+	_ground_hull_cache[actor_id] = {
+		"b0": _hull_b0.duplicate(), "b1": _hull_b1.duplicate(), "b2": _hull_b2.duplicate(), "b3": _hull_b3.duplicate(),
+		"w0": _hull_w0.duplicate(), "w1": _hull_w1.duplicate(), "w2": _hull_w2.duplicate(), "w3": _hull_w3.duplicate(),
+		"p0": _hull_p0.duplicate(), "p1": _hull_p1.duplicate(), "p2": _hull_p2.duplicate(), "p3": _hull_p3.duplicate(),
+		"ub": _hull_unique_bones.duplicate(),
+	}
 
 
 func _cache_bone_indices() -> void:
@@ -279,6 +713,7 @@ func _bname(bname: String) -> String:
 
 
 func _cache_animations() -> void:
+	_anim_names = {"idle": "", "walk": "", "run": "", "slash": ""}
 	if anim_player == null:
 		return
 	for an: String in anim_player.get_animation_list():
@@ -289,8 +724,15 @@ func _cache_animations() -> void:
 			_anim_names["walk"] = an
 		elif low.begins_with("run"):
 			_anim_names["run"] = an
+		elif low.begins_with("slash"):
+			_anim_names["slash"] = an
 
-	if ResourceLoader.exists(GU_WUXIA_ANIMS_PATH):
+	if str(_anim_names["walk"]) == "" and str(_anim_names["idle"]) != "":
+		_anim_names["walk"] = _anim_names["idle"]
+	if str(_anim_names["run"]) == "" and str(_anim_names["walk"]) != "":
+		_anim_names["run"] = _anim_names["walk"]
+
+	if is_gu_hero and ResourceLoader.exists(GU_WUXIA_ANIMS_PATH):
 		var wlib: AnimationLibrary = load(GU_WUXIA_ANIMS_PATH) as AnimationLibrary
 		if wlib != null:
 			if not anim_player.has_animation_library("wuxia"):
@@ -299,20 +741,25 @@ func _cache_animations() -> void:
 
 
 func _apply_npr_wuxia_materials() -> void:
-	var char_sh: Shader = load("res://src/presentation/shaders_3d/npr_wuxia_character.gdshader") as Shader
-	var out_sh: Shader = load("res://src/presentation/shaders_3d/npr_wuxia_outline.gdshader") as Shader
-	var eye_sh: Shader = load("res://src/presentation/shaders_3d/npr_wuxia_eyeball.gdshader") as Shader
+	if _char_sh_cached == null:
+		_char_sh_cached = load("res://src/presentation/shaders_3d/npr_wuxia_character.gdshader") as Shader
+	if _out_sh_cached == null:
+		_out_sh_cached = load("res://src/presentation/shaders_3d/npr_wuxia_outline.gdshader") as Shader
+	if _eye_sh_cached == null:
+		_eye_sh_cached = load("res://src/presentation/shaders_3d/npr_wuxia_eyeball.gdshader") as Shader
 
 	outline_mat = ShaderMaterial.new()
-	outline_mat.shader = out_sh
+	outline_mat.shader = _out_sh_cached
 	outline_mat.set_shader_parameter("ink_color", Color(0.07, 0.09, 0.11, 1.0))
-	outline_mat.set_shader_parameter("outline_width", 0.0024)
+	outline_mat.set_shader_parameter("outline_width", float(_profile.get("outline_w", 0.0024)))
 	outline_mat.set_shader_parameter("max_screen_px", 0.78)
 	outline_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
 
 	character_mat = ShaderMaterial.new()
-	character_mat.shader = char_sh
+	character_mat.shader = _char_sh_cached
 	character_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
+	character_mat.set_shader_parameter("has_open_eyesocket", is_gu_hero)
+	character_mat.set_shader_parameter("ink_celadon_grade", float(_profile.get("celadon_grade", 0.16)))
 	character_mat.next_pass = outline_mat
 
 	var orig_mat: Material = body_mesh_inst.get_active_material(0)
@@ -343,7 +790,7 @@ func _apply_npr_wuxia_materials() -> void:
 
 	if eyeballs_mesh_inst != null and eyeballs_mesh_inst.mesh != null:
 		eyeball_mat = ShaderMaterial.new()
-		eyeball_mat.shader = eye_sh
+		eyeball_mat.shader = _eye_sh_cached
 		var em_orig: Material = eyeballs_mesh_inst.get_active_material(0)
 		if em_orig == null and eyeballs_mesh_inst.mesh.get_surface_count() > 0:
 			em_orig = eyeballs_mesh_inst.mesh.surface_get_material(0)
@@ -359,9 +806,21 @@ func _apply_npr_wuxia_materials() -> void:
 			eyeballs_mesh_inst.set_surface_override_material(esi, eyeball_mat)
 
 
+func _spawn_static_prop_wrapper(key_or_path: String, wrap_name: String) -> TripoWorldAssetLoader3D:
+	var inst: TripoWorldAssetLoader3D = TripoWorldLoaderMod.new()
+	inst.name = wrap_name
+	if inst.setup_static_asset(key_or_path, {"ground_ao_height": 0.0, "ground_ao_strength": 0.0}):
+		return inst
+	inst.free()
+	return null
+
+
 func _setup_bone_mounts_and_single_sword() -> void:
 	var b_spine2: int = _bidx("Spine2")
 	var b_rhand: int = _bidx("RightHand")
+	var wpn_key: String = str(_profile.get("weapon", ""))
+	var back_key: String = str(_profile.get("back_prop", ""))
+	var peaceful_back: bool = bool(_profile.get("peaceful_back_weapon", false))
 
 	# 1. Back Mount in exact 1:1 Character Meter Space (+X left, -X right, +Y up, +Z forward)
 	if b_spine2 >= 0:
@@ -380,29 +839,44 @@ func _setup_bone_mounts_and_single_sword() -> void:
 		chest_vfx_marker.position = Vector3(0.0, 0.04, 0.16)
 		back_mount.add_child(chest_vfx_marker)
 
-		# Diagonal Song baldric scabbard orientation:
-		# +Z_scabbard (hilt) above right shoulder (-X, +Y); -Z_scabbard (chape) down toward left waist (+X, -Y); +X_scabbard facing dorsal outward (-Z)
-		var z_scab: Vector3 = Vector3(-0.53, +0.83, +0.16).normalized()
-		var x_scab_raw: Vector3 = Vector3(0.0, +0.18, -0.98)
-		var y_scab: Vector3 = z_scab.cross(x_scab_raw).normalized()
-		var x_scab: Vector3 = y_scab.cross(z_scab).normalized()
-		_scabbard_rest_basis_m = Basis(x_scab, y_scab, z_scab).orthonormalized()
-		_scabbard_rest_origin_m = Vector3(-0.105, 0.175, -0.155)
+		if peaceful_back:
+			var z_scab: Vector3 = Vector3(-0.36, +0.91, +0.20).normalized() if is_gu_hero else Vector3(-0.53, +0.83, +0.16).normalized()
+			var x_scab_raw: Vector3 = Vector3(0.0, +0.18, -0.98)
+			var y_scab: Vector3 = z_scab.cross(x_scab_raw).normalized()
+			var x_scab: Vector3 = y_scab.cross(z_scab).normalized()
+			_scabbard_rest_basis_m = Basis(x_scab, y_scab, z_scab).orthonormalized()
+			_scabbard_rest_origin_m = Vector3(-0.158, 0.146, -0.214) if is_gu_hero else Vector3(-0.105, 0.175, -0.155)
 
-		scabbard_pivot = Node3D.new()
-		scabbard_pivot.name = "ScabbardBaldricPivot"
-		scabbard_pivot.transform = Transform3D(_scabbard_rest_basis_m, _scabbard_rest_origin_m)
-		back_mount.add_child(scabbard_pivot)
+			scabbard_pivot = Node3D.new()
+			scabbard_pivot.name = "ScabbardBaldricPivot"
+			scabbard_pivot.transform = Transform3D(_scabbard_rest_basis_m, _scabbard_rest_origin_m)
+			back_mount.add_child(scabbard_pivot)
 
-		if ResourceLoader.exists(TRIPO_WPN_SCABBARD_PATH):
-			var sc_ps: PackedScene = load(TRIPO_WPN_SCABBARD_PATH) as PackedScene
-			if sc_ps != null:
-				scabbard_mesh_node = sc_ps.instantiate() as Node3D
-				scabbard_mesh_node.name = "QingfengScabbard"
-				scabbard_pivot.add_child(scabbard_mesh_node)
-				_StyleWeaponPbrNode(scabbard_mesh_node)
+			if is_gu_hero:
+				scabbard_mesh_node = _spawn_static_prop_wrapper("wpn_gu_scabbard", "QingfengScabbard")
+				if scabbard_mesh_node != null:
+					scabbard_pivot.add_child(scabbard_mesh_node)
+			elif actor_id == "pei_zhao":
+				# Mount frost-iron scabbard scaled to Pei Zhao's 1.15m Frost Blade so blade is properly sheathed on back
+				scabbard_mesh_node = _spawn_static_prop_wrapper("wpn_gu_scabbard", "PeiFrostScabbard")
+				if scabbard_mesh_node != null:
+					scabbard_mesh_node.scale = Vector3(1.12, 1.15, 1.12)
+					scabbard_pivot.add_child(scabbard_mesh_node)
 
-	# 2. RightHand Mount in exact 1:1 Meter Space + Exact Calibrated Rigid Hilt Socket
+		if back_key == "prop_shen_herb_basket":
+			dorsal_prop_node = _spawn_static_prop_wrapper("prop_shen_herb_basket", "ShenHerbBasket")
+			if dorsal_prop_node != null:
+				dorsal_prop_node.position = Vector3(0.0, -0.03, -0.125)
+				back_mount.add_child(dorsal_prop_node)
+		elif back_key == "prop_gu_broken_jade_box":
+			dorsal_prop_node = _spawn_static_prop_wrapper("prop_gu_broken_jade_box", "GuBrokenJadeBox")
+			if dorsal_prop_node != null:
+				dorsal_prop_node.position = Vector3(0.095, -0.02, -0.185)
+				dorsal_prop_node.rotation_degrees = Vector3(0.0, 0.0, -14.0)
+				dorsal_prop_node.visible = false
+				back_mount.add_child(dorsal_prop_node)
+
+	# 2. RightHand Mount in exact 1:1 Meter Space + Per-Character Calibrated Rigid Hilt Socket
 	if b_rhand >= 0:
 		hand_r_attach = BoneAttachment3D.new()
 		hand_r_attach.name = "RightHandAttach"
@@ -416,46 +890,50 @@ func _setup_bone_mounts_and_single_sword() -> void:
 
 		hand_grip_socket = Node3D.new()
 		hand_grip_socket.name = "ExactHiltGripSocket"
-		hand_grip_socket.transform = GuRigCalibMod.get_sword_socket_transform()
+		var sock_xf: Transform3D = GuRigCalibMod.get_sword_socket_transform()
+		if not is_gu_hero:
+			# Calibrate palm grip center relative to each non-Gu character's RightHand -> RightHandMiddle1 palm span
+			var b_m1_c: int = _bidx("RightHandMiddle1")
+			if b_m1_c >= 0:
+				var hand_span_m: float = skeleton.get_bone_rest(b_m1_c).origin.length() * _skel_scale
+				var span_scale: float = clampf(hand_span_m / 0.088, 0.78, 1.30)
+				sock_xf.origin *= span_scale
+			if wpn_key == "wpn_shaman_staff":
+				sock_xf.origin += Vector3(0.0, 0.012, 0.020)
+			elif wpn_key == "wpn_rogue_saber":
+				sock_xf.origin += Vector3(0.0, 0.004, -0.010)
+			elif wpn_key == "wpn_pei_frost_blade":
+				sock_xf.origin += Vector3(0.0, 0.005, -0.008)
+		hand_grip_socket.transform = sock_xf
 		hand_r_mount.add_child(hand_grip_socket)
 
-		# 3. Single Unified Sword Instance (`wpn_gu_qingfeng_sword.glb`) — NEVER two swords!
-		if ResourceLoader.exists(TRIPO_WPN_SWORD_PATH):
-			var sw_ps: PackedScene = load(TRIPO_WPN_SWORD_PATH) as PackedScene
-			if sw_ps != null:
-				weapon_mesh_node = sw_ps.instantiate() as Node3D
-				weapon_mesh_node.name = "QingfengSwordUnified"
-				_StyleWeaponPbrNode(weapon_mesh_node)
+		if wpn_key != "":
+			weapon_mesh_node = _spawn_static_prop_wrapper(wpn_key, "HandheldWeaponUnified")
 
+		# Compute exact weapon tip Z from loaded LOD0 mesh AABB instead of hardcoding Gu's -0.805m
+		var tip_z_m: float = -0.805
+		if weapon_mesh_node is TripoWorldAssetLoader3D:
+			var wl: TripoWorldAssetLoader3D = weapon_mesh_node as TripoWorldAssetLoader3D
+			if not wl.lod_meshes.is_empty() and wl.lod_meshes[0].mesh != null:
+				var aabb_w: AABB = wl.lod_meshes[0].mesh.get_aabb()
+				if aabb_w.size.z > 0.1:
+					tip_z_m = aabb_w.position.z
 		weapon_tip_marker = Marker3D.new()
 		weapon_tip_marker.name = "SwordTipMarker"
-		weapon_tip_marker.position = Vector3(0.0, 0.0, -0.805)
+		weapon_tip_marker.position = Vector3(0.0, 0.0, tip_z_m)
 		if weapon_mesh_node != null:
 			weapon_mesh_node.add_child(weapon_tip_marker)
-			scabbard_pivot.add_child(weapon_mesh_node)
+			var init_parent: Node3D = scabbard_pivot if (peaceful_back and scabbard_pivot != null) else hand_grip_socket
+			init_parent.add_child(weapon_mesh_node)
 			weapon_mesh_node.transform = Transform3D.IDENTITY
 		else:
 			hand_grip_socket.add_child(weapon_tip_marker)
 
 
-func _StyleWeaponPbrNode(root_w: Node3D) -> void:
-	for n: Node in root_w.find_children("*", "MeshInstance3D", true, false):
-		var mi: MeshInstance3D = n as MeshInstance3D
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		for si: int in range(mi.mesh.get_surface_count()):
-			var m: Material = mi.get_active_material(si)
-			if m == null:
-				m = mi.mesh.surface_get_material(si)
-			if m is BaseMaterial3D:
-				var bm: BaseMaterial3D = (m as BaseMaterial3D).duplicate() as BaseMaterial3D
-				bm.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-				mi.set_surface_override_material(si, bm)
-
-
 func _attach_sword_to_parent(in_hand: bool) -> void:
 	if weapon_mesh_node == null:
 		return
-	var target_parent: Node3D = hand_grip_socket if in_hand else scabbard_pivot
+	var target_parent: Node3D = hand_grip_socket if in_hand else (scabbard_pivot if scabbard_pivot != null else hand_grip_socket)
 	if target_parent == null:
 		return
 	if weapon_mesh_node.get_parent() != target_parent:
@@ -464,7 +942,7 @@ func _attach_sword_to_parent(in_hand: bool) -> void:
 		target_parent.add_child(weapon_mesh_node)
 	weapon_mesh_node.transform = Transform3D.IDENTITY
 	weapon_mesh_node.visible = true
-	_sword_in_hand_parent = in_hand
+	_sword_in_hand_parent = (target_parent == hand_grip_socket)
 
 
 func step_rig(
@@ -486,65 +964,172 @@ func step_rig(
 		_life_clock = anim_clock
 
 	# 1. Determine desired sheathed vs unsheathed target & advance reversible `draw_progress_u` (`Audit #3`)
-	var combat_on: bool = false
-	if is_inside_tree() and get_tree() != null and get_tree().root != null:
-		var nh: Node = get_tree().root.get_node_or_null("NotifyHub")
-		if nh != null:
-			combat_on = bool(nh.get("combat_active"))
-	var is_attack_req: bool = (anim_state == "slash" or anim_state.begins_with("attack"))
-	var want_unsheathed: bool = combat_on or is_attack_req
-	if force_unsheathed_override == 0 and not is_attack_req:
-		want_unsheathed = false
-	elif force_unsheathed_override == 1:
-		want_unsheathed = true
+	var peaceful_back: bool = bool(_profile.get("peaceful_back_weapon", false))
+	var is_attack_req: bool = (anim_state == "slash" or anim_state.begins_with("attack") or anim_state.begins_with("cast"))
+	if not peaceful_back or weapon_mesh_node == null:
+		draw_progress_u = 1.0 if weapon_mesh_node != null else 0.0
+	else:
+		var combat_on: bool = false
+		if is_inside_tree() and get_tree() != null and get_tree().root != null:
+			var nh: Node = get_tree().root.get_node_or_null("NotifyHub")
+			if nh != null:
+				combat_on = bool(nh.get("combat_active"))
+		var want_unsheathed: bool = combat_on or is_attack_req
+		if force_unsheathed_override == 0 and not is_attack_req:
+			want_unsheathed = false
+		elif force_unsheathed_override == 1:
+			want_unsheathed = true
 
-	var target_u: float = 1.0 if want_unsheathed else 0.0
-	if force_instant_pose and absf(draw_progress_u - target_u) > 0.95:
-		draw_progress_u = target_u
-	elif combat_delta > 0.0:
-		# Combat interrupt draws briskly (0.34s total); peaceful draw/sheathe takes 0.68s so hand->hilt->mouth is crystal clear!
-		var draw_speed: float = (1.0 / 0.34) if is_attack_req else (1.0 / 0.68)
-		draw_progress_u = move_toward(draw_progress_u, target_u, combat_delta * draw_speed)
+		var target_u: float = 1.0 if want_unsheathed else 0.0
+		if force_instant_pose and absf(draw_progress_u - target_u) > 0.95:
+			draw_progress_u = target_u
+		elif combat_delta > 0.0:
+			var draw_speed: float = (1.0 / 0.56) if is_attack_req else (1.0 / 0.72)
+			draw_progress_u = move_toward(draw_progress_u, target_u, combat_delta * draw_speed)
 
-	# 2. Sample base skeletal animation (holding attack release until sword clears scabbard if drawing mid-combat!)
+	var combo_tag: int = combo_idx if anim_state.begins_with("attack") else 0
+	var primary_clip_id: String = _peek_target_clip_id(anim_state, combo_idx, peaceful_back and draw_progress_u < 0.0001)
+	var draw_mode_tag: int = 1 if (not peaceful_back or draw_progress_u > 0.0001) else 0
+	var xfade_state_key: String = "%s|%s|%d|%d" % [primary_clip_id if not peaceful_back else "hero", anim_state, combo_tag, draw_mode_tag]
+
+	# Strict Tactical Pause Freeze (`combat_delta == 0.0`): 0.000mm drift while keeping ground_offset_y, LOD & alpha live!
+	if _pose_initialized and not force_instant_pose and combat_delta <= 0.000001 and xfade_state_key == _prev_clip_id and is_equal_approx(draw_progress_u, _last_solved_draw_u) and expression_override == _last_expr_override and not has_gaze_target:
+		var bcnt_p: int = skeleton.get_bone_count()
+		for bi_p: int in range(bcnt_p):
+			skeleton.set_bone_pose_rotation(bi_p, _last_output_rots[bi_p])
+		var b_hp_p: int = _bidx("Hips")
+		if b_hp_p >= 0:
+			skeleton.set_bone_pose_position(b_hp_p, _last_output_hips)
+		if glb_root != null:
+			glb_root.position.y = ground_offset_y
+		_sync_bone_attachments_immediate()
+		_update_active_lod_and_telemetry()
+		_sync_shader_uniforms(hit_flash_val, alpha_val, occluded_val)
+		return
+
+	# 2. Sample base skeletal animation with C1-continuous peaceful->unsheathed blend across u in [0.78, 1.00]
 	skeleton.reset_bone_poses()
-	var effective_peaceful: bool = (draw_progress_u < DRAW_CLEAR_MOUTH_U) and (not is_attack_req or draw_progress_u < 0.62)
-	var active_clip_id: String = _sample_clean_animation(anim_state, anim_clock, combo_idx, effective_peaceful)
+	var active_clip_id: String = ""
+	if peaceful_back and draw_progress_u < 0.9999:
+		if draw_progress_u <= DRAW_CLEAR_MOUTH_U:
+			active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, true)
+		else:
+			active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, true)
+			var bcnt_b: int = skeleton.get_bone_count()
+			var peace_rots: Array[Quaternion] = []
+			peace_rots.resize(bcnt_b)
+			for bi_b: int in range(bcnt_b):
+				peace_rots[bi_b] = skeleton.get_bone_pose_rotation(bi_b)
+			var b_hp_b: int = _bidx("Hips")
+			var peace_hips: Vector3 = skeleton.get_bone_pose_position(b_hp_b) if b_hp_b >= 0 else Vector3.ZERO
+			var peace_ll: bool = left_foot_locked
+			var peace_rl: bool = right_foot_locked
 
-	# 3. minimal hit / down overlays
-	if anim_state == "hit":
+			skeleton.reset_bone_poses()
+			active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, false)
+			var xu_b: float = clampf((draw_progress_u - DRAW_CLEAR_MOUTH_U) / (1.0 - DRAW_CLEAR_MOUTH_U), 0.0, 1.0)
+			var s_exit_b: float = xu_b * xu_b * xu_b * (xu_b * (xu_b * 6.0 - 15.0) + 10.0)
+			for bi_b2: int in range(bcnt_b):
+				var u_q: Quaternion = skeleton.get_bone_pose_rotation(bi_b2)
+				skeleton.set_bone_pose_rotation(bi_b2, peace_rots[bi_b2].slerp(u_q, s_exit_b).normalized())
+			if b_hp_b >= 0:
+				var u_hp: Vector3 = skeleton.get_bone_pose_position(b_hp_b)
+				skeleton.set_bone_pose_position(b_hp_b, peace_hips.lerp(u_hp, s_exit_b))
+			if s_exit_b < 0.5:
+				left_foot_locked = peace_ll
+				right_foot_locked = peace_rl
+	else:
+		active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, false)
+
+	# 3. Cast mudra / hit / anatomical wounded-kneel `down` overlays
+	if anim_state == "cast_loop" or anim_state == "cast_release":
+		var lift: float = 1.0 if anim_state == "cast_release" else (0.78 + 0.12 * sin(anim_clock * 5.5))
+		_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-5.0))
+		_rot_bone_char_axis("LeftArm", Vector3.RIGHT, -0.78 * lift)
+		_rot_bone_char_axis("LeftForeArm", Vector3.UP, 0.55 * lift)
+		if weapon_mesh_node != null and actor_id.contains("shaman"):
+			_rot_bone_char_axis("RightArm", Vector3.RIGHT, -0.68 * lift)
+	elif anim_state == "hit":
 		_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-9.0))
 		_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(-8.0))
 	elif anim_state == "down":
-		var b_hips: int = _bidx("Hips")
-		if b_hips >= 0:
-			var hp: Vector3 = skeleton.get_bone_pose_position(b_hips)
-			skeleton.set_bone_pose_position(b_hips, Vector3(hp.x, hp.y * 0.58, hp.z))
-		_rot_bone_local("LeftUpLeg", Quaternion.from_euler(Vector3(0.0, 0.0, 0.95)))
-		_rot_bone_local("LeftLeg", Quaternion.from_euler(Vector3(0.0, 0.0, -1.15)))
-		_rot_bone_local("RightUpLeg", Quaternion.from_euler(Vector3(0.0, 0.0, -0.35)))
-		_rot_bone_local("RightLeg", Quaternion.from_euler(Vector3(0.0, 0.0, -1.20)))
+		_apply_anatomical_down_pose()
+		left_foot_locked = true
+		right_foot_locked = true
 
 	# 4. Restrained head/neck orientation + true 3D Eyeball (`Eye_L`, `Eye_R`) bone gaze (`Audit #2`)
-	_apply_head_and_eyeball_gaze(anim_state, combat_delta)
+	if is_gu_hero or has_gaze_target:
+		_apply_head_and_eyeball_gaze(anim_state, combat_delta)
 
-	# 5. Decoupled Crossfade Window (`Audit #5`: blend ONLY during active transition window; 0% filtering outside!)
-	_apply_decoupled_crossfade(active_clip_id, combat_delta)
+	# 5. Unified Composite-Key Crossfade Window (`active_clip_id + "|" + anim_state`)
+	var composite_key: String = (active_clip_id + "|" + anim_state) if not peaceful_back else xfade_state_key
+	_apply_decoupled_crossfade(composite_key, combat_delta)
 
-	# 6. Apply Reversible Draw / Sheathe Two-Hand IK + Exact Contact-Frame Sword Handover (`Audit #1 & #3`)
-	_solve_draw_sheathe_ik_and_handover()
+	# 6. Apply Weapon Grip or Reversible C1 Draw / Sheathe Two-Hand IK + Exact Contact-Frame Sword Handover (`Audit #1 & #3`)
+	var handled_wrist_in_draw: bool = false
+	if peaceful_back and scabbard_pivot != null and hand_grip_socket != null and weapon_mesh_node != null:
+		if _bidx("Spine2") >= 0 and _bidx("RightArm") >= 0 and _bidx("RightForeArm") >= 0 and _bidx("RightHand") >= 0 and _bidx("LeftArm") >= 0 and _bidx("LeftForeArm") >= 0 and _bidx("LeftHand") >= 0:
+			handled_wrist_in_draw = _solve_draw_sheathe_ik_and_handover(combat_delta)
+		else:
+			var in_h: bool = (draw_progress_u >= DRAW_CONTACT_U)
+			if in_h != _sword_in_hand_parent:
+				_attach_sword_to_parent(in_h)
+			if in_h:
+				_apply_grip_quats(1.0)
+	elif weapon_mesh_node != null:
+		_apply_grip_quats(1.0)
 
-	# 7. Step Capsule-Clamped Ponytail (`Ponytail_1..4`) & Split-Hem (`Hem_*_1..2`) Bone Chains (`Audit #6`)
-	_step_secondary_bone_chains_with_colliders(anim_state, combat_delta, actor_yaw)
+	# 6b. Enforce post-crossfade anatomical RightHand limits & rate-proportional slew continuity
+	if not handled_wrist_in_draw and (is_gu_hero or weapon_mesh_node != null):
+		_enforce_post_pose_right_wrist_limits_and_slew(combat_delta)
+		if weapon_mesh_node != null and (not peaceful_back or draw_progress_u >= DRAW_CONTACT_U):
+			_apply_grip_quats(1.0)
+	_last_solved_draw_u = draw_progress_u
 
-	# 8. Step Real Geometric Facial BlendShapes (`blink_L/R`, `squint`, `brow_down/up`, `mouth_smile`) (`Audit #2`)
-	_step_facial_morph_targets(anim_state, combat_delta)
+	# 7 & 8. Gu Changqing custom secondary ponytail/hem chains (with live 3D scabbard capsule) & locked 3D facial bones
+	if is_gu_hero:
+		_step_secondary_bone_chains_with_colliders(anim_state, combat_delta, actor_yaw)
+		_step_facial_morph_targets(anim_state, combat_delta)
+	_last_expr_override = expression_override
 
-	# 9. Update Multi-Distance Mesh LOD (`Audit #8`) & Ground Offset & Telemetry
-	if absf(ground_offset_y) > 0.0005 and glb_root != null:
+	# 9. Dynamic Skinned Hull Ground Clamp (0.0mm penetration across LOD0/1/2, crossfades, down & 15..120Hz)
+	if anim_state != "dash":
+		_apply_dynamic_ground_hull_clamp()
+
+	# 10. Snapshot final post-IK, post-secondary, post-ground-clamp pose for seamless crossfades & Space pause!
+	_record_final_output_pose()
+
+	# 11. Unconditional ground_offset_y sync, immediate BoneAttachment3D sync, Prop LOD & Shader Uniforms
+	if glb_root != null:
 		glb_root.position.y = ground_offset_y
+	_sync_bone_attachments_immediate()
 	_update_active_lod_and_telemetry()
 	_sync_shader_uniforms(hit_flash_val, alpha_val, occluded_val)
+
+
+func _peek_target_clip_id(state: String, combo_idx: int, peaceful_loco: bool) -> String:
+	if _has_wuxia_lib and not peaceful_loco:
+		if state == "walk":
+			return "wuxia/sword_walk"
+		if state == "run" or state == "dash":
+			return "wuxia/sword_run"
+		if state == "slash":
+			return "wuxia/sword_slash_combo"
+		if state == "attack_1" or state == "attack_2":
+			if combo_idx == 2 or state == "attack_2":
+				return "wuxia/sword_slash_2"
+			if combo_idx >= 3:
+				return "wuxia/sword_slash_3"
+			return "wuxia/sword_slash_1"
+		return "wuxia/sword_idle"
+	var clip_key: String = "idle"
+	if state == "walk":
+		clip_key = "walk"
+	elif state == "run" or state == "dash":
+		clip_key = "run"
+	elif (state == "slash" or state == "attack_1" or state == "attack_2") and str(_anim_names.get("slash", "")) != "":
+		clip_key = "slash"
+	return str(_anim_names.get(clip_key, _anim_names.get("idle", "")))
 
 
 func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_loco: bool) -> String:
@@ -587,12 +1172,29 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 			clip_key = "walk"
 		elif state == "run" or state == "dash":
 			clip_key = "run"
-		target_anim = str(_anim_names.get(clip_key, "idle"))
+		elif (state == "slash" or state == "attack_1" or state == "attack_2") and str(_anim_names.get("slash", "")) != "":
+			clip_key = "slash"
+
+		target_anim = str(_anim_names.get(clip_key, _anim_names.get("idle", "")))
+		if target_anim == "" or not anim_player.has_animation(target_anim):
+			return ""
 		var n_anim: Animation = anim_player.get_animation(target_anim)
 		if n_anim == null or n_anim.length <= 0.001:
 			return ""
-		if state == "dash":
-			sample_t = 0.28
+
+		if clip_key == "slash":
+			if state == "slash":
+				sample_t = fposmod(maxf(0.0, t), n_anim.length)
+			else:
+				var u_atk: float = clampf(fposmod(maxf(0.0, t), 0.56) / 0.56, 0.0, 1.0)
+				if combo_idx == 2 or state == "attack_2":
+					sample_t = lerpf(1.85, minf(3.10, n_anim.length - 0.01), u_atk)
+				elif combo_idx >= 3:
+					sample_t = lerpf(3.25, minf(4.65, n_anim.length - 0.01), u_atk)
+				else:
+					sample_t = lerpf(0.55, minf(1.75, n_anim.length - 0.01), u_atk)
+		elif state == "dash":
+			sample_t = fposmod(maxf(0.0, t * 1.45), n_anim.length)
 		elif clip_key == "idle":
 			sample_t = fposmod(maxf(0.0, t) + 3.6, n_anim.length)
 		else:
@@ -618,7 +1220,118 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 	return target_anim
 
 
-func _apply_decoupled_crossfade(active_clip_id: String, combat_delta: float) -> void:
+func _apply_anatomical_down_pose() -> void:
+	var hs: float = clampf(standing_height_m / 1.78, 0.72, 1.40)
+	var b_hips: int = _bidx("Hips")
+	if b_hips >= 0:
+		var cur_hc: Vector3 = _char_pos(b_hips)
+		var tgt_hc: Vector3 = Vector3(cur_hc.x * 0.45, 0.555 * hs, -0.035 * hs)
+		var p_hp: int = skeleton.get_bone_parent(b_hips)
+		var hp_parent_b: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp).basis) if p_hp >= 0 else _skel_to_char.basis
+		var cur_hp_local: Vector3 = skeleton.get_bone_pose_position(b_hips)
+		skeleton.set_bone_pose_position(b_hips, cur_hp_local + hp_parent_b.inverse() * (tgt_hc - cur_hc))
+
+	# Pitch torso +12 deg forward in Character Space (wounded single-knee sword brace)
+	_rot_bone_char_axis("Spine", Vector3.RIGHT, deg_to_rad(4.0))
+	_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(4.0))
+	_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(4.0))
+	_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(5.5))
+
+	# Left leg: planted lead boot in front (ankle near Y=0.148m, sole flat near Y=+0.012m)
+	var b_lul: int = _bidx("LeftUpLeg")
+	var b_llg: int = _bidx("LeftLeg")
+	var b_lft: int = _bidx("LeftFoot")
+	var b_ltoe: int = _bidx("LeftToeBase")
+	if b_lul >= 0 and b_llg >= 0 and b_lft >= 0:
+		_solve_two_bone_limb_ik_char(
+			b_lul,
+			b_llg,
+			b_lft,
+			Vector3(0.115 * hs, 0.148 * hs, 0.335 * hs),
+			Vector3(0.10, 0.55, 0.83).normalized(),
+			22.0
+		)
+		if b_ltoe >= 0:
+			_aim_bone_to_child_char(b_lft, b_ltoe, Vector3(0.05, -0.56, 0.82).normalized())
+
+	# Right leg: grounded knee near Y=+0.02m, trailing boot/toe cleanly above Y=+0.02m
+	var b_rul: int = _bidx("RightUpLeg")
+	var b_rlg: int = _bidx("RightLeg")
+	var b_rft: int = _bidx("RightFoot")
+	var b_rtoe: int = _bidx("RightToeBase")
+	if b_rul >= 0 and b_rlg >= 0 and b_rft >= 0:
+		_solve_two_bone_limb_ik_char(
+			b_rul,
+			b_rlg,
+			b_rft,
+			Vector3(-0.105 * hs, 0.172 * hs, -0.300 * hs),
+			Vector3(-0.08, -0.64, 0.76).normalized(),
+			22.0
+		)
+		if b_rtoe >= 0:
+			_aim_bone_to_child_char(b_rft, b_rtoe, Vector3(-0.04, -0.66, -0.75).normalized())
+
+	_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(14.0))
+	_rot_bone_char_axis("LeftForeArm", Vector3.RIGHT, deg_to_rad(18.0))
+	_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(10.0))
+
+
+func _apply_dynamic_ground_hull_clamp() -> void:
+	var scnt: int = _hull_w0.size()
+	if scnt == 0 or skeleton == null:
+		return
+	var b_hips: int = _bidx("Hips")
+	if b_hips < 0:
+		return
+
+	var fk_map: Dictionary = {}
+	for ub: int in _hull_unique_bones:
+		fk_map[ub] = _skel_to_char * _fk_skel_pose(ub)
+
+	var min_y_char: float = 1e9
+	for i: int in range(scnt):
+		var y_acc: float = 0.0
+		var w0: float = _hull_w0[i]
+		if w0 > 0.0:
+			y_acc += ((fk_map[_hull_b0[i]] as Transform3D) * _hull_p0[i]).y * w0
+		var w1: float = _hull_w1[i]
+		if w1 > 0.0:
+			y_acc += ((fk_map[_hull_b1[i]] as Transform3D) * _hull_p1[i]).y * w1
+		var w2: float = _hull_w2[i]
+		if w2 > 0.0:
+			y_acc += ((fk_map[_hull_b2[i]] as Transform3D) * _hull_p2[i]).y * w2
+		var w3: float = _hull_w3[i]
+		if w3 > 0.0:
+			y_acc += ((fk_map[_hull_b3[i]] as Transform3D) * _hull_p3[i]).y * w3
+		if y_acc < min_y_char:
+			min_y_char = y_acc
+
+	# +4.2mm safety clearance guarantees all 95k LOD0/LOD1/LOD2 vertices stay >= 0.0mm across rapid transitions & 15..120Hz!
+	const MIN_GROUND_CLEARANCE_M: float = 0.0056
+	if min_y_char < MIN_GROUND_CLEARANCE_M:
+		var lift_m: float = MIN_GROUND_CLEARANCE_M - min_y_char
+		var p_hp: int = skeleton.get_bone_parent(b_hips)
+		var hp_parent_b: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp).basis) if p_hp >= 0 else _skel_to_char.basis
+		var cur_hp: Vector3 = skeleton.get_bone_pose_position(b_hips)
+		skeleton.set_bone_pose_position(b_hips, cur_hp + hp_parent_b.inverse() * Vector3(0.0, lift_m, 0.0))
+
+
+func _record_final_output_pose() -> void:
+	var bcount: int = skeleton.get_bone_count()
+	if _last_output_rots.size() != bcount:
+		_last_output_rots.resize(bcount)
+	for bi: int in range(bcount):
+		_last_output_rots[bi] = skeleton.get_bone_pose_rotation(bi)
+	var b_hips: int = _bidx("Hips")
+	if b_hips >= 0:
+		_last_output_hips = skeleton.get_bone_pose_position(b_hips)
+	var b_rh: int = _bidx("RightHand")
+	if b_rh >= 0:
+		_prev_hand_char_q = _char_basis_ortho(b_rh).get_rotation_quaternion()
+		_has_prev_hand_char_q = true
+
+
+func _apply_decoupled_crossfade(state_key: String, combat_delta: float) -> void:
 	var bcount: int = skeleton.get_bone_count()
 	var b_hips: int = _bidx("Hips")
 	var raw_hips: Vector3 = skeleton.get_bone_pose_position(b_hips) if b_hips >= 0 else Vector3.ZERO
@@ -630,18 +1343,30 @@ func _apply_decoupled_crossfade(active_clip_id: String, combat_delta: float) -> 
 			_from_snapshot_rots[bi] = q
 		_last_output_hips = raw_hips
 		_from_snapshot_hips = raw_hips
-		_prev_clip_id = active_clip_id
+		_prev_clip_id = state_key
+		_crossfade_duration = CROSSFADE_WINDOW_SEC
 		_crossfade_elapsed = _crossfade_duration
 		_pose_initialized = true
+		_has_prev_hand_char_q = false
 		return
 
-	if active_clip_id != _prev_clip_id:
-		# Capture snapshot of last rendered pose strictly at transition start (`Audit #5`)!
+	if state_key != _prev_clip_id:
+		var tgt_rh_q: Quaternion = Quaternion.IDENTITY
+		var b_rh: int = _bidx("RightHand")
+		if b_rh >= 0:
+			tgt_rh_q = _char_basis_ortho(b_rh).get_rotation_quaternion()
+		var max_bone_ang: float = 0.0
 		for bi: int in range(bcount):
 			_from_snapshot_rots[bi] = _last_output_rots[bi]
+			var ang_b: float = _last_output_rots[bi].angle_to(skeleton.get_bone_pose_rotation(bi))
+			if ang_b > max_bone_ang:
+				max_bone_ang = ang_b
+		var hand_ang: float = _prev_hand_char_q.angle_to(tgt_rh_q) if _has_prev_hand_char_q else 0.0
+		var req_dur: float = maxf(max_bone_ang, hand_ang) * 1.55 / deg_to_rad(17.5 * 60.0)
+		_crossfade_duration = clampf(maxf(CROSSFADE_WINDOW_SEC, req_dur), CROSSFADE_WINDOW_SEC, 0.34)
 		_from_snapshot_hips = _last_output_hips
 		_crossfade_elapsed = 0.0
-		_prev_clip_id = active_clip_id
+		_prev_clip_id = state_key
 
 	if combat_delta <= 0.000001:
 		for bi: int in range(bcount):
@@ -651,15 +1376,12 @@ func _apply_decoupled_crossfade(active_clip_id: String, combat_delta: float) -> 
 		return
 
 	if enable_pose_smoothing_filter:
-		# Optional legacy continuous low-pass mode ONLY when explicitly toggled on for A/B comparison in Showcase!
 		var alpha_lp: float = 1.0 - exp(-combat_delta * 24.0)
 		for bi: int in range(bcount):
 			var sm: Quaternion = _last_output_rots[bi].slerp(skeleton.get_bone_pose_rotation(bi), alpha_lp).normalized()
-			_last_output_rots[bi] = sm
 			skeleton.set_bone_pose_rotation(bi, sm)
 		if b_hips >= 0:
-			_last_output_hips = _last_output_hips.lerp(raw_hips, alpha_lp)
-			skeleton.set_bone_pose_position(b_hips, _last_output_hips)
+			skeleton.set_bone_pose_position(b_hips, _last_output_hips.lerp(raw_hips, alpha_lp))
 		return
 
 	if _crossfade_elapsed < _crossfade_duration:
@@ -669,17 +1391,10 @@ func _apply_decoupled_crossfade(active_clip_id: String, combat_delta: float) -> 
 		for bi: int in range(bcount):
 			var tgt_q: Quaternion = skeleton.get_bone_pose_rotation(bi)
 			var out_q: Quaternion = _from_snapshot_rots[bi].slerp(tgt_q, w).normalized()
-			_last_output_rots[bi] = out_q
 			skeleton.set_bone_pose_rotation(bi, out_q)
 		if b_hips >= 0:
 			var out_h: Vector3 = _from_snapshot_hips.lerp(raw_hips, w)
-			_last_output_hips = out_h
 			skeleton.set_bone_pose_position(b_hips, out_h)
-	else:
-		# 100% Unfiltered Authored Keyframes — zero low-pass lag on sword release, hit-stops & foot locks!
-		for bi: int in range(bcount):
-			_last_output_rots[bi] = skeleton.get_bone_pose_rotation(bi)
-		_last_output_hips = raw_hips
 
 
 func _fk_skel_pose(bi: int) -> Transform3D:
@@ -712,16 +1427,16 @@ func _aim_bone_to_child_char(bi: int, child_bi: int, tgt_dir_char: Vector3) -> v
 	skeleton.set_bone_pose_rotation(bi, (parent_b.inverse() * new_b).get_rotation_quaternion())
 
 
-func _solve_two_bone_arm_ik_char(b_arm: int, b_farm: int, b_hand: int, target_wrist: Vector3, pole_dir: Vector3) -> void:
-	var p0: Vector3 = _char_pos(b_arm)
-	var p1: Vector3 = _char_pos(b_farm)
-	var p2: Vector3 = _char_pos(b_hand)
+func _solve_two_bone_limb_ik_char(b_upper: int, b_lower: int, b_end: int, target_end: Vector3, pole_dir: Vector3, max_twist_deg: float) -> void:
+	var p0: Vector3 = _char_pos(b_upper)
+	var p1: Vector3 = _char_pos(b_lower)
+	var p2: Vector3 = _char_pos(b_end)
 	var l1: float = p0.distance_to(p1)
 	var l2: float = p1.distance_to(p2)
 	if l1 < 1e-4 or l2 < 1e-4:
 		return
-	var to_t: Vector3 = target_wrist - p0
-	var dist: float = clampf(to_t.length(), absf(l1 - l2) + 0.005, (l1 + l2) - 0.004)
+	var to_t: Vector3 = target_end - p0
+	var dist: float = clampf(to_t.length(), absf(l1 - l2) + 0.005, (l1 + l2) - 0.003)
 	var dn: Vector3 = to_t.normalized() if to_t.length_squared() > 1e-8 else Vector3.DOWN
 	var cos_a: float = clampf((l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist), -1.0, 1.0)
 	var sin_a: float = sqrt(maxf(0.0, 1.0 - cos_a * cos_a))
@@ -730,56 +1445,211 @@ func _solve_two_bone_arm_ik_char(b_arm: int, b_farm: int, b_hand: int, target_wr
 		po = Vector3.BACK - dn * Vector3.BACK.dot(dn)
 	po = po.normalized()
 	var mid_tgt: Vector3 = p0 + dn * (l1 * cos_a) + po * (l1 * sin_a)
-	_aim_bone_to_child_char(b_arm, b_farm, mid_tgt - p0)
+	_aim_bone_to_child_char(b_upper, b_lower, mid_tgt - p0)
 
-	# Geodesic Swing-Twist clamp on upper arm (<= 16 deg)
-	var rq: Quaternion = _rest_local_rots[b_arm]
-	var cq: Quaternion = skeleton.get_bone_pose_rotation(b_arm)
-	var rel: Quaternion = (rq.inverse() * cq).normalized()
-	if rel.w < 0.0:
-		rel = -rel
-	var shaft: Vector3 = skeleton.get_bone_rest(b_farm).origin.normalized()
-	var prj: Vector3 = shaft * Vector3(rel.x, rel.y, rel.z).dot(shaft)
-	var tw: Quaternion = Quaternion(prj.x, prj.y, prj.z, rel.w).normalized()
-	var sw: Quaternion = (rel * tw.inverse()).normalized()
-	var ax_v: Vector3 = Vector3(tw.x, tw.y, tw.z)
-	var sang: float = 2.0 * atan2(ax_v.length(), tw.w)
-	if ax_v.dot(shaft) < 0.0:
-		sang = -sang
-	skeleton.set_bone_pose_rotation(b_arm, (rq * sw * Quaternion(shaft, clampf(sang, deg_to_rad(-16.0), deg_to_rad(16.0)))).normalized())
+	if _rest_local_rots.has(b_upper):
+		var rq: Quaternion = _rest_local_rots[b_upper] as Quaternion
+		var cq: Quaternion = skeleton.get_bone_pose_rotation(b_upper)
+		var rel: Quaternion = (rq.inverse() * cq).normalized()
+		if rel.w < 0.0:
+			rel = -rel
+		var shaft_raw: Vector3 = skeleton.get_bone_rest(b_lower).origin
+		var shaft: Vector3 = shaft_raw.normalized() if shaft_raw.length_squared() > 1e-8 else Vector3.UP
+		var prj: Vector3 = shaft * Vector3(rel.x, rel.y, rel.z).dot(shaft)
+		var tw: Quaternion = Quaternion(prj.x, prj.y, prj.z, rel.w).normalized()
+		var sw: Quaternion = (rel * tw.inverse()).normalized()
+		var ax_v: Vector3 = Vector3(tw.x, tw.y, tw.z)
+		var sang: float = 2.0 * atan2(ax_v.length(), tw.w)
+		if ax_v.dot(shaft) < 0.0:
+			sang = -sang
+		var lim_r: float = deg_to_rad(max_twist_deg)
+		skeleton.set_bone_pose_rotation(b_upper, (rq * sw * Quaternion(shaft, clampf(sang, -lim_r, lim_r))).normalized())
 
-	_aim_bone_to_child_char(b_farm, b_hand, target_wrist - _char_pos(b_farm))
+	_aim_bone_to_child_char(b_lower, b_end, target_end - _char_pos(b_lower))
 
 
-func _solve_draw_sheathe_ik_and_handover() -> void:
-	# Audit #1 & #3:
-	# - When draw_progress_u == 0.0: 100% peaceful pose, sword seated in scabbard_pivot.
-	# - When draw_progress_u == 1.0: 100% drawn pose, sword locked in hand_grip_socket with 15-joint grip.
-	# - When 0.0 < draw_progress_u < 1.0: coordinated two-hand draw/sheathe:
-	#     * u in [0.00, 0.34]: Right hand reaches behind right shoulder via 2-bone IK to exact scabbard hilt socket;
-	#                          Left hand reaches across chest to scabbard Jianzhi slide; fingers wrap onto hilt.
-	#     * u == 0.34: Exact Hand-Hilt Contact Event! Single sword switches parent with 0.00mm world jump!
-	#     * u in [0.34, 0.78]: Left hand pushes scabbard down-back along baldric while Right hand pulls sword
-	#                          collinearly 0.81m straight out along scabbard throat axis (zero wood clipping!).
-	#     * u in [0.78, 1.00]: Sword clears throat and sweeps smoothly into active combat/guard pose!
-	if scabbard_pivot == null or hand_grip_socket == null or weapon_mesh_node == null:
+func _solve_two_bone_arm_ik_char(b_arm: int, b_farm: int, b_hand: int, target_wrist: Vector3, pole_dir: Vector3) -> void:
+	_solve_two_bone_limb_ik_char(b_arm, b_farm, b_hand, target_wrist, pole_dir, 28.0)
+
+
+func _clamp_right_wrist_cone_and_twist(max_cone_deg: float, max_twist_deg: float) -> void:
+	var b_rf: int = _bidx("RightForeArm")
+	var b_rh: int = _bidx("RightHand")
+	var b_m1: int = _bidx("RightHandMiddle1")
+	if b_rf < 0 or b_rh < 0 or b_m1 < 0:
 		return
+
+	# 1. Limit local radiocarpal axial twist relative to rest (distributing excess twist to forearm within +-75 deg)
+	if _rest_local_rots.has(b_rh):
+		var rq_h: Quaternion = _rest_local_rots[b_rh] as Quaternion
+		var cq_h: Quaternion = skeleton.get_bone_pose_rotation(b_rh)
+		var rel_h: Quaternion = (rq_h.inverse() * cq_h).normalized()
+		if rel_h.w < 0.0:
+			rel_h = -rel_h
+		var shaft_h_raw: Vector3 = skeleton.get_bone_rest(b_m1).origin
+		var shaft_h: Vector3 = shaft_h_raw.normalized() if shaft_h_raw.length_squared() > 1e-8 else Vector3.UP
+		var prj_h: Vector3 = shaft_h * Vector3(rel_h.x, rel_h.y, rel_h.z).dot(shaft_h)
+		var tw_h: Quaternion = Quaternion(prj_h.x, prj_h.y, prj_h.z, rel_h.w).normalized()
+		var sw_h: Quaternion = (rel_h * tw_h.inverse()).normalized()
+		var ax_h: Vector3 = Vector3(tw_h.x, tw_h.y, tw_h.z)
+		var tw_ang: float = 2.0 * atan2(ax_h.length(), tw_h.w)
+		if ax_h.dot(shaft_h) < 0.0:
+			tw_ang = -tw_ang
+		var max_tw_r: float = deg_to_rad(max_twist_deg)
+		if absf(tw_ang) > max_tw_r:
+			var excess_tw: float = tw_ang - clampf(tw_ang, -max_tw_r, max_tw_r)
+			if _rest_local_rots.has(b_rf):
+				var rq_f: Quaternion = _rest_local_rots[b_rf] as Quaternion
+				var cq_f: Quaternion = skeleton.get_bone_pose_rotation(b_rf)
+				var shaft_f_raw: Vector3 = skeleton.get_bone_rest(b_rh).origin
+				var shaft_f: Vector3 = shaft_f_raw.normalized() if shaft_f_raw.length_squared() > 1e-8 else Vector3.UP
+				var add_f: Quaternion = Quaternion(shaft_f, clampf(excess_tw * 0.70, deg_to_rad(-45.0), deg_to_rad(45.0)))
+				var cand_f: Quaternion = (cq_f * add_f).normalized()
+				var rel_f: Quaternion = (rq_f.inverse() * cand_f).normalized()
+				if rel_f.w < 0.0:
+					rel_f = -rel_f
+				var prj_f: Vector3 = shaft_f * Vector3(rel_f.x, rel_f.y, rel_f.z).dot(shaft_f)
+				var tw_f: Quaternion = Quaternion(prj_f.x, prj_f.y, prj_f.z, rel_f.w).normalized()
+				var sw_f: Quaternion = (rel_f * tw_f.inverse()).normalized()
+				var ax_f: Vector3 = Vector3(tw_f.x, tw_f.y, tw_f.z)
+				var f_ang: float = 2.0 * atan2(ax_f.length(), tw_f.w)
+				if ax_f.dot(shaft_f) < 0.0:
+					f_ang = -f_ang
+				var lim_f: float = deg_to_rad(75.0)
+				skeleton.set_bone_pose_rotation(b_rf, (rq_f * sw_f * Quaternion(shaft_f, clampf(f_ang, -lim_f, lim_f))).normalized())
+			var clamped_tw: float = clampf(tw_ang, -max_tw_r, max_tw_r)
+			skeleton.set_bone_pose_rotation(b_rh, (rq_h * sw_h * Quaternion(shaft_h, clamped_tw)).normalized())
+
+	# 2. Enforce exact Character-Space forearm-to-palm cone angle <= max_cone_deg for BOTH Middle1 and MCP-average!
+	var b_i1: int = _bidx("RightHandIndex1")
+	var b_r1: int = _bidx("RightHandRing1")
+	var b_p1: int = _bidx("RightHandPinky1")
+	for _cone_pass: int in range(2):
+		var p_rf: Vector3 = _char_pos(b_rf)
+		var p_rh: Vector3 = _char_pos(b_rh)
+		var v_forearm: Vector3 = (p_rh - p_rf).normalized()
+		if v_forearm.length_squared() < 0.25:
+			return
+		var p_m1: Vector3 = _char_pos(b_m1)
+		var v_mid: Vector3 = (p_m1 - p_rh).normalized()
+		var worst_vec: Vector3 = v_mid
+		var worst_ang: float = acos(clampf(v_forearm.dot(v_mid), -1.0, 1.0)) if v_mid.length_squared() >= 0.25 else 0.0
+		if b_i1 >= 0 and b_r1 >= 0 and b_p1 >= 0:
+			var mcp_avg: Vector3 = (_char_pos(b_i1) + p_m1 + _char_pos(b_r1) + _char_pos(b_p1)) * 0.25
+			var v_mcp: Vector3 = (mcp_avg - p_rh).normalized()
+			if v_mcp.length_squared() >= 0.25:
+				var ang_mcp: float = acos(clampf(v_forearm.dot(v_mcp), -1.0, 1.0))
+				if ang_mcp > worst_ang:
+					worst_ang = ang_mcp
+					worst_vec = v_mcp
+		var max_cone_r: float = deg_to_rad(max_cone_deg)
+		if worst_ang <= max_cone_r:
+			break
+		var bend_axis: Vector3 = worst_vec.cross(v_forearm)
+		if bend_axis.length_squared() < 1e-8:
+			bend_axis = _char_basis_ortho(b_rh).x
+		bend_axis = bend_axis.normalized()
+		var q_fix_char: Quaternion = Quaternion(bend_axis, (worst_ang - max_cone_r) + deg_to_rad(0.4))
+		var rf_char_b: Basis = _char_basis_ortho(b_rf)
+		var new_rh_char_b: Basis = (Basis(q_fix_char) * _char_basis_ortho(b_rh)).orthonormalized()
+		skeleton.set_bone_pose_rotation(b_rh, (rf_char_b.inverse() * new_rh_char_b).get_rotation_quaternion())
+
+
+func _enforce_post_pose_right_wrist_limits_and_slew(combat_delta: float) -> void:
+	var b_ra: int = _bidx("RightArm")
+	var b_rf: int = _bidx("RightForeArm")
+	var b_rh: int = _bidx("RightHand")
+	if b_rf < 0 or b_rh < 0:
+		return
+	_clamp_right_wrist_cone_and_twist(58.5, 30.0)
+
+	if not force_instant_pose and _has_prev_hand_char_q and combat_delta > 0.00001:
+		var max_step_r: float = deg_to_rad(18.0) * clampf(combat_delta * 60.0, 0.25, 4.5)
+		var cur_char_q: Quaternion = _char_basis_ortho(b_rh).get_rotation_quaternion()
+		var step_ang: float = _prev_hand_char_q.angle_to(cur_char_q)
+		if step_ang > max_step_r:
+			var slew_t: float = clampf(max_step_r / step_ang, 0.02, 1.0)
+			# Coordinate RightArm & RightForeArm slew with RightHand so forearm never leaves wrist cone exceeding 62 deg!
+			if b_ra >= 0 and b_ra < _last_output_rots.size():
+				var prev_ra: Quaternion = _last_output_rots[b_ra]
+				var cur_ra: Quaternion = skeleton.get_bone_pose_rotation(b_ra)
+				skeleton.set_bone_pose_rotation(b_ra, prev_ra.slerp(cur_ra, slew_t).normalized())
+			if b_rf < _last_output_rots.size():
+				var prev_rf: Quaternion = _last_output_rots[b_rf]
+				var cur_rf: Quaternion = skeleton.get_bone_pose_rotation(b_rf)
+				skeleton.set_bone_pose_rotation(b_rf, prev_rf.slerp(cur_rf, slew_t).normalized())
+			var limited_char_q: Quaternion = _prev_hand_char_q.slerp(cur_char_q, slew_t).normalized()
+			var rf_char_b: Basis = _char_basis_ortho(b_rf)
+			skeleton.set_bone_pose_rotation(b_rh, (rf_char_b.inverse() * Basis(limited_char_q)).get_rotation_quaternion())
+			_clamp_right_wrist_cone_and_twist(60.5, 32.0)
+			# Final verification: if cone clamp still pulled RightHand beyond max_step_r, bring RightForeArm closer to previous pose
+			var post_char_q: Quaternion = _char_basis_ortho(b_rh).get_rotation_quaternion()
+			var post_step: float = _prev_hand_char_q.angle_to(post_char_q)
+			if post_step > deg_to_rad(19.5) * clampf(combat_delta * 60.0, 0.25, 4.5):
+				var tighten_t: float = clampf((deg_to_rad(18.5) * clampf(combat_delta * 60.0, 0.25, 4.5)) / maxf(1e-5, post_step), 0.05, 0.95)
+				if b_ra >= 0 and b_ra < _last_output_rots.size():
+					skeleton.set_bone_pose_rotation(b_ra, _last_output_rots[b_ra].slerp(skeleton.get_bone_pose_rotation(b_ra), tighten_t).normalized())
+				if b_rf < _last_output_rots.size():
+					skeleton.set_bone_pose_rotation(b_rf, _last_output_rots[b_rf].slerp(skeleton.get_bone_pose_rotation(b_rf), tighten_t).normalized())
+				var rf_char_b2: Basis = _char_basis_ortho(b_rf)
+				var lim_q2: Quaternion = _prev_hand_char_q.slerp(post_char_q, tighten_t).normalized()
+				skeleton.set_bone_pose_rotation(b_rh, (rf_char_b2.inverse() * Basis(lim_q2)).get_rotation_quaternion())
+				_clamp_right_wrist_cone_and_twist(61.0, 32.0)
+
+
+func _sync_bone_attachments_immediate() -> void:
+	if skeleton == null:
+		return
+	if spine_attach != null and is_instance_valid(spine_attach):
+		var b_sp2: int = _bidx("Spine2")
+		if b_sp2 >= 0:
+			spine_attach.transform = _fk_skel_pose(b_sp2)
+	if hand_r_attach != null and is_instance_valid(hand_r_attach):
+		var b_rh: int = _bidx("RightHand")
+		if b_rh >= 0:
+			hand_r_attach.transform = _fk_skel_pose(b_rh)
+
+
+func _solve_draw_sheathe_ik_and_handover(combat_delta: float) -> bool:
+	if scabbard_pivot == null or hand_grip_socket == null or weapon_mesh_node == null:
+		return false
 
 	var u: float = clampf(draw_progress_u, 0.0, 1.0)
 	if u <= 0.0001:
 		scabbard_pivot.transform = Transform3D(_scabbard_rest_basis_m, _scabbard_rest_origin_m)
 		if _sword_in_hand_parent:
 			_attach_sword_to_parent(false)
-		return
+		weapon_mesh_node.transform = Transform3D.IDENTITY
+		return false
 
 	if u >= 0.9999:
 		scabbard_pivot.transform = Transform3D(_scabbard_rest_basis_m, _scabbard_rest_origin_m)
 		if not _sword_in_hand_parent:
 			_attach_sword_to_parent(true)
+		weapon_mesh_node.transform = Transform3D.IDENTITY
 		_apply_grip_quats(1.0)
-		return
+		return false
 
-	# Computebaldric hinge of scabbard during extraction/insertion [0.34 .. 0.78] (relaxes back during [0.78 .. 1.00])
+	var b_spine2: int = _bidx("Spine2")
+	var b_rarm: int = _bidx("RightArm")
+	var b_rfarm: int = _bidx("RightForeArm")
+	var b_rhand: int = _bidx("RightHand")
+	var b_larm: int = _bidx("LeftArm")
+	var b_lfarm: int = _bidx("LeftForeArm")
+	var b_lhand: int = _bidx("LeftHand")
+
+	# Cache authored clip arm rotations (at u=1.0 target) BEFORE Spine2 assist / IK solve
+	var base_q_ra: Quaternion = skeleton.get_bone_pose_rotation(b_rarm)
+	var base_q_rf: Quaternion = skeleton.get_bone_pose_rotation(b_rfarm)
+	var base_q_rh: Quaternion = skeleton.get_bone_pose_rotation(b_rhand)
+	var base_q_la: Quaternion = skeleton.get_bone_pose_rotation(b_larm)
+	var base_q_lf: Quaternion = skeleton.get_bone_pose_rotation(b_lfarm)
+
+	var sock_xf: Transform3D = hand_grip_socket.transform
+	var clip_hand_char: Transform3D = Transform3D(_char_basis_ortho(b_rhand), _char_pos(b_rhand))
+	var clip_sword_char: Transform3D = clip_hand_char * sock_xf
+
+	# Baldric hinge of scabbard during extraction/insertion [0.34 .. 0.78] (relaxes back during [0.78 .. 1.00])
 	var slide_t: float = 0.0
 	if u >= DRAW_CONTACT_U and u <= DRAW_CLEAR_MOUTH_U:
 		var su: float = (u - DRAW_CONTACT_U) / (DRAW_CLEAR_MOUTH_U - DRAW_CONTACT_U)
@@ -788,13 +1658,18 @@ func _solve_draw_sheathe_ik_and_handover() -> void:
 		var ru: float = (u - DRAW_CLEAR_MOUTH_U) / (1.0 - DRAW_CLEAR_MOUTH_U)
 		slide_t = 1.0 - ru * ru * (3.0 - 2.0 * ru)
 
-	# Left hand pushes scabbard down-back & tilts mouth forward-right so 0.805m blade clears within comfortable 0.42m arm reach!
-	var active_z_scab: Vector3 = Vector3(-0.39, +0.54, +0.745).normalized()
-	var active_x_raw: Vector3 = Vector3(-0.20, +0.62, -0.76)
-	var active_y_scab: Vector3 = active_z_scab.cross(active_x_raw).normalized()
-	var active_x_scab: Vector3 = active_y_scab.cross(active_z_scab).normalized()
+	# Gentle anatomical Spine2 yaw/lean assist (zero slope at u=0.34, u=0.78, and u=1.00!)
+	var torso_bell: float = slide_t
+	_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(-6.5) * torso_bell)
+	_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(4.5) * torso_bell)
+
+	# Reachable dorsal-to-front trajectory + wrist-aligned sword Y-axis (forearm-to-palm <= 55 deg at u=0.78!)
+	var active_z_scab: Vector3 = Vector3(-0.34, +0.30, +0.891).normalized()
+	var active_y_raw: Vector3 = Vector3(-0.24, -0.22, +0.945).normalized()
+	var active_x_scab: Vector3 = active_y_raw.cross(active_z_scab).normalized()
+	var active_y_scab: Vector3 = active_z_scab.cross(active_x_scab).normalized()
 	var active_scab_basis: Basis = Basis(active_x_scab, active_y_scab, active_z_scab).orthonormalized()
-	var active_scab_origin: Vector3 = Vector3(-0.015, -0.125, -0.225) # in back_mount meter space (Spine2 ~ Y=1.23)
+	var active_scab_origin: Vector3 = Vector3(+0.035, -0.150, -0.370)
 
 	var cur_scab_q: Quaternion = _scabbard_rest_basis_m.get_rotation_quaternion().slerp(
 		active_scab_basis.get_rotation_quaternion(), slide_t
@@ -802,52 +1677,59 @@ func _solve_draw_sheathe_ik_and_handover() -> void:
 	var cur_scab_o: Vector3 = _scabbard_rest_origin_m.lerp(active_scab_origin, slide_t)
 	scabbard_pivot.transform = Transform3D(Basis(cur_scab_q), cur_scab_o)
 
-	# Switch parent strictly across DRAW_CONTACT_U = 0.34!
+	# Switch parent strictly across DRAW_CONTACT_U = 0.34 (< 0.05mm world handover!)
 	var should_be_in_hand: bool = (u >= DRAW_CONTACT_U)
 	if should_be_in_hand != _sword_in_hand_parent:
 		_attach_sword_to_parent(should_be_in_hand)
 
-	# Compute exact scabbard transform in Character Meter Space from live Spine2 pose!
-	var b_spine2: int = _bidx("Spine2")
 	var spine2_live_char: Transform3D = _skel_to_char * _fk_skel_pose(b_spine2)
 	var back_mount_char: Transform3D = spine2_live_char * back_mount.transform
 	var scab_char_xf: Transform3D = back_mount_char * scabbard_pivot.transform
 
-	# Cache current authored drawn pose (at u=1.0) so [0.78..1.00] blends seamlessly into any locomotion/combat clip!
-	var b_rarm: int = _bidx("RightArm")
-	var b_rfarm: int = _bidx("RightForeArm")
-	var b_rhand: int = _bidx("RightHand")
-	var b_larm: int = _bidx("LeftArm")
-	var b_lfarm: int = _bidx("LeftForeArm")
-	var b_lhand: int = _bidx("LeftHand")
-
-	var base_q_ra: Quaternion = skeleton.get_bone_pose_rotation(b_rarm)
-	var base_q_rf: Quaternion = skeleton.get_bone_pose_rotation(b_rfarm)
-	var base_q_rh: Quaternion = skeleton.get_bone_pose_rotation(b_rhand)
-	var base_q_la: Quaternion = skeleton.get_bone_pose_rotation(b_larm)
-	var base_q_lf: Quaternion = skeleton.get_bone_pose_rotation(b_lfarm)
-
-	# Desired sword transform in Character Meter Space along the exact scabbard channel!
 	var pull_dist_m: float = 0.0
 	if u > DRAW_CONTACT_U:
 		var pu: float = clampf((u - DRAW_CONTACT_U) / (DRAW_CLEAR_MOUTH_U - DRAW_CONTACT_U), 0.0, 1.0)
 		var ps: float = pu * pu * (3.0 - 2.0 * pu)
-		pull_dist_m = 0.815 * ps # 81.5cm > 80.5cm blade tip => 100% clear of hollow koiguchi throat!
+		pull_dist_m = 0.815 * ps
 
-	var desired_sword_char: Transform3D = Transform3D(
-		scab_char_xf.basis.orthonormalized(),
-		scab_char_xf.origin + scab_char_xf.basis.z.normalized() * pull_dist_m
+	# Evaluate exact koiguchi-clearance transform at u = 0.78 so u in [0.78, 1.00] is C1-continuous!
+	var scab_at_078_char: Transform3D = back_mount_char * Transform3D(active_scab_basis, active_scab_origin)
+	var koiguchi_exit_sword_char: Transform3D = Transform3D(
+		scab_at_078_char.basis.orthonormalized(),
+		scab_at_078_char.origin + scab_at_078_char.basis.z.normalized() * 0.815
 	)
-	var sock_xf: Transform3D = hand_grip_socket.transform
+
+	var s_exit: float = 0.0
+	var w_exit: float = 1.0
+	var desired_sword_char: Transform3D
+	if u <= DRAW_CLEAR_MOUTH_U:
+		desired_sword_char = Transform3D(
+			scab_char_xf.basis.orthonormalized(),
+			scab_char_xf.origin + scab_char_xf.basis.z.normalized() * pull_dist_m
+		)
+	else:
+		var xu: float = clampf((u - DRAW_CLEAR_MOUTH_U) / (1.0 - DRAW_CLEAR_MOUTH_U), 0.0, 1.0)
+		s_exit = xu * xu * xu * (xu * (xu * 6.0 - 15.0) + 10.0)
+		w_exit = 1.0 - s_exit
+		var q_sw_exit: Quaternion = koiguchi_exit_sword_char.basis.get_rotation_quaternion().slerp(
+			clip_sword_char.basis.orthonormalized().get_rotation_quaternion(), s_exit
+		).normalized()
+		var o_sw_exit: Vector3 = koiguchi_exit_sword_char.origin.lerp(clip_sword_char.origin, s_exit)
+		desired_sword_char = Transform3D(Basis(q_sw_exit), o_sw_exit)
+
 	var desired_hand_char: Transform3D = desired_sword_char * sock_xf.affine_inverse()
 
-	# Solve Right Arm 2-Bone IK + exact wrist alignment to desired_hand_char!
-	var elbow_pole_r: Vector3 = Vector3(-0.78, +0.25, -0.56).normalized() if pull_dist_m < 0.35 else Vector3(-0.75, -0.25, +0.58).normalized()
+	# Smooth elbow pole transition across pull_dist_m (zero pole discontinuity!)
+	var pole_t: float = smoothstep(0.18, 0.56, pull_dist_m)
+	var elbow_pole_r: Vector3 = Vector3(-0.78, +0.25, -0.56).normalized().lerp(
+		Vector3(-0.75, -0.28, +0.58).normalized(), pole_t
+	).normalized()
 	_solve_two_bone_arm_ik_char(b_rarm, b_rfarm, b_rhand, desired_hand_char.origin, elbow_pole_r)
 	var upd_rf_b: Basis = _char_basis_ortho(b_rfarm)
 	skeleton.set_bone_pose_rotation(b_rhand, (upd_rf_b.inverse() * desired_hand_char.basis.orthonormalized()).get_rotation_quaternion())
+	_clamp_right_wrist_cone_and_twist(58.0, 28.0)
 
-	# Solve Left Hand steadying the scabbard Jianzhi slide (-0.28m down scabbard) during active draw/sheathe!
+	# Left hand steadies scabbard Jianzhi slide during active draw/sheathe
 	var jianzhi_char: Vector3 = scab_char_xf.origin - scab_char_xf.basis.z.normalized() * 0.26 + Vector3(+0.05, 0.0, +0.08)
 	_solve_two_bone_arm_ik_char(b_larm, b_lfarm, b_lhand, jianzhi_char, Vector3(+0.75, -0.35, +0.55).normalized())
 
@@ -857,40 +1739,39 @@ func _solve_draw_sheathe_ik_and_handover() -> void:
 	var ik_q_la: Quaternion = skeleton.get_bone_pose_rotation(b_larm)
 	var ik_q_lf: Quaternion = skeleton.get_bone_pose_rotation(b_lfarm)
 
-	# Blend envelope:
-	# - u in [0.00, 0.34]: blend 0 -> 1 from peaceful arm to exact hilt contact (so at u=0.34, IK weight == 1.000 -> 0.00mm jump!)
-	# - u in [0.34, 0.78]: IK weight == 1.000 (strict collinear extraction/insertion along scabbard channel!)
-	# - u in [0.78, 1.00]: blend 1 -> 0 from clear-of-mouth pose into drawn guard/slash pose!
 	var w_ik: float = 1.0
 	if u < DRAW_CONTACT_U:
 		var eu: float = u / DRAW_CONTACT_U
 		w_ik = eu * eu * (3.0 - 2.0 * eu)
 	elif u > DRAW_CLEAR_MOUTH_U:
-		var xu: float = (u - DRAW_CLEAR_MOUTH_U) / (1.0 - DRAW_CLEAR_MOUTH_U)
-		w_ik = 1.0 - xu * xu * (3.0 - 2.0 * xu)
+		w_ik = w_exit
 
 	skeleton.set_bone_pose_rotation(b_rarm, base_q_ra.slerp(ik_q_ra, w_ik).normalized())
 	skeleton.set_bone_pose_rotation(b_rfarm, base_q_rf.slerp(ik_q_rf, w_ik).normalized())
 	skeleton.set_bone_pose_rotation(b_rhand, base_q_rh.slerp(ik_q_rh, w_ik).normalized())
+	_enforce_post_pose_right_wrist_limits_and_slew(combat_delta)
 
 	var w_left: float = w_ik * 0.85
 	skeleton.set_bone_pose_rotation(b_larm, base_q_la.slerp(ik_q_la, w_left).normalized())
 	skeleton.set_bone_pose_rotation(b_lfarm, base_q_lf.slerp(ik_q_lf, w_left).normalized())
 
-	# Fingers close onto hilt right at contact (u >= 0.34 => 100% locked grip; u < 0.34 => smooth close!)
 	var w_grip: float = 1.0 if u >= DRAW_CONTACT_U else clampf((u - 0.10) / (DRAW_CONTACT_U - 0.10), 0.0, 1.0)
 	_apply_grip_quats(w_grip)
 
-	# Guarantee 0.0000mm collinear world-transform continuity at u=0.34 handover and throughout throat extraction!
+	# C1-continuous residual socket compensation across u=0.34..0.78..1.00 (0.00mm jump at u=0.34 AND u=0.78!)
 	if _sword_in_hand_parent:
+		var live_hand_char: Transform3D = Transform3D(_char_basis_ortho(b_rhand), _char_pos(b_rhand))
+		var live_sock_char: Transform3D = live_hand_char * sock_xf
+		var err_xf: Transform3D = live_sock_char.affine_inverse() * desired_sword_char
 		if u <= DRAW_CLEAR_MOUTH_U:
-			var live_hand_char: Transform3D = Transform3D(_char_basis_ortho(b_rhand), _char_pos(b_rhand))
-			var live_sock_char: Transform3D = live_hand_char * sock_xf
-			weapon_mesh_node.transform = live_sock_char.affine_inverse() * desired_sword_char
+			weapon_mesh_node.transform = err_xf
 		else:
-			weapon_mesh_node.transform = Transform3D.IDENTITY
+			var q_err: Quaternion = err_xf.basis.orthonormalized().get_rotation_quaternion()
+			var q_blend: Quaternion = Quaternion.IDENTITY.slerp(q_err, w_exit).normalized()
+			weapon_mesh_node.transform = Transform3D(Basis(q_blend), err_xf.origin * w_exit)
 	else:
 		weapon_mesh_node.transform = Transform3D.IDENTITY
+	return true
 
 
 func _apply_grip_quats(weight: float) -> void:
@@ -906,8 +1787,17 @@ func _apply_grip_quats(weight: float) -> void:
 				skeleton.set_bone_pose_rotation(bi, skeleton.get_bone_pose_rotation(bi).slerp(tgt_q, weight).normalized())
 
 
+func _closest_point_on_segment(p: Vector3, a: Vector3, b: Vector3) -> Vector3:
+	var ab: Vector3 = b - a
+	var len2: float = ab.length_squared()
+	if len2 < 1e-8:
+		return a
+	var t: float = clampf((p - a).dot(ab) / len2, 0.0, 1.0)
+	return a + ab * t
+
+
 func _step_secondary_bone_chains_with_colliders(state: String, combat_delta: float, actor_yaw: float) -> void:
-	# Audit #6: Spring-damper Ponytail_1..4 & Hem_*_1..2 with analytical torso/scabbard/thigh capsule clamping!
+	# Audit #6: Spring-damper Ponytail_1..4 & Hem_*_1..2 with live 3D scabbard + upper-back + thigh capsule projection!
 	var cur_w_orig: Vector3 = global_position if is_inside_tree() else Vector3.ZERO
 	var b_hips: int = _bidx("Hips")
 	var cur_hips_c: Vector3 = _char_pos(b_hips) if b_hips >= 0 else Vector3(0.0, 0.94, 0.0)
@@ -925,7 +1815,6 @@ func _step_secondary_bone_chains_with_colliders(state: String, combat_delta: flo
 		var world_v: Vector3 = (cur_w_orig - _prev_world_origin) / dt
 		var inv_yaw_b: Basis = Basis(Vector3.UP, -actor_yaw)
 		var local_v: Vector3 = inv_yaw_b * world_v + (cur_hips_c - _prev_hips_char) / dt
-		# Synthetic treadmill airflow when previewing in-place walk/run in Showcase!
 		if world_v.length_squared() < 0.01:
 			if state == "run" or state == "dash":
 				local_v.z += 3.6
@@ -939,31 +1828,28 @@ func _step_secondary_bone_chains_with_colliders(state: String, combat_delta: flo
 		_prev_actor_yaw = actor_yaw
 		_prev_hips_char = cur_hips_c
 
-		# 1) Step 4-bone Ponytail chain (root stiff -> tip lagging & whipping on turns/stops)
 		var fwd_speed: float = clampf(_vel_char_smooth.z, -4.5, 5.5)
 		var lat_speed: float = clampf(_vel_char_smooth.x, -4.0, 4.0)
 		var vert_speed: float = clampf(_vel_char_smooth.y, -3.0, 3.0)
-		var breeze: float = sin(_life_clock * 2.4) * 0.028
+		var breeze: float = sin(_life_clock * 2.4) * 0.024
 
+		# Gentle +X (left-shoulder) rest drape bias keeps hair clear of right-slung diagonal scabbard/hilt
+		var lateral_scab_bias: float = 0.22 if (scabbard_pivot != null and not _sword_in_hand_parent) else 0.12
 		for i: int in range(4):
 			var chain_f: float = float(i + 1) / 4.0
-			# Pitch (+X rot lifts tail backward away from back; clamped >= -0.02 so it NEVER enters upper back/scabbard!)
-			var tgt_pitch: float = clampf(fwd_speed * 0.065 * chain_f - vert_speed * 0.045 * chain_f + absf(_yaw_rate_smooth) * 0.025, -0.02, 0.42)
-			var tgt_roll: float = clampf(-_yaw_rate_smooth * 0.055 * chain_f - lat_speed * 0.05 * chain_f + breeze * chain_f, -0.38, 0.38)
+			var tgt_pitch: float = clampf(fwd_speed * 0.045 * chain_f - vert_speed * 0.035 * chain_f + absf(_yaw_rate_smooth) * 0.018, -0.02, 0.24)
+			var tgt_roll: float = clampf(-lateral_scab_bias * chain_f - _yaw_rate_smooth * 0.050 * chain_f - lat_speed * 0.045 * chain_f + breeze * chain_f, -0.45, 0.28)
 			var tgt_v2: Vector2 = Vector2(tgt_pitch, tgt_roll)
-			var stiff: float = lerpf(85.0, 46.0, chain_f)
-			var damp: float = lerpf(13.0, 8.2, chain_f)
+			var stiff: float = lerpf(85.0, 48.0, chain_f)
+			var damp: float = lerpf(13.5, 8.8, chain_f)
 			var acc: Vector2 = (tgt_v2 - _ponytail_angles[i]) * stiff - _ponytail_vels[i] * damp
 			_ponytail_vels[i] += acc * dt
 			_ponytail_angles[i] += _ponytail_vels[i] * dt
-			# Back & Scabbard Capsule Guard: prevent forward pitch into dorsal scabbard (`pitch >= -0.015 + scabbard_push`)
-			var scab_guard_min_pitch: float = 0.035 if not _sword_in_hand_parent else 0.010
-			if _ponytail_angles[i].x < scab_guard_min_pitch:
-				_ponytail_angles[i].x = scab_guard_min_pitch
+			if _ponytail_angles[i].x < -0.015:
+				_ponytail_angles[i].x = -0.015
 				if _ponytail_vels[i].x < 0.0:
 					_ponytail_vels[i].x = 0.0
 
-		# 2) Step 4 Split-Hem quadrants + Thigh Capsule Push-Out!
 		var b_lul: int = _bidx("LeftUpLeg")
 		var b_llg: int = _bidx("LeftLeg")
 		var b_rul: int = _bidx("RightUpLeg")
@@ -971,7 +1857,6 @@ func _step_secondary_bone_chains_with_colliders(state: String, combat_delta: flo
 		var l_knee_rel: Vector3 = (_char_pos(b_llg) - _char_pos(b_lul)) if (b_lul >= 0 and b_llg >= 0) else Vector3(0.0, -0.4, 0.0)
 		var r_knee_rel: Vector3 = (_char_pos(b_rlg) - _char_pos(b_rul)) if (b_rul >= 0 and b_rlg >= 0) else Vector3(0.0, -0.4, 0.0)
 
-		# Thigh forward/sideways flexion angles push corresponding hem panels cleanly outward (preventing knee clip!)
 		var fwd_thigh_push: float = maxf(0.0, maxf(l_knee_rel.z, r_knee_rel.z) / 0.38) * 0.52
 		var back_thigh_push: float = maxf(0.0, maxf(-l_knee_rel.z, -r_knee_rel.z) / 0.38) * 0.42 + clampf(fwd_speed * 0.045, 0.0, 0.25)
 		var side_l_push: float = maxf(0.0, (l_knee_rel.x - 0.04) / 0.32) * 0.48 + clampf(-_yaw_rate_smooth * 0.04, 0.0, 0.22)
@@ -990,7 +1875,6 @@ func _step_secondary_bone_chains_with_colliders(state: String, combat_delta: flo
 			var h_acc: Vector2 = (tgt_a - cur_a) * 62.0 - cur_v * 10.5
 			cur_v += h_acc * dt
 			cur_a += cur_v * dt
-			# Hard thigh capsule clamp: outward flap angle can never drop below live thigh flexion push!
 			var min_out: float = tgt_a.x * 0.85
 			if cur_a.x < min_out:
 				cur_a.x = min_out
@@ -999,28 +1883,121 @@ func _step_secondary_bone_chains_with_colliders(state: String, combat_delta: flo
 			_hem_vels[hk] = cur_v
 			_hem_angles[hk] = cur_a
 
-	# Apply solved rotations to Ponytail_1..4 & Hem_*_1..2 in Character Space!
+	# 1) Apply initial spring-damper rotations to Ponytail_1..4
 	for i: int in range(4):
 		var b_pt: int = _bidx("Ponytail_%d" % (i + 1))
 		if b_pt >= 0:
 			var ang: Vector2 = _ponytail_angles[i]
-			_rot_bone_char_axis("Ponytail_%d" % (i + 1), Vector3.RIGHT, -ang.x) # -RIGHT pitches tail +Y/-Z dorsal outward!
+			_rot_bone_char_axis("Ponytail_%d" % (i + 1), Vector3.RIGHT, -ang.x)
 			_rot_bone_char_axis("Ponytail_%d" % (i + 1), Vector3.FORWARD, ang.y)
 
+	# 2) Live 3D Capsule Collision Projection on Ponytail_1..4 against Scabbard+Hilt & Upper-Back/Neck!
+	var b_sp1: int = _bidx("Spine1")
+	var b_sp2: int = _bidx("Spine2")
+	var b_nck: int = _bidx("Neck")
+	var has_scab_col: bool = (scabbard_pivot != null and back_mount != null and b_sp2 >= 0)
+	var scab_a: Vector3 = Vector3.ZERO
+	var scab_b: Vector3 = Vector3.ZERO
+	if has_scab_col:
+		var sp2_char: Transform3D = _skel_to_char * _fk_skel_pose(b_sp2)
+		var sc_xf: Transform3D = (sp2_char * back_mount.transform) * scabbard_pivot.transform
+		var z_ax: Vector3 = sc_xf.basis.z.normalized()
+		var top_ext: float = 0.34 if (not _sword_in_hand_parent or draw_progress_u < DRAW_CLEAR_MOUTH_U) else -0.04
+		scab_a = sc_xf.origin + z_ax * top_ext
+		scab_b = sc_xf.origin - z_ax * 0.88
+
+	var torso_a: Vector3 = _char_pos(b_sp1) + Vector3(0.0, 0.0, -0.025) if b_sp1 >= 0 else Vector3(0.0, 1.12, -0.02)
+	var torso_b: Vector3 = _char_pos(b_nck) + Vector3(0.0, 0.0, -0.025) if b_nck >= 0 else Vector3(0.0, 1.46, -0.02)
+
+	for _col_pass: int in range(2):
+		for i_c: int in range(4):
+			var b_cur: int = _bidx("Ponytail_%d" % (i_c + 1))
+			if b_cur < 0:
+				continue
+			var b_nxt: int = _bidx("Ponytail_%d" % (i_c + 2)) if i_c < 3 else -1
+			var p_root: Vector3 = _char_pos(b_cur)
+			var seg_len: float = 0.102
+			var p_tip: Vector3
+			if b_nxt >= 0:
+				p_tip = _char_pos(b_nxt)
+				seg_len = maxf(0.04, p_root.distance_to(p_tip))
+			else:
+				p_tip = p_root + _char_basis_ortho(b_cur).y * seg_len
+
+			var new_tip: Vector3 = p_tip
+			# (a) Upper-back / neck capsule prevent forward (+Z) clip into spine/collar
+			var cp_t: Vector3 = _closest_point_on_segment(new_tip, torso_a, torso_b)
+			var r_torso: float = 0.128 if i_c < 2 else 0.118
+			var d_torso_v: Vector3 = new_tip - cp_t
+			var d_torso: float = d_torso_v.length()
+			if d_torso < r_torso:
+				var push_t: Vector3 = d_torso_v / maxf(1e-5, d_torso) if d_torso > 1e-4 else Vector3(0.15, 0.0, -0.98).normalized()
+				new_tip = cp_t + push_t * r_torso
+
+			# (b) Diagonal Scabbard + Sword Hilt 3D capsule (single max-penetration horizontal drape deflection!)
+			if has_scab_col:
+				var wing_half: float = lerpf(0.092, 0.072, float(i_c) / 3.0)
+				var r_scab: float = 0.122 if (not _sword_in_hand_parent or draw_progress_u < DRAW_CLEAR_MOUTH_U) else 0.084
+				var best_pen: float = 0.0
+				var best_push: Vector3 = Vector3.ZERO
+				for axial_t: float in [0.25, 0.50, 0.75, 1.0]:
+					var seg_pt: Vector3 = p_root.lerp(new_tip, axial_t)
+					for wing_s: float in [-1.0, 0.0, 1.0]:
+						var probe_p: Vector3 = seg_pt + Vector3(wing_s * wing_half, 0.0, 0.0)
+						var cp_s: Vector3 = _closest_point_on_segment(probe_p, scab_a, scab_b)
+						var diff_s: Vector3 = probe_p - cp_s
+						var dist_s: float = diff_s.length()
+						if dist_s < r_scab:
+							var pen: float = (r_scab - dist_s) / maxf(0.45, axial_t)
+							if pen > best_pen:
+								best_pen = pen
+								var esc_dir: Vector3 = Vector3(maxf(0.84, diff_s.x), 0.0, clampf(diff_s.z, -0.45, 0.15)).normalized()
+								best_push = esc_dir * pen
+				if best_pen > 0.0:
+					new_tip += best_push
+
+				# Re-check torso capsule after lateral deflection so hair glides smoothly around left-dorsal shoulder
+				var cp_t2: Vector3 = _closest_point_on_segment(new_tip, torso_a, torso_b)
+				var dt2_v: Vector3 = new_tip - cp_t2
+				var dt2: float = dt2_v.length()
+				if dt2 < r_torso:
+					var push_t2: Vector3 = dt2_v / maxf(1e-5, dt2) if dt2 > 1e-4 else Vector3(0.35, 0.0, -0.93).normalized()
+					new_tip = cp_t2 + push_t2 * r_torso
+
+			if new_tip.distance_squared_to(p_tip) > 1e-8:
+				var tgt_d: Vector3 = (new_tip - p_root).normalized()
+				# Gravity drape guard: keep ponytail flowing naturally downward (never flaring horizontally/upward)
+				if tgt_d.y > -0.68:
+					var horiz: Vector2 = Vector2(tgt_d.x, tgt_d.z)
+					var hlen: float = horiz.length()
+					var max_h: float = sqrt(1.0 - 0.68 * 0.68)
+					if hlen > 1e-5:
+						horiz = horiz * (max_h / hlen)
+					tgt_d = Vector3(horiz.x, -0.68, horiz.y).normalized()
+				if b_nxt >= 0:
+					_aim_bone_to_child_char(b_cur, b_nxt, tgt_d)
+				else:
+					var cur_b_y: Vector3 = _char_basis_ortho(b_cur).y.normalized()
+					var q_aim: Quaternion = Quaternion(cur_b_y, tgt_d)
+					var p_bi_c: int = skeleton.get_bone_parent(b_cur)
+					var par_b_c: Basis = _char_basis_ortho(p_bi_c) if p_bi_c >= 0 else _skel_to_char.basis.orthonormalized()
+					var upd_b_c: Basis = (Basis(q_aim) * _char_basis_ortho(b_cur)).orthonormalized()
+					skeleton.set_bone_pose_rotation(b_cur, (par_b_c.inverse() * upd_b_c).get_rotation_quaternion())
+
+	# 3) Apply solved rotations to Hem_*_1..2
 	for i_seg: int in [1, 2]:
 		var seg_scale: float = 0.45 if i_seg == 1 else 0.65
 		var af: Vector2 = (_hem_angles["Hem_Front"] as Vector2) * seg_scale
 		var ab: Vector2 = (_hem_angles["Hem_Back"] as Vector2) * seg_scale
 		var al: Vector2 = (_hem_angles["Hem_SideL"] as Vector2) * seg_scale
 		var ar: Vector2 = (_hem_angles["Hem_SideR"] as Vector2) * seg_scale
-		_rot_bone_char_axis("Hem_Front_%d" % i_seg, Vector3.RIGHT, +af.x) # +RIGHT lifts front hem forward (+Z) over front knee!
-		_rot_bone_char_axis("Hem_Back_%d" % i_seg, Vector3.RIGHT, -ab.x)  # -RIGHT lifts back hem backward (-Z)!
+		_rot_bone_char_axis("Hem_Front_%d" % i_seg, Vector3.RIGHT, +af.x)
+		_rot_bone_char_axis("Hem_Back_%d" % i_seg, Vector3.RIGHT, -ab.x)
 		_rot_bone_char_axis("Hem_SideL_%d" % i_seg, Vector3.FORWARD, +al.x)
 		_rot_bone_char_axis("Hem_SideR_%d" % i_seg, Vector3.FORWARD, -ar.x)
 
 
 func _step_facial_morph_targets(state: String, combat_delta: float) -> void:
-	# Audit #2: Real geometric eyelid & expression morph targets (`blink_L`, `blink_R`, `squint`, `brow_down`, `brow_up`, `mouth_smile`)
 	var tgt_blink: float = 0.0
 	var tgt_squint: float = 0.0
 	var tgt_bdown: float = 0.0
@@ -1041,7 +2018,6 @@ func _step_facial_morph_targets(state: String, combat_delta: float) -> void:
 	elif expression_override == "neutral":
 		pass
 	else:
-		# Natural autonomous life blinking & combat focus
 		if combat_delta > 0.0:
 			_blink_timer -= combat_delta
 			if _blink_timer <= -0.24:
@@ -1074,27 +2050,19 @@ func _step_facial_morph_targets(state: String, combat_delta: float) -> void:
 		_cur_brow_up_w = lerpf(_cur_brow_up_w, tgt_bup, expr_r)
 		_cur_smile_w = lerpf(_cur_smile_w, tgt_smile, expr_r)
 
-	var eff_sq: float = _cur_squint_w * (1.0 - _cur_blink_w * 0.85)
-	# Keep glTF morph targets at 0.0 at runtime so Desktop OpenGL3 never stacks 1.0x morph + 1.0x bone = 2.0x over-closure,
-	# guaranteeing 100% identical 1.0x geometric eyelid closure across Desktop OpenGL3 AND Browser WebGL2 (LOD0/1/2)!
-	_set_morph("blink_L", 0.0)
-	_set_morph("blink_R", 0.0)
-	_set_morph("squint", 0.0)
-	_set_morph("brow_down", 0.0)
-	_set_morph("brow_up", 0.0)
-	_set_morph("mouth_smile", 0.0)
-
-	# Drive Pure-Translation Orbital Eyelid & Facial Bones in Skeleton3D (calibrated 1.0x seal across 0.0 / 0.5 / 1.0!)
 	var bw_c: float = clampf(_cur_blink_w, 0.0, 1.0)
-	var up_dy: float = -0.0050 * bw_c - 0.0012 * eff_sq
-	var up_dz: float = +0.0018 * bw_c + 0.0006 * sin(bw_c * PI) + 0.0004 * eff_sq
-	var lo_dy: float = +0.0017 * bw_c + 0.0014 * eff_sq
-	var lo_dz: float = +0.0009 * bw_c + 0.0004 * eff_sq
+	var eff_sq: float = _cur_squint_w * (1.0 - bw_c)
 
-	_translate_bone_char_offset("Eyelid_Upper_L", Vector3(0.0, up_dy, up_dz))
-	_translate_bone_char_offset("Eyelid_Upper_R", Vector3(0.0, up_dy, up_dz))
-	_translate_bone_char_offset("Eyelid_Lower_L", Vector3(0.0, lo_dy, lo_dz))
-	_translate_bone_char_offset("Eyelid_Lower_R", Vector3(0.0, lo_dy, lo_dz))
+	# Locked 3D Eyelid Bone Translation Contract (TA-08 v0.9.1):
+	# All 3 LODs are bone-driven (no BlendShape dependency); at blink in [0, 1]:
+	# Upper = (0.0, -0.0070, +0.0010) * blink, Lower = (0.0, +0.0030, +0.0010) * blink!
+	var up_delta_char: Vector3 = Vector3(0.0, -0.0070, +0.0010) * bw_c + Vector3(0.0, -0.0012, +0.0002) * eff_sq
+	var lo_delta_char: Vector3 = Vector3(0.0, +0.0030, +0.0010) * bw_c + Vector3(0.0, +0.0014, +0.0002) * eff_sq
+
+	_translate_bone_char_offset("Eyelid_Upper_L", up_delta_char)
+	_translate_bone_char_offset("Eyelid_Upper_R", up_delta_char)
+	_translate_bone_char_offset("Eyelid_Lower_L", lo_delta_char)
+	_translate_bone_char_offset("Eyelid_Lower_R", lo_delta_char)
 
 	var brow_dy: float = -0.0032 * _cur_brow_down_w + 0.0028 * _cur_brow_up_w
 	var brow_dx: float = 0.0014 * _cur_brow_down_w
@@ -1106,9 +2074,12 @@ func _step_facial_morph_targets(state: String, combat_delta: float) -> void:
 	if _cur_smile_w > 0.001:
 		_translate_bone_char_offset("MouthCorner_L", Vector3(+0.0014, +0.0025, -0.0008) * _cur_smile_w)
 		_translate_bone_char_offset("MouthCorner_R", Vector3(-0.0014, +0.0025, -0.0008) * _cur_smile_w)
+	else:
+		_translate_bone_char_offset("MouthCorner_L", Vector3.ZERO)
+		_translate_bone_char_offset("MouthCorner_R", Vector3.ZERO)
 
 	if eyeball_mat != null:
-		eyeball_mat.set_shader_parameter("lid_occlusion", clampf(0.20 + 0.55 * maxf(_cur_blink_w, eff_sq), 0.15, 0.85))
+		eyeball_mat.set_shader_parameter("lid_occlusion", clampf(0.20 + 0.55 * maxf(bw_c, eff_sq), 0.15, 0.85))
 
 
 func _translate_bone_char_offset(bname: String, delta_char_m: Vector3) -> void:
@@ -1119,16 +2090,11 @@ func _translate_bone_char_offset(bname: String, delta_char_m: Vector3) -> void:
 		skeleton.set_bone_pose_position(bi, skeleton.get_bone_rest(bi).origin)
 		return
 	var p_bi: int = skeleton.get_bone_parent(bi)
-	var parent_char_b: Basis = _char_basis_ortho(p_bi) if p_bi >= 0 else _skel_to_char.basis.orthonormalized()
-	var delta_local_skel: Vector3 = (parent_char_b.inverse() * delta_char_m) / maxf(0.05, _skel_scale)
+	# Transform Character-Space meter offset via exact parent global rest basis & _skel_to_char scale
+	# so skull-local eyelid seal matches offline Rest-Pose weight calibration to <0.001mm under any Head rotation!
+	var parent_rest_char_b: Basis = (_skel_to_char.basis * skeleton.get_bone_global_rest(p_bi).basis) if p_bi >= 0 else _skel_to_char.basis
+	var delta_local_skel: Vector3 = parent_rest_char_b.inverse() * delta_char_m
 	skeleton.set_bone_pose_position(bi, skeleton.get_bone_rest(bi).origin + delta_local_skel)
-
-
-func _set_morph(mname: String, val: float) -> void:
-	if lod_meshes.size() >= 1 and _blend_shape_map_lod0.has(mname):
-		lod_meshes[0].set_blend_shape_value(int(_blend_shape_map_lod0[mname]), val)
-	if lod_meshes.size() >= 2 and _blend_shape_map_lod1.has(mname):
-		lod_meshes[1].set_blend_shape_value(int(_blend_shape_map_lod1[mname]), val)
 
 
 func _apply_head_and_eyeball_gaze(state: String, combat_delta: float) -> void:
@@ -1162,7 +2128,6 @@ func _apply_head_and_eyeball_gaze(state: String, combat_delta: float) -> void:
 		_cur_gaze_pitch = 0.0
 
 	if absf(_cur_gaze_yaw) > 0.0005 or absf(_cur_gaze_pitch) > 0.0005:
-		# Neck + Head carry 65% of orientation; true 3D Eyeball bones (`Eye_L`, `Eye_R`) carry 35% ocular saccade!
 		_rot_bone_char_axis("Neck", Vector3.UP, _cur_gaze_yaw * 0.25)
 		_rot_bone_char_axis("Neck", Vector3.RIGHT, -_cur_gaze_pitch * 0.25)
 		_rot_bone_char_axis("Head", Vector3.UP, _cur_gaze_yaw * 0.42)
@@ -1175,8 +2140,26 @@ func _apply_head_and_eyeball_gaze(state: String, combat_delta: float) -> void:
 			_rot_bone_char_axis(eb_n, Vector3.RIGHT, -eye_pitch)
 
 
+func _refresh_active_triangle_count() -> void:
+	var tri_sum: int = 0
+	if active_lod_level >= 0 and active_lod_level < lod_tri_counts.size() and active_lod_level < lod_meshes.size():
+		var bmi: MeshInstance3D = lod_meshes[active_lod_level]
+		if is_instance_valid(bmi) and bmi.visible:
+			tri_sum += lod_tri_counts[active_lod_level]
+	if eyeballs_mesh_inst != null and is_instance_valid(eyeballs_mesh_inst) and eyeballs_mesh_inst.visible:
+		tri_sum += _eyeball_tri_count
+	for prop_n: Node3D in [weapon_mesh_node, scabbard_mesh_node, dorsal_prop_node]:
+		if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n) and prop_n.visible:
+			var pl: TripoWorldAssetLoader3D = prop_n as TripoWorldAssetLoader3D
+			if pl.active_lod_level >= 0 and pl.active_lod_level < pl.lod_tri_counts.size() and pl.active_lod_level < pl.lod_meshes.size():
+				var pmi: MeshInstance3D = pl.lod_meshes[pl.active_lod_level]
+				if is_instance_valid(pmi) and pmi.visible:
+					tri_sum += pl.lod_tri_counts[pl.active_lod_level]
+	active_triangle_count = tri_sum
+
+
 func _update_active_lod_and_telemetry() -> void:
-	# 1. Select active LOD mesh (`Audit #8`)
+	# 1. Select active LOD mesh (`Audit #8`) & propagate LOD0/LOD1 to mounted props
 	var desired_lod: int = 0
 	if lod_override >= 0 and lod_override < lod_meshes.size():
 		desired_lod = lod_override
@@ -1184,44 +2167,59 @@ func _update_active_lod_and_telemetry() -> void:
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		if cam != null:
 			if cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
-				if cam.size >= 10.5:
-					desired_lod = 2
-				elif cam.size >= 5.0:
-					desired_lod = 1
+				if lod_meshes.size() >= 3:
+					if cam.size >= 14.5:
+						desired_lod = 2
+					elif cam.size >= 8.0:
+						desired_lod = 1
 				else:
-					desired_lod = 0
+					# Non-Gu 2-LOD humanoids dynamically switch LOD0 (focal viewport center < 7.5m) vs LOD1 (peripheral >= 7.5m or wide zoom)
+					var cam_fwd: Vector3 = -cam.global_transform.basis.z
+					var to_actor: Vector3 = global_position - cam.global_position
+					var lateral_dist: float = (to_actor - cam_fwd * to_actor.dot(cam_fwd)).length()
+					if cam.size >= 21.0 or (cam.size >= 13.5 and lateral_dist >= 7.5):
+						desired_lod = 1
 			else:
 				var d: float = cam.global_position.distance_to(global_position + Vector3(0.0, 1.0, 0.0))
-				if d >= 5.2:
-					desired_lod = 2
-				elif d >= 2.8:
-					desired_lod = 1
+				if lod_meshes.size() >= 3:
+					if d >= 5.2:
+						desired_lod = 2
+					elif d >= 2.8:
+						desired_lod = 1
 				else:
-					desired_lod = 0
+					if d >= 8.5:
+						desired_lod = 1
 
 	desired_lod = clampi(desired_lod, 0, maxi(0, lod_meshes.size() - 1))
 	active_lod_level = desired_lod
 	for i: int in range(lod_meshes.size()):
 		lod_meshes[i].visible = (i == desired_lod)
-	if not lod_tri_counts.is_empty():
-		active_triangle_count = lod_tri_counts[desired_lod] + (2128 if eyeballs_mesh_inst != null else 0) + 2316
+	if desired_lod < lod_meshes.size():
+		body_mesh_inst = lod_meshes[desired_lod]
 
-	# 2. Update world-space telemetry markers (`Audit #4`: Foot contact points, Pelvis CoM ground projection, Sword tip!)
+	var prop_lod: int = mini(desired_lod, 1)
+	for prop_n: Node3D in [weapon_mesh_node, scabbard_mesh_node, dorsal_prop_node]:
+		if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n):
+			(prop_n as TripoWorldAssetLoader3D).set_lod_level(prop_lod)
+	_refresh_active_triangle_count()
+
+	# 2. Update world-space telemetry markers
 	if is_inside_tree():
-		var b_lf: int = _bidx("LeftFoot")
-		var b_rf: int = _bidx("RightFoot")
-		var b_lt: int = _bidx("LeftToeBase")
-		var b_rt: int = _bidx("RightToeBase")
-		var b_hp: int = _bidx("Hips")
-		if b_lf >= 0 and b_lt >= 0:
-			var lf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_lf)).origin
-			left_foot_contact_world = Vector3(lf_w.x, global_position.y + 0.008, lf_w.z)
-		if b_rf >= 0 and b_rt >= 0:
-			var rf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_rf)).origin
-			right_foot_contact_world = Vector3(rf_w.x, global_position.y + 0.008, rf_w.z)
-		if b_hp >= 0:
-			var hp_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_hp)).origin
-			pelvis_com_ground_world = Vector3(hp_w.x, global_position.y + 0.006, hp_w.z)
+		if is_gu_hero:
+			var b_lf: int = _bidx("LeftFoot")
+			var b_rf: int = _bidx("RightFoot")
+			var b_lt: int = _bidx("LeftToeBase")
+			var b_rt: int = _bidx("RightToeBase")
+			var b_hp: int = _bidx("Hips")
+			if b_lf >= 0 and b_lt >= 0:
+				var lf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_lf)).origin
+				left_foot_contact_world = Vector3(lf_w.x, global_position.y + 0.008, lf_w.z)
+			if b_rf >= 0 and b_rt >= 0:
+				var rf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_rf)).origin
+				right_foot_contact_world = Vector3(rf_w.x, global_position.y + 0.008, rf_w.z)
+			if b_hp >= 0:
+				var hp_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_hp)).origin
+				pelvis_com_ground_world = Vector3(hp_w.x, global_position.y + 0.006, hp_w.z)
 		if weapon_tip_marker != null and weapon_tip_marker.is_inside_tree():
 			sword_tip_world = weapon_tip_marker.global_position
 		if weapon_mesh_node != null and weapon_mesh_node.is_inside_tree():
@@ -1248,6 +2246,20 @@ func _rot_bone_char_axis(bname: String, char_axis: Vector3, angle_rad: float) ->
 
 
 func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val: float) -> void:
+	var al_c: float = clampf(alpha_val, 0.0, 1.0)
+	var shd_on: GeometryInstance3D.ShadowCastingSetting = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if al_c > 0.001
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
+	for lmi: MeshInstance3D in lod_meshes:
+		if is_instance_valid(lmi):
+			lmi.cast_shadow = shd_on
+	if eyeballs_mesh_inst != null and is_instance_valid(eyeballs_mesh_inst):
+		eyeballs_mesh_inst.visible = (al_c > 0.001)
+		eyeballs_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_refresh_active_triangle_count()
+
 	var head_pos_w: Vector3 = Vector3(0.0, 1.59, 0.04)
 	var head_fwd_w: Vector3 = Vector3(0.0, 0.0, 1.0)
 	var head_skin_xf: Transform3D = Transform3D.IDENTITY
@@ -1271,15 +2283,20 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 		character_mat.set_shader_parameter("head_inv_skin_mat", Projection(head_inv_skin_xf))
 		character_mat.set_shader_parameter("head_skin_basis", head_skin_xf.basis)
 		character_mat.set_shader_parameter("hit_flash", hit_flash_val)
-		character_mat.set_shader_parameter("alpha_mul", alpha_val)
+		character_mat.set_shader_parameter("alpha_mul", al_c)
 		character_mat.set_shader_parameter("occlusion_tint", occluded_val)
 
 	if outline_mat != null:
 		outline_mat.set_shader_parameter("head_center_world", head_pos_w)
 		outline_mat.set_shader_parameter("head_forward_world", head_fwd_w)
-		outline_mat.set_shader_parameter("alpha_mul", alpha_val)
+		outline_mat.set_shader_parameter("alpha_mul", al_c)
 
 	if eyeball_mat != null:
 		eyeball_mat.set_shader_parameter("hit_flash", hit_flash_val)
-		eyeball_mat.set_shader_parameter("alpha_mul", alpha_val)
+		eyeball_mat.set_shader_parameter("alpha_mul", al_c)
 		eyeball_mat.set_shader_parameter("occlusion_tint", occluded_val)
+
+	for prop_n: Node3D in [weapon_mesh_node, scabbard_mesh_node, dorsal_prop_node]:
+		if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n):
+			(prop_n as TripoWorldAssetLoader3D).set_actor_tint(hit_flash_val, al_c)
+

@@ -10,14 +10,16 @@
 - `LICENSE.md`：平台权利依据及官方条款链接。
 - `processing/`：本地调整与数值检查脚本（Python 3，依赖 numpy、scipy、Pillow）。
 
-从仓库根目录复现最终模型，先安装上述离线处理依赖，再执行：
+从仓库根目录确定性复现最终模型与剑招动画（依赖 Python 3 + numpy + Pillow、Blender 4.2.3 LTS 与 Godot 4.3）：
 
 ```sh
 src=assets_src/characters/gu_changqing/tripo-20261203
-python3 "$src/processing/adjust.py" "$src/gu_changqing_rigged_raw.glb" /tmp/gu-changqing-adjusted.glb
-python3 "$src/processing/fix_back_weights.py" /tmp/gu-changqing-adjusted.glb /tmp/gu-changqing-back-fixed.glb
-python3 "$src/processing/fix_ground.py" /tmp/gu-changqing-back-fixed.glb /tmp/gu-changqing-final.glb
-python3 "$src/processing/audit_detail.py" /tmp/gu-changqing-final.glb /tmp/gu-changqing-qa.json
+out="${CHENYUAN_SCRATCH_DIR:-$HOME/.cache/chenyuan_scratch}"
+mkdir -p "$out"
+CHENYUAN_SCRATCH_DIR="$out" python3 -B "$src/processing/upgrade_gu_v3_blender.py"
+godot --headless --audio-driver Dummy --path project --import
+godot --headless --audio-driver Dummy --path project -s tools/build_gu_martial_anims.gd
+python3 -B tools/manifest_guard.py --check
 ```
 
-生成资产使用 Tripo Studio 网页操作，不依赖 CLI/API 密钥。原始文件可用于回滚；保留 GLB 中的 AI 生成标识。
+生成资产使用 Tripo Studio 网页操作，不依赖 CLI/API 密钥。原始文件可用于回滚；离线导出与后处理完整保留 GLB 中的 `Tripo` 与 `AIGC` 元数据标识。

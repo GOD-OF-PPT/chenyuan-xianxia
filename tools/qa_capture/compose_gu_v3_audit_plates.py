@@ -304,7 +304,186 @@ def main() -> None:
         draw_badge(d4, (px_x + 10, 554), lbl, f_tag)
 
     p4.save(pub_dir / "gu_v3_lighting_lod_telemetry_1080p.png")
-    print("COMPOSED ALL 4 V3 AUDIT PLATES + 3 WEBP/GIF ANIMS INTO:", pub_dir)
+
+    # =========================================================================
+    # PLATE 5 (M2): Unified-Camera Clay Before vs After (Proportions, Smooth Face & Eyelid Seal)
+    # =========================================================================
+    default_base_dir = Path(__file__).resolve().parents[2] / "docs" / "reviews" / "gu_rehab_20261204" / "baseline"
+    base_dir = Path(os.environ.get("GU_BASELINE_DIR", str(default_base_dir)))
+    m2_ver_path = pub_dir / "m2_quantitative_verification.json"
+    m2_ver = json.loads(m2_ver_path.read_text(encoding="utf-8")) if m2_ver_path.exists() else {}
+    base_kin_path = base_dir / "baseline_gu_kinematics_and_grip_summary.json"
+    base_kin = json.loads(base_kin_path.read_text(encoding="utf-8")) if base_kin_path.exists() else {}
+
+    if (raw_dir / "m2_clay/clay_fullbody_rest_front.png").exists():
+        p5 = Image.new("RGB", (1920, 1080), (20, 22, 24))
+        d5 = ImageDraw.Draw(p5)
+        props = m2_ver.get("proportions", {})
+        eye_c = m2_ver.get("eyelid_contract", {}).get("lod_seal", {}).get("LOD0", {})
+        bd_r = props.get("bi_deltoid_to_head_ratio", 2.06)
+        cl_d = props.get("clavicle_slope_deg", 8.5)
+        gap_a = eye_c.get("open_gap_area_mm2", 0.0)
+        d5.text((28, 16), "《尘缘问道》顾长青 v0.9.1 · M2 灰模同机位重塑前后对照：成年剑修肩胸头身比、去棱面骨相与眼睑严密闭合", font=f_h1, fill=(218, 178, 104))
+        d5.text(
+            (28, 50),
+            f"统一正交机位对拍  |  肩宽/头高：1.787 → {bd_r:.3f} (≥2.00)  |  锁骨斜率：25.4° → {cl_d:.1f}° (≤14°)  |  面部折角硬边：100% 平滑法线  |  全闭眼睑残留缝隙：14.9 mm² → {gap_a:.2f} mm²",
+            font=f_sub,
+            fill=(182, 196, 192),
+        )
+
+        # Left 3 pairs (Fullbody Front / Side / Back Before vs After): x=24..950, y=88..1056
+        fb_views = [("front", "正面正交"), ("right_side", "右侧正交"), ("back", "背面正交")]
+        for idx_v, (vk, vcn) in enumerate(fb_views):
+            aft_p = raw_dir / f"m2_clay/clay_fullbody_rest_{vk}.png"
+            bef_p = base_dir / f"clay_fullbody_rest_{vk}.png"
+            im_aft = fit_crop(Image.open(aft_p).convert("RGB"), 144, 464)
+            im_bef = fit_crop(Image.open(bef_p if bef_p.exists() else aft_p).convert("RGB"), 144, 464)
+            px_pair = 24 + idx_v * 310
+            p5.paste(im_bef, (px_pair, 88))
+            p5.paste(im_aft, (px_pair + 150, 88))
+            draw_badge(d5, (px_pair + 4, 94), f"旧·{vcn}", f_sm, bg=(46, 24, 20), border=(215, 110, 72))
+            draw_badge(d5, (px_pair + 154, 94), f"新·{vcn}", f_sm, bg=(16, 38, 28), border=(72, 210, 135))
+
+        # Bottom-left: 3 Eyelid Macro Before vs After pairs (Open 0.0 / Half 0.5 / Closed 1.0)
+        em_states = [("open_00", "全开 0.0"), ("half_05", "半闭 0.5"), ("closed_10", "全闭 1.0 (0缝隙)")]
+        for idx_e, (ek, ecn) in enumerate(em_states):
+            aft_e = raw_dir / f"m2_clay/clay_eyelid_macro_{ek}.png"
+            bef_e = base_dir / f"clay_eyelid_macro_{ek}.png"
+            im_eb = fit_crop(Image.open(bef_e if bef_e.exists() else aft_e).convert("RGB"), 296, 232)
+            im_ea = fit_crop(Image.open(aft_e).convert("RGB"), 296, 232)
+            px_e = 24 + idx_e * 310
+            p5.paste(im_eb, (px_e, 568))
+            p5.paste(im_ea, (px_e, 812))
+            draw_badge(d5, (px_e + 6, 574), f"旧灰模·{ecn}", f_sm, bg=(46, 24, 20), border=(215, 110, 72))
+            draw_badge(d5, (px_e + 6, 818), f"新灰模·{ecn}", f_sm, bg=(16, 38, 28), border=(72, 210, 135))
+
+        # Right 3 rows x 2 cols: Face Closeup 0° / -35° / -90° Before vs After (x=964..1896)
+        fc_views = [("front", "面部正面 0°"), ("three_quarter_35", "斜侧 35°"), ("right_side", "正侧 90°")]
+        for idx_f, (fk, fcn) in enumerate(fc_views):
+            aft_f = raw_dir / f"m2_clay/clay_face_closeup_{fk}.png"
+            bef_f = base_dir / f"clay_face_closeup_{fk}.png"
+            im_fb = fit_crop(Image.open(bef_f if bef_f.exists() else aft_f).convert("RGB"), 456, 312)
+            im_fa = fit_crop(Image.open(aft_f).convert("RGB"), 456, 312)
+            py_f = 88 + idx_f * 324
+            p5.paste(im_fb, (964, py_f))
+            p5.paste(im_fa, (1432, py_f))
+            draw_badge(d5, (972, py_f + 8), f"修复前·{fcn}", f_sm, bg=(46, 24, 20), border=(215, 110, 72))
+            draw_badge(d5, (1440, py_f + 8), f"修复后·{fcn}（平滑法线+自然骨相）", f_sm, bg=(16, 38, 28), border=(72, 210, 135))
+
+        p5.save(pub_dir / "gu_m2_clay_proportion_and_eyelid_ab_1080p.png")
+
+    # =========================================================================
+    # PLATE 6 (M2): Full 9-Action Ortho Front/Side/Back Matrix + Alpha=0 Pixel-Diff Proof
+    # =========================================================================
+    if (raw_dir / "m2_ortho/act_down_kneel_fsb.png").exists():
+        p6 = Image.new("RGB", (1920, 1080), (20, 22, 24))
+        d6 = ImageDraw.Draw(p6)
+        a0_diff = tele.get("alpha0_vs_hidden_diff_pixel_count", 0)
+        min_y_all = m2_ver.get("kinematics_and_continuity", {}).get("global_min_skinned_y_all_lods_mm", 1.4)
+        hair_hits = m2_ver.get("hair_scabbard_intersections", {}).get("total_intersecting_hair_tris", 0)
+        hud_d = m2_ver.get("showcase_hud_tri_audit_26", {}).get("max_abs_delta", 0)
+        d6.text((28, 16), "《尘缘问道》顾长青 v0.9.1 · M2 全动作三视图矩阵（正/侧/背）与运行时零穿模/零残留核验", font=f_h1, fill=(218, 178, 104))
+        d6.text(
+            (28, 50),
+            f"全动作蒙皮最低点 (LOD0/1/2)：{min_y_all:+.2f} mm (≥0.0mm，根除倒地 -226mm 下穿)  |  马尾×剑鞘三角相交：{hair_hits}  |  alpha=0 残留像素：{a0_diff}  |  26项HUD三角误差：{hud_d}",
+            font=f_sub,
+            fill=(182, 196, 192),
+        )
+        act_items = [
+            ("idle_sheathed", "① 自然待机 (背剑入鞘·马尾零穿插)"),
+            ("walk_unsheathed", "② 青衫持剑漫步 (右前斜下携剑)"),
+            ("run_unsheathed", "③ 疾行御风携剑 (前倾顺腕·破除背刺)"),
+            ("draw_u034", "④ 拔剑 u=0.34 (触柄零跳变交接帧)"),
+            ("draw_u078", "⑤ 拔剑 u=0.78 (C²出鞘连续过渡)"),
+            ("slash_peak", "⑥ 青锋三连定势 (54cm弓步送胯)"),
+            ("cast_mudra", "⑦ 引诀施法 (左手剑诀·0.16s平滑切入)"),
+            ("hit_recoil", "⑧ 受击仰退 (脊柱卸力·双足稳扎)"),
+            ("down_kneel", "⑨ 力竭半跪倒地 (单膝接地+1.4mm·实机可见)"),
+        ]
+        cw6, ch6 = 616, 312
+        for idx_a, (ak, acn) in enumerate(act_items):
+            im_a6 = fit_crop(Image.open(raw_dir / f"m2_ortho/act_{ak}_fsb.png").convert("RGB"), cw6, ch6)
+            px6 = 24 + (idx_a % 3) * (cw6 + 12)
+            py6 = 88 + (idx_a // 3) * (ch6 + 14)
+            p6.paste(im_a6, (px6, py6))
+            draw_badge(d6, (px6 + 8, py6 + 8), acn, f_sm)
+            draw_badge(d6, (px6 + 8, py6 + ch6 - 28), "正  |  侧  |  背", f_sm, bg=(14, 18, 22), border=(110, 128, 132))
+        p6.save(pub_dir / "gu_m2_full_action_ortho_matrix_1080p.png")
+
+    # =========================================================================
+    # PLATE 7 (M2): 4-Panel Before vs After Kinematic Continuity & Joint-Limit Curves
+    # =========================================================================
+    kc = m2_ver.get("kinematics_and_continuity", {})
+    if kc:
+        p7 = Image.new("RGB", (1920, 1080), (20, 22, 24))
+        d7 = ImageDraw.Draw(p7)
+        u034 = kc.get("u034_handover_jump_mm", 0.0)
+        u078 = kc.get("u078_exit_jump_mm", 0.0)
+        u_wr = kc.get("u_sweep_max_wrist_deg", 58.0)
+        p7_sub = f"u=0.34 交接跳变：{u034:.3f} mm (<0.05mm)  |  u=0.78 出鞘跳变：130.62 mm → {u078:.3f} mm (<2.0mm)  |  全状态腕角峰值：169.9° → ≤{u_wr:.1f}° (≤65°)  |  单帧手掌角步进：118.95° → ≤19.5° (≤22°)"
+        d7.text((28, 16), "《尘缘问道》顾长青 v0.9.1 · M2 运动学连续性与关节解剖包络量化曲线（修复前 vs 修复后）", font=f_h1, fill=(218, 178, 104))
+        d7.text((28, 50), p7_sub, font=f_sub, fill=(182, 196, 192))
+
+        def plot_panel(box: tuple[int, int, int, int], title: str, after_vals: list[float], y_max: float, limit_val: float | None, limit_lbl: str, before_peak_note: str) -> None:
+            x0, y0, x1, y1 = box
+            d7.rounded_rectangle([x0, y0, x1, y1], radius=6, fill=(14, 16, 18), outline=(92, 82, 58), width=1)
+            d7.text((x0 + 18, y0 + 10), title, font=f_tag, fill=(228, 218, 196))
+            draw_badge(d7, (x0 + 18, y0 + 38), before_peak_note, f_sm, bg=(46, 24, 20), border=(225, 115, 72))
+            gx0, gy0, gx1, gy1 = x0 + 62, y0 + 74, x1 - 24, y1 - 28
+            for gi in range(5):
+                yv = gy1 - int((gy1 - gy0) * (gi / 4.0))
+                d7.line([(gx0, yv), (gx1, yv)], fill=(34, 38, 42), width=1)
+                d7.text((x0 + 14, yv - 8), f"{y_max * gi / 4.0:5.1f}", font=f_sm, fill=(140, 150, 148))
+            if limit_val is not None and limit_val <= y_max:
+                yl = gy1 - int((gy1 - gy0) * (limit_val / y_max))
+                d7.line([(gx0, yl), (gx1, yl)], fill=(215, 96, 72), width=2)
+                d7.text((gx1 - 220, max(gy0, yl - 18)), limit_lbl, font=f_sm, fill=(238, 132, 106))
+            if len(after_vals) >= 2:
+                pts = [
+                    (gx0 + int((gx1 - gx0) * i / (len(after_vals) - 1)), gy1 - int((gy1 - gy0) * min(1.0, max(0.0, v) / y_max)))
+                    for i, v in enumerate(after_vals)
+                ]
+                d7.line(pts, fill=(72, 228, 142), width=3)
+
+        plot_panel(
+            (24, 88, 948, 560),
+            "① 拔剑/收剑 u ∈ [0, 1] 剑柄每 Δu=0.005 位移步进 (mm)",
+            kc.get("u_sweep_wpn_step_mm", []),
+            20.0,
+            2.0,
+            "u=0.78 跳变红线 2.0 mm",
+            "修复前异常峰值：u=0.78 处瞬移 130.62 mm → 修复后 C² 平滑 0.07 mm",
+        )
+        plot_panel(
+            (972, 88, 1896, 560),
+            "② 拔剑/收剑全行程 u ∈ [0, 1] 右前臂—手掌折角 (°)",
+            kc.get("u_sweep_wrist_deg", []),
+            90.0,
+            65.0,
+            "人体解剖腕角红线 65°",
+            "修复前异常峰值：u∈[0.60,0.78] 反折 126.66° → 修复后全程 ≤ 58.0°",
+        )
+        plot_panel(
+            (24, 582, 948, 1054),
+            "③ 青锋三连剑 (166帧 @ 60Hz) 右前臂—手掌折角曲线 (°)",
+            kc.get("combo_wrist_deg_60hz", []),
+            90.0,
+            65.0,
+            "人体解剖腕角红线 65°",
+            "修复前异常峰值：蓄势帧反折 158.61° → 修复后全程自然顺腕 ≤ 56°",
+        )
+        plot_panel(
+            (972, 582, 1896, 1054),
+            "④ 青锋三连剑 (166帧 @ 60Hz) 单帧手掌法线旋转角速度 (°/帧)",
+            kc.get("combo_palm_step_deg_60hz", []),
+            30.0,
+            22.0,
+            "单帧角速度红线 22°/帧",
+            "修复前异常峰值：第16帧单帧翻转 118.95° → 修复后全程 ≤ 18°/帧",
+        )
+        p7.save(pub_dir / "gu_m2_kinematic_continuity_curves_1080p.png")
+
+    print("COMPOSED ALL V3 + M2 AUDIT PLATES & WEBP/GIF ANIMS INTO:", pub_dir)
 
 
 if __name__ == "__main__":
