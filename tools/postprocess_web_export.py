@@ -270,7 +270,7 @@ body {
 			return getManifest().then((manifest) => {
 				const entry = manifest[cleanName];
 				if (!entry) return origFetch(input, init);
-				const totalC = Object.values(manifest).reduce((acc, v) => acc + v.parts.length, 0);
+				const totalC = Object.values(manifest).reduce((acc, v) => acc + (v && Array.isArray(v.parts) ? v.parts.length : 0), 0);
 				return fetchChunkedAsset(cleanName, entry, totalC);
 			});
 		}

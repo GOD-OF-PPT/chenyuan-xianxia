@@ -217,13 +217,19 @@ def main() -> None:
         shutil.rmtree(chunks_dir)
     chunks_dir.mkdir(parents=True, exist_ok=True)
 
+    wasm_entry = split_file(wasm_p, chunks_dir, "index.wasm", "application/wasm", make_gz=True)
+    pck_entry = split_file(pck_p, chunks_dir, "index.pck", "application/octet-stream", make_gz=False)
+    wasm_entry["build_tag"] = short_sha
+    pck_entry["build_tag"] = short_sha
     manifest = {
-        "build_tag": short_sha,
-        "commit_sha": full_sha,
-        "index.wasm": split_file(wasm_p, chunks_dir, "index.wasm", "application/wasm", make_gz=True),
-        "index.pck": split_file(pck_p, chunks_dir, "index.pck", "application/octet-stream", make_gz=False),
+        "index.wasm": wasm_entry,
+        "index.pck": pck_entry,
     }
     (gh_dir / "chunk_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (gh_dir / "build_meta.json").write_text(
+        json.dumps({"build_tag": short_sha, "commit_sha": full_sha}, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
     # Copy index.js and icons/worklet (NEVER copy raw >25MiB index.wasm / index.pck to gh-pages root!)
     for fname in ["index.js", "index.icon.png", "index.apple-touch-icon.png", "index.png", "index.audio.worklet.js"]:
@@ -231,8 +237,12 @@ def main() -> None:
         if src_f.is_file():
             shutil.copy2(src_f, gh_dir / fname)
 
-    # Stamp index.html with __BUILD_TAG__, ?b=<short_sha>, and exact fileSizes
+    # Stamp index.html with __BUILD_TAG__, ?b=<short_sha>, exact fileSizes, and guarded manifest reducer
     idx_html = (gh_dir / "index.html").read_text(encoding="utf-8")
+    idx_html = idx_html.replace(
+        "Object.values(manifest).reduce((acc, v) => acc + v.parts.length, 0)",
+        "Object.values(manifest).reduce((acc, v) => acc + (v && Array.isArray(v.parts) ? v.parts.length : 0), 0)",
+    )
     idx_html = re.sub(r"\?b=[0-9a-fA-F]{7,12}", f"?b={short_sha}", idx_html)
     idx_html = re.sub(
         r'"fileSizes":\s*\{[^}]+\}',
@@ -293,6 +303,8 @@ def main() -> None:
         ch01_html = re.sub(r'data-build-tag="[^"]*"', f'data-build-tag="{short_sha}"', ch01_html)
         if 'data-build-tag="' not in ch01_html:
             ch01_html = ch01_html.replace('<html lang="zh-CN">', f'<html lang="zh-CN" data-build-tag="{short_sha}">', 1)
+        ch01_html = ch01_html.replace("顾长青 v0.8.2 专项台", "顾长青 v0.9.1 专项台")
+        ch01_html = re.sub(r"\?b=[0-9a-fA-F]{7,12}", f"?b={short_sha}", ch01_html)
         ch01_html_p.write_text(ch01_html, encoding="utf-8")
 
     print(
