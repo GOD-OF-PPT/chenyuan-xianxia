@@ -103,7 +103,7 @@ body {
 		</div>
 
 		<script>
-window.__BUILD_TAG__ = "54a64f72";
+window.__BUILD_TAG__ = "caa2b36a";
 (function shieldSandboxAPIs() {
 	let idbGetterOk = false;
 	try {
@@ -188,7 +188,7 @@ window.__BUILD_TAG__ = "54a64f72";
 
 	async function fetchOneChunk(part, preferGz) {
 		const useGz = preferGz && typeof DecompressionStream !== 'undefined' && part.gz_size < part.size * 0.75;
-		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=54a64f72';
+		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=caa2b36a';
 		for (let attempt = 1; attempt <= 4; attempt++) {
 			try {
 				const resp = await origFetch(url);
@@ -263,7 +263,7 @@ window.__BUILD_TAG__ = "54a64f72";
 	};
 })();
 		</script>
-		<script src="index.js?b=54a64f72"></script>
+		<script src="index.js?b=caa2b36a"></script>
 		<script>
 async function probeIndexedDBAvailable() {
 	if (!window.__IDB_GETTER_OK__) return false;

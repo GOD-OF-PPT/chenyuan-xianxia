@@ -381,6 +381,6 @@
     "vram_mib": 399.7
   },
   "walk_interrupt_reversal_max_step_mm_at_60hz": 49.4,
-  "build_tag": "54a64f72",
-  "commit_sha": "54a64f72b93bdcb713eb5c23cec55eb53ec9f602"
+  "build_tag": "caa2b36a",
+  "commit_sha": "caa2b36a9b495e31099ddfc1fcfc32de224668cf"
 }
