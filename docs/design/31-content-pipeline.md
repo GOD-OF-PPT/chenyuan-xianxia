@@ -58,6 +58,7 @@
 |---|---|---|
 | CP-01 | 配表格式与自动化门禁 | 采用 Git 友好的纯文本 JSON 源配表 + 编译期静态外键/预算/防套利/字号/Manifest 全自动校验脚本 |
 | CP-02 | 原生 Godot 3D API 程序化内容管线（v0.5.0） | 场景三维建筑、山石水体、植被、骨骼角色与立体刀光统一使用纯强类型 GDScript 调用 Godot 4.3 原生 3D API 确定性生成，Git Diff 100% 文本可读且零二进制贴图膨胀；保留立绘/UI/音频经 `manifest_guard.py` 强校验 |
+| CP-03 | 手绘背景加 3D 角色离线出图、对齐检查与蒙版提取管线（Painted Backdrop Spike） | 建立 `tools/painted_bg/` 六步可复现工具链（白模五图渲染 → Gemini 构图/分块出图与 `gen_log.jsonl` 全量留痕 → 多频段融合 + 宋明矿物 LUT → 轮廓/碰撞对齐门禁 → GrabCut 遮挡蒙版与基线提取 → 静态对照审核页），强制执行“仅限自有参考图、环境变量提供密钥、R0–R4 逐级停机待审、单区 `.pck` 增量 `≤ 6 MB`”纪律 |
 
 ## 5. 3D 角色母模入库补充（2026-12-03）
 
@@ -76,4 +77,19 @@
    - 每个移动片段必须通过 `tools/qa_capture/probe_3d_naturalness.gd` 实测并登记零打滑地速（`ground_speed_mps`）；攻击片段登记 `{clip, play_rate <= 1.3, hit_u, cancel_u, recovery_blend}`，供实机与展台共享。
 3. **感知自然度硬门禁（`tools/qa_capture/probe_3d_naturalness.gd`）**：
    - 接地误差统一收紧至 `[-0.005, +0.02] m`；石拱桥/木栈桥跨桥鞋底高度差 `≤ 0.01 m`；8 方向支撑相打滑 `≤ 0.10 m/s` 且 `≤ 3%`；斜向朝向偏差 `≤ 3°`；攻击完播率 `≥ 90%`（或明确收势混合接管）；3D 前冲根节点位移误差 `±20%`；角色躯干亮度/脚下地面亮度 `≥ 0.60`；全入口版本号一致。
+
+## 7. 手绘背景离线出图与质检管线（Painted Backdrop Spike · CP-03）
+
+对应实施规格 [`../plans/painted-bg-spike.md`](../plans/painted-bg-spike.md)，离线工具统一放置于 `tools/painted_bg/`，源资产归档于 `assets_src/painted_bg/`，运行时资产与配表分别落入 `project/assets/painted_bg/<zone_id>/` 与 `project/data/painted_bg/<zone_id>.json`：
+
+1. **六件套离线工具职责**：
+   - `render_whitebox.gd`（Godot，`xvfb` + `--rendering-driver opengl3` + 隔离 `XDG_*` 目录）：按区域 ID 导出 `2400×1400` 的五张基准图——① 白模颜色图（按材质类别平涂 + 左上太阳光）；② 物体 ID 图及 `id_legend.json`；③ 16 位深度图；④ 边缘图（ID 与法线不连续处）；⑤ 旧版 3D 画面对照图。**角色、NPC、灵宠与交互物一律隐藏并在原位补齐干净地面**。
+   - `gen_backdrop.py`：读取白模颜色图、项目自有风格参考图（仅限 `assets_src/painted_bg/style_refs/` 或已登记自有资产，自动拦截任何外部未登记输入）与版本化提示词模板 `prompts_v*.md`，通过环境变量提供的 API 密钥调用 Gemini 图像生成，逐次追加记录 `gen_log.jsonl`（模型名、UTC 时间戳、提示词版本、输入文件 SHA-256、输出文件 SHA-256）。
+   - `stitch_and_grade.py`：对重叠度 `≥ 25%` 的分块细化稿（约 6 块，单块约 `900×800 px`，接缝优先置于路面/草地等低细节区）执行多频段拉普拉斯金字塔融合，套用 `tools/build_step2_assets.py::apply_song_ming_lut` 统一宋明矿物色温，直出原生 `2400×1400` 定稿（禁止二次缩放）。
+   - `check_alignment.py`：对比定稿、白模边缘图、ID 图与 2D 碰撞数据，统计关键遮挡物（屋檐、院墙、门楼、树冠）轮廓边缘距离（门禁：平均 `≤ 4 px`，最大 `≤ 12 px`）与可行走边界偏差（门禁：`≤ 6 px`），输出 JSON 报告与叠加诊断图。若同一分块重试 5 次以上仍不达标，立即停机报告审核人（未经审核人书面批准不得擅自启用本地 ControlNet 备选方案）。
+   - `extract_occluders.py`：以物体 ID 区域初始化并用 OpenCV GrabCut（BSD 许可，零外部权重）贴合手绘边缘，导出每件遮挡物的单通道/RGBA 蒙版 PNG 与地图像素空间基线折线 `baseline_px`。
+   - `build_review_page.py`：汇总生成 `painted-bg-review.html`（含新旧对比滑块、候选网格、对齐叠加图、动态回放与审核打分表），随 `gh-pages` 预览发布。
+2. **人工审核节点与入库合规**：
+   - 全流程严格执行 **R0（风格目标 3–5 张）→ R1（整镇构图稿 10–20 张与 `sun_dir` 确认）→ R2（分块融合定稿与局部重绘）→ R3（游戏内合成静帧）→ R4（动态实机录像）** 五道人工闸门，每一节点交付审核包后必须停下等待审核人结论并写入 `docs/reviews/painted-bg-spike/R*.md`。
+   - 入库 `project/assets/painted_bg/` 的定稿与蒙版采用无损导入、开启 Mipmap 与线性过滤，单区域 `.pck` 体积增量 `≤ 6 MB`，并 100% 在 `docs/asset-manifest.json` 登记生成模型、后处理脚本、提示词版本、修整说明、许可证与 SHA-256。
 

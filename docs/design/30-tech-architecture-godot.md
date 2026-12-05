@@ -105,6 +105,7 @@ project/
 | TA-07 | 【`gu_changqing_master_blender.py` 已作废】`MSAA_4X` 光影与自适应抗锯齿基础 | 保留 `QinglanStage3D` 的 `Viewport.MSAA_4X`、`TONE_MAPPER_FILMIC`、余切标架法线抗锯齿（`fwidth` / Specular AA）与视距自适应描边算法；作废 `gu_changqing_master_blender.py` 代码捏脸与分拆手掌方案，改由 TA-08 承接 |
 | TA-08 | 第一章 25 项 Tripo H3.5 资产全量接入、生物力学关节限位/逐指握持烘焙、分级贴图/LOD 实测预算与双生骨骼舞台架构（v0.9.1 定稿） | ① **母盘与运行时双轨映射、分级无损法线/ORM 贴图、全 Mipmaps 及 `< 85 MiB` Web 总包硬预算**：`assets_src/tripo-batch-20261203-01/` 与 `assets_src/characters/gu_changqing/` 完整保存未改动 4K 母盘（不打入 `.pck`）；离线确定性管线 `upgrade_gu_v3_blender.py` 与 `tools/build_ch01_tripo_runtime_glbs.py`（隔离临时目录、`--sync-manifest` 显式 opt-in、记录 Blender 版本与面数预算检查）生成焊合流形 `LOD0 / LOD1 (/ LOD2)` 运行时 `.glb`（保留 `Tripo` 与 `AIGC` 标识，第一阶段嵌入 WebP/PNG 纹理，按真实包围盒比例缩放焊接阈值并保护静态小饰件），配合 `.glb.import` 与 `tripo_glb_post_import.gd`（`PortableCompressedTexture2D` 分通道编码：Albedo 采用 `COMPRESSION_MODE_LOSSY`、法线贴图开启 `normal_map=true` 与 `LOSSLESS` 规避 4:2:0 色度子采样损伤、ORM 采用 `LOSSLESS` 保护粗糙度/金属度通道，且**全量 25 项 3D 资产统一生成 Mipmaps** 消除 `17m` 俯视闪烁；在保留表面格式标志与 LOD 的前提下剥离未使用的 BlendShapes，杜绝引擎导入报错并保障 OpenGL3/WebGL2 一致性），确保 `builds/web/index.pck + index.wasm < 85 MiB`、单分片 `≤ 1.5 MiB`，并从运行时实际加载网格/纹理资源实时统计三角面与显存预算；② **离线生物力学剑招烘焙器 `tools/build_gu_martial_anims.gd`**：直接加载 `wpn_gu_qingfeng_sword.glb` 三维剑柄网格与角色右手蒙皮顶点求解虎口掌心及 15 指节真实表面接触（导出至 `gu_rig_calibration.gd`），以正交标架四元数球面插值（`Quaternion.slerp`）替代笛卡尔线性插值消除奇异翻转，按上臂 `25%`（`±32°`）+ 前臂旋前旋后 `55%`（`[-75°, +80°]`）+ 腕部 `20%`（`±15°`）分配轴向扭转并施加腕关节屈伸 `±55°` / 桡尺偏 `[-25°, +35°]` 硬限位（全程前臂—手掌夹角 `≤62°`、`60Hz` 单步手掌角变 `≤20°`），统一持剑奔跑前向低携姿态，并以脚掌前球为支点抬跟且逐帧钳制蒙皮靴底 `min_y ≥ +1.8mm`；③ **通用人形驱动 `TripoCharacterRig3D`、四足驱动 `TripoQuadrupedRig3D` 与实机视距分级 LOD**：`TripoCharacterRig3D` 全量微表情改由面部骨骼驱动（移除无效 `_set_morph` 死代码），锁定眼睑纯平移闭合契约（`blink=1.0` 时上睑 `(0, -7.0, +1.0) mm`、下睑 `(0, +3.0, +1.0) mm`），在 `u=0.34` 交接与 `u ∈ [0.78, 1.00]` 五次多项式 $C^2$ 退鞘补偿上实现正反与中途打断全程连续；非顾角色使用各自兵刃包围盒动态标定的 `weapon_tip_marker` 与独立握持偏移（裴照配备背负玄铁剑鞘）；`TripoQuadrupedRig3D` 自动识别骨骼父子层级，在 `Head_*`/`Spine_*` 叠加层期间对下挂四肢根骨做反向姿态补偿与接地约束，并支持 `combat_delta == 0` 下的初始状态切换（保证获救火狐 `down` 姿态可见而不破坏凝时冻结）；`QinglanStage3D` 按正交镜头焦距中心距离与视口尺寸动态切换地标古建（`TripoWorldAssetLoader3D`）、非顾人形与四足兽 `LOD0/LOD1` 及顾长青 `LOD0/1/2`，同步维护 `body_mesh_inst` 指向当前可见 LOD（确保冲刺残影渲染于可见网格且隐藏脚底接触阴影圆盘），加载失败明确 `push_warning` 并移除已废止的 `BlenderActorLoader3D` 运行时回退路径；全空间着色器与描边/眼球/接地圆盘在 `alpha <= 0.001` 时强制 `discard` 与关闭投影；④ **三维地标碰撞对齐、顺序三端构建与严格非零退出 QA 门禁**：`QinglanWorld` 为药庐主殿与青岚破庙配置匹配 3D 实测投影与旋转角的多圆 2D 碰撞轮廓；`world_modals.gd` 移除测试魔数并统一经 `InputRouter` 读取控火/手印键位；`tools/export_builds.sh` 采用顺序隔离导出并内置 `< 85.00 MiB` Web 包体硬门禁；`capture_ch01_tripo24_suite.gd` 与 `compose_ch01_tripo24_plates.py` 全面采用显式异常/非零退出码（禁用 `assert` 门禁与硬编码 `bridge_walk_ok = True`），记录全部 24 项运行时 GLB SHA-256、面数预算、流形/开放边拓扑、头/手爪面数、`+Z` 朝向、`Y=0` 踏地与 `slash` 非循环校验 |
 | TA-09 | 3D 表现层运动契约、地面高度烘焙、动作时序解耦、角色曝光底线、真实验证闸门与单一版本号来源（v0.9.2 定稿） | 解决“3D 只是逐帧跟随 2D 精灵位移/时长/状态的一层皮”导致的不自然问题，不新增任何游戏系统、货币或常驻 UI 入口：① 逻辑位移按 `GroundMetric`（地面米制等速映射，纵向乘 `SIN_PITCH`）换算至屏幕像素，消除各向 1.74× 速度畸变与打滑；② 角色朝向严格由 3D 地面位移方向 `atan2(dx, dy / SIN_PITCH)` 推导，转身施加角速度上限（`≤ 720°/s`）与上身领先扭转；③ 位移来源唯一化——前冲/受击击退/震动偏移传入 3D 根节点，禁止与动画内嵌髋部 XZ 位移双重叠加；④ `QinglanStage3D::sample_ground_height(p2)` 复用地形起伏公式并在加载时直接从石拱桥/木栈桥/石阶实际三角网格烘焙顶面高度图，确保跨桥鞋底误差 `≤ 1 cm`；⑤ 新增 `project/data/anim_clip_timing.json` 解耦玩法控制权交还窗口（`cancel_u`）与视觉收势完播（`recovery_blend`，倍速 `≤ 1.3×`），游戏实机与 `gu_character_showcase.gd` 共用同一时序表，并启用 `walk`/`run` 速度混合、相位延续、动态 `dash`/`hit`/`cast` 骨骼曲线及 `meta_*_foot_lock` 支撑足锁定；⑥ SubViewport 监听窗口分辨率变化防拉伸、角色着色器补足独立补光与明度底线（`躯干亮度 / 地面亮度 ≥ 0.60`）；⑦ 收紧接地 QA 闸门至统一 `[-0.005, +0.02] m`、`bridge_walk_ok` 实测 3D 桥面高度差、新增实玩模拟探针 `tools/qa_capture/probe_3d_naturalness.gd` 并强制区分摆拍图与实玩录屏；⑧ 统一 `VERSION` 单一来源写入 `project.godot`、`SaveManager.GAME_BUILD`（保留对 `0.6.0-slice` 等旧档的只读兼容迁移）、标题页、审查台与 `gh-pages` 全部入口 |
+| TA-10 | 手绘背景加 3D 角色合成契约与单区验证门禁（Painted Backdrop Spike） | 在不改动 2D 玩法碰撞/寻路/交互/镜头及现有 `SubViewport → Stage3DDisplaySprite` 管线的前提下，于 `tingyu_town` 单区验证“2400×1400 地图像素空间绘制背景 + 3D 深度代理 + Tripo 角色/交互物”架构：新增 `painted_projection.gdshader` 世界坐标直算 UV 投影、地面/卡片/网格深度代理、双低分辨率 `SubViewport` 被遮挡角色剪影、按 zone 光向与脚下绘制图 `±30%` 就地取光匹配、受控 UV 动态叠加（水/灯火/树冠）及仅调试构建生效的 `KEY_F9` 新旧画面对比开关，经 R0–R4 审核与八项技术自动闸门后由审核人做 Go / No-Go 决策 |
 
 ---
 
@@ -131,6 +132,61 @@ project/
    - `QinglanSubViewport3D` 跟随窗口分辨率变化并对齐显示精灵整像素；角色材质与舞台补光保障实机角色躯干平均亮度 `≥ 脚下地面平均亮度 × 0.60`。
    - 全仓库以根目录 `VERSION` 为唯一版本号来源，由发布与构建工具同步至 `project/project.godot`、`SaveManager.GAME_BUILD`、`title_screen.gd`、`gu_character_showcase.gd`、`postprocess_web_export.py` 与 `stage_gh_pages_release.py`；`SaveManager._migrate_envelope()` 永久向下兼容 `0.6.0-slice` / `0.9.0-slice` / `0.9.1-slice` 既有存档信封。
 
+---
 
+## 7. 绘制背景合成契约（TA-10 · Painted Backdrop Spike）
 
+对应实施规格 [`../plans/painted-bg-spike.md`](../plans/painted-bg-spike.md)，验证期仅作用于 `tingyu_town`（`ZONE_BOUNDS = Rect2(0, 0, 2400, 1400)`），保持 2D 玩法层与 `QinglanSubViewport3D → Stage3DDisplaySprite` 渲染链路不变，运行时代码组织于 `project/src/presentation/world3d/painted/`：
+
+### 7.1 投影着色契约（`project/src/presentation/shaders_3d/painted_projection.gdshader`）
+
+- 渲染模式：`render_mode unshaded, cull_disabled`，正常写入深度缓冲（`depth_draw_opaque`），代理几何统一关闭投射阴影（`cast_shadow = SHADOW_CASTING_SETTING_OFF`）。
+- 像素空间双射：固定 35° 正交俯视镜头（`zoom == 1.0`，只平移不旋转）下，片元世界坐标 `w` 与地图像素坐标严格满足 `QinglanStage3D.pos_3d_to_2d` 同源映射，无需相机矩阵且与镜头平移无关：
+  - `map_px = vec2(w.x, w.z * SIN_PITCH - w.y * COS_PITCH) / METERS_PER_PX`（其中 `METERS_PER_PX = 1.0 / 62.0`，`SIN_PITCH = 0.573576436`，`COS_PITCH = 0.819152044`）；
+  - `uv = (map_px - bg_origin_px) / bg_size_px`，直接采样 `2400×1400` 区域绘制图 `backdrop_tex`；
+  - 若绑定物体遮罩贴图 `mask_tex`（共用同一套 `uv`），当遮罩值低于阈值时执行 `discard`。
+
+### 7.2 深度代理分类与登记
+
+所有代理几何统一挂载投影着色材质，屏幕上显示绘制图像素，几何体仅负责写入深度以遮挡后方 3D 角色与交互物。各遮挡物在 `project/data/painted_bg/<zone_id>.json` 的 `occluders` 数组中按物体声明 `"proxy": "card" | "mesh"`：
+
+1. **地面代理（Ground Proxy）**：覆盖地面、台阶与桥面，直接复用现有地形网格及 TA-09 的 `sample_ground_height` 高度图，替换为投影材质。
+2. **遮挡代理 · 卡片（`"proxy": "card"`，默认）**：用于屋顶、树冠、山石、墙体正面。沿物体前沿基线折线 `baseline_px` 竖直立起面片，竖直世界高度按 `height_m = (baseline_py - mask_top_py) * METERS_PER_PX / COS_PITCH` 计算，并由该物体的 `mask_tex` 裁剪轮廓（角色位于基线南侧时在前景可见，位于北侧时被遮挡）。
+3. **遮挡代理 · 网格（`"proxy": "mesh"`）**：用于角色需穿过或贴近绕行的三维结构（如药庐木构门楼门洞、院墙转角、石拱桥），采用简化或原白模网格挂载投影材质，前提是该物体通过轮廓对齐门禁（见 7.7）。
+
+### 7.3 绘制模式场景开关、交互物与调试对比键
+
+- **隐藏项**：绘制模式启用时，隐藏代码生成的民居、院墙、牌坊、草亭、树木、山石，以及 Tripo 建筑（如药庐主殿、石拱桥）的原始可见材质网格（转为网格代理或隐藏）。
+- **保留项**：保留 Tripo 3D 角色、Tripo 交互物（济世丹炉、引灵石碑；绘制图在其站位留出干净地面）、战斗 3D 特效、天气粒子，以及从 2D 同步的点光源（仅照亮角色与 3D 交互物）。代码生成的交互物（如货郎地摊）按规格二选一：验证期优先走 AB-13 管线用 Tripo 生成 3D 交互物，或画入背景配蒙版悬停高亮（P2）。
+- **关闭屋顶淡出**：绘制模式下关闭 `roof_occluders` 透明度淡出逻辑（投影材质下屋顶后方仍是同一张绘制图），统一改由 7.5 节的被遮挡剪影承担位置提示。
+- **缺省回退与调试开关**：若目标区域无绘制配置或资产缺失（如验证期的 `qinglan_pass`、`cangmu_cave`），自动回退至现有 3D 场景并输出开发期错误日志（不弹玩家通知）。在 [`input_router.gd`](../../project/src/game_state/input_router.gd) 中登记仅在 `OS.is_debug_build()` 下生效的新旧画面切换键 `KEY_F9`（已核对与 `F1–F4` 选人、战斗技能键及叙事确认键无冲突），切换反馈统一经 `NotifyHub` 输出调试提示。
+
+### 7.4 角色光照、阴影匹配与就地取光
+
+- **主光与环境光对齐**：区域 JSON 登记经审核人确认的 `sun_dir`、`sun_color`、`ambient_color`、`shadow_tint`，与绘制图内的受光及投影方向保持一致；`npr_wuxia_character` 读取该组参数，并维持 TA-09 / AB-14 的曝光底线（角色躯干平均亮度 `≥ 脚下地面平均亮度 × 0.60`）与边缘光。
+- **就地取光（P1）**：实时采样角色脚下邻域绘制图的平滑亮度与色相，将角色环境光在 `±30%` 范围内调制，使角色进出檐下阴影与亮街时明暗自然过渡。
+- **地面投影**：保留脚底接触阴影圆片；地面代理可选在 `light()` 函数中按 `ATTENUATION` 与 `shadow_tint` 接收角色及交互物的太阳投影。若 `gl_compatibility`（WebGL2）下阴影表现不稳定，允许回退为仅保留接触阴影圆片并在 PR 说明。
+
+### 7.5 被遮挡剪影（`gl_compatibility` 双视口方案）
+
+- 当角色被屋檐、树冠或墙体代理遮挡时，被挡部位须显示为半透明单色剪影。
+- 鉴于 Godot 4.3 `gl_compatibility` 渲染器不提供自定义模板缓冲通道，默认采用与主镜头同步的两个低分辨率辅助 `SubViewport`：
+  1. 视口 A 仅渲染角色，生成“全身蒙版”；
+  2. 视口 B 渲染深度代理（黑色）与角色（白色）并开启深度测试，生成“可见蒙版”；
+  3. 在 2D 合成着色器中以“全身蒙版 − 可见蒙版”提取被遮挡区域，叠加半透明单色剪影。若采用其他等效方案，须在 PR 中说明并通过 7.7 遮挡探针测试。
+
+### 7.6 动态叠加层（Overlays）
+
+- **水渠（`water`）**：在水面蒙版区域内对绘制图执行 UV 扰动与高光闪烁，最大位移 `≤ 3 px`，不得露出边缘接缝。
+- **灯笼与炉火（`flicker`）**：在发光蒙版区域叠加 `0.5–2 Hz` 低频亮度呼吸，并同步驱动对应 `OmniLight3D` / `PointLight2D` 能量，禁止高频频闪。
+- **树冠与竹叶（`sway`）**：在树冠蒙版内施加按树错相的缓慢 UV 摆动，最大位移 `≤ 2 px`。
+- **雨丝与落叶**：直接沿用现有 `CPUParticles3D` 天气粒子。
+
+### 7.7 技术自动闸门（PR 必附原始数据）
+
+1. **投影数学**：以白模颜色图作为临时绘制图投影至代理几何，在 `1920×1080` 下取 3 个机位与白模直出画面逐像素比对，平均误差 `≤ 2/255`，边缘错位 `≤ 1 px`。
+2. **轮廓对齐**：`tools/painted_bg/check_alignment.py` 实测关键遮挡物平均边缘距离 `≤ 4 px`、最大 `≤ 12 px`，可行走边界与 2D 碰撞偏差 `≤ 6 px`。
+3. **实玩遮挡与剪影**：沿用阶段 0 实玩模拟探针驱动顾长青依次走过“门楼前 → 穿门洞 → 院内檐下 → 古樟后 → 院墙前” 5 个检查点，逐点校验角色可见比例与被挡剪影触发状态。
+4. **可读性与接地**：角色躯干亮度 `≥ 脚下地面 × 0.60`（AB-14）；阶段 1 鞋底接地高度误差不退化。
+5. **性能、包体与全量回归**：同机位 Web/桌面端帧时间较基线 `2613cc52` 劣化不超过 `10%`；单区域导出 `.pck` 体积增量 `≤ 6 MB`；`tools/run_all_checks.py`、`tools/manifest_guard.py --check` 与 216 项四层 E2E 全数通过。
 
