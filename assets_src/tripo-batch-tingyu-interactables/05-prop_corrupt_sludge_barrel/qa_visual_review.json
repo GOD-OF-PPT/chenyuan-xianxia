@@ -1,0 +1,27 @@
+{
+  "source_sha256": "14ccaa3cc6280b8c39fd6d3ac70afcff5a0141276d3a9694d3561ea81136a457",
+  "attempt": 2,
+  "reviewed_at": "2026-12-05T13:11:41.038107+00:00",
+  "reviewer": "Generator A",
+  "Godot": "4.6.1 Compatibility Intel Iris Plus",
+  "view_files": [
+    "qa_0_front.png",
+    "qa_1_right.png",
+    "qa_2_back.png",
+    "qa_3_left.png",
+    "qa_4_isometric.png",
+    "qa_5_top.png",
+    "qa_6_bottom.png",
+    "qa_7_low_support.png"
+  ],
+  "component_review": {
+    "bucket": "Complete tilted aged wooden bucket, iron hoops, visible mouth and closed back.",
+    "jar": "Cracked/chipped pottery jar joined to bucket through thick organic residue.",
+    "cloth_bundle": "Tied stained coarse cloth bundle joined to jar and residue.",
+    "residue": "All spill lobes connected with no isolated chips; irregular organic outline, no display floor.",
+    "palette": "Muted dark brown, ochre, plum, wood and rust; no neon emission.",
+    "bottom": "Closed grounded underside and low-support views inspected.",
+    "topology": "One connected component containing all 59544 triangles; zero boundary and nonmanifold edges at1e-6 weld."
+  },
+  "scope": "Unmodified static4K master; target dimensions and runtime LODs remain downstream contracts."
+}

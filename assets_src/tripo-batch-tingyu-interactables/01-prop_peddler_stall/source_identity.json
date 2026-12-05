@@ -1,0 +1,17 @@
+{
+  "source_sha256": "d65144c00e8b341294a162b774fb4b8d8644b5ea2803f1746e4813a018d52c88",
+  "download_sha256": "d65144c00e8b341294a162b774fb4b8d8644b5ea2803f1746e4813a018d52c88",
+  "bytes_identical": true,
+  "original_download_path": "tingyu_A_prop_peddler_stall_source.glb",
+  "archived_source_file": "prop_peddler_stall_source.glb",
+  "checked_at": "2026-12-05T12:11:49.536890+00:00",
+  "source_metadata": {
+    "asset": {
+      "version": "2.0",
+      "generator": "Tripo"
+    },
+    "aigc_present": false,
+    "produce_id_present": false,
+    "action": "Preserved original bytes; missing vendor fields not injected."
+  }
+}

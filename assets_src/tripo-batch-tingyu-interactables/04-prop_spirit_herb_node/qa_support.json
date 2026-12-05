@@ -1,0 +1,20 @@
+{
+  "file": "prop_spirit_herb_node_source.glb",
+  "position_weld_tolerance_m": 1e-06,
+  "boundary_edges_total": 0,
+  "nonmanifold_edges": 0,
+  "boundary_edges_with_endpoint_in_bottom4percent": 0,
+  "bottom4percent_threshold_m": 0.02914125680923462,
+  "bounds_min": [
+    -0.5,
+    0.0,
+    -0.44802427291870117
+  ],
+  "bounds_max": [
+    0.5,
+    0.7285314202308655,
+    0.44802427291870117
+  ],
+  "bounds_coordinate_space": "OriginalsourceGLBlocalmeters;sourceunedited",
+  "note": "Position-welded topology audit complements visible underside inspection. Open decorative holes are not necessarily defects; base closure is assessed separately."
+}

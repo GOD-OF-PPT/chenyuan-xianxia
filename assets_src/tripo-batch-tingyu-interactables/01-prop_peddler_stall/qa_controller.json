@@ -1,0 +1,46 @@
+{
+  "order": 1,
+  "files": {
+    "reference_front.png": {
+      "bytes": 2078142,
+      "sha256": "2fa7f86fcb6c0b9e958d9acb2129d2974078bebd7be07a27a9dd93c263ff479f"
+    },
+    "prop_peddler_stall_source.glb": {
+      "bytes": 14955212,
+      "sha256": "d65144c00e8b341294a162b774fb4b8d8644b5ea2803f1746e4813a018d52c88",
+      "triangles": 74824,
+      "vertices": 46975,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": [],
+      "original_asset_metadata": {
+        "version": "2.0",
+        "generator": "Tripo"
+      }
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks require separate complete-object/part-count/support visual inspection. Runtime scale and LOD are not implemented."
+  ]
+}

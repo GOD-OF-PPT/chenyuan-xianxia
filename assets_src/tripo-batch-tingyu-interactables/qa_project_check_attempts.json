@@ -1,0 +1,20 @@
+{
+  "requested_check": "tools/run_all_checks.py --all",
+  "status": "infrastructure_blocked_before_tests",
+  "attempts": [
+    {
+      "method": "Repositorydefaultconfig",
+      "exit_code": 2,
+      "error": "Godot binary default /home/antigravity/.local/bin/godot not found."
+    },
+    {
+      "method": "Supported GODOT_BIN=/usr/local/bin/godot override",
+      "exit_code": 2,
+      "error": "OSError Errno45 Operation not supported: /home/antigravity; runner isolation scratch base is fixed to Linux environment."
+    }
+  ],
+  "tests_executed": false,
+  "test_pass_claimed": false,
+  "scope": "No gamecode changes in this asset-only PR. Separate GLB/4K/topology/visual/sourceidentity/manifest checks are run directly. No testenvironment restrictions or filesystempaths were bypassed.",
+  "recorded_at": "2026-12-05T12:46:45.210348+00:00"
+}

@@ -1,0 +1,28 @@
+{
+  "source_file": "prop_corrupt_sludge_barrel_attempt02_source.glb",
+  "weld_tolerance": 1e-06,
+  "primitives": [
+    {
+      "mesh": 0,
+      "primitive": 0,
+      "connected_components": 1,
+      "components": [
+        {
+          "welded_vertices": 29714,
+          "triangles": 59544,
+          "bounds_min": [
+            -0.5,
+            0.0,
+            -0.39412790536880493
+          ],
+          "bounds_max": [
+            0.5,
+            0.5529360771179199,
+            0.39412790536880493
+          ]
+        }
+      ]
+    }
+  ],
+  "limitations": "Position-weld topology supplements actual multiview inspection; disconnected touching surfaces may be visually grouped, and adjacency alone does not prove useful silhouette or base contact."
+}

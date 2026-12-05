@@ -1,6 +1,6 @@
 {
   "project": "尘缘问道 (Seeking Immortality through Mortal Bonds)",
-  "updated_at": "2026-12-03",
+  "updated_at": "2026-12-05T13:17:07.951181+00:00",
   "assets": [
     {
       "path": "assets_src/tripo-batch-20261203-01/01-wpn_gu_qingfeng_sword/wpn_gu_qingfeng_sword.glb",
@@ -3563,6 +3563,66 @@
       "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 Layered Reed Thatch & Bamboo Binding Poles Albedo + Height",
       "generated_date": "2026-12-02",
       "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/prop_peddler_stall_source.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/prop_peddler_stall_source.glb",
+      "category": "tingyu_interactable_3d_source_master",
+      "dimensions": "74824triangles;static;embedded4096²PBR;targetWHD=[2.3, 0.78, 1.55]m",
+      "sha256": "d65144c00e8b341294a162b774fb4b8d8644b5ea2803f1746e4813a018d52c88",
+      "creation_method": "TripoStudio H3.5Preview Ultra 80000facecap 4KPBR+Delight. Exactprompts/tasks/QA in assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/provenance.json.",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/LICENSE.md",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/provenance.json",
+      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
+    },
+    {
+      "path": "assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/prop_yaolu_counter_source.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/prop_yaolu_counter_source.glb",
+      "category": "tingyu_interactable_3d_source_master",
+      "dimensions": "75120triangles;static;embedded4096²PBR;targetWHD=[2.25, 1.32, 0.88]m",
+      "sha256": "32ff29e64a090bf673fe8eb18f550590e74295e6ea263f9b9b2e3f75aa6409ee",
+      "creation_method": "TripoStudio H3.5Preview Ultra 80000facecap 4KPBR+Delight. Exactprompts/tasks/QA in assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/provenance.json.",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/LICENSE.md",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/provenance.json",
+      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
+    },
+    {
+      "path": "assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/prop_discarded_pill_basket_source.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/prop_discarded_pill_basket_source.glb",
+      "category": "tingyu_interactable_3d_source_master",
+      "dimensions": "56676triangles;static;embedded4096²PBR;targetWHD=[0.85, 0.56, 0.75]m",
+      "sha256": "6ffc642b29e684187a31061db3d03c1e4efe4405496ede034e2699a640a8bbec",
+      "creation_method": "TripoStudio H3.5Preview Ultra 60000facecap 4KPBR+Delight. Exactprompts/tasks/QA in assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/provenance.json.",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/LICENSE.md",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/provenance.json",
+      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
+    },
+    {
+      "path": "assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/prop_spirit_herb_node_source.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/prop_spirit_herb_node_source.glb",
+      "category": "tingyu_interactable_3d_source_master",
+      "dimensions": "59258triangles;static;embedded4096²PBR;targetWHD=[0.76, 0.52, 0.76]m",
+      "sha256": "a28c4c74275ed267416fde9702e8072f26e402361c9ab0d0b8bf189230722e17",
+      "creation_method": "TripoStudio H3.5Preview Ultra 60000facecap 4KPBR+Delight. Exactprompts/tasks/QA in assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/provenance.json.",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/LICENSE.md",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/provenance.json",
+      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
+    },
+    {
+      "path": "assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/prop_corrupt_sludge_barrel_source.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/prop_corrupt_sludge_barrel_source.glb",
+      "category": "tingyu_interactable_3d_source_master",
+      "dimensions": "59544triangles;static;embedded4096²PBR;targetWHD=[0.88, 0.58, 0.78]m",
+      "sha256": "14ccaa3cc6280b8c39fd6d3ac70afcff5a0141276d3a9694d3561ea81136a457",
+      "creation_method": "TripoStudio H3.5Preview Ultra 60000facecap 4KPBR+Delight. Exactprompts/tasks/QA in assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/provenance.json.",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/LICENSE.md",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/provenance.json",
+      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
     }
   ],
   "version": "0.9.0"

@@ -1,0 +1,30 @@
+{
+  "scope": "Portable archived processing files after documented text-path/newline normalization",
+  "original_processing_hashes_sha256": "ded21f7fb6ee7760d06e2c8b338007a0eb5923a668f38fcae4498901254a454b",
+  "files": {
+    "processing/README.md": {
+      "bytes": 2737,
+      "sha256": "8fa57bf44e611acdba31cb9991860db1724be04eaafe71a88b0f380d8556ad38"
+    },
+    "processing/audit_static.py": {
+      "bytes": 9270,
+      "sha256": "c094b403b5d87fd0108b19d3d3762fc78b167343e6bf53d5ba32eeee6ca1462e"
+    },
+    "processing/pack_eight.py": {
+      "bytes": 536,
+      "sha256": "d13e1622f46bdbbd70bb92e481a84ffe80fd937f40fc8e73ad6b4054b6d30ef6"
+    },
+    "processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "processing/render_eight.gd": {
+      "bytes": 2779,
+      "sha256": "45a3531048c806791cb3fe195f58c34772bb50ed1b6263683068f73c7d361818"
+    },
+    "processing/verify_source.py": {
+      "bytes": 519,
+      "sha256": "cf19bfeb1d58ead3a01f398c4332f26b7ba381c22089a119ca3de21a412ec64c"
+    }
+  }
+}
