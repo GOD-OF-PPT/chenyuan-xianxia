@@ -1,0 +1,994 @@
+class_name PaintedBackdrop3D
+extends Node3D
+## TA-10 / Painted Backdrop Spike Runtime Compositor (`project/src/presentation/world3d/painted/`).
+## Implements Spec Sections 2.1 - 2.6:
+## - 2.1 `painted_projection.gdshader` 1:1 map-pixel projection on all proxy geometry (`cast_shadow = OFF`)
+## - 2.2 Ground proxies (terrain + water) and Occluder proxies (`"card"` vertical baseline cards & `"mesh"` 3D proxies)
+## - 2.3 Scene switches (hides legacy procedural/Tripo building & botany visible meshes, disables roof_occluders fade,
+##       logs stderr fallback when zone has no painted assets without showing player popups)
+## - 2.4 Zone light/shadow matching (`sun_dir`, `sun_color`, `ambient_color`, `shadow_tint`) + +-30% underfoot local light probe
+## - 2.5 Dual low-res SubViewport occluded character silhouette (`gl_compatibility` without stencil buffer)
+## - 2.6 Dynamic overlays (`water` <=3px, `flicker` 0.5-2Hz synced to OmniLight3D, `sway` <=2px)
+
+const METERS_PER_PX: float = 1.0 / 62.0
+const SIN_PITCH: float = 0.573576436
+const COS_PITCH: float = 0.819152044
+
+const LAYER_MAIN_3D: int = 1
+const LAYER_SIL_PROXY_BLACK: int = 4
+const LAYER_SIL_ACTOR_WHITE: int = 8
+
+var zone_id: String = ""
+var is_loaded: bool = false
+var is_active: bool = false
+var overlays_enabled: bool = true
+
+var _stage: Node = null
+var _proj_shader: Shader = null
+var _sil_2d_shader: Shader = null
+var _sil_black_shader: Shader = null
+var _sil_white_shader: Shader = null
+var _sil_white_mat: ShaderMaterial = null
+
+var _backdrop_tex: Texture2D = null
+var _origin_px: Vector2 = Vector2.ZERO
+var _size_px: Vector2 = Vector2(2400.0, 1400.0)
+
+var _shared_ground_mat: ShaderMaterial = null
+var _all_proj_mats: Array[ShaderMaterial] = []
+var _spawned_proxy_nodes: Array[Node3D] = []
+var _saved_mesh_states: Array[Dictionary] = []
+
+# Saved legacy lighting/material state for instant KEY_F9 debug A/B toggle
+var _saved_sun_xform: Transform3D = Transform3D.IDENTITY
+var _saved_sun_col: Color = Color.WHITE
+var _saved_sun_energy: float = 1.32
+var _saved_amb_col: Color = Color(0.38, 0.54, 0.68)
+var _saved_amb_energy: float = 0.22
+var _saved_bg_col: Color = Color(0.75, 0.77, 0.71)
+var _saved_tonemap_mode: Environment.ToneMapper = Environment.TONE_MAPPER_FILMIC
+var _saved_tonemap_exposure: float = 1.04
+var _saved_tonemap_white: float = 4.2
+var _saved_display_mat: Material = null
+var _composite_display_mat: ShaderMaterial = null
+
+var _zone_sun_dir: Vector3 = Vector3(0.4557, -0.7547, 0.4719)
+var _zone_sun_col: Color = Color(1.0, 0.93, 0.80)
+var _zone_amb_col: Color = Color(0.38, 0.54, 0.68)
+var _zone_shadow_tint: Color = Color(0.42, 0.47, 0.52)
+
+# Dual low-res SubViewports for occluded character silhouette (Spec 2.5)
+var _vp_mask_full: SubViewport = null
+var _vp_mask_vis: SubViewport = null
+var _cam_mask_full: Camera3D = null
+var _cam_mask_vis: Camera3D = null
+var _mask_env: Environment = null
+var _actor_sil_meshes: Dictionary = {} # actor3d instance_id (int) -> MeshInstance3D
+
+# Downsampled 240x140 smoothed backdrop image for +-30% underfoot local light sampling (Spec 2.4)
+var _light_probe_img: Image = null
+var _ref_ground_luma: float = 0.52
+var _ref_ground_rgb: Vector3 = Vector3(0.52, 0.54, 0.50)
+
+var _anim_clock: float = 0.0
+var _flicker_gain: float = 1.0
+
+
+func setup_for_stage(
+	stage_node: Node,
+	p_zone_id: String,
+	override_cfg: Dictionary = {},
+	override_textures: Dictionary = {}
+) -> bool:
+	cleanup_painted_backdrop()
+	_stage = stage_node
+	zone_id = p_zone_id
+
+	var cfg: Dictionary = override_cfg
+	var base_dir: String = "res://assets/painted_bg/" + p_zone_id + "/"
+	if cfg.is_empty():
+		var json_path: String = "res://data/painted_bg/%s.json" % p_zone_id
+		if not FileAccess.file_exists(json_path):
+			printerr("[PaintedBackdrop3D] Missing config '%s' for zone '%s'; falling back to legacy 3D." % [json_path, p_zone_id])
+			return false
+		var raw_txt: String = FileAccess.get_file_as_string(json_path)
+		var parsed: Variant = JSON.parse_string(raw_txt)
+		if not (parsed is Dictionary):
+			printerr("[PaintedBackdrop3D] Invalid JSON in '%s'; falling back to legacy 3D." % json_path)
+			return false
+		cfg = parsed as Dictionary
+
+	if not bool(cfg.get("enabled", true)):
+		printerr("[PaintedBackdrop3D] Painted backdrop disabled in config for zone '%s'; using legacy 3D." % p_zone_id)
+		return false
+
+	var bd_path: String = str(cfg.get("backdrop", ""))
+	if bd_path != "" and bd_path.get_base_dir() != "":
+		base_dir = bd_path.get_base_dir() + "/"
+	_backdrop_tex = _resolve_tex(bd_path, "", override_textures)
+	if _backdrop_tex == null:
+		printerr("[PaintedBackdrop3D] Missing backdrop texture '%s' for zone '%s'; falling back to legacy 3D." % [bd_path, p_zone_id])
+		return false
+
+	var orig_arr: Array = cfg.get("origin_px", [0.0, 0.0]) as Array
+	var size_arr: Array = cfg.get("size_px", [2400.0, 1400.0]) as Array
+	if orig_arr.size() >= 2:
+		_origin_px = Vector2(float(orig_arr[0]), float(orig_arr[1]))
+	if size_arr.size() >= 2:
+		_size_px = Vector2(maxf(1.0, float(size_arr[0])), maxf(1.0, float(size_arr[1])))
+
+	_ensure_shaders()
+	_build_local_light_probe(_backdrop_tex)
+	_parse_light_config(cfg.get("light", {}) as Dictionary)
+
+	var overlay_tex_map: Dictionary = _load_overlay_masks(cfg.get("overlays", []) as Array, base_dir, override_textures)
+	_save_stage_lighting_and_display()
+	_init_silhouette_viewports()
+	_build_proxies(cfg.get("occluders", []) as Array, base_dir, override_textures, overlay_tex_map)
+
+	is_loaded = true
+	set_active_mode(true)
+	return true
+
+
+func _resolve_tex(path_or_rel: String, base_dir: String, overrides: Dictionary) -> Texture2D:
+	if path_or_rel == "":
+		return null
+	if overrides.has(path_or_rel) and overrides[path_or_rel] is Texture2D:
+		return overrides[path_or_rel] as Texture2D
+	var full_p: String = path_or_rel
+	if not path_or_rel.begins_with("res://") and not path_or_rel.begins_with("/"):
+		full_p = base_dir + path_or_rel
+	if overrides.has(full_p) and overrides[full_p] is Texture2D:
+		return overrides[full_p] as Texture2D
+	if full_p.begins_with("res://") and ResourceLoader.exists(full_p):
+		return load(full_p) as Texture2D
+	if FileAccess.file_exists(full_p):
+		var im: Image = Image.load_from_file(full_p)
+		if im != null and not im.is_empty():
+			im.generate_mipmaps()
+			return ImageTexture.create_from_image(im)
+	return null
+
+
+func _ensure_shaders() -> void:
+	if _proj_shader == null:
+		_proj_shader = load("res://src/presentation/shaders_3d/painted_projection.gdshader") as Shader
+	if _sil_2d_shader == null:
+		_sil_2d_shader = load("res://src/presentation/shaders_3d/stage_silhouette_composite_2d.gdshader") as Shader
+	if _sil_black_shader == null:
+		_sil_black_shader = Shader.new()
+		_sil_black_shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_opaque, fog_disabled;
+const float METERS_PER_PX = 1.0 / 62.0;
+const float SIN_PITCH = 0.573576436;
+const float COS_PITCH = 0.819152044;
+uniform vec2 bg_origin_px = vec2(0.0, 0.0);
+uniform vec2 bg_size_px = vec2(2400.0, 1400.0);
+uniform bool use_mask = false;
+uniform sampler2D mask_tex : filter_linear, repeat_disable;
+uniform float mask_threshold = 0.45;
+varying vec3 v_wpos;
+void vertex() {
+	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	if (use_mask) {
+		vec2 map_px = vec2(v_wpos.x, v_wpos.z * SIN_PITCH - v_wpos.y * COS_PITCH) / METERS_PER_PX;
+		vec2 uv = clamp((map_px - bg_origin_px) / max(bg_size_px, vec2(1.0)), vec2(0.0), vec2(1.0));
+		if (texture(mask_tex, uv).r < mask_threshold) {
+			discard;
+		}
+	}
+	ALBEDO = vec3(0.0);
+}
+"""
+	if _sil_white_shader == null:
+		_sil_white_shader = Shader.new()
+		_sil_white_shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_opaque, fog_disabled;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+"""
+		_sil_white_mat = ShaderMaterial.new()
+		_sil_white_mat.shader = _sil_white_shader
+
+
+func _make_projection_material(mask_tex: Texture2D, overlay_tex_map: Dictionary) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = _proj_shader
+	mat.set_shader_parameter("backdrop_tex", _backdrop_tex)
+	mat.set_shader_parameter("bg_origin_px", _origin_px)
+	mat.set_shader_parameter("bg_size_px", _size_px)
+	mat.set_shader_parameter("enable_overlays", overlays_enabled)
+	if mask_tex != null:
+		mat.set_shader_parameter("use_mask", true)
+		mat.set_shader_parameter("mask_tex", mask_tex)
+	else:
+		mat.set_shader_parameter("use_mask", false)
+
+	if overlay_tex_map.has("water"):
+		mat.set_shader_parameter("has_water_mask", true)
+		mat.set_shader_parameter("water_mask_tex", overlay_tex_map["water"])
+	if overlay_tex_map.has("flicker"):
+		mat.set_shader_parameter("has_flicker_mask", true)
+		mat.set_shader_parameter("flicker_mask_tex", overlay_tex_map["flicker"])
+	if overlay_tex_map.has("sway"):
+		mat.set_shader_parameter("has_sway_mask", true)
+		mat.set_shader_parameter("sway_mask_tex", overlay_tex_map["sway"])
+
+	_all_proj_mats.append(mat)
+	return mat
+
+
+func _make_sil_black_material(mask_tex: Texture2D) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = _sil_black_shader
+	mat.set_shader_parameter("bg_origin_px", _origin_px)
+	mat.set_shader_parameter("bg_size_px", _size_px)
+	if mask_tex != null:
+		mat.set_shader_parameter("use_mask", true)
+		mat.set_shader_parameter("mask_tex", mask_tex)
+	else:
+		mat.set_shader_parameter("use_mask", false)
+	return mat
+
+
+func _load_overlay_masks(overlays: Array, base_dir: String, overrides: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for ov_v: Variant in overlays:
+		if not (ov_v is Dictionary):
+			continue
+		var ov := ov_v as Dictionary
+		var kind: String = str(ov.get("type", ""))
+		var mpath: String = str(ov.get("mask", ""))
+		var tex: Texture2D = _resolve_tex(mpath, base_dir, overrides)
+		if tex != null and (kind == "water" or kind == "flicker" or kind == "sway"):
+			out[kind] = tex
+	return out
+
+
+func _parse_light_config(ld: Dictionary) -> void:
+	var sdir: Array = ld.get("sun_dir", [0.4557, -0.7547, 0.4719]) as Array
+	if sdir.size() >= 3:
+		var v := Vector3(float(sdir[0]), float(sdir[1]), float(sdir[2]))
+		if v.length_squared() > 0.001:
+			# Support both conventions: light-to-scene (y < 0) or surface-to-sun (y > 0 -> negate)
+			_zone_sun_dir = v.normalized() if v.y < 0.0 else (-v.normalized())
+	var scol: Array = ld.get("sun_color", [1.0, 0.93, 0.80]) as Array
+	if scol.size() >= 3:
+		_zone_sun_col = Color(float(scol[0]), float(scol[1]), float(scol[2]), 1.0)
+	var acol: Array = ld.get("ambient_color", [0.38, 0.54, 0.68]) as Array
+	if acol.size() >= 3:
+		_zone_amb_col = Color(float(acol[0]), float(acol[1]), float(acol[2]), 1.0)
+	var stint: Array = ld.get("shadow_tint", [0.42, 0.47, 0.52]) as Array
+	if stint.size() >= 3:
+		_zone_shadow_tint = Color(float(stint[0]), float(stint[1]), float(stint[2]), 1.0)
+
+
+func _build_local_light_probe(tex: Texture2D) -> void:
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		return
+	var small: Image = img.duplicate() as Image
+	if small.is_compressed():
+		small.decompress()
+	small.convert(Image.FORMAT_RGB8)
+	small.resize(120, 70, Image.INTERPOLATE_CUBIC)
+	# Smooth 3x3 box pass so roof/brick micro-contrast doesn't cause step-to-step light flicker
+	var smoothed: Image = Image.create(120, 70, false, Image.FORMAT_RGB8)
+	var lumas: Array[float] = []
+	var r_sum: float = 0.0
+	var g_sum: float = 0.0
+	var b_sum: float = 0.0
+	var cnt: int = 0
+	for y: int in range(70):
+		for x: int in range(120):
+			var acc := Color(0.0, 0.0, 0.0, 1.0)
+			var w: float = 0.0
+			for dy: int in range(-1, 2):
+				for dx: int in range(-1, 2):
+					var sx: int = clampi(x + dx, 0, 119)
+					var sy: int = clampi(y + dy, 0, 69)
+					acc += small.get_pixel(sx, sy)
+					w += 1.0
+			var c: Color = acc / w
+			smoothed.set_pixel(x, y, c)
+			# Sample central street band (y in 28..48) as reference open-street brightness
+			if y >= 28 and y <= 48 and x >= 15 and x <= 105:
+				var lm: float = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+				lumas.append(lm)
+				r_sum += c.r
+				g_sum += c.g
+				b_sum += c.b
+				cnt += 1
+	_light_probe_img = smoothed
+	var road_pts: Array[Vector2] = [
+		Vector2(480.0, 820.0),
+		Vector2(760.0, 818.0),
+		Vector2(1080.0, 795.0),
+		Vector2(1460.0, 855.0),
+		Vector2(1940.0, 680.0),
+	]
+	var r_lumas: Array[float] = []
+	var rr: float = 0.0
+	var rg: float = 0.0
+	var rb: float = 0.0
+	for rpt: Vector2 in road_pts:
+		var rx: int = clampi(int(round(((rpt.x - _origin_px.x) / _size_px.x) * 119.0)), 0, 119)
+		var ry: int = clampi(int(round(((rpt.y - _origin_px.y) / _size_px.y) * 69.0)), 0, 69)
+		var rc: Color = smoothed.get_pixel(rx, ry)
+		r_lumas.append(0.299 * rc.r + 0.587 * rc.g + 0.114 * rc.b)
+		rr += rc.r
+		rg += rc.g
+		rb += rc.b
+	if not r_lumas.is_empty():
+		r_lumas.sort()
+		_ref_ground_luma = maxf(0.18, r_lumas[r_lumas.size() / 2])
+		var n_r: float = float(road_pts.size())
+		_ref_ground_rgb = Vector3(rr / n_r, rg / n_r, rb / n_r)
+	elif not lumas.is_empty():
+		lumas.sort()
+		_ref_ground_luma = maxf(0.18, lumas[lumas.size() / 2])
+		_ref_ground_rgb = Vector3(r_sum / float(cnt), g_sum / float(cnt), b_sum / float(cnt))
+
+
+func sample_local_light_mult(map_pos_2d: Vector2) -> Vector3:
+	if _light_probe_img == null or not is_active:
+		return Vector3.ONE
+	var u: float = clampf((map_pos_2d.x - _origin_px.x) / _size_px.x, 0.0, 1.0)
+	var v: float = clampf((map_pos_2d.y - _origin_px.y) / _size_px.y, 0.0, 1.0)
+	var px: int = clampi(int(round(u * 119.0)), 0, 119)
+	var py: int = clampi(int(round(v * 69.0)), 0, 69)
+	var c: Color = _light_probe_img.get_pixel(px, py)
+	var loc_luma: float = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+	# Modulate within +-30% ([0.70, 1.30]) per Spec 2.4
+	var luma_mult: float = clampf(loc_luma / maxf(0.12, _ref_ground_luma), 0.70, 1.30)
+	var tint_vec := Vector3(
+		c.r / maxf(0.12, _ref_ground_rgb.x),
+		c.g / maxf(0.12, _ref_ground_rgb.y),
+		c.b / maxf(0.12, _ref_ground_rgb.z)
+	)
+	var tint_norm: float = (tint_vec.x + tint_vec.y + tint_vec.z) / 3.0
+	if tint_norm > 0.01:
+		tint_vec /= tint_norm
+	tint_vec = Vector3.ONE.lerp(tint_vec, 0.28)
+	return Vector3(
+		clampf(luma_mult * tint_vec.x, 0.70, 1.30),
+		clampf(luma_mult * tint_vec.y, 0.70, 1.30),
+		clampf(luma_mult * tint_vec.z, 0.70, 1.30)
+	)
+
+
+func _save_stage_lighting_and_display() -> void:
+	var sun_l: DirectionalLight3D = _stage.get("sun_light_3d") as DirectionalLight3D
+	if sun_l != null:
+		_saved_sun_xform = sun_l.transform
+		_saved_sun_col = sun_l.light_color
+		_saved_sun_energy = sun_l.light_energy
+	var wenv: WorldEnvironment = _stage.get("world_env_node") as WorldEnvironment
+	if wenv != null and wenv.environment != null:
+		_saved_amb_col = wenv.environment.ambient_light_color
+		_saved_amb_energy = wenv.environment.ambient_light_energy
+		_saved_bg_col = wenv.environment.background_color
+		_saved_tonemap_mode = wenv.environment.tonemap_mode
+		_saved_tonemap_exposure = wenv.environment.tonemap_exposure
+		_saved_tonemap_white = wenv.environment.tonemap_white
+	var cam_3d: Camera3D = _stage.get("camera_3d") as Camera3D
+	if cam_3d != null:
+		cam_3d.cull_mask = LAYER_MAIN_3D
+	var disp: Sprite2D = _stage.get("display_sprite") as Sprite2D
+	if disp != null:
+		_saved_display_mat = disp.material
+
+
+func _compute_mask_vp_size(main_vp_size: Vector2i) -> Vector2i:
+	return Vector2i(clampi(main_vp_size.x / 4, 320, 640), clampi(main_vp_size.y / 4, 180, 360))
+
+
+func _init_silhouette_viewports() -> void:
+	var main_vp: SubViewport = _stage.get("sub_vp") as SubViewport
+	if main_vp == null:
+		return
+	var mask_sz: Vector2i = _compute_mask_vp_size(main_vp.size)
+
+	_mask_env = Environment.new()
+	_mask_env.background_mode = Environment.BG_COLOR
+	_mask_env.background_color = Color(0.0, 0.0, 0.0, 1.0)
+	_mask_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_mask_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_mask_env.ambient_light_energy = 0.0
+	_mask_env.glow_enabled = false
+	_mask_env.fog_enabled = false
+
+	_vp_mask_full = SubViewport.new()
+	_vp_mask_full.name = "PaintedMaskFullVP"
+	_vp_mask_full.size = mask_sz
+	_vp_mask_full.world_3d = main_vp.world_3d
+	_vp_mask_full.msaa_3d = Viewport.MSAA_DISABLED
+	_vp_mask_full.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_vp_mask_full)
+
+	_cam_mask_full = Camera3D.new()
+	_cam_mask_full.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam_mask_full.keep_aspect = Camera3D.KEEP_HEIGHT
+	_cam_mask_full.near = 0.5
+	_cam_mask_full.far = 140.0
+	_cam_mask_full.cull_mask = LAYER_SIL_ACTOR_WHITE
+	_cam_mask_full.environment = _mask_env
+	_cam_mask_full.current = true
+	_vp_mask_full.add_child(_cam_mask_full)
+
+	_vp_mask_vis = SubViewport.new()
+	_vp_mask_vis.name = "PaintedMaskVisVP"
+	_vp_mask_vis.size = mask_sz
+	_vp_mask_vis.world_3d = main_vp.world_3d
+	_vp_mask_vis.msaa_3d = Viewport.MSAA_DISABLED
+	_vp_mask_vis.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_vp_mask_vis)
+
+	_cam_mask_vis = Camera3D.new()
+	_cam_mask_vis.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam_mask_vis.keep_aspect = Camera3D.KEEP_HEIGHT
+	_cam_mask_vis.near = 0.5
+	_cam_mask_vis.far = 140.0
+	_cam_mask_vis.cull_mask = LAYER_SIL_PROXY_BLACK | LAYER_SIL_ACTOR_WHITE
+	_cam_mask_vis.environment = _mask_env
+	_cam_mask_vis.current = true
+	_vp_mask_vis.add_child(_cam_mask_vis)
+
+	_composite_display_mat = ShaderMaterial.new()
+	_composite_display_mat.shader = _sil_2d_shader
+	_composite_display_mat.set_shader_parameter("silhouette_enabled", true)
+	_composite_display_mat.set_shader_parameter("mask_full_tex", _vp_mask_full.get_texture())
+	_composite_display_mat.set_shader_parameter("mask_vis_tex", _vp_mask_vis.get_texture())
+
+
+func _snapshot_mesh(mi: MeshInstance3D) -> void:
+	_saved_mesh_states.append({
+		"mi": mi,
+		"visible": mi.visible,
+		"mat_override": mi.material_override,
+		"cast_shadow": mi.cast_shadow,
+		"layers": mi.layers,
+	})
+
+
+func _is_interactable_or_disc_top_node(top_n3: Node3D, zone_env_root: Node3D) -> bool:
+	var nm: String = top_n3.name
+	if (
+		nm.begins_with("YaoluBronzeCauldron")
+		or nm.begins_with("Stele")
+		or nm.begins_with("InteractProp3D_")
+		or nm.begins_with("PassDistantPeakChest")
+	):
+		return true
+	if top_n3 is MeshInstance3D:
+		var mi := top_n3 as MeshInstance3D
+		if mi.material_override is ShaderMaterial:
+			var sm := mi.material_override as ShaderMaterial
+			if sm.shader != null and sm.shader.resource_path.ends_with("contact_shadow_3d.gdshader"):
+				# Keep contact shadow discs only under retained 3D interactables (Cauldron & Stele)
+				for ch: Node in zone_env_root.get_children():
+					if ch is Node3D and (ch.name.begins_with("YaoluBronzeCauldron") or ch.name.begins_with("Stele")):
+						if mi.position.distance_to((ch as Node3D).position) < 0.45:
+							return true
+	return false
+
+
+func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, overlay_tex_map: Dictionary) -> void:
+	var zone_env_root: Node3D = _stage.get("zone_env_root") as Node3D
+	if zone_env_root == null:
+		return
+
+	_shared_ground_mat = _make_projection_material(null, overlay_tex_map)
+
+	# Index mesh-proxy node names declared in zone JSON
+	var mesh_proxy_by_node_name: Dictionary = {}
+	var wall_nodes_ordered: Array[Node3D] = []
+	for ch_w: Node in zone_env_root.get_children():
+		if ch_w is Node3D:
+			var wn: String = ch_w.name
+			if wn.contains("Wall") or wn.begins_with("@MeshInstance3D") or wn.begins_with("MeshInstance3D"):
+				if not _is_interactable_or_disc_top_node(ch_w as Node3D, zone_env_root):
+					wall_nodes_ordered.append(ch_w as Node3D)
+
+	for occ_v: Variant in occluders:
+		if not (occ_v is Dictionary):
+			continue
+		var occ := occ_v as Dictionary
+		var proxy_mode: String = str(occ.get("proxy", "card"))
+		var oid: String = str(occ.get("id", ""))
+		if proxy_mode == "mesh":
+			var nnames: Array = occ.get("node_names", []) as Array
+			for nn_v: Variant in nnames:
+				mesh_proxy_by_node_name[str(nn_v)] = occ
+			if oid.begins_with("yaolu_wall_"):
+				var w_idx: int = int(oid.substr("yaolu_wall_".length()))
+				if w_idx >= 0 and w_idx < wall_nodes_ordered.size():
+					mesh_proxy_by_node_name[wall_nodes_ordered[w_idx].name] = occ
+			elif oid == "yaolu_gatehouse":
+				mesh_proxy_by_node_name["YaoluTimberGatehouse"] = occ
+			elif oid == "entry_paifang":
+				mesh_proxy_by_node_name["TingyuEntryPaifang"] = occ
+			elif oid == "stone_arch_bridge":
+				mesh_proxy_by_node_name["TingyuStoneArchBridge"] = occ
+				mesh_proxy_by_node_name["TingyuStoneArchBridgeFallback"] = occ
+
+	# 1) Configure existing scene meshes: Ground Proxies, Mesh Occluder Proxies, or Hidden
+	for top_ch: Node in zone_env_root.get_children():
+		if not (top_ch is Node3D) or top_ch == self:
+			continue
+		var top_n3 := top_ch as Node3D
+		if _is_interactable_or_disc_top_node(top_n3, zone_env_root):
+			continue
+
+		var top_nm: String = top_n3.name
+		var is_ground_or_water: bool = (
+			top_nm.begins_with("TerrainBluestoneChunk")
+			or top_nm.contains("Water")
+			or top_nm.contains("Embankment")
+		)
+		var is_mesh_proxy: bool = mesh_proxy_by_node_name.has(top_nm)
+
+		var stack: Array[Node] = [top_n3]
+		while not stack.is_empty():
+			var cur: Node = stack.pop_back() as Node
+			for sub: Node in cur.get_children():
+				stack.append(sub)
+			if cur is MeshInstance3D:
+				var mi := cur as MeshInstance3D
+				_snapshot_mesh(mi)
+				if is_ground_or_water or is_mesh_proxy:
+					# Skip contact shadow / outline helper meshes and secondary LOD1/LOD2 duplicates
+					var skip_helper: bool = (mi.name.contains("_LOD1") or mi.name.contains("_LOD2"))
+					if mi.material_override is ShaderMaterial:
+						var sm_h := mi.material_override as ShaderMaterial
+						if sm_h.shader != null and (sm_h.shader.resource_path.ends_with("contact_shadow_3d.gdshader") or sm_h.shader.resource_path.ends_with("ink_outline_hull.gdshader")):
+							skip_helper = true
+					if skip_helper:
+						mi.visible = false
+						continue
+					mi.visible = true
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mi.layers = LAYER_MAIN_3D
+					mi.material_override = _shared_ground_mat
+					if is_mesh_proxy:
+						_spawn_sil_black_clone(mi, null)
+				else:
+					mi.visible = false
+
+	# 2) Spawn vertical Card Occluder Proxies (`"proxy": "card"`) along `baseline_px`
+	for occ_v2: Variant in occluders:
+		if not (occ_v2 is Dictionary):
+			continue
+		var occ2 := occ_v2 as Dictionary
+		if str(occ2.get("proxy", "card")) != "card":
+			continue
+		var oid2: String = str(occ2.get("id", "card"))
+		var mask_rel: String = str(occ2.get("mask", ""))
+		var mask_tex: Texture2D = _resolve_tex(mask_rel, base_dir, overrides)
+		if mask_tex == null:
+			continue
+		var b_arr: Array = occ2.get("baseline_px", []) as Array
+		if b_arr.size() < 2:
+			continue
+		var poly_pts: Array[Vector2] = []
+		for pt_v: Variant in b_arr:
+			if pt_v is Array and (pt_v as Array).size() >= 2:
+				var pa: Array = pt_v as Array
+				poly_pts.append(Vector2(float(pa[0]), float(pa[1])))
+		if poly_pts.size() < 2:
+			continue
+		poly_pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+
+		var mask_bounds: Vector4 = _compute_mask_pixel_bounds(mask_tex, int(occ2.get("mask_top_py", -1)))
+		var min_x: float = maxf(0.0, mask_bounds.x - 3.0)
+		var max_x: float = minf(_size_px.x, mask_bounds.z + 3.0)
+		var top_py: float = maxf(0.0, mask_bounds.y - 4.0)
+		if max_x <= min_x + 1.0:
+			continue
+
+		var cat2: String = str(occ2.get("category", "")).to_lower()
+		var id_low: String = oid2.to_lower()
+		var is_overhang: bool = (
+			cat2 == "tree" or cat2 == "bamboo" or cat2 == "pavilion"
+			or id_low.contains("tree") or id_low.contains("bamboo") or id_low.contains("pavilion")
+		)
+		var seg_bots: PackedFloat32Array = _compute_mask_segment_bottoms(mask_tex, min_x, max_x, 12) if not is_overhang else PackedFloat32Array()
+
+		var card_mesh: ArrayMesh = _build_vertical_card_mesh(min_x, max_x, top_py, poly_pts, seg_bots)
+		var card_mi := MeshInstance3D.new()
+		card_mi.name = "PaintedCardProxy_" + oid2
+		card_mi.mesh = card_mesh
+		card_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		card_mi.layers = LAYER_MAIN_3D
+		card_mi.material_override = _make_projection_material(mask_tex, overlay_tex_map)
+		add_child(card_mi)
+		_spawned_proxy_nodes.append(card_mi)
+
+		var sil_card := MeshInstance3D.new()
+		sil_card.name = "SilBlackCard_" + oid2
+		sil_card.mesh = card_mesh
+		sil_card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sil_card.layers = LAYER_SIL_PROXY_BLACK
+		sil_card.material_override = _make_sil_black_material(mask_tex)
+		add_child(sil_card)
+		_spawned_proxy_nodes.append(sil_card)
+
+
+func _spawn_sil_black_clone(src_mi: MeshInstance3D, mask_tex: Texture2D) -> void:
+	if src_mi.mesh == null:
+		return
+	var clone := MeshInstance3D.new()
+	clone.name = "SilBlackMesh_" + src_mi.name
+	clone.mesh = src_mi.mesh
+	clone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	clone.layers = LAYER_SIL_PROXY_BLACK
+	clone.material_override = _make_sil_black_material(mask_tex)
+	add_child(clone)
+	clone.global_transform = src_mi.global_transform
+	_spawned_proxy_nodes.append(clone)
+
+
+func _compute_mask_pixel_bounds(mask_tex: Texture2D, fallback_top_py: int) -> Vector4:
+	var im: Image = mask_tex.get_image()
+	if im == null or im.is_empty():
+		return Vector4(0.0, maxf(0.0, float(fallback_top_py)), _size_px.x, _size_px.y)
+	if im.is_compressed():
+		im.decompress()
+	var w: int = im.get_width()
+	var h: int = im.get_height()
+	var min_x: int = w
+	var max_x: int = 0
+	var min_y: int = h
+	var max_y: int = 0
+	# Stride 2 scan for fast millisecond load
+	for y: int in range(0, h, 2):
+		for x: int in range(0, w, 2):
+			if im.get_pixel(x, y).r > 0.35:
+				if x < min_x:
+					min_x = x
+				if x > max_x:
+					max_x = x
+				if y < min_y:
+					min_y = y
+				if y > max_y:
+					max_y = y
+	if max_x < min_x:
+		return Vector4(0.0, maxf(0.0, float(fallback_top_py)), 0.0, 0.0)
+	var top_py: float = float(fallback_top_py) if fallback_top_py >= 0 else float(min_y)
+	return Vector4(float(min_x), minf(top_py, float(min_y)), float(max_x + 2), float(max_y + 2))
+
+
+func _compute_mask_segment_bottoms(mask_tex: Texture2D, min_x: float, max_x: float, segs: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(segs + 1)
+	out.fill(-1.0)
+	var im: Image = mask_tex.get_image()
+	if im == null or im.is_empty():
+		return out
+	if im.is_compressed():
+		im.decompress()
+	var w: int = im.get_width()
+	var h: int = im.get_height()
+	for i: int in range(segs + 1):
+		var cx: float = lerpf(min_x, max_x, float(i) / float(segs))
+		var x0: int = clampi(int(floor(cx - 10.0)), 0, w - 1)
+		var x1: int = clampi(int(ceil(cx + 10.0)), 0, w - 1)
+		var bot_y: int = -1
+		for x: int in range(x0, x1 + 1, 3):
+			for y: int in range(h - 1, 0, -3):
+				if im.get_pixel(x, y).r > 0.35:
+					if y > bot_y:
+						bot_y = y
+					break
+		if bot_y >= 0:
+			out[i] = float(bot_y)
+	return out
+
+
+func _eval_polyline_y(poly: Array[Vector2], x_val: float) -> float:
+	if poly.is_empty():
+		return 0.0
+	if x_val <= poly[0].x:
+		return poly[0].y
+	var last_i: int = poly.size() - 1
+	if x_val >= poly[last_i].x:
+		return poly[last_i].y
+	for i: int in range(last_i):
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[i + 1]
+		if x_val >= a.x and x_val <= b.x:
+			var dx: float = maxf(0.001, b.x - a.x)
+			return lerpf(a.y, b.y, clampf((x_val - a.x) / dx, 0.0, 1.0))
+	return poly[last_i].y
+
+
+func _build_vertical_card_mesh(
+	min_x: float,
+	max_x: float,
+	top_py: float,
+	poly_pts: Array[Vector2],
+	seg_bots: PackedFloat32Array
+) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs: int = 12
+	for i: int in range(segs):
+		var t0: float = float(i) / float(segs)
+		var t1: float = float(i + 1) / float(segs)
+		var x0: float = lerpf(min_x, max_x, t0)
+		var x1: float = lerpf(min_x, max_x, t1)
+		var by0: float = _eval_polyline_y(poly_pts, x0)
+		var by1: float = _eval_polyline_y(poly_pts, x1)
+		if seg_bots.size() == segs + 1:
+			if seg_bots[i] > 0.0:
+				by0 = minf(by0, seg_bots[i] + 6.0)
+			if seg_bots[i + 1] > 0.0:
+				by1 = minf(by1, seg_bots[i + 1] + 6.0)
+		var yg0: float = float(_stage.call("sample_ground_height", Vector2(x0, by0)))
+		var yg1: float = float(_stage.call("sample_ground_height", Vector2(x1, by1)))
+		# Spec 2.2 formula: height = (baseline_py - mask_top_py) * M / cos35
+		var h0: float = maxf(0.20, (by0 - top_py) * METERS_PER_PX / COS_PITCH)
+		var h1: float = maxf(0.20, (by1 - top_py) * METERS_PER_PX / COS_PITCH)
+		var p0_bot: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x0, by0), yg0) as Vector3
+		var p1_bot: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x1, by1), yg1) as Vector3
+		var p0_top: Vector3 = p0_bot + Vector3(0.0, h0, 0.0)
+		var p1_top: Vector3 = p1_bot + Vector3(0.0, h1, 0.0)
+
+		st.set_normal(Vector3.BACK)
+		st.add_vertex(p0_bot)
+		st.add_vertex(p1_bot)
+		st.add_vertex(p1_top)
+		st.add_vertex(p0_bot)
+		st.add_vertex(p1_top)
+		st.add_vertex(p0_top)
+	return st.commit()
+
+
+func set_active_mode(enable: bool) -> void:
+	if not is_loaded:
+		return
+	is_active = enable
+	var sun_l: DirectionalLight3D = _stage.get("sun_light_3d") as DirectionalLight3D
+	var wenv: WorldEnvironment = _stage.get("world_env_node") as WorldEnvironment
+	var disp: Sprite2D = _stage.get("display_sprite") as Sprite2D
+
+	if enable:
+		for st: Dictionary in _saved_mesh_states:
+			var mi_v: Variant = st.get("mi", null)
+			if not is_instance_valid(mi_v):
+				continue
+			var mi: MeshInstance3D = mi_v as MeshInstance3D
+			var top_p: Node = mi
+			while top_p != null and top_p.get_parent() != _stage.get("zone_env_root"):
+				top_p = top_p.get_parent()
+			var tnm: String = top_p.name if top_p != null else mi.name
+			var keep_proj: bool = (
+				tnm.begins_with("TerrainBluestoneChunk")
+				or tnm.contains("Water")
+				or tnm.contains("Embankment")
+				or tnm == "YaoluTimberGatehouse"
+				or tnm == "TingyuEntryPaifang"
+				or tnm.begins_with("TingyuStoneArchBridge")
+				or tnm.contains("Wall")
+				or tnm.begins_with("@MeshInstance3D")
+				or tnm.begins_with("MeshInstance3D")
+			)
+			if mi.name.contains("_LOD1") or mi.name.contains("_LOD2"):
+				keep_proj = false
+			var orig_m_v: Variant = st.get("mat_override", null)
+			var orig_m: Material = (orig_m_v as Material) if is_instance_valid(orig_m_v) else null
+			if orig_m is ShaderMaterial:
+				var sm_o := orig_m as ShaderMaterial
+				if sm_o.shader != null and (sm_o.shader.resource_path.ends_with("contact_shadow_3d.gdshader") or sm_o.shader.resource_path.ends_with("ink_outline_hull.gdshader")):
+					keep_proj = false
+			if keep_proj:
+				mi.visible = true
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.material_override = _shared_ground_mat
+			else:
+				mi.visible = false
+		for pn: Node3D in _spawned_proxy_nodes:
+			if is_instance_valid(pn):
+				pn.visible = true
+		if _vp_mask_full != null:
+			_vp_mask_full.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		if _vp_mask_vis != null:
+			_vp_mask_vis.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		if sun_l != null:
+			var target_pt: Vector3 = Vector3.ZERO
+			var from_pt: Vector3 = -_zone_sun_dir * 30.0
+			if sun_l.is_inside_tree():
+				sun_l.look_at_from_position(from_pt, target_pt, Vector3.UP)
+			sun_l.light_color = _zone_sun_col
+		if wenv != null and wenv.environment != null:
+			wenv.environment.ambient_light_color = _zone_amb_col
+			wenv.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+			wenv.environment.tonemap_exposure = 1.0
+		if disp != null and _composite_display_mat != null:
+			_composite_display_mat.set_shader_parameter("silhouette_enabled", true)
+			disp.material = _composite_display_mat
+	else:
+		for st2: Dictionary in _saved_mesh_states:
+			var mi2_v: Variant = st2.get("mi", null)
+			if is_instance_valid(mi2_v):
+				var mi2: MeshInstance3D = mi2_v as MeshInstance3D
+				var m2_v: Variant = st2.get("mat_override", null)
+				mi2.visible = bool(st2["visible"])
+				mi2.material_override = (m2_v as Material) if is_instance_valid(m2_v) else null
+				mi2.cast_shadow = int(st2["cast_shadow"]) as GeometryInstance3D.ShadowCastingSetting
+				mi2.layers = int(st2["layers"])
+		for pn2: Node3D in _spawned_proxy_nodes:
+			if is_instance_valid(pn2):
+				pn2.visible = false
+		if _vp_mask_full != null:
+			_vp_mask_full.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if _vp_mask_vis != null:
+			_vp_mask_vis.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if sun_l != null:
+			sun_l.transform = _saved_sun_xform
+			sun_l.light_color = _saved_sun_col
+			sun_l.light_energy = _saved_sun_energy
+		if wenv != null and wenv.environment != null:
+			wenv.environment.ambient_light_color = _saved_amb_col
+			wenv.environment.ambient_light_energy = _saved_amb_energy
+			wenv.environment.background_color = _saved_bg_col
+			wenv.environment.tonemap_mode = _saved_tonemap_mode
+			wenv.environment.tonemap_exposure = _saved_tonemap_exposure
+			wenv.environment.tonemap_white = _saved_tonemap_white
+		if disp != null:
+			disp.material = _saved_display_mat
+		var occs: Array = _stage.get("roof_occluders") as Array
+		for occ_d: Variant in occs:
+			if occ_d is Dictionary:
+				var rmat: ShaderMaterial = (occ_d as Dictionary).get("mat", null) as ShaderMaterial
+				if rmat != null:
+					rmat.set_shader_parameter("roof_alpha", float((occ_d as Dictionary).get("cur_alpha", 1.0)))
+
+
+func get_zone_ambient_color() -> Color:
+	return _zone_amb_col
+
+
+func get_zone_shadow_tint() -> Color:
+	return _zone_shadow_tint
+
+
+func set_overlays_enabled(enable: bool) -> void:
+	overlays_enabled = enable
+	for pm: ShaderMaterial in _all_proj_mats:
+		if pm != null:
+			pm.set_shader_parameter("enable_overlays", enable)
+
+
+func sync_camera_with_main(main_cam: Camera3D, main_vp_size: Vector2i) -> void:
+	if not is_loaded or main_cam == null:
+		return
+	var want_sz: Vector2i = _compute_mask_vp_size(main_vp_size)
+	if _vp_mask_full != null and _vp_mask_full.size != want_sz:
+		_vp_mask_full.size = want_sz
+	if _vp_mask_vis != null and _vp_mask_vis.size != want_sz:
+		_vp_mask_vis.size = want_sz
+	if _cam_mask_full != null:
+		_cam_mask_full.global_transform = main_cam.global_transform
+		_cam_mask_full.size = main_cam.size
+	if _cam_mask_vis != null:
+		_cam_mask_vis.global_transform = main_cam.global_transform
+		_cam_mask_vis.size = main_cam.size
+
+
+func sync_party_actor_silhouette(a3: Node3D, is_party: bool, actor_visible: bool) -> void:
+	if not is_loaded or a3 == null or not is_instance_valid(a3):
+		return
+	var iid: int = a3.get_instance_id()
+	if not is_party:
+		if _actor_sil_meshes.has(iid):
+			var old_m_v: Variant = _actor_sil_meshes[iid]
+			if is_instance_valid(old_m_v):
+				(old_m_v as Node).queue_free()
+			_actor_sil_meshes.erase(iid)
+		return
+
+	var src_mi: MeshInstance3D = a3.get("body_mesh_inst") as MeshInstance3D
+	var trig_v: Variant = a3.get("tripo_rig")
+	if trig_v is Node and is_instance_valid(trig_v):
+		var lms_v: Variant = (trig_v as Node).get("lod_meshes")
+		if lms_v is Array and (lms_v as Array).size() > 1:
+			var coarse_mi: MeshInstance3D = (lms_v as Array)[(lms_v as Array).size() - 1] as MeshInstance3D
+			if coarse_mi != null and is_instance_valid(coarse_mi):
+				src_mi = coarse_mi
+	if src_mi == null or not is_instance_valid(src_mi) or src_mi.get_parent() == null:
+		return
+
+	var sil_mi_v: Variant = _actor_sil_meshes.get(iid, null)
+	var sil_mi: MeshInstance3D = (sil_mi_v as MeshInstance3D) if is_instance_valid(sil_mi_v) else null
+	if sil_mi == null or sil_mi.get_parent() != src_mi.get_parent():
+		if sil_mi != null:
+			sil_mi.queue_free()
+		sil_mi = MeshInstance3D.new()
+		sil_mi.name = "PaintedSilhouetteWhite3D"
+		sil_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sil_mi.layers = LAYER_SIL_ACTOR_WHITE
+		sil_mi.material_override = _sil_white_mat
+		src_mi.get_parent().add_child(sil_mi)
+		_actor_sil_meshes[iid] = sil_mi
+
+	var body_vis_mi: MeshInstance3D = a3.get("body_mesh_inst") as MeshInstance3D
+	var body_ok: bool = (body_vis_mi != null and body_vis_mi.visible) if body_vis_mi != null else src_mi.visible
+	sil_mi.visible = is_active and actor_visible and body_ok
+	if sil_mi.visible:
+		sil_mi.transform = src_mi.transform
+		if sil_mi.mesh != src_mi.mesh:
+			sil_mi.mesh = src_mi.mesh
+		if sil_mi.skin != src_mi.skin:
+			sil_mi.skin = src_mi.skin
+		var skel_n: Skeleton3D = a3.get("skeleton") as Skeleton3D
+		if skel_n != null and is_instance_valid(skel_n):
+			var want_sp: NodePath = sil_mi.get_path_to(skel_n)
+			if sil_mi.skeleton != want_sp:
+				sil_mi.skeleton = want_sp
+		elif sil_mi.skeleton != src_mi.skeleton:
+			sil_mi.skeleton = src_mi.skeleton
+
+
+func step_overlays(delta: float, reduced_motion: bool, synced_lights: Array) -> void:
+	if not is_loaded or not is_active:
+		return
+	var eff_en: bool = overlays_enabled and (not reduced_motion)
+	if delta > 0.0 and eff_en:
+		_anim_clock += delta
+	# Smooth 0.85 Hz + 1.45 Hz dual-sine lantern/fire breath strictly inside [0.5, 2.0] Hz (Spec 2.6)
+	_flicker_gain = 1.0 + (0.09 * sin(_anim_clock * TAU * 0.85) + 0.05 * sin(_anim_clock * TAU * 1.42)) if eff_en else 1.0
+	for pm: ShaderMaterial in _all_proj_mats:
+		if pm != null:
+			pm.set_shader_parameter("enable_overlays", eff_en)
+			pm.set_shader_parameter("anim_time", _anim_clock)
+			pm.set_shader_parameter("flicker_gain", _flicker_gain)
+	if eff_en:
+		for ld_v: Variant in synced_lights:
+			if ld_v is Dictionary:
+				var omni_v: Variant = (ld_v as Dictionary).get("omni", null)
+				if is_instance_valid(omni_v):
+					var omni: OmniLight3D = omni_v as OmniLight3D
+					if omni.light_color.r > omni.light_color.b:
+						omni.light_energy *= _flicker_gain
+
+
+func get_mask_viewports() -> Dictionary:
+	return {"full": _vp_mask_full, "vis": _vp_mask_vis}
+
+
+func cleanup_painted_backdrop() -> void:
+	if is_loaded and is_active:
+		set_active_mode(false)
+	for iid_v: Variant in _actor_sil_meshes.keys():
+		var sm_v: Variant = _actor_sil_meshes[iid_v]
+		if is_instance_valid(sm_v):
+			var sm_n: Node = sm_v as Node
+			if sm_n.get_parent() != null:
+				sm_n.get_parent().remove_child(sm_n)
+			sm_n.queue_free()
+	_actor_sil_meshes.clear()
+	for pn: Node3D in _spawned_proxy_nodes:
+		if is_instance_valid(pn):
+			if pn.get_parent() != null:
+				pn.get_parent().remove_child(pn)
+			pn.queue_free()
+	_spawned_proxy_nodes.clear()
+	_saved_mesh_states.clear()
+	_all_proj_mats.clear()
+	if is_instance_valid(_vp_mask_full):
+		_vp_mask_full.queue_free()
+	if is_instance_valid(_vp_mask_vis):
+		_vp_mask_vis.queue_free()
+	_vp_mask_full = null
+	_vp_mask_vis = null
+	_cam_mask_full = null
+	_cam_mask_vis = null
+	is_loaded = false
+	is_active = false

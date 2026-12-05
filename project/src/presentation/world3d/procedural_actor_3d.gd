@@ -224,6 +224,30 @@ func set_gaze_target_world(world_pos: Vector3, enabled: bool = true) -> void:
 		tripo_rig.gaze_target_world = world_pos
 
 
+func set_painted_local_light(mult: Vector3) -> void:
+	if tripo_rig != null and is_instance_valid(tripo_rig) and tripo_rig.character_mat != null:
+		tripo_rig.character_mat.set_shader_parameter("painted_local_light", mult)
+	elif quad_rig != null and is_instance_valid(quad_rig) and quad_rig.character_mat != null:
+		quad_rig.character_mat.set_shader_parameter("painted_local_light", mult)
+
+
+func set_painted_zone_lighting(active: bool, amb_col: Color, shd_tint: Color) -> void:
+	var cmat: ShaderMaterial = null
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		cmat = tripo_rig.character_mat
+	elif quad_rig != null and is_instance_valid(quad_rig):
+		cmat = quad_rig.character_mat
+	if cmat != null:
+		cmat.set_shader_parameter("painted_light_active", active)
+		cmat.set_shader_parameter("painted_ambient_color", Vector3(amb_col.r, amb_col.g, amb_col.b))
+		cmat.set_shader_parameter("painted_shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
+	if _contact_shadow_mat != null:
+		if active:
+			_contact_shadow_mat.set_shader_parameter("shadow_color", Color(shd_tint.r * 0.16, shd_tint.g * 0.18, shd_tint.b * 0.20, 0.44))
+		else:
+			_contact_shadow_mat.set_shader_parameter("shadow_color", Color(0.05, 0.08, 0.10, 0.46))
+
+
 func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	sprite_id = p_sprite_id
 	for cmi_old: MeshInstance3D in _contact_shadow_discs:

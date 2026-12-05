@@ -20,6 +20,11 @@ const ASSET_PATHS: Dictionary = {
 	"arch_yaolu_main_hall": "res://assets/models/world/arch_yaolu_main_hall.glb",
 	"arch_stone_arch_bridge": "res://assets/models/world/arch_stone_arch_bridge.glb",
 	"arch_qinglan_ruined_temple": "res://assets/models/world/arch_qinglan_ruined_temple.glb",
+	"prop_peddler_stall": "res://assets/models/world/prop_peddler_stall.glb",
+	"prop_yaolu_counter": "res://assets/models/world/prop_yaolu_counter.glb",
+	"prop_discarded_pill_basket": "res://assets/models/world/prop_discarded_pill_basket.glb",
+	"prop_spirit_herb_node": "res://assets/models/world/prop_spirit_herb_node.glb",
+	"prop_corrupt_sludge_barrel": "res://assets/models/world/prop_corrupt_sludge_barrel.glb",
 }
 
 static var _packed_cache: Dictionary = {}

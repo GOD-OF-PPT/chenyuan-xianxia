@@ -1,0 +1,100 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_opaque, fog_disabled;
+
+// TA-10 / Painted Backdrop Spike (Spec 2.1 & 2.6):
+// Exact 1:1 map-pixel orthographic projection shader.
+// Maps any 3D world vertex `w` directly to 2D gameplay map pixels via QinglanStage3D.pos_3d_to_2d(w):
+//   map_px = vec2(w.x, w.z * SIN_PITCH - w.y * COS_PITCH) / METERS_PER_PX
+// Camera-position independent under fixed 35-degree orthographic projection (zoom == 1.0).
+
+const float METERS_PER_PX = 1.0 / 62.0;
+const float SIN_PITCH = 0.573576436;
+const float COS_PITCH = 0.819152044;
+
+uniform sampler2D backdrop_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec2 bg_origin_px = vec2(0.0, 0.0);
+uniform vec2 bg_size_px = vec2(2400.0, 1400.0);
+
+uniform bool use_mask = false;
+uniform sampler2D mask_tex : filter_linear, repeat_disable;
+uniform float mask_threshold : hint_range(0.05, 0.95) = 0.45;
+
+// Dynamic overlays (Spec 2.6: water <= 3 px, lantern flicker 0.5-2 Hz, canopy sway <= 2 px)
+uniform bool enable_overlays = false;
+uniform float anim_time = 0.0;
+uniform float flicker_gain : hint_range(0.75, 1.35) = 1.0;
+uniform bool has_water_mask = false;
+uniform sampler2D water_mask_tex : filter_linear, repeat_disable;
+uniform bool has_flicker_mask = false;
+uniform sampler2D flicker_mask_tex : filter_linear, repeat_disable;
+uniform bool has_sway_mask = false;
+uniform sampler2D sway_mask_tex : filter_linear, repeat_disable;
+
+varying vec3 v_world_pos;
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 map_px = vec2(
+		v_world_pos.x,
+		v_world_pos.z * SIN_PITCH - v_world_pos.y * COS_PITCH
+	) / METERS_PER_PX;
+
+	vec2 base_uv = clamp((map_px - bg_origin_px) / max(bg_size_px, vec2(1.0)), vec2(0.0), vec2(1.0));
+
+	if (use_mask) {
+		float m = texture(mask_tex, base_uv).r;
+		if (m < mask_threshold) {
+			discard;
+		}
+	}
+
+	vec2 sample_px = map_px;
+	float water_w = 0.0;
+	float flicker_w = 0.0;
+
+	if (enable_overlays) {
+		if (has_water_mask) {
+			water_w = texture(water_mask_tex, base_uv).r;
+			if (water_w > 0.02) {
+				// Strictly <= 3.0 px displacement, attenuated near mask boundary to prevent seam bleed
+				float edge_guard = smoothstep(0.02, 0.35, water_w);
+				float wx = sin(anim_time * 1.85 + map_px.y * 0.075 + map_px.x * 0.022) * 2.4;
+				float wy = cos(anim_time * 1.45 + map_px.x * 0.055 - map_px.y * 0.035) * 1.5;
+				sample_px += vec2(wx, wy) * edge_guard;
+			}
+		}
+		if (has_sway_mask) {
+			float sway_w = texture(sway_mask_tex, base_uv).r;
+			if (sway_w > 0.02) {
+				// Strictly <= 2.0 px displacement, spatially phase-staggered per tree cluster
+				float tree_phase = floor(map_px.x / 220.0) * 1.73 + floor(map_px.y / 220.0) * 2.41;
+				float edge_guard_s = smoothstep(0.02, 0.32, sway_w);
+				float sx = sin(anim_time * 1.35 + tree_phase + map_px.y * 0.018) * 1.75;
+				float sy = cos(anim_time * 1.05 + tree_phase * 1.3 + map_px.x * 0.015) * 0.85;
+				sample_px += vec2(sx, sy) * edge_guard_s;
+			}
+		}
+		if (has_flicker_mask) {
+			flicker_w = texture(flicker_mask_tex, base_uv).r;
+		}
+	}
+
+	vec2 final_uv = clamp((sample_px - bg_origin_px) / max(bg_size_px, vec2(1.0)), vec2(0.0), vec2(1.0));
+	vec3 col = texture(backdrop_tex, final_uv).rgb;
+
+	if (enable_overlays) {
+		if (water_w > 0.08) {
+			float glint = pow(0.5 + 0.5 * sin(anim_time * 2.3 + map_px.x * 0.11 - map_px.y * 0.09), 6.0);
+			col += vec3(0.035, 0.048, 0.052) * glint * water_w;
+		}
+		if (flicker_w > 0.02) {
+			float warm_boost = (flicker_gain - 1.0) * flicker_w;
+			col += vec3(1.0, 0.68, 0.32) * warm_boost * 0.38;
+		}
+	}
+
+	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
+}
