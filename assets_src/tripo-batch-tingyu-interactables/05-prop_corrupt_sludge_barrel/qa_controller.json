@@ -1,0 +1,46 @@
+{
+  "order": 5,
+  "files": {
+    "reference_front.png": {
+      "bytes": 1338100,
+      "sha256": "759c68b77ea8e049bb54ef2aad4d8e8bb65195efccfe19d3aba221cfc4fe69d3"
+    },
+    "prop_corrupt_sludge_barrel_source.glb": {
+      "bytes": 13709540,
+      "sha256": "14ccaa3cc6280b8c39fd6d3ac70afcff5a0141276d3a9694d3561ea81136a457",
+      "triangles": 59544,
+      "vertices": 35146,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": [],
+      "original_asset_metadata": {
+        "version": "2.0",
+        "generator": "Tripo"
+      }
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks require separate complete-object/part-count/support visual inspection. Runtime scale and LOD are not implemented."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "source_sha256": "32ff29e64a090bf673fe8eb18f550590e74295e6ea263f9b9b2e3f75aa6409ee",
+  "reviewed_at": "2026-12-05T12:11:49.723581+00:00",
+  "reviewer": "GeneratorA",
+  "Godot": "4.6.1 Compatibility Intel Iris Plus",
+  "view_files": [
+    "qa_0_front.png",
+    "qa_1_right.png",
+    "qa_2_back.png",
+    "qa_3_left.png",
+    "qa_4_isometric.png",
+    "qa_5_top.png",
+    "qa_6_bottom.png",
+    "qa_7_low_support.png"
+  ],
+  "component_review": {
+    "cabinet": "broad aged wood, square fronts and brass ring pulls; enclosed sides/back/bottom",
+    "jars": "exactly two separately readable lidded celadon jars",
+    "balance": "base/upright/crossbeam/supports/two suspended pans, no floating loose pan",
+    "herb_packets": "folded stack grounded on tabletop",
+    "mortar_pestle": "both present on right, pestle rests in mortar",
+    "unrelated_additions": "no extra display stand, human or text labels"
+  },
+  "bottom": "Actual bottom/low-support views inspected; no open underside. Watertight welded-edge audit supports the observation.",
+  "scope": "Original static4Kmaster only. No runtime dimension/LOD/collision/gameplay integration."
+}

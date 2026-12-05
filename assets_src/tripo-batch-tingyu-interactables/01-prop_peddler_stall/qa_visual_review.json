@@ -1,0 +1,26 @@
+{
+  "source_sha256": "d65144c00e8b341294a162b774fb4b8d8644b5ea2803f1746e4813a018d52c88",
+  "reviewed_at": "2026-12-05T12:11:49.496709+00:00",
+  "reviewer": "GeneratorA",
+  "Godot": "4.6.1 Compatibility Intel Iris Plus",
+  "view_files": [
+    "qa_0_front.png",
+    "qa_1_right.png",
+    "qa_2_back.png",
+    "qa_3_left.png",
+    "qa_4_isometric.png",
+    "qa_5_top.png",
+    "qa_6_bottom.png",
+    "qa_7_low_support.png"
+  ],
+  "component_review": {
+    "reed_mat": "full rectangular outline and closed underside",
+    "cloth_rack_blade_jade": "muted crimson cloth, low sword rack, broken bronze blade and celadon bi-disc grounded",
+    "bamboo_slips": "exactly three tied bundles, separately readable",
+    "vase_bell": "both grounded on mat",
+    "lantern": "complete lamp visibly attached to pole; pole planted on mat",
+    "unrelated_additions": "no extra street slab, pedestal or human"
+  },
+  "bottom": "Actual bottom/low-support views inspected; no open underside. Watertight welded-edge audit supports the observation.",
+  "scope": "Original static4Kmaster only. No runtime dimension/LOD/collision/gameplay integration."
+}

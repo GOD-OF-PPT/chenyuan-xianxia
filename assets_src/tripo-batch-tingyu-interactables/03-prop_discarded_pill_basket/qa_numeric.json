@@ -1,0 +1,73 @@
+{
+  "file": "prop_discarded_pill_basket_source.glb",
+  "bytes": 14272872,
+  "sha256": "6ffc642b29e684187a31061db3d03c1e4efe4405496ede034e2699a640a8bbec",
+  "vertices": 42934,
+  "triangles": 56676,
+  "triangle_limit": 60000,
+  "primitives": [
+    {
+      "vertices": 42934,
+      "triangles": 56676,
+      "bounds_min": [
+        -0.5,
+        0.0,
+        -0.364709734916687
+      ],
+      "bounds_max": [
+        0.5,
+        0.6814137101173401,
+        0.364709734916687
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "tingyu_B_prop_discarded_pill_basket_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "tingyu_B_prop_discarded_pill_basket_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "tingyu_B_prop_discarded_pill_basket_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_d65c9afd-3b79-4dcf-9fc5-35196ad24090",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

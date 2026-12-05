@@ -1,0 +1,46 @@
+{
+  "order": 3,
+  "files": {
+    "reference_front.png": {
+      "bytes": 2291509,
+      "sha256": "0bb653f2b51cfc17dce9f3f842a71d3a40010bffc2714fe7de7fd05ac798f9aa"
+    },
+    "prop_discarded_pill_basket_source.glb": {
+      "bytes": 14272872,
+      "sha256": "6ffc642b29e684187a31061db3d03c1e4efe4405496ede034e2699a640a8bbec",
+      "triangles": 56676,
+      "vertices": 42934,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": [],
+      "original_asset_metadata": {
+        "version": "2.0",
+        "generator": "Tripo"
+      }
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks require separate complete-object/part-count/support visual inspection. Runtime scale and LOD are not implemented."
+  ]
+}

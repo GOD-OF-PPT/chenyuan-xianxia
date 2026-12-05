@@ -1,0 +1,20 @@
+{
+  "original_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an ancient Chinese Song-dynasty wandering cultivator's roadside curio mat stall on a plain neutral middle-grey studio background. A rectangular hand-woven reed and bamboo ground mat (2.3m wide by 1.5m deep, lying flat) with a folded muted crimson cloth mat on the left holding an old dark-wood low sword rack with a rusted archaic bronze broken sword fragment and a pale celadon jade bi-disc; in the middle and right, three tied bamboo-slip scroll bundles, a Song celadon glazed bottle vase, a small weathered bronze hand-bell, and a short wooden corner pole hanging a warm oiled-paper lantern at the back-right corner. Compact unified single mesh, weathered natural wood, reed, celadon, and antique bronze 4K PBR textures, soft even studio lighting, no people, no extra street floor slab, no display pedestal.",
+  "global_negative_prompt": "anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture",
+  "actual_reference_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an ancient Chinese Song-dynasty wandering cultivator's roadside curio mat stall on a plain neutral middle-grey studio background. A rectangular hand-woven reed and bamboo ground mat (2.3m wide by 1.5m deep, lying flat) with a folded muted crimson cloth mat on the left holding an old dark-wood low sword rack with a rusted archaic bronze broken sword fragment and a pale celadon jade bi-disc; in the middle and right, three tied bamboo-slip scroll bundles, a Song celadon glazed bottle vase, a small weathered bronze hand-bell, and a short wooden corner pole hanging a warm oiled-paper lantern at the back-right corner. Compact unified single mesh, weathered natural wood, reed, celadon, and antique bronze 4K PBR textures, soft even studio lighting, no people, no extra street floor slab, no display pedestal. Keep the entire rectangular reed mat, all objects, the complete short lantern pole and hanging lantern fully inside the image with generous grey margins. The reed mat is the required functional ground-facing body of the stall; do not replace it with or add a street slab or display stand. Show exactly three separate tied bamboo-slip scroll bundles. The broken sword fragment rests on the low rack, jade bi-disc rests securely on the cloth, vase and bell touch the mat, and lantern is visibly attached to the corner pole by its handle. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture.",
+  "reference_attempts": [
+    {
+      "task_id": "bfed8670-e8f4-4aa1-899b-2e4291876248",
+      "model": "GPT Image2.5",
+      "credits": 0,
+      "note": "First free task accepted despite delayedUI. Original recovered using exact observedpageassetID after DOMdownload timedout; kept as alternate reference."
+    },
+    {
+      "task_id": "59ce3473-afcd-4d50-a62d-408477dfd27c",
+      "model": "GPT Image2.5",
+      "credits": 0,
+      "accepted": true
+    }
+  ],
+  "input_sha256": "bb1429d797005a40ea291acc6afb4808a887656d12a2395d5e838fe9e4691af8"
+}

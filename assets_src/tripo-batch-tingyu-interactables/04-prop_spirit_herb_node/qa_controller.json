@@ -1,0 +1,46 @@
+{
+  "order": 4,
+  "files": {
+    "reference_front.png": {
+      "bytes": 2354212,
+      "sha256": "4a18d8d361c84434acc2ad4f37376507fe2a5a06c845bd3290325dd89d4ab1de"
+    },
+    "prop_spirit_herb_node_source.glb": {
+      "bytes": 16947772,
+      "sha256": "a28c4c74275ed267416fde9702e8072f26e402361c9ab0d0b8bf189230722e17",
+      "triangles": 59258,
+      "vertices": 39603,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": [],
+      "original_asset_metadata": {
+        "version": "2.0",
+        "generator": "Tripo"
+      }
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks require separate complete-object/part-count/support visual inspection. Runtime scale and LOD are not implemented."
+  ]
+}

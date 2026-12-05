@@ -1,0 +1,29 @@
+{
+  "source_sha256": "81a532298f4f022b629a897f8482a8d0446eed613f14914e73905ea30d18c9c0",
+  "reviewed_at": "2026-12-05T12:37:26.062476+00:00",
+  "reviewer": "GeneratorA",
+  "Godot": "4.6.1CompatibilityIntelIrisPlus",
+  "view_files": [
+    "qa_0_front.png",
+    "qa_1_right.png",
+    "qa_2_back.png",
+    "qa_3_left.png",
+    "qa_4_isometric.png",
+    "qa_5_top.png",
+    "qa_6_bottom.png",
+    "qa_7_low_support.png"
+  ],
+  "component_review": {
+    "bucket": "complete tilted weathered darkwoodbucket,ironhoops,visibleopenmouth,closedrear",
+    "jar": "crackedchippedstonewarejarvisiblytouchescoregroup",
+    "cloth_bundle": "tiedcoarsestainedclothbundletouchesjar/spill",
+    "residue": "drysolidmuteddarkbrown/ochre-plumspillconnectscoreobjects;noemissiveneon",
+    "bottom": "closedirregularfunctionalresiduefootprint,notaddeddisplaystand;low-supportviewinspected",
+    "topology": "principalconnectedbody58492tri(99.56%)plus3tinynear-groundresiduecrumbs104/100/56tri;notclaimingsinglecomponent",
+    "unrelated_additions": "nohuman,smoke,neon,displaypedestalorseparateterrain"
+  },
+  "limitations": [
+    "Tinycrumbbottoms0.592/0.716/0.623mmabovecoreplanein1m-widenativesource;originalunmodified",
+    "Targetdimensions/LODs/runtimecollisionarenotimplemented"
+  ]
+}
