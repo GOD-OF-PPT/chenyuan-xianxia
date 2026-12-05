@@ -385,6 +385,10 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 		_rain_overlay.queue_redraw()
 
 	NotifyHub.clear_all_transient()
+	_clear_all_hover_outlines()
+	_hovered_interactable_id = ""
+	if _hud != null:
+		_hud.set_interact_prompt("")
 	for ch: Node in _ground_layer.get_children():
 		ch.queue_free()
 	for ch_d: Node in _ground_decor_layer.get_children():
@@ -450,6 +454,9 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 			_audio.start_qinglan_dual_stem(false)
 
 	_combat_ctrl.spawn_party_at(spawn_pos)
+	_camera.position = spawn_pos
+	_camera.reset_smoothing()
+	_update_interact_prompt_and_cursor()
 	if _stage_3d != null:
 		_stage_3d.build_zone_3d(zone_id, _zone_point_lights)
 		for inter_3d: Dictionary in _interactables:
@@ -464,7 +471,6 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 		_sync_all_world_actors_into_3d(0.0)
 		_stage_3d.sync_camera_2d(spawn_pos, _camera.zoom)
 	_bind_all_actor_footsteps()
-	_camera.position = spawn_pos
 	_rebuild_foreground_bamboo_leaves(zone_id != "cangmu_cave")
 	_sync_foreground_bamboo_positions(0.0)
 	_hud.bind_combat_controller(_combat_ctrl)
@@ -559,7 +565,10 @@ func _assemble_tingyu_town() -> void:
 	# 3. 右侧全闭合真 35° 斜向围合式【济世药庐】院落（双青石台基 + 晒药竹匾药瓮 + 无缝粉墙搭接零竖向黑缝！）
 	_add_ground_decor_prop("res://assets/world/prop_yaolu_alchemy_terrace.png", Vector2(1406.0, 692.0), "YaoluAlchemyTerrace")
 	_add_ground_decor_prop("res://assets/world/prop_yaolu_alchemy_terrace.png", Vector2(1596.0, 628.0), "YaoluEastFlagstone")
-	_add_ysort_structure("res://assets/world/prop_yaolu_hall.png", Vector2(1192.0, 606.0), 85.0, true)
+	_add_ysort_structure("res://assets/world/prop_yaolu_hall.png", Vector2(1245.0, 485.0), 92.0, true)
+	# Align 2D collision wings with rotated 7.78m x 6.23m 3D arch_yaolu_main_hall (+0.42 rad at 1245,485)
+	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1120.0, 517.0), "radius": 78.0})
+	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1370.0, 453.0), "radius": 78.0})
 	_add_ysort_structure("res://assets/world/prop_yaolu_alchemy_pavilion.png", Vector2(1306.0, 688.0), 0.0, true)
 	_add_ysort_structure("res://assets/world/prop_yaolu_drying_rack.png", Vector2(1558.0, 560.0), 0.0, false)
 
@@ -595,7 +604,7 @@ func _assemble_tingyu_town() -> void:
 	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(88.0, 1286.0), 38.0, true)
 	_add_ysort_structure("res://assets/world/prop_town_fence_vignette.png", Vector2(434.0, 1178.0), 26.0, false)
 	_add_ysort_structure("res://assets/world/prop_town_fence_vignette.png", Vector2(1692.0, 1138.0), 28.0, false)
-	_add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(1212.0, 1244.0), 34.0, false)
+	_add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(1262.0, 1204.0), 28.0, false)
 	_add_ysort_structure("res://assets/world/prop_town_rockery.png", Vector2(1748.0, 626.0), 0.0, false)
 
 	# 4.5 R9 江南雨巷积水浅洼、散落竹叶苔石、街角酒坛药篓油纸伞与屋檐滴水点（零碰撞阻挡，踩水溅起双层涟漪！）
@@ -746,7 +755,10 @@ func _assemble_qinglan_pass() -> void:
 	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(1215.0, 930.0), 52.0, true)
 	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(1515.0, 515.0), 0.0, true)
 	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(2115.0, 495.0), 0.0, true)
-	_add_ysort_structure("res://assets/world/prop_ruined_temple.png", Vector2(1890.0, 515.0), 115.0, true)
+	_add_ysort_structure("res://assets/world/prop_ruined_temple.png", Vector2(1890.0, 470.0), 105.0, true)
+	# Align 2D collision wings with 8.07m x 7.73m 3D arch_qinglan_ruined_temple (-0.06 rad at 1890,475)
+	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1735.0, 455.0), "radius": 88.0})
+	_combat_ctrl.obstacle_circles.append({"pos": Vector2(2045.0, 465.0), "radius": 88.0})
 
 	# R9 风雨山道水洼、散落竹叶苔石与破庙檐下旧酒坛油纸伞
 	for p_pass: Vector2 in [Vector2(380.0, 955.0), Vector2(640.0, 912.0), Vector2(1188.0, 738.0), Vector2(1775.0, 636.0)]:
@@ -782,10 +794,13 @@ func _assemble_qinglan_pass() -> void:
 
 	# 破庙前庭引灵石碑（未点亮时为苍苔暗刻石碑，点亮后绽放青莲灵纹）
 	var temple_stele_lit: bool = CampaignState.unlocked_steles.has("stele_temple_courtyard")
+	var temple_stele_obs: int = _combat_ctrl.obstacle_circles.size()
+	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1655.0, 594.0), "radius": 38.0})
 	_add_interactable(
 		"stele_temple_courtyard", "stele", Vector2(1655.0, 610.0), 105.0,
 		"青岚破庙前庭 · 引灵石碑 [F 休整/夜话/传送]",
-		"res://assets/world/prop_stele_lit.png" if temple_stele_lit else "res://assets/world/prop_stele_dim.png"
+		"res://assets/world/prop_stele_lit.png" if temple_stele_lit else "res://assets/world/prop_stele_dim.png",
+		temple_stele_obs
 	)
 
 	# Stage C 动态暖/冷光源（全区严格 4 盏 <= 8 盏/屏）
@@ -922,15 +937,21 @@ func _assemble_cangmu_cave() -> void:
 	)
 
 	# 中枢石碑与首领祭坛门前石碑（首领门前必设石碑铁律！）
+	var cave_mid_stele_obs: int = _combat_ctrl.obstacle_circles.size()
+	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1290.0, 709.0), "radius": 38.0})
 	_add_interactable(
 		"stele_cave_mid", "stele", Vector2(1290.0, 725.0), 105.0,
 		"苍木古窟中枢 · 引灵石碑 [F 休整/夜话/传送]",
-		"res://assets/world/prop_stele_lit.png" if CampaignState.unlocked_steles.has("stele_cave_mid") else "res://assets/world/prop_stele_dim.png"
+		"res://assets/world/prop_stele_lit.png" if CampaignState.unlocked_steles.has("stele_cave_mid") else "res://assets/world/prop_stele_dim.png",
+		cave_mid_stele_obs
 	)
+	var wolf_altar_stele_obs: int = _combat_ctrl.obstacle_circles.size()
+	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1650.0, 489.0), "radius": 38.0})
 	_add_interactable(
 		"stele_wolf_altar", "stele", Vector2(1650.0, 505.0), 105.0,
 		"灵枢祭坛门前 · 引灵石碑 [F 战前休整/夜话]",
-		"res://assets/world/prop_stele_lit.png" if CampaignState.unlocked_steles.has("stele_wolf_altar") else "res://assets/world/prop_stele_dim.png"
+		"res://assets/world/prop_stele_lit.png" if CampaignState.unlocked_steles.has("stele_wolf_altar") else "res://assets/world/prop_stele_dim.png",
+		wolf_altar_stele_obs
 	)
 
 	# Stage C 地底动态暖/冷光源（全区严格 6 盏 <= 8 盏/屏，暖光全部锚定石火盆火芯，冷光锚定石碑与灵池！）
@@ -1007,7 +1028,8 @@ func _sync_all_world_actors_into_3d(dt: float) -> void:
 	for ea_3d: BattleActor in _combat_ctrl.enemy_actors:
 		if ea_3d != null and is_instance_valid(ea_3d):
 			_stage_3d.ensure_actor_3d(ea_3d, 1.55 if ea_3d.is_boss else 1.0)
-			_stage_3d.sync_actor_state_3d(ea_3d, dt, 1, 0.0, 1.0 if ea_3d.alive else 0.0, 0)
+			var ea_alpha: float = 1.0 if ea_3d.alive else clampf(1.0 - ea_3d._death_dissolve / 1.15, 0.0, 1.0)
+			_stage_3d.sync_actor_state_3d(ea_3d, dt, 1, 0.0, ea_alpha, 0)
 	for npc_3d: BattleActor in _npc_actors:
 		_sync_single_ambient_actor_3d(npc_3d, dt)
 	_sync_single_ambient_actor_3d(_tea_spy_actor, dt)
@@ -3268,9 +3290,19 @@ func _build_town_waterfront_canal() -> void:
 		boat_east.scale = Vector2(0.76, 0.76)
 		boat_east.flip_h = true
 
-	# 4. 沿驳岸石栏铺设防落水物理阻挡圆
+	# 4. 沿驳岸石栏铺设防落水物理阻挡圆（在 #23 江南石拱桥桥洞处精准开口，增设东西石栏与南岸桥台围护！）
 	for bi2: int in range(bank_pts.size() - 1):
-		_append_wall_segment_obstacles(bank_pts[bi2] - Vector2(0.0, 8.0), bank_pts[bi2 + 1] - Vector2(0.0, 8.0), 44.0, 36.0)
+		if bi2 == 4:
+			_append_wall_segment_obstacles(bank_pts[4] - Vector2(0.0, 8.0), Vector2(1085.0, 1300.0), 36.0, 32.0)
+		elif bi2 == 5:
+			_append_wall_segment_obstacles(Vector2(1245.0, 1273.0), bank_pts[6] - Vector2(0.0, 8.0), 36.0, 32.0)
+		else:
+			_append_wall_segment_obstacles(bank_pts[bi2] - Vector2(0.0, 8.0), bank_pts[bi2 + 1] - Vector2(0.0, 8.0), 44.0, 36.0)
+	_append_wall_segment_obstacles(Vector2(1015.0, 1232.0), Vector2(1085.0, 1228.0), 32.0, 28.0)
+	_append_wall_segment_obstacles(Vector2(1245.0, 1228.0), Vector2(1320.0, 1228.0), 32.0, 28.0)
+	_append_wall_segment_obstacles(Vector2(1085.0, 1200.0), Vector2(1085.0, 1345.0), 32.0, 30.0)
+	_append_wall_segment_obstacles(Vector2(1245.0, 1200.0), Vector2(1245.0, 1345.0), 32.0, 30.0)
+	_append_wall_segment_obstacles(Vector2(1085.0, 1348.0), Vector2(1245.0, 1348.0), 32.0, 30.0)
 
 
 func _draw_atmosphere_rain() -> void:

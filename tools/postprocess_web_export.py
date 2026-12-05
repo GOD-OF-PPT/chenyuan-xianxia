@@ -112,7 +112,7 @@ body {
 
 		<div id="status">
 			<div id="status-title">《尘缘问道》</div>
-			<div id="status-sub">第一卷 · 山雨欲来风满楼（青岚境 v0.8.2-slice）</div>
+			<div id="status-sub">第一卷 · 山雨欲来风满楼（青岚境 v0.9.0-slice）</div>
 			<div id="status-bar-bg"><div id="status-bar-fill"></div></div>
 			<div id="status-detail">正在连接云端画卷分片...</div>
 			<div id="status-notice"></div>
@@ -270,7 +270,7 @@ body {
 			return getManifest().then((manifest) => {
 				const entry = manifest[cleanName];
 				if (!entry) return origFetch(input, init);
-				const totalC = Object.values(manifest).reduce((acc, v) => acc + v.parts.length, 0);
+				const totalC = Object.values(manifest).reduce((acc, v) => acc + (v && Array.isArray(v.parts) ? v.parts.length : 0), 0);
 				return fetchChunkedAsset(cleanName, entry, totalC);
 			});
 		}

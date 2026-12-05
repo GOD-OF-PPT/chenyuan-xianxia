@@ -112,10 +112,13 @@ void vertex() {
 }
 
 void fragment() {
+	if (roof_alpha <= 0.001) {
+		discard;
+	}
 	if (roof_alpha < 0.99) {
 		vec2 p = floor(FRAGCOORD.xy);
 		float bayer = fract(dot(p, vec2(0.375, 0.125)) + p.x * p.y * 0.25);
-		if (roof_alpha < bayer) {
+		if (roof_alpha <= bayer) {
 			discard;
 		}
 	}

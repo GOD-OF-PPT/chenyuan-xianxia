@@ -13,6 +13,7 @@ uniform sampler2D orm_tex : filter_linear_mipmap, repeat_enable;
 
 uniform bool has_normal_tex = true;
 uniform bool has_orm_tex = true;
+uniform bool has_open_eyesocket = true;
 uniform float normal_strength : hint_range(0.0, 1.5) = 0.90;
 uniform float mesh_to_meter : hint_range(0.1, 10.0) = 1.8147;
 
@@ -86,10 +87,13 @@ void vertex() {
 }
 
 void fragment() {
+	if (alpha_mul <= 0.001) {
+		discard;
+	}
 	if (alpha_mul < 0.99) {
 		vec2 p = floor(FRAGCOORD.xy);
 		float bayer = fract(dot(p, vec2(0.375, 0.125)) + p.x * p.y * 0.25);
-		if (alpha_mul < bayer) {
+		if (alpha_mul <= bayer) {
 			discard;
 		}
 	}
@@ -117,13 +121,15 @@ void fragment() {
 	v_cloth_mask = clamp(teal_cloth_mask + linen_inner_mask, 0.0, 1.0);
 
 	vec3 col = raw_alb;
-	// Soften Tripo baked black sawtooth texels along the lower waterline rim into natural warm palpebral tone
-	float lo_waterline = smoothstep(1.583, 1.588, v_head_rest_m.y) * (1.0 - smoothstep(1.594, 1.599, v_head_rest_m.y))
-		* smoothstep(0.084, 0.094, v_head_rest_m.z)
-		* smoothstep(0.012, 0.018, abs(v_head_rest_m.x)) * (1.0 - smoothstep(0.048, 0.056, abs(v_head_rest_m.x)));
-	if (lo_waterline > 0.01 && max_rgb < 0.28) {
-		float dark_w = lo_waterline * (1.0 - smoothstep(0.08, 0.28, max_rgb));
-		col = mix(col, vec3(0.46, 0.33, 0.28), dark_w * 0.88);
+	// Soften Tripo baked black sawtooth texels along the open-socket lower waterline rim (Gu Changqing only)
+	if (has_open_eyesocket) {
+		float lo_waterline = smoothstep(1.583, 1.588, v_head_rest_m.y) * (1.0 - smoothstep(1.594, 1.599, v_head_rest_m.y))
+			* smoothstep(0.084, 0.094, v_head_rest_m.z)
+			* smoothstep(0.012, 0.018, abs(v_head_rest_m.x)) * (1.0 - smoothstep(0.048, 0.056, abs(v_head_rest_m.x)));
+		if (lo_waterline > 0.01 && max_rgb < 0.28) {
+			float dark_w = lo_waterline * (1.0 - smoothstep(0.08, 0.28, max_rgb));
+			col = mix(col, vec3(0.46, 0.33, 0.28), dark_w * 0.88);
+		}
 	}
 	if (teal_cloth_mask > 0.01 && ink_celadon_grade > 0.01) {
 		float luma = dot(col, vec3(0.299, 0.587, 0.114));
@@ -152,6 +158,20 @@ void fragment() {
 	metal = mix(metal, 0.0, clamp(face_mask + hair_mask + v_cloth_mask * 0.7, 0.0, 1.0));
 
 	vec3 n_geom = normalize(NORMAL);
+	if (v_cloth_mask > 0.12 && face_mask < 0.05) {
+		vec3 v_cam = (PROJECTION_MATRIX[3][3] > 0.5) ? vec3(0.0, 0.0, 1.0) : normalize(-VERTEX);
+		vec3 n_face_raw = cross(dFdx(VERTEX), dFdy(VERTEX));
+		float nf_len2 = dot(n_face_raw, n_face_raw);
+		if (nf_len2 > 1e-12) {
+			vec3 n_face = n_face_raw * inversesqrt(nf_len2);
+			if (dot(n_face, v_cam) < 0.0) {
+				n_face = -n_face;
+			}
+			if (dot(n_geom, n_face) < -0.02) {
+				n_geom = normalize(mix(n_face, -n_geom, 0.30));
+			}
+		}
+	}
 	vec3 n_out = n_geom;
 	if (has_normal_tex && normal_strength > 0.01) {
 		vec2 ts_xy = texture(normal_tex, UV).rg * 2.0 - 1.0;
@@ -168,8 +188,17 @@ void fragment() {
 		col = mix(col, vec3(0.34, 0.52, 0.54), occlusion_tint * 0.45);
 	}
 
+	// Mineral palette anti-fluorescent guard (prevents cmax >= 245/255 && sat >= 0.92 under overlapping warm/cool lights)
+	float c_max_f = max(col.r, max(col.g, col.b));
+	float c_min_f = min(col.r, min(col.g, col.b));
+	float sat_f = (c_max_f - c_min_f) / max(c_max_f, 0.001);
+	if (sat_f > 0.78) {
+		float luma_f = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(vec3(luma_f), col, 0.78 / sat_f);
+	}
+
 	NORMAL = n_out;
-	ALBEDO = clamp(col, vec3(0.014), vec3(0.92));
+	ALBEDO = clamp(col, vec3(0.014), vec3(0.89));
 	ROUGHNESS = rough;
 	METALLIC = metal * 0.88;
 	v_specular = mix(mix(0.34, 0.24, face_mask), 0.18, v_cloth_mask * 0.8 + hair_mask * 0.6);

@@ -27,10 +27,10 @@
     }
   ],
   "total_this_revision": 90,
-  "validation_status": "Passed v3 audit remediation (2026-12-03): separated eyeballs + 3D eyelid geometry + 6 morph targets + 87-bone rig + per-finger sword grip + LOD0/1/2",
+  "validation_status": "Passed v0.9.1 M2 full audit remediation (2026-12-04): pre-bind clay proportion/shoulder/facet calibration + 100%-protected LOD0/1/2 3D eyelid closure + harmonic 4K eye-oval skin inpaint + tunic-skirt coaxial inner-lining pairing + 87-bone rig + 3D hilt per-finger contact + watertight LOD0/1/2 + 120Hz sole grounding",
   "final_file": "project/assets/models/characters/gu_changqing.glb",
-  "bytes": 18135000,
-  "sha256": "868f7b2aa50b1c939e19f3edf4604f230d26aa26df61b5a91249ce087f2e2359",
+  "bytes": 16733120,
+  "sha256": "1c5f2d93ef4fe463103bfa2b7c223473c3d1a55eb9e21d381819ab8befb821b4",
   "adjustments": {
     "AIGC": "{\"Label\":\"1\",\"ContentProducer\":\"91110108MACGQFC964\",\"ProduceID\":\"046f0f95-870c-48d2-bd20-e580a2bee234\",\"ReservedCode1\":\"\",\"ContentPropagator\":\"91110108MACGQFC964\",\"PropagateID\":\"046f0f95-870c-48d2-bd20-e580a2bee234\",\"ReservedCode2\":\"\"}",
     "local_adjustment": {
@@ -49,30 +49,30 @@
       "script": "assets_src/characters/gu_changqing/tripo-20261203/processing/upgrade_gu_v3_blender.py",
       "blender_version": "4.2.3 LTS",
       "features": [
-        "Separated painted eye polygons and extruded 2.0mm posterior palpebral rim loops with zero-violation tilted orbital GuEyeballs (2128 tris, Eye_L/Eye_R bones)",
-        "Authored 6 glTF Morph Targets (blink_L, blink_R, squint, brow_down, brow_up, mouth_smile) plus pure-translation Eyelid_Upper/Lower_L/R, Brow_L/R, MouthCorner_L/R bones for GLES3/WebGL2 compatibility",
-        "Added 4-bone Ponytail_1..4 chain (with sculpted hair strand grooves) and 8 split-hem auxiliary bones (Hem_Front/Back/SideL/SideR_1..2), totaling 87 bones, with smoothed shoulder/armpit/elbow/thigh skin weights",
-        "Baked 4K ORM nasal/orbital/chin cavity AO + thinned front temple hair wisps + grip_ref per-finger 3-phalanx right-hand sword grip action",
-        "Built silhouette-preserving GuBody_LOD0 (94422 tris), GuBody_LOD1 (31159 tris), and GuBody_LOD2 (17940 tris)"
+        "Pre-bind neutral-clay calibration BEFORE skinning: welded UV-seam splits, cleared custom split normals, refined cranial cage (~7.35 heads), re-segmented chest-belt-pelvis proportions (belt Y~0.995..1.065m, chest >=280mm), raised/widened clavicle-acromion support (rest slope 12.6 deg, idle slope 17.2 deg), and +13mm anterior pectoral fullness",
+        "Subdivided coarse mandible edges, applied volume-preserving Taubin smoothing + opposite-chord dihedral relaxation, regularized palpebral loops onto smooth parametric curves with 2.2mm posterior rim + tilted orbital GuEyeballs (2128 tris) + harmonic 4K eye-oval skin inpaint",
+        "Calibrated locked Character-Space pure-translation Eyelid_Upper/Lower_L/R weights (Upper=(0,-7,+1)mm, Lower=(0,+3,+1)mm) + 6 glTF Morph Targets achieving 0.00 mm^2 peek-through and 0.042mm AP Z-step across LOD0/LOD1/LOD2",
+        "Applied Z>=0.44m tunic-skirt-only bridge smoothing, lower free-hem Hem_Front/Back/SideL/SideR_1..2 weights, KDTree coaxial inner-lining pairing (2001 verts), and 4-bone Ponytail_1..4 chain (87 total bones)",
+        "Built watertight GuBody_LOD0 (95420 tris), GuBody_LOD1 (31488 tris), and GuBody_LOD2 (18128 tris) with 56 open eye-socket boundary edges and 0 non-manifold edges, preserving glTF Tripo+AIGC metadata"
       ]
     },
     "ground_adjustment": {
-      "description": "At each hip translation key, raise the root only as required to keep lowest foot vertex at least 4mm above flat ground. Grounded martial stances & planted-foot locks baked in gu_wuxia_anims.res.",
+      "description": "Post-export 120Hz sub-frame skinned boot-sole clamp across LOD0/1/2 keeping lowest vertex >= +2.0mm above Y=0; 3D Qingfeng hilt per-finger surface contact & biomechanical wrist/arm joint-clamped combos baked via tools/build_gu_martial_anims.gd into gu_wuxia_anims.res.",
       "clips": [
         {
           "clip": "run",
           "keyframes": 31,
-          "max_height_correction_m": 0.017126159605661936
+          "max_height_correction_m": 0.019756
         },
         {
           "clip": "walk",
           "keyframes": 57,
-          "max_height_correction_m": 0.012391243428707495
+          "max_height_correction_m": 0.009811
         },
         {
           "clip": "idle",
           "keyframes": 369,
-          "max_height_correction_m": 0.015121380137339168
+          "max_height_correction_m": 0.012529
         }
       ]
     }
@@ -100,8 +100,8 @@
       "sha256": "c3d0d029755a97cc92aa60ff27a17c9c22d157255760e96fe8f61f09de3d380e"
     },
     "processing/upgrade_gu_v3_blender.py": {
-      "bytes": 66554,
-      "sha256": "6d31a8c52b16a4205c5db6fd12346762bbb42ec24e1c77236b7b46ce787725c1"
+      "bytes": 118088,
+      "sha256": "a6f1169fc07b01aee0e92aea74c986be4b29ab20fd85d4930aff734d31a922df"
     }
   }
 }

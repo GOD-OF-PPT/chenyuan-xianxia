@@ -20,6 +20,7 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -28,9 +29,9 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SRC_DIR = Path(__file__).resolve().parent
-TEX_TMP_DIR = Path("/tmp/gu_wpn_pbr_tex")
+TEX_TMP_DIR = Path(os.environ.get("CHENYUAN_SCRATCH_DIR", str(Path.home() / ".gemini" / "jetski" / "scratch"))) / "gu_wpn_pbr_tex"
 OUT_WPN_DIR = REPO_ROOT / "project" / "assets" / "models" / "weapons"
-BLENDER_BIN = Path(os.environ.get("BLENDER_BIN", "/tmp/gu_stage1_tools/blender-4.2.3-linux-x64/blender"))
+BLENDER_BIN = Path(os.environ.get("BLENDER_BIN") or shutil.which("blender") or "blender")
 
 
 def generate_pbr_textures(tex_dir: Path) -> None:

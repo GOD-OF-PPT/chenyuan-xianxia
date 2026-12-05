@@ -203,13 +203,58 @@ func _run_all() -> void:
 
 	var out_dir: String = OS.get_environment("GU_V3_OUT")
 	if out_dir.is_empty():
-		out_dir = "/home/antigravity/.gemini/jetski/scratch/gu_v3_audit_suite"
+		out_dir = ProjectSettings.globalize_path("user://gu_v3_audit_suite")
+	var shard: String = OS.get_environment("GU_V3_SHARD").strip_edges()
+	if shard.is_empty():
+		shard = "all"
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	for sub: String in ["eye_grip", "draw_60", "combo_60", "filter_ab", "physics_60", "env_lod"]:
+	for sub: String in ["eye_grip", "draw_60", "combo_60", "filter_ab", "physics_60", "env_lod", "m2_ortho", "m2_clay"]:
 		DirAccess.make_dir_recursive_absolute(out_dir.path_join(sub))
 
 	var telemetry: Dictionary = {}
+	var p1_json_path: String = out_dir.path_join("gu_v3_telemetry_part1.json")
+	if FileAccess.file_exists(p1_json_path):
+		var parsed_v: Variant = JSON.parse_string(FileAccess.get_file_as_string(p1_json_path))
+		if parsed_v is Dictionary:
+			telemetry.merge(parsed_v as Dictionary, true)
 
+	if shard == "all" or shard == "part1":
+		await _run_part1(out_dir, telemetry)
+		await _run_part1_phys(out_dir, telemetry)
+		if shard == "part1":
+			var fp1: FileAccess = FileAccess.open(p1_json_path, FileAccess.WRITE)
+			if fp1 != null:
+				fp1.store_string(JSON.stringify(telemetry, "\t"))
+				fp1.close()
+			print("GU_V3_AUDIT_SUITE_PART1_COMPLETE -> ", out_dir)
+			quit(0)
+			return
+	elif shard == "part1_phys":
+		await _run_part1_phys(out_dir, telemetry)
+		var fp1b: FileAccess = FileAccess.open(p1_json_path, FileAccess.WRITE)
+		if fp1b != null:
+			fp1b.store_string(JSON.stringify(telemetry, "\t"))
+			fp1b.close()
+		print("GU_V3_AUDIT_SUITE_PART1_PHYS_COMPLETE -> ", out_dir)
+		quit(0)
+		return
+	elif shard == "part2_with_phys":
+		await _run_part1_phys(out_dir, telemetry)
+		await _run_part2(out_dir, telemetry)
+
+	if shard == "all" or shard == "part2":
+		await _run_part2(out_dir, telemetry)
+
+	var f_json: FileAccess = FileAccess.open(out_dir.path_join("gu_v3_telemetry.json"), FileAccess.WRITE)
+	if f_json != null:
+		f_json.store_string(JSON.stringify(telemetry, "\t"))
+		f_json.close()
+
+	print("GU_V3_AUDIT_SUITE_COMPLETE -> ", out_dir)
+	quit(0)
+
+
+func _run_part1(out_dir: String, telemetry: Dictionary) -> void:
 	# =========================================================================
 	# PART 1: Eye/Face (3 angles x 5 states) & Right-Hand Grip (3 angles x 4 states)
 	# =========================================================================
@@ -501,6 +546,8 @@ func _run_all() -> void:
 	svp3s.queue_free()
 	await process_frame
 
+
+func _run_part1_phys(out_dir: String, telemetry: Dictionary) -> void:
 	# =========================================================================
 	# PART 4: 60 FPS Ponytail & Split-Hem Physics (Sprint->Stop + ±90° Sharp Turns + Freeze) (#6)
 	# =========================================================================
@@ -562,6 +609,8 @@ func _run_all() -> void:
 	svp4s.queue_free()
 	await process_frame
 
+
+func _run_part2(out_dir: String, telemetry: Dictionary) -> void:
 	# =========================================================================
 	# PART 5: LOD0 / LOD1 / LOD2 Studio Comparison + Live Showcase + Live Town & Cave Telemetry (#7 & #8)
 	# =========================================================================
@@ -761,10 +810,171 @@ func _run_all() -> void:
 	world.queue_free()
 	await process_frame
 
-	var f_json: FileAccess = FileAccess.open(out_dir.path_join("gu_v3_telemetry.json"), FileAccess.WRITE)
-	if f_json != null:
-		f_json.store_string(JSON.stringify(telemetry, "\t"))
-		f_json.close()
+	for sub_m2: String in ["m2_ortho", "m2_clay"]:
+		DirAccess.make_dir_recursive_absolute(out_dir.path_join(sub_m2))
 
-	print("GU_V3_AUDIT_SUITE_COMPLETE -> ", out_dir)
-	quit(0)
+	# =========================================================================
+	# PART 6: M2 Unified-Camera Clay Before/After, Full Action Ortho Matrix (Front/Side/Back) & Alpha=0 Pixel-Diff Gate
+	# =========================================================================
+	# 6a) Alpha=0.0 vs Hidden-Actor Pixel-Diff Gate (with shadows ON + ContactShadowDisc ON!)
+	var st_a0: Dictionary = _build_studio_world(Vector2i(640, 640), Color(0.46, 0.48, 0.50), true)
+	var svp_a0: SubViewport = st_a0["svp"] as SubViewport
+	var w3d_a0: Node3D = st_a0["w3d"] as Node3D
+	var rig_a0: TripoCharacterRig3D = st_a0["rig"] as TripoCharacterRig3D
+	var cam_a0: Camera3D = st_a0["cam"] as Camera3D
+	var disc_a0: MeshInstance3D = w3d_a0.get_node_or_null("ContactShadowDisc") as MeshInstance3D
+	var disc_mat_a0: ShaderMaterial = null
+	if disc_a0 != null and disc_a0.material_override is ShaderMaterial:
+		disc_mat_a0 = (disc_a0.material_override as ShaderMaterial).duplicate() as ShaderMaterial
+		disc_a0.material_override = disc_mat_a0
+	cam_a0.look_at_from_position(Vector3(0.45, 1.15, 2.85), Vector3(0.0, 0.88, 0.0), Vector3.UP)
+	rig_a0.force_unsheathed_override = 1
+	rig_a0.draw_progress_u = 1.0
+	rig_a0.force_instant_pose = true
+	rig_a0.step_rig("idle", 0.4, 0.0, 1, 0.0, 0.0, 0.0, 0.0)
+	if disc_mat_a0 != null:
+		disc_mat_a0.set_shader_parameter("roof_alpha", 0.0)
+	if disc_a0 != null:
+		disc_a0.visible = false
+	await _wait_draw(3)
+	var img_alpha0: Image = svp_a0.get_texture().get_image()
+	img_alpha0.convert(Image.FORMAT_RGB8)
+	img_alpha0.save_png("%s/m2_ortho/alpha0_actor.png" % out_dir)
+
+	rig_a0.visible = false
+	await _wait_draw(3)
+	var img_hidden: Image = svp_a0.get_texture().get_image()
+	img_hidden.convert(Image.FORMAT_RGB8)
+	img_hidden.save_png("%s/m2_ortho/hidden_actor.png" % out_dir)
+
+	var d_bytes_a: PackedByteArray = img_alpha0.get_data()
+	var d_bytes_b: PackedByteArray = img_hidden.get_data()
+	var max_px_diff: int = 0
+	var diff_px_cnt: int = 0
+	var n_px: int = int(d_bytes_a.size() / 3.0)
+	for pi: int in range(n_px):
+		var dr: int = absi(int(d_bytes_a[pi * 3]) - int(d_bytes_b[pi * 3]))
+		var dg: int = absi(int(d_bytes_a[pi * 3 + 1]) - int(d_bytes_b[pi * 3 + 1]))
+		var db: int = absi(int(d_bytes_a[pi * 3 + 2]) - int(d_bytes_b[pi * 3 + 2]))
+		var dm: int = maxi(dr, maxi(dg, db))
+		if dm > 0:
+			diff_px_cnt += 1
+			if dm > max_px_diff:
+				max_px_diff = dm
+	telemetry["alpha0_vs_hidden_max_abs_pixel_diff"] = max_px_diff
+	telemetry["alpha0_vs_hidden_diff_pixel_count"] = diff_px_cnt
+	if disc_a0 != null:
+		disc_a0.material_override = null
+	svp_a0.queue_free()
+	await process_frame
+
+	# 6b) Unified-Camera Clay Renders matching unified_ortho_camera_specs.json (Fullbody 720x1280, Face 800x800, Eye Macro 900x450)
+	var st_clay: Dictionary = _build_studio_world(Vector2i(720, 1280), Color(94.0 / 255.0, 96.0 / 255.0, 98.0 / 255.0), false)
+	var svp_clay: SubViewport = st_clay["svp"] as SubViewport
+	var rig_clay: TripoCharacterRig3D = st_clay["rig"] as TripoCharacterRig3D
+	var cam_clay: Camera3D = st_clay["cam"] as Camera3D
+	var sun_clay: DirectionalLight3D = st_clay["sun"] as DirectionalLight3D
+	rig_clay.lod_override = 0
+	var clay_mat: StandardMaterial3D = StandardMaterial3D.new()
+	clay_mat.albedo_color = Color(0.68, 0.69, 0.70)
+	clay_mat.roughness = 0.62
+	clay_mat.metallic = 0.0
+	for si_c: int in range(rig_clay.lod_meshes[0].mesh.get_surface_count()):
+		rig_clay.lod_meshes[0].set_surface_override_material(si_c, clay_mat)
+	if rig_clay.eyeballs_mesh_inst != null:
+		var eye_clay: StandardMaterial3D = StandardMaterial3D.new()
+		eye_clay.albedo_color = Color(0.46, 0.48, 0.50)
+		eye_clay.roughness = 0.35
+		for esi_c: int in range(rig_clay.eyeballs_mesh_inst.mesh.get_surface_count()):
+			rig_clay.eyeballs_mesh_inst.set_surface_override_material(esi_c, eye_clay)
+	if rig_clay.scabbard_mesh_node != null:
+		rig_clay.scabbard_mesh_node.visible = false
+	if rig_clay.weapon_mesh_node != null:
+		rig_clay.weapon_mesh_node.visible = false
+
+	rig_clay.skeleton.reset_bone_poses()
+	rig_clay.expression_override = "neutral"
+	rig_clay._step_facial_morph_targets("idle", 0.0)
+	cam_clay.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam_clay.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam_clay.size = 1.92
+	for fb_def: Array in [["front", 0.0], ["right_side", -90.0], ["back", 180.0]]:
+		var yr_c: float = deg_to_rad(float(fb_def[1]))
+		var tgt_fb: Vector3 = Vector3(0.0, 0.90, 0.0)
+		cam_clay.look_at_from_position(tgt_fb + Vector3(sin(yr_c) * 4.0, 0.0, cos(yr_c) * 4.0), tgt_fb, Vector3.UP)
+		sun_clay.rotation_degrees = Vector3(-34.0, float(fb_def[1]) - 32.0, 0.0)
+		await _wait_draw(3)
+		svp_clay.get_texture().get_image().save_png("%s/m2_clay/clay_fullbody_rest_%s.png" % [out_dir, str(fb_def[0])])
+
+	svp_clay.size = Vector2i(800, 800)
+	cam_clay.size = 0.26
+	for fc_def: Array in [["front", 0.0], ["three_quarter_35", -35.0], ["right_side", -90.0]]:
+		var yr_f: float = deg_to_rad(float(fc_def[1]))
+		var tgt_fc: Vector3 = Vector3(0.0, 1.565, 0.0)
+		cam_clay.look_at_from_position(tgt_fc + Vector3(sin(yr_f) * 2.0, 0.0, cos(yr_f) * 2.0), tgt_fc, Vector3.UP)
+		sun_clay.rotation_degrees = Vector3(-28.0, float(fc_def[1]) - 28.0, 0.0)
+		await _wait_draw(3)
+		svp_clay.get_texture().get_image().save_png("%s/m2_clay/clay_face_closeup_%s.png" % [out_dir, str(fc_def[0])])
+
+	svp_clay.size = Vector2i(900, 450)
+	cam_clay.keep_aspect = Camera3D.KEEP_WIDTH
+	cam_clay.size = 0.125
+	(st_clay["env"] as Environment).background_color = Color(115.0 / 255.0, 116.0 / 255.0, 117.0 / 255.0)
+	for em_def: Array in [["open_00", "neutral"], ["half_05", "blink_half"], ["closed_10", "blink_closed"]]:
+		rig_clay.skeleton.reset_bone_poses()
+		rig_clay.expression_override = str(em_def[1])
+		rig_clay._step_facial_morph_targets("idle", 0.0)
+		var tgt_em: Vector3 = Vector3(0.0, 1.596, 0.0)
+		cam_clay.look_at_from_position(tgt_em + Vector3(0.0, 0.0, 2.0), tgt_em, Vector3.UP)
+		sun_clay.rotation_degrees = Vector3(-26.0, -24.0, 0.0)
+		await _wait_draw(3)
+		svp_clay.get_texture().get_image().save_png("%s/m2_clay/clay_eyelid_macro_%s.png" % [out_dir, str(em_def[0])])
+
+	svp_clay.queue_free()
+	await process_frame
+
+	# 6c) Full Action Ortho Matrix (Front / Right-Side / Back) across idle, walk, run, slash, draw_u034, draw_u078, cast, hit, down!
+	var st_act: Dictionary = _build_studio_world(Vector2i(420, 560), Color(0.46, 0.48, 0.50), true)
+	var svp_act: SubViewport = st_act["svp"] as SubViewport
+	var rig_act: TripoCharacterRig3D = st_act["rig"] as TripoCharacterRig3D
+	var cam_act: Camera3D = st_act["cam"] as Camera3D
+	var sun_act: DirectionalLight3D = st_act["sun"] as DirectionalLight3D
+	rig_act.lod_override = 0
+	cam_act.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam_act.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam_act.size = 2.08
+
+	var action_cards: Array[Array] = [
+		["idle_sheathed", "idle", 0, 0.40, 0.0],
+		["walk_unsheathed", "walk", 1, 0.28, 1.0],
+		["run_unsheathed", "run", 1, 0.22, 1.0],
+		["draw_u034", "idle", 1, 0.40, 0.34],
+		["draw_u078", "idle", 1, 0.40, 0.78],
+		["slash_peak", "slash", 1, 1.92, 1.0],
+		["cast_mudra", "cast_loop", 1, 0.35, 1.0],
+		["hit_recoil", "hit", 1, 0.20, 1.0],
+		["down_kneel", "down", 1, 0.30, 1.0],
+	]
+	for ac_def: Array in action_cards:
+		var a_tag: String = str(ac_def[0])
+		rig_act.force_instant_pose = true
+		rig_act.force_unsheathed_override = int(ac_def[2])
+		rig_act.draw_progress_u = float(ac_def[4])
+		rig_act.step_rig(str(ac_def[1]), float(ac_def[3]), 0.0, 1, 0.0, 1.0, 0.0, 0.0)
+		var imgs_fsb: Array[Image] = []
+		for vw_def: Array in [["front", 12.0], ["side", -88.0], ["back", 168.0]]:
+			var yr_a: float = deg_to_rad(float(vw_def[1]))
+			var tgt_a: Vector3 = Vector3(0.0, 0.94, 0.0)
+			cam_act.look_at_from_position(tgt_a + Vector3(sin(yr_a) * 5.0, 0.25, cos(yr_a) * 5.0), tgt_a, Vector3.UP)
+			sun_act.rotation_degrees = Vector3(-36.0, float(vw_def[1]) - 32.0, 0.0)
+			await _wait_draw(2)
+			var im_v: Image = svp_act.get_texture().get_image()
+			im_v.convert(Image.FORMAT_RGB8)
+			imgs_fsb.append(im_v)
+		var trio_im: Image = Image.create(1260, 560, false, Image.FORMAT_RGB8)
+		for vi_t: int in range(3):
+			trio_im.blit_rect(imgs_fsb[vi_t], Rect2i(0, 0, 420, 560), Vector2i(vi_t * 420, 0))
+		trio_im.save_png("%s/m2_ortho/act_%s_fsb.png" % [out_dir, a_tag])
+
+	svp_act.queue_free()
+	await process_frame

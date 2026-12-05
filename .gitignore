@@ -17,3 +17,6 @@ user_saves/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Agent workspace metadata (never commit)
+.agents/

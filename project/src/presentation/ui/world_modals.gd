@@ -1008,13 +1008,16 @@ func _refresh_brew_phase_badges(cur_stage: int) -> void:
 func _process(delta: float) -> void:
 	if not visible or not _brew_running:
 		return
-	if delta < 4.5:
-		delta = minf(delta, 0.12)
+	# Clamp real engine frame spikes (tab suspend / lag), while allowing deterministic programmatic stepping without magic numbers
+	if is_equal_approx(delta, get_process_delta_time()):
+		delta = minf(delta, 0.08)
 
 	_brew_mudra_calm_timer = maxf(0.0, _brew_mudra_calm_timer - delta)
-	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+	var k_left: Key = int(InputRouter.keybinds.get("move_left", KEY_A)) as Key
+	var k_right: Key = int(InputRouter.keybinds.get("move_right", KEY_D)) as Key
+	if Input.is_physical_key_pressed(k_left) or Input.is_physical_key_pressed(KEY_LEFT):
 		_brew_heat = clampf(_brew_heat - delta * 0.56, 0.0, 1.0)
-	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+	if Input.is_physical_key_pressed(k_right) or Input.is_physical_key_pressed(KEY_RIGHT):
 		_brew_heat = clampf(_brew_heat + delta * 0.56, 0.0, 1.0)
 
 	# 炉内灵火呼吸涌动（施展凝丹手印后平抑波动）
@@ -2093,7 +2096,9 @@ func _input(event: InputEvent) -> void:
 			var kev_b: InputEventKey = event as InputEventKey
 			if kev_b.pressed and not kev_b.echo:
 				var kc_b: Key = kev_b.physical_keycode if kev_b.physical_keycode != KEY_NONE else kev_b.keycode
-				if kc_b == KEY_E or kc_b == KEY_W:
+				var k_mudra_e: Key = int(InputRouter.keybinds.get("skill_e", KEY_E)) as Key
+				var k_mudra_w: Key = int(InputRouter.keybinds.get("move_up", KEY_W)) as Key
+				if kc_b == k_mudra_e or kc_b == k_mudra_w:
 					_cast_brew_stabilize_mudra()
 					get_viewport().set_input_as_handled()
 					return
