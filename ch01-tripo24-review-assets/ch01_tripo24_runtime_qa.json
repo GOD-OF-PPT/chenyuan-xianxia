@@ -9,7 +9,7 @@
       ],
       "bones": 65,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0.005,
+      "ground_min_y_m": 0.018,
       "ground_ok": true,
       "has_dorsal_socket": false,
       "has_scabbard": false,
@@ -32,7 +32,7 @@
       ],
       "bones": 65,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0.006,
+      "ground_min_y_m": 0.012,
       "ground_ok": true,
       "has_dorsal_socket": false,
       "has_scabbard": false,
@@ -55,7 +55,7 @@
       ],
       "bones": 65,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0.007,
+      "ground_min_y_m": 0.008,
       "ground_ok": true,
       "has_dorsal_socket": false,
       "has_scabbard": false,
@@ -86,7 +86,7 @@
       ],
       "bones": 87,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0,
+      "ground_min_y_m": 0.007,
       "ground_ok": true,
       "has_dorsal_socket": true,
       "has_scabbard": true,
@@ -108,7 +108,7 @@
       ],
       "bones": 65,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0.004,
+      "ground_min_y_m": 0.012,
       "ground_ok": true,
       "has_dorsal_socket": false,
       "has_scabbard": false,
@@ -129,7 +129,7 @@
       ],
       "bones": 65,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0.005,
+      "ground_min_y_m": 0.006,
       "ground_ok": true,
       "has_dorsal_socket": false,
       "has_scabbard": false,
@@ -150,7 +150,7 @@
       ],
       "bones": 65,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0.006,
+      "ground_min_y_m": 0.007,
       "ground_ok": true,
       "has_dorsal_socket": false,
       "has_scabbard": false,
@@ -173,7 +173,7 @@
       ],
       "bones": 65,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0.006,
+      "ground_min_y_m": 0.016,
       "ground_ok": true,
       "has_dorsal_socket": false,
       "has_scabbard": true,
@@ -196,7 +196,7 @@
       ],
       "bones": 65,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0.005,
+      "ground_min_y_m": 0.012,
       "ground_ok": true,
       "has_dorsal_socket": true,
       "has_scabbard": false,
@@ -221,7 +221,7 @@
       "bones": 41,
       "down_zero_dt_ok": true,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": -0.053,
+      "ground_min_y_m": 0.014,
       "ground_ok": true,
       "has_vfx_sockets": true,
       "lod_tris": [
@@ -241,7 +241,7 @@
       "bones": 43,
       "down_zero_dt_ok": true,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": -0.022,
+      "ground_min_y_m": 0.008,
       "ground_ok": true,
       "has_vfx_sockets": true,
       "lod_tris": [
@@ -261,7 +261,7 @@
       "bones": 39,
       "down_zero_dt_ok": true,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": -0.033,
+      "ground_min_y_m": 0.01,
       "ground_ok": true,
       "has_vfx_sockets": true,
       "lod_tris": [
@@ -281,7 +281,7 @@
       "bones": 33,
       "down_zero_dt_ok": true,
       "forward_plus_z_ok": true,
-      "ground_min_y_m": 0.002,
+      "ground_min_y_m": 0.008,
       "ground_ok": true,
       "has_vfx_sockets": true,
       "lod_tris": [
@@ -313,7 +313,7 @@
       "ok": true
     },
     "arch_yaolu_main_hall": {
-      "ground_min_y_m": 0,
+      "ground_min_y_m": 0.005,
       "ground_ok": true,
       "lod_tris": [
         15648,
@@ -340,7 +340,7 @@
       "ok": true
     },
     "prop_shen_herb_basket": {
-      "ground_min_y_m": -0.269,
+      "ground_min_y_m": -0.267,
       "ground_ok": true,
       "lod_tris": [
         20844,
@@ -408,17 +408,19 @@
     "cangmu_cave": {
       "draw_calls": 354,
       "primitives": 433537,
-      "process_ms": 4467.58,
+      "process_ms": 4853.04,
       "stele_collision_ok": true
     },
     "qinglan_pass": {
       "draw_calls": 368,
       "primitives": 604539,
-      "process_ms": 5671.98,
+      "process_ms": 6147.48,
       "stele_collision_ok": true
     },
     "stele_collisions_ok": true,
     "tingyu_town": {
+      "bridge_3d_max_err_m": 0,
+      "bridge_3d_min_head_clear_m": 1.78,
       "bridge_end_pos": [
         1165,
         1300
@@ -427,7 +429,7 @@
       "draw_calls": 461,
       "landmarks_lod_registered": 4,
       "primitives": 529849,
-      "process_ms": 6011.48
+      "process_ms": 6777.48
     }
   },
   "failures": [],
@@ -1104,6 +1106,6 @@
     }
   },
   "compose_failures": [],
-  "build_tag": "caa2b36a",
-  "commit_sha": "caa2b36a9b495e31099ddfc1fcfc32de224668cf"
+  "build_tag": "2613cc52",
+  "commit_sha": "2613cc52905ab28030a6ec5b840f7234f1329d6b"
 }
