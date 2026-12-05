@@ -1,0 +1,18 @@
+{
+  "source_sha256": "81a532298f4f022b629a897f8482a8d0446eed613f14914e73905ea30d18c9c0",
+  "download_sha256": "81a532298f4f022b629a897f8482a8d0446eed613f14914e73905ea30d18c9c0",
+  "bytes_identical": true,
+  "original_download_path": "tingyu_A_prop_corrupt_sludge_barrel_source.glb",
+  "model_task_id": "bcba2034-c520-4a18-8aa9-11cd1500749e",
+  "reference_task_id": "d6a96e10-b8e8-4c01-b77b-389774f2b16d",
+  "source_metadata": {
+    "asset": {
+      "version": "2.0",
+      "generator": "Tripo"
+    },
+    "aigc_present": false,
+    "produce_id_present": false,
+    "action": "Originalvendorbytespreserved;absentfieldsnotfabricated"
+  },
+  "checked_at": "2026-12-05T12:37:26.034790+00:00"
+}

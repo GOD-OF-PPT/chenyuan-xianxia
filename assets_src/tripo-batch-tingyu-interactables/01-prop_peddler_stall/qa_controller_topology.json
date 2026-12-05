@@ -1,0 +1,29 @@
+{
+  "file": "prop_peddler_stall_source.glb",
+  "bounds_coordinate_space": "World after original scene transforms; unmodified source units",
+  "bounds_min": [
+    -0.4999999701976776,
+    0.0,
+    -0.3005073368549347
+  ],
+  "bounds_max": [
+    0.4999999701976776,
+    0.47445833683013916,
+    0.3005073368549347
+  ],
+  "size_xyz": [
+    0.9999999403953552,
+    0.47445833683013916,
+    0.6010146737098694
+  ],
+  "position_weld_tolerance": 1e-06,
+  "triangles": 74824,
+  "boundary_edges": 0,
+  "nonmanifold_edges": 0,
+  "near_zero_area_triangles": 0,
+  "connected_components": 1,
+  "component_vertex_counts_descending": [
+    37288
+  ],
+  "interpretation": "Topology evidence supports rendered underside/part-contact assessment. Distinct touching props or decorative holes require visual review; not an automatic one-component requirement. Target game dimensions are not baked into source."
+}

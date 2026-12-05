@@ -1,0 +1,177 @@
+{
+  "asset_id": "prop_yaolu_counter",
+  "source_file": "prop_yaolu_counter_source.glb",
+  "generated_date": "2026-12-05",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 80000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "tasks": {
+    "image_task_id": "f4aa33d7-04fb-481f-836e-31da3282461d",
+    "model_task_id": "06dce4c5-b2ec-403b-98dd-ef1cd665b567",
+    "export_task_id": null
+  },
+  "task_notes": null,
+  "reference_attempts": [],
+  "model_attempts": [],
+  "original_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an ancient Chinese Song-Ming traditional herbalist apothecary wooden shop counter on a plain neutral middle-grey studio background. Sturdy dark aged elm-wood counter cabinet (2.25m wide, 1.3m tall, 0.88m deep) featuring neat rows of small square carved herb drawer fronts with aged brass ring pulls, a thick worn timber tabletop holding two lidded celadon stoneware medicine jars on the left, a small traditional brass balance scale with folded kraft herb packets in the center, and a heavy antique bronze mortar and pestle on the right. Flat closed bottom resting cleanly at ground level, authentic weathered wood grain, celadon glaze, and antique brass 4K PBR textures, soft even studio lighting, no characters, no extra floor slab or display stand.",
+  "actual_reference_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an ancient Chinese Song-Ming traditional herbalist apothecary wooden shop counter on a plain neutral middle-grey studio background. Sturdy dark aged elm-wood counter cabinet (2.25m wide, 1.3m tall, 0.88m deep) featuring neat rows of small square carved herb drawer fronts with aged brass ring pulls, a thick worn timber tabletop holding two lidded celadon stoneware medicine jars on the left, a small traditional brass balance scale with folded kraft herb packets in the center, and a heavy antique bronze mortar and pestle on the right. Flat closed bottom resting cleanly at ground level, authentic weathered wood grain, celadon glaze, and antique brass 4K PBR textures, soft even studio lighting, no characters, no extra floor slab or display stand. Keep the entire counter, all bottom corners, full rear edge and every tabletop object fully inside frame with generous empty grey margins. Show exactly TWO separate lidded celadon medicine jars on the left, one recognizable traditional brass balance scale with two hanging pans and folded kraft herb packets in the center, and one heavy antique bronze mortar with its pestle resting inside on the right. All accessories rest on and touch the tabletop. The cabinet is broad and horizontally proportioned, with many neat square herb-drawer fronts and individual aged brass ring pulls. No written labels. The flat closed cabinet bottom is required; no added plinth, stand or street floor. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture.",
+  "actual_reference_edit_prompt": null,
+  "reference_edit_input_task": null,
+  "source_preservation": "Original Studio export bytes unchanged. No mesh/scale/orientation/material/texture edits; preserve all existing originalAI identifiers.",
+  "original_asset_metadata": {
+    "version": "2.0",
+    "generator": "Tripo"
+  },
+  "metadata_observation": "Originalvendorstaticexportassetversion2/generatorTripo;AIGC/ProduceIDabsentintheoriginal,noinjection/removalperformed. UI taskreference plusoriginaldownloadSHA retained.",
+  "target_dimensions_m_xyz": [
+    2.25,
+    1.32,
+    0.88
+  ],
+  "runtime_lod_budget": {
+    "LOD0": 3400,
+    "LOD1": 1200
+  },
+  "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative.",
+  "credits_actual": 70,
+  "quality_review": {
+    "cabinet": "broad aged wood, square fronts and brass ring pulls; enclosed sides/back/bottom",
+    "jars": "exactly two separately readable lidded celadon jars",
+    "balance": "base/upright/crossbeam/supports/two suspended pans, no floating loose pan",
+    "herb_packets": "folded stack grounded on tabletop",
+    "mortar_pestle": "both present on right, pestle rests in mortar",
+    "unrelated_additions": "no extra display stand, human or text labels"
+  },
+  "controller_acceptance": {
+    "sha256": "32ff29e64a090bf673fe8eb18f550590e74295e6ea263f9b9b2e3f75aa6409ee",
+    "verified_at": "2026-12-05T12:15:04.414389+00:00",
+    "evidence": "qa_controller.json and per-item rendered/numerical QA in this directory",
+    "visual_review": "Controllerinspected8views includingclosedbottom andlowangle:2liddedjars,dualpanbalanceandstand,foldedpackets,mortar/pestle,drawerfronts/brassringscomplete. 0boundary/nonmanifold. Oneadditional4vertex~1.43mmsolidcomponentlieswithincabinetbounds,notanexternalfloatingprop;originalsourcepreserved. Exactdownload/sourceSHAequal.",
+    "metadata_observation": "Originalvendorstaticexportassetversion2/generatorTripo;AIGC/ProduceIDabsentintheoriginal,noinjection/removalperformed. UI taskreference plusoriginaldownloadSHA retained.",
+    "scope": "Original4Kstaticmaster. Targetscale/LODs/gameinteractionintegrationremainseparate."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "processing/README.md": {
+      "bytes": 2781,
+      "sha256": "2d65183e87874797a37ff32c2ed1547545c06b0433e2ac0213eb1101d26952fc"
+    },
+    "processing/audit_static.py": {
+      "bytes": 9270,
+      "sha256": "c094b403b5d87fd0108b19d3d3762fc78b167343e6bf53d5ba32eeee6ca1462e"
+    },
+    "processing/hashes.json": {
+      "bytes": 1095,
+      "sha256": "b815700de214c1101cd8f93cadc0f82226536a2d1b850e353a1db35e111603f5"
+    },
+    "processing/pack_eight.py": {
+      "bytes": 536,
+      "sha256": "d13e1622f46bdbbd70bb92e481a84ffe80fd937f40fc8e73ad6b4054b6d30ef6"
+    },
+    "processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "processing/render_eight.gd": {
+      "bytes": 2779,
+      "sha256": "45a3531048c806791cb3fe195f58c34772bb50ed1b6263683068f73c7d361818"
+    },
+    "processing/verify_source.py": {
+      "bytes": 519,
+      "sha256": "1472972b1694c9ebfb2e7a5392076de06ffa213235be01e789d206bb03951753"
+    },
+    "prop_yaolu_counter_source.glb": {
+      "bytes": 13583584,
+      "sha256": "32ff29e64a090bf673fe8eb18f550590e74295e6ea263f9b9b2e3f75aa6409ee"
+    },
+    "qa_0_front.png": {
+      "bytes": 340507,
+      "sha256": "b28d6b53ff6bef707f12e58e8e99ff52944c7babc232d651233192e432ea785f"
+    },
+    "qa_1_right.png": {
+      "bytes": 120965,
+      "sha256": "a88ebfaf7a4de3b5b96d295d59bf27ad472243a3874bb545832c5bcbc347e4ff"
+    },
+    "qa_2_back.png": {
+      "bytes": 306242,
+      "sha256": "018adbbca5a120ac9b3a118303b8e084ef7d625cac08d19cc30ca78a362006e0"
+    },
+    "qa_3_left.png": {
+      "bytes": 117678,
+      "sha256": "f2fd78bee570574ad6074d74d36f8113a5ddfd8fdf9f1534e286d534b007b4ef"
+    },
+    "qa_4_isometric.png": {
+      "bytes": 406909,
+      "sha256": "bafed4926f80b91b5ac06c5434a9bbbbc8ab8aeb1524d0d9d179a37e404ba3e6"
+    },
+    "qa_5_top.png": {
+      "bytes": 248380,
+      "sha256": "011fd5561e0f6ffb2e38c702ac8fb49b7152eb02bde4fb5d8eed50350692aea4"
+    },
+    "qa_6_bottom.png": {
+      "bytes": 184019,
+      "sha256": "423544b3c4d8fdc5c7affbdc5b2ff821583fd379d0b65e068f46d681983ad369"
+    },
+    "qa_7_low_support.png": {
+      "bytes": 337787,
+      "sha256": "d832f4092f7206e0fe2337b7593096c5c02244fe9ad01cf9120b24543bdde815"
+    },
+    "qa_data.json": {
+      "bytes": 1779,
+      "sha256": "14dc1ff86fc00c0b356b18a2673785bcf06de7dcf65aa2c5c8c244735fde1258"
+    },
+    "qa_eight_views.jpg": {
+      "bytes": 150422,
+      "sha256": "21550996e1567b649b2f5d82f56a712b9eb3ae3c346c96a5293a0b089053d5a6"
+    },
+    "qa_reproduced.json": {
+      "bytes": 1779,
+      "sha256": "14dc1ff86fc00c0b356b18a2673785bcf06de7dcf65aa2c5c8c244735fde1258"
+    },
+    "qa_visual_review.json": {
+      "bytes": 1146,
+      "sha256": "6d64f7dbbc8116e21cb7312814fd0d7c6a05ea23ca4421f2ce316136314e0b67"
+    },
+    "reference_front.png": {
+      "bytes": 2604123,
+      "sha256": "2e4a99d16e378ad15bdfb9493e3ac492685d9d7266ae9495538ffbbe3535ed57"
+    },
+    "reference_original.webp": {
+      "bytes": 2128148,
+      "sha256": "a2b5ecd8621598446f4a48c22389a274647806d293d9fd2c58e23b5d6b04b89b"
+    },
+    "source_identity.json": {
+      "bytes": 626,
+      "sha256": "bff25fd2309556f08ee682c281e63a6f7d7befff89e7d01bddda404fb24205ad"
+    },
+    "prompts.json": {
+      "bytes": 3260,
+      "sha256": "9ed740c15eb7de16ecc83a739a675ac09f606564f65bc0db8685a1c1173bae88"
+    },
+    "LICENSE.md": {
+      "bytes": 810,
+      "sha256": "9129af01d44f94b115099338a0460f6b32504023c4e5e37016b3241b649dd44e"
+    },
+    "qa_controller.json": {
+      "bytes": 1029,
+      "sha256": "c52419072b08d1ba38f74b69c6b45a9ba13ec780c50db60847bb61b6469be2fb"
+    },
+    "qa_controller_topology.json": {
+      "bytes": 854,
+      "sha256": "a47fc921ec9f40e294155866efa80a1b5e920038b357f28831e19ec73e3987cb"
+    }
+  },
+  "record_transformations": [
+    "QA path fields and processing README commands/links normalized for portable handoff; current processing hashes regenerated. SourceGLB bytes untouched."
+  ]
+}

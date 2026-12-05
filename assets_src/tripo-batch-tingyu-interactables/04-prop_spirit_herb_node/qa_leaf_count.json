@@ -1,0 +1,62 @@
+{
+  "method": "Manual visual count of the unmodified source GLB rendered in Godot; numbers mark five distinct leaf tips, not a mesh segmentation algorithm.",
+  "count": 5,
+  "closed_central_bud_count": 1,
+  "image": "qa_rest_0.png",
+  "image_size": [
+    768,
+    1024
+  ],
+  "tip_annotations": [
+    {
+      "leaf": 1,
+      "description": "upper left",
+      "tip_xy": [
+        129,
+        331
+      ]
+    },
+    {
+      "leaf": 2,
+      "description": "upper centre",
+      "tip_xy": [
+        494,
+        279
+      ]
+    },
+    {
+      "leaf": 3,
+      "description": "upper right",
+      "tip_xy": [
+        696,
+        365
+      ]
+    },
+    {
+      "leaf": 4,
+      "description": "lower left",
+      "tip_xy": [
+        68,
+        555
+      ]
+    },
+    {
+      "leaf": 5,
+      "description": "lower right",
+      "tip_xy": [
+        526,
+        594
+      ]
+    }
+  ],
+  "additional_views": [
+    "qa_top.png",
+    "qa_rest_1.png",
+    "qa_rest_2.png",
+    "qa_rest_3.png",
+    "qa_bottom.png"
+  ],
+  "extra_leaf_or_open_flower_observed": false,
+  "thickness_evidence": "Side and back views show rounded volumetric edges and material on the reverse; topology is closed with zero boundary edges.",
+  "annotated_image": "qa_leaf_count_annotated.png"
+}

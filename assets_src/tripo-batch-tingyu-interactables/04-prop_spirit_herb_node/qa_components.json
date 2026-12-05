@@ -1,0 +1,22 @@
+{
+  "file": "prop_spirit_herb_node_source.glb",
+  "weld_tolerance_m": 1e-06,
+  "connected_component_count": 1,
+  "components": [
+    {
+      "triangles": 59258,
+      "vertices": 39603,
+      "min": [
+        -0.5,
+        0.0,
+        -0.44802427291870117
+      ],
+      "max": [
+        0.5,
+        0.7285314202308655,
+        0.44802427291870117
+      ]
+    }
+  ],
+  "note": "Position-welded triangleconnectivity;intentionalinsetaccessoriesmayformseparateparts. Physicalsemanticcontactmustalsobeviewed."
+}

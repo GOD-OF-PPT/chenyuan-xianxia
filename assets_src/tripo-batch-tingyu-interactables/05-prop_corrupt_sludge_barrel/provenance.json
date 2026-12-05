@@ -1,0 +1,375 @@
+{
+  "asset_id": "prop_corrupt_sludge_barrel",
+  "source_file": "prop_corrupt_sludge_barrel_source.glb",
+  "generated_date": "2026-12-05",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 60000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "tasks": {
+    "image_task_id": "43534e4e-c96a-4661-81a3-061da1ee36f0",
+    "model_task_id": "2b44ca6a-5619-49d1-9795-178ce7811e3d",
+    "export_task_id": null
+  },
+  "task_notes": null,
+  "reference_attempts": [
+    {
+      "attempt": 1,
+      "image_task_id": "d6a96e10-b8e8-4c01-b77b-389774f2b16d",
+      "actual_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an overturned weathered wooden medicine dregs bucket and cracked stoneware pot with dark purple-brown herbal residue, on a plain neutral middle-grey studio background. Compact grounded prop (0.88m wide, 0.58m tall): an old iron-hooped dark pine wooden bucket tipped onto its side with congealed dark ochre-plum toxic medicinal dregs and a stained dark coarse cloth bundle tucked beside a chipped ceramic medicine jar, all connected as one solid contiguous piece with a flat bottom footprint. Muted realistic Song-dynasty dark wood, rusted iron hoop, coarse pottery, and dried dark dregs (strictly NO bright neon purple/green slime), 4K PBR textures, soft even studio lighting, no smoke, no extra floor slab or pedestal. Keep the entire overturned wooden bucket, every iron hoop, complete cracked chipped stoneware medicine jar, stained dark coarse cloth bundle and all congealed dried herbal dregs fully inside the image with generous neutral-grey margins. The bucket lies on its side with its open mouth visible; the cracked jar and cloth bundle touch the bucket and dried residue so the whole asset forms one compact contiguous cluster on a common flat bottom contact plane. Show dry solid dark ochre-plum and brown residue, muted realistic materials, no luminous wet slime, no separate loose or floating pieces. No extra floor patch or support pedestal. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture.",
+      "credits_actual": 0,
+      "original_reference": "rejected_attempt01/reference_original.png",
+      "result": "Model QA: three separate residue fragments retained in otherwise connected group; rejected by controller because all residue must connect."
+    },
+    {
+      "attempt": 2,
+      "image_task_id": "43534e4e-c96a-4661-81a3-061da1ee36f0",
+      "method": "GPTImage2.5editoforiginaltaskd6a96e10",
+      "actual_edit_prompt": "Preserve exactly the same single compact ancient Chinese medicine-dregs prop: the tipped weathered iron-hooped dark-pine wooden bucket with visible open mouth, the chipped cracked coarse ceramic medicine jar touching its side, the tied stained dark coarse cloth bundle, their relative arrangement, dark brown/ochre-plum residue, realistic PBR materials, full-object framing and neutral middle-grey background. Correct ONLY physical connectivity of the herbal residue: eliminate ALL isolated crumbs, chips and separate specks. Gather every small residue fragment into a single dense continuous three-dimensional congealed herbal-residue mass that visibly touches and joins the bucket mouth, the jar base and the cloth bundle. Every outer residue lobe must connect to the main mass through a clearly visible thick organic bridge, no narrow point contacts, no air gaps, no detached flecks anywhere. All three main objects and ALL residue are one solid contiguous connected cluster with a flat grounded footprint. Do not add a rectangular floor patch, pavement, terrain slab, display pedestal or artificial platform to join them; connections must consist only of the natural irregular thick congealed medicinal residue. Keep dry muted dark ochre-plum/brown solids, no neon purple/green, no luminous or wet slime, no smoke, no floating parts, no text, no human. Keep the complete bucket, jar, cloth and every residue edge inside the frame with generous grey margins.",
+      "credits_actual": 0,
+      "original_file": "reference_attempt02_original.webp",
+      "original_sha256": "754469bc98cc43c4a638515af0683c7bd4a648c1ad011cb602263d219507a654",
+      "result": "accepted reference: no isolated residue pieces; continuous thick organic coagulated residue joins bucket mouth,jarbase,cloth; no display slab",
+      "native_dimensions_px": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "model_attempts": [
+    {
+      "attempt": 1,
+      "model_task_id": "bcba2034-c520-4a18-8aa9-11cd1500749e",
+      "credits_actual": 70,
+      "source_file": "rejected_attempt01/prop_corrupt_sludge_barrel_source.glb",
+      "source_sha256": "81a532298f4f022b629a897f8482a8d0446eed613f14914e73905ea30d18c9c0",
+      "triangles": 58752,
+      "connected_components": [
+        58492,
+        104,
+        100,
+        56
+      ],
+      "result": "rejected: three independent 4-5cm residue pieces break all-connected contract",
+      "qa": "rejected_attempt01/qa_connectivity.json"
+    },
+    {
+      "attempt": 2,
+      "model_task_id": "2b44ca6a-5619-49d1-9795-178ce7811e3d",
+      "input_image_task_id": "43534e4e-c96a-4661-81a3-061da1ee36f0",
+      "credits_actual": 70,
+      "model": "H3.5PreviewUltra",
+      "face_limit": 60000,
+      "texture": "4KPBRDelight",
+      "status": "passed_generator_QA_pending_controller",
+      "requested_download_filename": "tingyu_A_prop_corrupt_sludge_barrel_attempt02_source.glb",
+      "source_file": "prop_corrupt_sludge_barrel_attempt02_source.glb",
+      "source_sha256": "14ccaa3cc6280b8c39fd6d3ac70afcff5a0141276d3a9694d3561ea81136a457",
+      "triangles": 59544,
+      "connected_components": 1,
+      "qa_directory": "attempt02_qa",
+      "result": "All59544 triangles in one component; zero open/nonmanifold edges and eight actual views passed."
+    }
+  ],
+  "original_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an overturned weathered wooden medicine dregs bucket and cracked stoneware pot with dark purple-brown herbal residue, on a plain neutral middle-grey studio background. Compact grounded prop (0.88m wide, 0.58m tall): an old iron-hooped dark pine wooden bucket tipped onto its side with congealed dark ochre-plum toxic medicinal dregs and a stained dark coarse cloth bundle tucked beside a chipped ceramic medicine jar, all connected as one solid contiguous piece with a flat bottom footprint. Muted realistic Song-dynasty dark wood, rusted iron hoop, coarse pottery, and dried dark dregs (strictly NO bright neon purple/green slime), 4K PBR textures, soft even studio lighting, no smoke, no extra floor slab or pedestal.",
+  "actual_reference_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an overturned weathered wooden medicine dregs bucket and cracked stoneware pot with dark purple-brown herbal residue, on a plain neutral middle-grey studio background. Compact grounded prop (0.88m wide, 0.58m tall): an old iron-hooped dark pine wooden bucket tipped onto its side with congealed dark ochre-plum toxic medicinal dregs and a stained dark coarse cloth bundle tucked beside a chipped ceramic medicine jar, all connected as one solid contiguous piece with a flat bottom footprint. Muted realistic Song-dynasty dark wood, rusted iron hoop, coarse pottery, and dried dark dregs (strictly NO bright neon purple/green slime), 4K PBR textures, soft even studio lighting, no smoke, no extra floor slab or pedestal. Keep the entire overturned wooden bucket, every iron hoop, complete cracked chipped stoneware medicine jar, stained dark coarse cloth bundle and all congealed dried herbal dregs fully inside the image with generous neutral-grey margins. The bucket lies on its side with its open mouth visible; the cracked jar and cloth bundle touch the bucket and dried residue so the whole asset forms one compact contiguous cluster on a common flat bottom contact plane. Show dry solid dark ochre-plum and brown residue, muted realistic materials, no luminous wet slime, no separate loose or floating pieces. No extra floor patch or support pedestal. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture.",
+  "actual_reference_edit_prompt": "Preserve exactly the same single compact ancient Chinese medicine-dregs prop: the tipped weathered iron-hooped dark-pine wooden bucket with visible open mouth, the chipped cracked coarse ceramic medicine jar touching its side, the tied stained dark coarse cloth bundle, their relative arrangement, dark brown/ochre-plum residue, realistic PBR materials, full-object framing and neutral middle-grey background. Correct ONLY physical connectivity of the herbal residue: eliminate ALL isolated crumbs, chips and separate specks. Gather every small residue fragment into a single dense continuous three-dimensional congealed herbal-residue mass that visibly touches and joins the bucket mouth, the jar base and the cloth bundle. Every outer residue lobe must connect to the main mass through a clearly visible thick organic bridge, no narrow point contacts, no air gaps, no detached flecks anywhere. All three main objects and ALL residue are one solid contiguous connected cluster with a flat grounded footprint. Do not add a rectangular floor patch, pavement, terrain slab, display pedestal or artificial platform to join them; connections must consist only of the natural irregular thick congealed medicinal residue. Keep dry muted dark ochre-plum/brown solids, no neon purple/green, no luminous or wet slime, no smoke, no floating parts, no text, no human. Keep the complete bucket, jar, cloth and every residue edge inside the frame with generous grey margins.",
+  "reference_edit_input_task": "d6a96e10-b8e8-4c01-b77b-389774f2b16d",
+  "source_preservation": "Original Studio export bytes unchanged. No mesh/scale/orientation/material/texture edits; preserve all existing originalAI identifiers.",
+  "original_asset_metadata": {
+    "version": "2.0",
+    "generator": "Tripo"
+  },
+  "metadata_observation": "Originalexportassetversion2/generatorTripo,noAIGC/ProduceID;preservedbytes,noforgedmetadata.",
+  "target_dimensions_m_xyz": [
+    0.88,
+    0.58,
+    0.78
+  ],
+  "runtime_lod_budget": {
+    "LOD0": 2400,
+    "LOD1": 850
+  },
+  "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative.",
+  "credits_actual": 140,
+  "quality_review": {
+    "bucket": "Complete tilted aged wooden bucket, iron hoops, visible mouth and closed back.",
+    "jar": "Cracked/chipped pottery jar joined to bucket through thick organic residue.",
+    "cloth_bundle": "Tied stained coarse cloth bundle joined to jar and residue.",
+    "residue": "All spill lobes connected with no isolated chips; irregular organic outline, no display floor.",
+    "palette": "Muted dark brown, ochre, plum, wood and rust; no neon emission.",
+    "bottom": "Closed grounded underside and low-support views inspected.",
+    "topology": "One connected component containing all 59544 triangles; zero boundary and nonmanifold edges at1e-6 weld."
+  },
+  "controller_acceptance": {
+    "sha256": "14ccaa3cc6280b8c39fd6d3ac70afcff5a0141276d3a9694d3561ea81136a457",
+    "verified_at": "2026-12-05T13:13:55.616963+00:00",
+    "evidence": "qa_controller.json and per-item rendered/numerical QA in this directory",
+    "visual_review": "Controller8viewinspectionofattempt02:overturnedwoodbucket/ironhoops,crackedjar,clothbundleandallresiduejoinedbyorganiccongealeddregs;nofreestandingfragments/artificialdisplayplatform/neonglow. Closedflatirregularresidueunderside,onecomponent59544tri,0boundary/nonmanifold. Canonicalsourceexactoriginalattempt02download;firstrejectedthree-fragmentdraftkeptunmodifiedwithtwo70chargesandfreeeditlineage.",
+    "metadata_observation": "Originalexportassetversion2/generatorTripo,noAIGC/ProduceID;preservedbytes,noforgedmetadata.",
+    "scope": "Original4Kstaticmasteronly;targetdimensions/LODs/sceneintegrationremainseparate."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "attempt02_qa/qa_0_front.png": {
+      "bytes": 266641,
+      "sha256": "e924057b04a28df082f5ac985063b12af1b2bf9eeb525162069ab8ee06d4cab1"
+    },
+    "attempt02_qa/qa_1_right.png": {
+      "bytes": 208906,
+      "sha256": "7bc6993820ff7794200b7fb581493f2db7a9b0c53cfee696464f12ceed1559a2"
+    },
+    "attempt02_qa/qa_2_back.png": {
+      "bytes": 262415,
+      "sha256": "ef3de8accd3ff0c4d377e3a619b526573a91061709ee158100b5f3d53cb69deb"
+    },
+    "attempt02_qa/qa_3_left.png": {
+      "bytes": 190956,
+      "sha256": "b7599b4eded31a45784922a80ba186d1c520ebb9830b74338e7b519069bfe310"
+    },
+    "attempt02_qa/qa_4_isometric.png": {
+      "bytes": 336235,
+      "sha256": "a6a6914bb2727a0333a95ed9f4c13a35390d417a8cff8f512125325f89fb90d8"
+    },
+    "attempt02_qa/qa_5_top.png": {
+      "bytes": 370849,
+      "sha256": "24692c6780ab8519408bfa4d9c830ec3d19f27ebad3b45934f9ee137da1e25f6"
+    },
+    "attempt02_qa/qa_6_bottom.png": {
+      "bytes": 299730,
+      "sha256": "ce7e5c43b3a0f174d4c14f2af38c0c6b12574086433f2f9c162395e433fdd281"
+    },
+    "attempt02_qa/qa_7_low_support.png": {
+      "bytes": 251216,
+      "sha256": "816d249e05f132b6452af08e658a0fe661313be37e00a884d8eb23ef5bd85438"
+    },
+    "attempt02_qa/qa_connectivity.json": {
+      "bytes": 757,
+      "sha256": "3f56d670bae611201053ce4a31e28f765c6bae1eeae573b9da6654dae2ef6f94"
+    },
+    "attempt02_qa/qa_data.json": {
+      "bytes": 1778,
+      "sha256": "363475088be6a7e8f8d9b723df84cc9be87087eeff3ef3b4b88bf643d16c267a"
+    },
+    "attempt02_qa/qa_eight_views.jpg": {
+      "bytes": 160224,
+      "sha256": "9237c0d720fe79b38d3a8341dfa5528d1e46714065cf2cd5f17a0181c0a50638"
+    },
+    "processing/README.md": {
+      "bytes": 3412,
+      "sha256": "d191dedb2e0c37d3287ee03c01e8ee24d22a669e1dbc13a1f01f87c4344caeee"
+    },
+    "processing/audit_static.py": {
+      "bytes": 9270,
+      "sha256": "c094b403b5d87fd0108b19d3d3762fc78b167343e6bf53d5ba32eeee6ca1462e"
+    },
+    "processing/connectivity_static.py": {
+      "bytes": 2102,
+      "sha256": "f04af35aeb3c53ccf5e66f961e34df6dcc4c8f4fef66a4af1f3bdf02ec22aa1d"
+    },
+    "processing/hashes.json": {
+      "bytes": 1250,
+      "sha256": "df9499f27747a5dfefbd390478d8e1e4e02b36842ebec0dd86c0cdf2ac66c5f9"
+    },
+    "processing/pack_eight.py": {
+      "bytes": 536,
+      "sha256": "d13e1622f46bdbbd70bb92e481a84ffe80fd937f40fc8e73ad6b4054b6d30ef6"
+    },
+    "processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "processing/render_eight.gd": {
+      "bytes": 2779,
+      "sha256": "45a3531048c806791cb3fe195f58c34772bb50ed1b6263683068f73c7d361818"
+    },
+    "processing/verify_source.py": {
+      "bytes": 1023,
+      "sha256": "f0263f458de319ec17f9cfa2daffe21e72f056d767435a517a0c608796116a76"
+    },
+    "prop_corrupt_sludge_barrel_source.glb": {
+      "bytes": 13709540,
+      "sha256": "14ccaa3cc6280b8c39fd6d3ac70afcff5a0141276d3a9694d3561ea81136a457"
+    },
+    "qa_0_front.png": {
+      "bytes": 266641,
+      "sha256": "e924057b04a28df082f5ac985063b12af1b2bf9eeb525162069ab8ee06d4cab1"
+    },
+    "qa_1_right.png": {
+      "bytes": 208906,
+      "sha256": "7bc6993820ff7794200b7fb581493f2db7a9b0c53cfee696464f12ceed1559a2"
+    },
+    "qa_2_back.png": {
+      "bytes": 262415,
+      "sha256": "ef3de8accd3ff0c4d377e3a619b526573a91061709ee158100b5f3d53cb69deb"
+    },
+    "qa_3_left.png": {
+      "bytes": 190956,
+      "sha256": "b7599b4eded31a45784922a80ba186d1c520ebb9830b74338e7b519069bfe310"
+    },
+    "qa_4_isometric.png": {
+      "bytes": 336235,
+      "sha256": "a6a6914bb2727a0333a95ed9f4c13a35390d417a8cff8f512125325f89fb90d8"
+    },
+    "qa_5_top.png": {
+      "bytes": 370849,
+      "sha256": "24692c6780ab8519408bfa4d9c830ec3d19f27ebad3b45934f9ee137da1e25f6"
+    },
+    "qa_6_bottom.png": {
+      "bytes": 299730,
+      "sha256": "ce7e5c43b3a0f174d4c14f2af38c0c6b12574086433f2f9c162395e433fdd281"
+    },
+    "qa_7_low_support.png": {
+      "bytes": 251216,
+      "sha256": "816d249e05f132b6452af08e658a0fe661313be37e00a884d8eb23ef5bd85438"
+    },
+    "qa_connectivity.json": {
+      "bytes": 757,
+      "sha256": "3f56d670bae611201053ce4a31e28f765c6bae1eeae573b9da6654dae2ef6f94"
+    },
+    "qa_connectivity_reproduced.json": {
+      "bytes": 747,
+      "sha256": "34af0d89b875b399ceda6a1be3fa9d463b5409e1c599b89a0529dd689939b164"
+    },
+    "qa_data.json": {
+      "bytes": 1778,
+      "sha256": "363475088be6a7e8f8d9b723df84cc9be87087eeff3ef3b4b88bf643d16c267a"
+    },
+    "qa_eight_views.jpg": {
+      "bytes": 160224,
+      "sha256": "9237c0d720fe79b38d3a8341dfa5528d1e46714065cf2cd5f17a0181c0a50638"
+    },
+    "qa_reproduced.json": {
+      "bytes": 1778,
+      "sha256": "363475088be6a7e8f8d9b723df84cc9be87087eeff3ef3b4b88bf643d16c267a"
+    },
+    "qa_visual_review.json": {
+      "bytes": 1241,
+      "sha256": "209169d534f5c1cf361350ba67244c689f462b4371b55bcf6ab1f5e70b354b2f"
+    },
+    "reference_attempt01_original.png": {
+      "bytes": 2374730,
+      "sha256": "6b56a80e2258ad46c0be6bdb4428b527b9ee768021ce2d89459f674548aba42b"
+    },
+    "reference_attempt02.png": {
+      "bytes": 1338100,
+      "sha256": "759c68b77ea8e049bb54ef2aad4d8e8bb65195efccfe19d3aba221cfc4fe69d3"
+    },
+    "reference_attempt02_original.webp": {
+      "bytes": 1094114,
+      "sha256": "754469bc98cc43c4a638515af0683c7bd4a648c1ad011cb602263d219507a654"
+    },
+    "reference_front.png": {
+      "bytes": 1338100,
+      "sha256": "759c68b77ea8e049bb54ef2aad4d8e8bb65195efccfe19d3aba221cfc4fe69d3"
+    },
+    "reference_original.webp": {
+      "bytes": 1094114,
+      "sha256": "754469bc98cc43c4a638515af0683c7bd4a648c1ad011cb602263d219507a654"
+    },
+    "rejected_attempt01/prop_corrupt_sludge_barrel_source.glb": {
+      "bytes": 12970652,
+      "sha256": "81a532298f4f022b629a897f8482a8d0446eed613f14914e73905ea30d18c9c0"
+    },
+    "rejected_attempt01/qa_0_front.png": {
+      "bytes": 269198,
+      "sha256": "7af64de84ff53c43c3f19b11832005f9580b514f6df03b290ba8f335fad88d3d"
+    },
+    "rejected_attempt01/qa_1_right.png": {
+      "bytes": 193800,
+      "sha256": "292674fc0fd5fba19c756c53fbb471638ad2f75adc3542d28eba049f4ec1fec7"
+    },
+    "rejected_attempt01/qa_2_back.png": {
+      "bytes": 258291,
+      "sha256": "fa96aff268fda634147ec9b28f0f980dc16f8a76a1a05ac85d04166177a12c0d"
+    },
+    "rejected_attempt01/qa_3_left.png": {
+      "bytes": 179205,
+      "sha256": "5f11eb62beabdf0a2981019f11e38c7c1be1c1d91e1e5240e5abe2e1a55c1bff"
+    },
+    "rejected_attempt01/qa_4_isometric.png": {
+      "bytes": 361699,
+      "sha256": "14654fdf8fad0a4a649040dedaaeed1eac0d0552af98f3882ff2f2278c9d8e92"
+    },
+    "rejected_attempt01/qa_5_top.png": {
+      "bytes": 338273,
+      "sha256": "5475d04a1fed58a3f6e244480dcddcdba09e6a28586368189f7ccf9b113c2edc"
+    },
+    "rejected_attempt01/qa_6_bottom.png": {
+      "bytes": 335211,
+      "sha256": "1c5f75fe8f0d2d90afbaaa61b266f3afb8ce1e991bf7f58002e6c06212e11c26"
+    },
+    "rejected_attempt01/qa_7_low_support.png": {
+      "bytes": 275663,
+      "sha256": "ac02df3bfa464ba29c001c92f361fafb79a9771bba9875376a487f45694bb7dc"
+    },
+    "rejected_attempt01/qa_connectivity.json": {
+      "bytes": 1821,
+      "sha256": "c5bc8beb245af2b7ef6d17e349192905b369e2594917f13306f2f31f2e4ee2e2"
+    },
+    "rejected_attempt01/qa_connectivity_reproduced.json": {
+      "bytes": 1821,
+      "sha256": "c5bc8beb245af2b7ef6d17e349192905b369e2594917f13306f2f31f2e4ee2e2"
+    },
+    "rejected_attempt01/qa_data.json": {
+      "bytes": 1778,
+      "sha256": "bfb0b6183a7cd1e5b5c1ae39e3f0725e24e4cfc132ea4508b63c59c1f32259e7"
+    },
+    "rejected_attempt01/qa_eight_views.jpg": {
+      "bytes": 163910,
+      "sha256": "104ac7dfdcf3a2cb273743eb9614e3afbecb59130c2d2edd1d8b040ea0d2f5f9"
+    },
+    "rejected_attempt01/qa_reproduced.json": {
+      "bytes": 1778,
+      "sha256": "bfb0b6183a7cd1e5b5c1ae39e3f0725e24e4cfc132ea4508b63c59c1f32259e7"
+    },
+    "rejected_attempt01/qa_visual_review.json": {
+      "bytes": 1270,
+      "sha256": "eeefc48a07b5b1c21f3de30f492b61e923566aaa4597643e3d2608f7baba1495"
+    },
+    "rejected_attempt01/reference_front.png": {
+      "bytes": 2173925,
+      "sha256": "6f378635c671bc08c4714670fbe656ba5be9f5884f6a8792d303444fe50189bb"
+    },
+    "rejected_attempt01/reference_original.png": {
+      "bytes": 2374730,
+      "sha256": "6b56a80e2258ad46c0be6bdb4428b527b9ee768021ce2d89459f674548aba42b"
+    },
+    "rejected_attempt01/source_identity.json": {
+      "bytes": 690,
+      "sha256": "31faffef9428a132b50c2285ffd3781ba71ae2312e58a5a7b8f1fcb015e937f5"
+    },
+    "source_identity.json": {
+      "bytes": 907,
+      "sha256": "b1e9c67e7deaed78b32f1c5d915adb4168a7e2eb6ec6768fd41fd6e269ab1a85"
+    },
+    "prompts.json": {
+      "bytes": 10326,
+      "sha256": "8fb853bdd14f07bed718b6c1cc232f2a125e774e29981ac02d4d186f37ba5384"
+    },
+    "LICENSE.md": {
+      "bytes": 810,
+      "sha256": "9129af01d44f94b115099338a0460f6b32504023c4e5e37016b3241b649dd44e"
+    },
+    "qa_controller.json": {
+      "bytes": 1037,
+      "sha256": "62308b697aa4dbd2ba2b130e2e1276f542d3c915385cb15aaaea3610933b7523"
+    },
+    "qa_controller_topology.json": {
+      "bytes": 854,
+      "sha256": "267f83213cbf0f1455f753182386378be88cd04268c2c62612f4150c35729241"
+    }
+  },
+  "record_transformations": [
+    "QA path fields and processing README commands/links normalized for portable handoff; current processing hashes regenerated. SourceGLB bytes untouched."
+  ]
+}

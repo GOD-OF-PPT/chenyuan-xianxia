@@ -1,0 +1,70 @@
+{
+  "source_file": "prop_corrupt_sludge_barrel_source.glb",
+  "weld_tolerance": 1e-06,
+  "primitives": [
+    {
+      "mesh": 0,
+      "primitive": 0,
+      "connected_components": 4,
+      "components": [
+        {
+          "welded_vertices": 29060,
+          "triangles": 58492,
+          "bounds_min": [
+            -0.5,
+            0.0,
+            -0.35706499218940735
+          ],
+          "bounds_max": [
+            0.5,
+            0.5448258519172668,
+            0.354915589094162
+          ]
+        },
+        {
+          "welded_vertices": 54,
+          "triangles": 104,
+          "bounds_min": [
+            -0.4573858380317688,
+            0.000591833028011024,
+            -0.16084662079811096
+          ],
+          "bounds_max": [
+            -0.4108155369758606,
+            0.01691480353474617,
+            -0.12265584617853165
+          ]
+        },
+        {
+          "welded_vertices": 52,
+          "triangles": 100,
+          "bounds_min": [
+            0.03993915393948555,
+            0.0007164662820287049,
+            0.31049466133117676
+          ],
+          "bounds_max": [
+            0.08796186000108719,
+            0.01728864200413227,
+            0.35706499218940735
+          ]
+        },
+        {
+          "welded_vertices": 30,
+          "triangles": 56,
+          "bounds_min": [
+            -0.01736457645893097,
+            0.0006230141152627766,
+            -0.13253068923950195
+          ],
+          "bounds_max": [
+            0.026308715343475342,
+            0.005731730256229639,
+            -0.08861597627401352
+          ]
+        }
+      ]
+    }
+  ],
+  "limitations": "Position-weld topology supplements actual multiview inspection; disconnected touching surfaces may be visually grouped, and adjacency alone does not prove useful silhouette or base contact."
+}

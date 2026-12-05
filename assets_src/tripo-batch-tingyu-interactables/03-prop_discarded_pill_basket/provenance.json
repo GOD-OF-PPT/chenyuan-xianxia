@@ -1,0 +1,142 @@
+{
+  "asset_id": "prop_discarded_pill_basket",
+  "source_file": "prop_discarded_pill_basket_source.glb",
+  "generated_date": "2026-12-05",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 60000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "tasks": {
+    "image_task_id": "606c49f1-d21b-4a24-80e6-62cd2bc05b08",
+    "model_task_id": "0bce3ff4-ca4a-442b-bfb4-c713dc223199",
+    "export_task_id": null
+  },
+  "task_notes": null,
+  "reference_attempts": [],
+  "model_attempts": [],
+  "original_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of a slightly tilted hand-woven bamboo herb basket beside a small stoneware pill jar for an ancient Chinese alchemy courtyard, on a plain neutral middle-grey studio background. Compact cluster (0.85m wide, 0.56m tall): a weathered split-bamboo round basket half-tipped on its side containing dried medicinal roots, withered leaves, and several dull dark-brown scorched failed alchemy pills resting on a small coarse linen cloth tuck at the rim, paired closely with a corked brown stoneware medicine pot touching the basket base so it forms one contiguous grounded object. Natural matte bamboo weave, unglazed pottery, and dried herbs 4K PBR textures, soft studio lighting, no smoke, no glowing neon, no separate floating pieces, no display pedestal.",
+  "actual_reference_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of a slightly tilted hand-woven bamboo herb basket beside a small stoneware pill jar for an ancient Chinese alchemy courtyard, on a plain neutral middle-grey studio background. Compact cluster (0.85m wide, 0.56m tall): a weathered split-bamboo round basket half-tipped on its side containing dried medicinal roots, withered leaves, and several dull dark-brown scorched failed alchemy pills resting on a small coarse linen cloth tuck at the rim, paired closely with a corked brown stoneware medicine pot touching the basket base so it forms one contiguous grounded object. Natural matte bamboo weave, unglazed pottery, and dried herbs 4K PBR textures, soft studio lighting, no smoke, no glowing neon, no separate floating pieces, no display pedestal. Keep the entire tilted basket, all dried roots, leaves, scorched dark failed pills, coarse linen rim tuck and corked pottery jar fully inside the frame with generous grey margins. The jar touches the basket base; both rest on the same flat contact plane as one contiguous compact cluster. No separate loose floating fragments or extra terrain. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture.",
+  "actual_reference_edit_prompt": null,
+  "reference_edit_input_task": null,
+  "source_preservation": "Original Studio export bytes unchanged. No mesh/scale/orientation/material/texture edits; preserve all existing originalAI identifiers.",
+  "original_asset_metadata": {
+    "version": "2.0",
+    "generator": "Tripo"
+  },
+  "metadata_observation": "OriginalTripoexportnoAIGC/ProduceID;bytespreserved,noforgedfields.",
+  "target_dimensions_m_xyz": [
+    0.85,
+    0.56,
+    0.75
+  ],
+  "runtime_lod_budget": {
+    "LOD0": 2400,
+    "LOD1": 850
+  },
+  "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative.",
+  "credits_actual": 70,
+  "quality_review": null,
+  "controller_acceptance": {
+    "sha256": "6ffc642b29e684187a31061db3d03c1e4efe4405496ede034e2699a640a8bbec",
+    "verified_at": "2026-12-05T12:40:59.013035+00:00",
+    "evidence": "qa_controller.json and per-item rendered/numerical QA in this directory",
+    "visual_review": "Controller8viewinspection:tiltedbamboobasket,roots/witheredleaves,dullscorchedpills,coarselinenandcorkedpotcomplete,groundedandconnectedasoneclosedsolid.0boundary/nonmanifold,onecomponent,3embedded4K/static;sourceexactoriginaldownload.",
+    "metadata_observation": "OriginalTripoexportnoAIGC/ProduceID;bytespreserved,noforgedfields.",
+    "scope": "Original4Kstaticmaster;targetdimension/LODs/runtimeintegrationseparate."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "prop_discarded_pill_basket_source.glb": {
+      "bytes": 14272872,
+      "sha256": "6ffc642b29e684187a31061db3d03c1e4efe4405496ede034e2699a640a8bbec"
+    },
+    "qa_bottom.png": {
+      "bytes": 433661,
+      "sha256": "b7ce7708be491de48406ca57b04434205add66cb2f48492e2454446af03aa52a"
+    },
+    "qa_components.json": {
+      "bytes": 511,
+      "sha256": "fa918b0960b929e5dcd43637aecffa3d3e674374e526cb483e068f2fa0269c0a"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 113816,
+      "sha256": "57474d7f3be9ab29bac66b7c72246f76c8f1f42b0c2c1f7e669080d9e884b065"
+    },
+    "qa_identity.json": {
+      "bytes": 650,
+      "sha256": "c87c92366b594acdcfa84339c4c757a8751698233496d8c84b831525321b899f"
+    },
+    "qa_low_-1.png": {
+      "bytes": 489214,
+      "sha256": "13f14c7cfd1c797e61c967b83e5eac4df3396f14ea8f27cc4bae1b50fb7ce8b7"
+    },
+    "qa_low_1.png": {
+      "bytes": 539618,
+      "sha256": "949a4cf53f0dfe9f34b11e181910b6893df42700abfa8dbe9ba2f82cf545f33a"
+    },
+    "qa_numeric.json": {
+      "bytes": 1603,
+      "sha256": "1c8e1968de999098d10d5285fd6addc20a078a122532e7b34dad0e9af76dea2d"
+    },
+    "qa_rest_0.png": {
+      "bytes": 541384,
+      "sha256": "c5baf48de1bdab7400248359da81974cf47fd57255baa51c3c0ea6361df8f8bc"
+    },
+    "qa_rest_1.png": {
+      "bytes": 315693,
+      "sha256": "af116ac477d0ced131ed0160bd0cd3e522ae274745e7f363e82167b2c404ab03"
+    },
+    "qa_rest_2.png": {
+      "bytes": 487179,
+      "sha256": "e163e09def6f99234a5c882692e37a900d0f5fe2240bb1465e0eb989da4b7fdc"
+    },
+    "qa_rest_3.png": {
+      "bytes": 300279,
+      "sha256": "2ca96cbd036e8e09ae9805232f3f140a39d31e456d1a751bbe665a624d407f03"
+    },
+    "qa_support.json": {
+      "bytes": 649,
+      "sha256": "0d64e1cd002ab393b72267a0e6bc543615a87c66c385d00b25c29c458f408f15"
+    },
+    "qa_top.png": {
+      "bytes": 570538,
+      "sha256": "5f2bef8983e342d1c3a9129ad799b65a9c0c88fa2ce6daefd1039008b74d0d21"
+    },
+    "reference_download.webp": {
+      "bytes": 1861618,
+      "sha256": "a918028b343d38a7c742c6eba0e312891bb285c94d11d6eccfac1c670ce42b12"
+    },
+    "reference_front.png": {
+      "bytes": 2291509,
+      "sha256": "0bb653f2b51cfc17dce9f3f842a71d3a40010bffc2714fe7de7fd05ac798f9aa"
+    },
+    "prompts.json": {
+      "bytes": 2908,
+      "sha256": "a953217e7804afcee7024c2d2cbd90f3c2c6afa419ebacfd74a56c40c9ea5954"
+    },
+    "LICENSE.md": {
+      "bytes": 810,
+      "sha256": "9129af01d44f94b115099338a0460f6b32504023c4e5e37016b3241b649dd44e"
+    },
+    "qa_controller.json": {
+      "bytes": 1037,
+      "sha256": "75ffc44989a8ce3ee86ab8b21e6804e165dcd681f89d14a1b325ba6978b45a5f"
+    },
+    "qa_controller_topology.json": {
+      "bytes": 849,
+      "sha256": "cd31f3dfadc9a3197d6fe19d8a9b551d1c1489f0a32dffebb7d4bad90cb3d4b8"
+    }
+  },
+  "record_transformations": [
+    "QA path fields and processing README commands/links normalized for portable handoff; current processing hashes regenerated. SourceGLB bytes untouched."
+  ]
+}

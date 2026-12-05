@@ -1,0 +1,29 @@
+{
+  "file": "prop_discarded_pill_basket_source.glb",
+  "bounds_coordinate_space": "World after original scene transforms; unmodified source units",
+  "bounds_min": [
+    -0.5,
+    0.0,
+    -0.364709734916687
+  ],
+  "bounds_max": [
+    0.5,
+    0.6814137101173401,
+    0.364709734916687
+  ],
+  "size_xyz": [
+    1.0,
+    0.6814137101173401,
+    0.729419469833374
+  ],
+  "position_weld_tolerance": 1e-06,
+  "triangles": 56676,
+  "boundary_edges": 0,
+  "nonmanifold_edges": 0,
+  "near_zero_area_triangles": 0,
+  "connected_components": 1,
+  "component_vertex_counts_descending": [
+    27158
+  ],
+  "interpretation": "Topology evidence supports rendered underside/part-contact assessment. Distinct touching props or decorative holes require visual review; not an automatic one-component requirement. Target game dimensions are not baked into source."
+}

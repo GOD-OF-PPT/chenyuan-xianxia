@@ -1,0 +1,95 @@
+{
+  "input_sha256": "bb1429d797005a40ea291acc6afb4808a887656d12a2395d5e838fe9e4691af8",
+  "assets": [
+    {
+      "order": 1,
+      "asset_id": "prop_peddler_stall",
+      "source_file": "01-prop_peddler_stall/prop_peddler_stall_source.glb",
+      "sha256": "d65144c00e8b341294a162b774fb4b8d8644b5ea2803f1746e4813a018d52c88",
+      "target_dimensions_m_xyz": [
+        2.3,
+        0.78,
+        1.55
+      ],
+      "runtime_lod_budget": {
+        "LOD0": 3800,
+        "LOD1": 1300
+      },
+      "triangles": 74824,
+      "face_limit": 80000
+    },
+    {
+      "order": 2,
+      "asset_id": "prop_yaolu_counter",
+      "source_file": "02-prop_yaolu_counter/prop_yaolu_counter_source.glb",
+      "sha256": "32ff29e64a090bf673fe8eb18f550590e74295e6ea263f9b9b2e3f75aa6409ee",
+      "target_dimensions_m_xyz": [
+        2.25,
+        1.32,
+        0.88
+      ],
+      "runtime_lod_budget": {
+        "LOD0": 3400,
+        "LOD1": 1200
+      },
+      "triangles": 75120,
+      "face_limit": 80000
+    },
+    {
+      "order": 3,
+      "asset_id": "prop_discarded_pill_basket",
+      "source_file": "03-prop_discarded_pill_basket/prop_discarded_pill_basket_source.glb",
+      "sha256": "6ffc642b29e684187a31061db3d03c1e4efe4405496ede034e2699a640a8bbec",
+      "target_dimensions_m_xyz": [
+        0.85,
+        0.56,
+        0.75
+      ],
+      "runtime_lod_budget": {
+        "LOD0": 2400,
+        "LOD1": 850
+      },
+      "triangles": 56676,
+      "face_limit": 60000
+    },
+    {
+      "order": 4,
+      "asset_id": "prop_spirit_herb_node",
+      "source_file": "04-prop_spirit_herb_node/prop_spirit_herb_node_source.glb",
+      "sha256": "a28c4c74275ed267416fde9702e8072f26e402361c9ab0d0b8bf189230722e17",
+      "target_dimensions_m_xyz": [
+        0.76,
+        0.52,
+        0.76
+      ],
+      "runtime_lod_budget": {
+        "LOD0": 2200,
+        "LOD1": 800
+      },
+      "triangles": 59258,
+      "face_limit": 60000
+    },
+    {
+      "order": 5,
+      "asset_id": "prop_corrupt_sludge_barrel",
+      "source_file": "05-prop_corrupt_sludge_barrel/prop_corrupt_sludge_barrel_source.glb",
+      "sha256": "14ccaa3cc6280b8c39fd6d3ac70afcff5a0141276d3a9694d3561ea81136a457",
+      "target_dimensions_m_xyz": [
+        0.88,
+        0.58,
+        0.78
+      ],
+      "runtime_lod_budget": {
+        "LOD0": 2400,
+        "LOD1": 850
+      },
+      "triangles": 59544,
+      "face_limit": 60000
+    }
+  ],
+  "new_actual_credits": 420,
+  "previous_actual_credits": 1940,
+  "cumulative_actual_credits": 2360,
+  "approved_cap": 8000,
+  "source_policy": "All originalGLBbytes unchanged; targetscale/LOD/runtimeintegration not claimed."
+}

@@ -1,0 +1,18 @@
+{
+  "file": "prop_discarded_pill_basket_source.glb",
+  "original_download": "tingyu_B_prop_discarded_pill_basket_source.glb",
+  "bytes": 14272872,
+  "sha256": "6ffc642b29e684187a31061db3d03c1e4efe4405496ede034e2699a640a8bbec",
+  "byte_identical_to_original_download": true,
+  "glb_magic": "glTF",
+  "glb_version": 2,
+  "declared_length_matches": true,
+  "asset_metadata": {
+    "version": "2.0",
+    "generator": "Tripo"
+  },
+  "AIGC_metadata_present": false,
+  "AIGC_metadata_preserved_without_edit": true,
+  "ProduceID": null,
+  "note": "If original exporter omitsAIGCmetadata,this isrecorded ratherthanadded/forged. Source bytes never altered."
+}

@@ -1,0 +1,206 @@
+{
+  "asset_id": "prop_peddler_stall",
+  "source_file": "prop_peddler_stall_source.glb",
+  "generated_date": "2026-12-05",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 80000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "tasks": {
+    "image_task_id": "59ce3473-afcd-4d50-a62d-408477dfd27c",
+    "model_task_id": "6a7ceb58-9ee8-4fb8-8100-301053b53440",
+    "export_task_id": null
+  },
+  "task_notes": null,
+  "reference_attempts": [
+    {
+      "task_id": "bfed8670-e8f4-4aa1-899b-2e4291876248",
+      "model": "GPT Image2.5",
+      "credits": 0,
+      "note": "First free task accepted despite delayedUI. Original recovered using exact observedpageassetID after DOMdownload timedout; kept as alternate reference."
+    },
+    {
+      "task_id": "59ce3473-afcd-4d50-a62d-408477dfd27c",
+      "model": "GPT Image2.5",
+      "credits": 0,
+      "accepted": true
+    }
+  ],
+  "model_attempts": [],
+  "original_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an ancient Chinese Song-dynasty wandering cultivator's roadside curio mat stall on a plain neutral middle-grey studio background. A rectangular hand-woven reed and bamboo ground mat (2.3m wide by 1.5m deep, lying flat) with a folded muted crimson cloth mat on the left holding an old dark-wood low sword rack with a rusted archaic bronze broken sword fragment and a pale celadon jade bi-disc; in the middle and right, three tied bamboo-slip scroll bundles, a Song celadon glazed bottle vase, a small weathered bronze hand-bell, and a short wooden corner pole hanging a warm oiled-paper lantern at the back-right corner. Compact unified single mesh, weathered natural wood, reed, celadon, and antique bronze 4K PBR textures, soft even studio lighting, no people, no extra street floor slab, no display pedestal.",
+  "actual_reference_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an ancient Chinese Song-dynasty wandering cultivator's roadside curio mat stall on a plain neutral middle-grey studio background. A rectangular hand-woven reed and bamboo ground mat (2.3m wide by 1.5m deep, lying flat) with a folded muted crimson cloth mat on the left holding an old dark-wood low sword rack with a rusted archaic bronze broken sword fragment and a pale celadon jade bi-disc; in the middle and right, three tied bamboo-slip scroll bundles, a Song celadon glazed bottle vase, a small weathered bronze hand-bell, and a short wooden corner pole hanging a warm oiled-paper lantern at the back-right corner. Compact unified single mesh, weathered natural wood, reed, celadon, and antique bronze 4K PBR textures, soft even studio lighting, no people, no extra street floor slab, no display pedestal. Keep the entire rectangular reed mat, all objects, the complete short lantern pole and hanging lantern fully inside the image with generous grey margins. The reed mat is the required functional ground-facing body of the stall; do not replace it with or add a street slab or display stand. Show exactly three separate tied bamboo-slip scroll bundles. The broken sword fragment rests on the low rack, jade bi-disc rests securely on the cloth, vase and bell touch the mat, and lantern is visibly attached to the corner pole by its handle. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture.",
+  "actual_reference_edit_prompt": null,
+  "reference_edit_input_task": null,
+  "source_preservation": "Original Studio export bytes unchanged. No mesh/scale/orientation/material/texture edits; preserve all existing originalAI identifiers.",
+  "original_asset_metadata": {
+    "version": "2.0",
+    "generator": "Tripo"
+  },
+  "metadata_observation": "Original staticdownloadhasassetversion2generatorTripo,butnoAIGCorProduceIDfieldanywhere;preservedasreceived,noinjectedmetadata",
+  "target_dimensions_m_xyz": [
+    2.3,
+    0.78,
+    1.55
+  ],
+  "runtime_lod_budget": {
+    "LOD0": 3800,
+    "LOD1": 1300
+  },
+  "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative.",
+  "credits_actual": 70,
+  "quality_review": {
+    "reed_mat": "full rectangular outline and closed underside",
+    "cloth_rack_blade_jade": "muted crimson cloth, low sword rack, broken bronze blade and celadon bi-disc grounded",
+    "bamboo_slips": "exactly three tied bundles, separately readable",
+    "vase_bell": "both grounded on mat",
+    "lantern": "complete lamp visibly attached to pole; pole planted on mat",
+    "unrelated_additions": "no extra street slab, pedestal or human"
+  },
+  "controller_acceptance": {
+    "sha256": "d65144c00e8b341294a162b774fb4b8d8644b5ea2803f1746e4813a018d52c88",
+    "verified_at": "2026-12-05T12:15:04.323822+00:00",
+    "evidence": "qa_controller.json and per-item rendered/numerical QA in this directory",
+    "visual_review": "Controllerinspected8views including fullreedmat/closedunderside andlowangle:3bambooscrollbundles,crimsoncloth,brokenbronzesword/rack,jadebidisc,vase,bellandhanginglantern/polepresent;noextraterrain/displaybase. Sourceworldtopology1component,0boundary/nonmanifold,unchangeddownloadbytes.",
+    "metadata_observation": "Originalvendorstaticexportassetversion2/generatorTripo;AIGC/ProduceIDabsentintheoriginal,noinjection/removalperformed. UI taskreference plusoriginaldownloadSHA retained.",
+    "scope": "Original4Kstaticmaster. Targetscale/LODs/gameinteractionintegrationremainseparate."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "processing/README.md": {
+      "bytes": 2737,
+      "sha256": "8fa57bf44e611acdba31cb9991860db1724be04eaafe71a88b0f380d8556ad38"
+    },
+    "processing/audit_static.py": {
+      "bytes": 9270,
+      "sha256": "c094b403b5d87fd0108b19d3d3762fc78b167343e6bf53d5ba32eeee6ca1462e"
+    },
+    "processing/hashes.json": {
+      "bytes": 1095,
+      "sha256": "c500512792e37f8562ba7f58b0e571f5b0843c2bf64246b033cc10b1e44ce4cf"
+    },
+    "processing/pack_eight.py": {
+      "bytes": 536,
+      "sha256": "d13e1622f46bdbbd70bb92e481a84ffe80fd937f40fc8e73ad6b4054b6d30ef6"
+    },
+    "processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "processing/render_eight.gd": {
+      "bytes": 2779,
+      "sha256": "45a3531048c806791cb3fe195f58c34772bb50ed1b6263683068f73c7d361818"
+    },
+    "processing/verify_source.py": {
+      "bytes": 519,
+      "sha256": "cf19bfeb1d58ead3a01f398c4332f26b7ba381c22089a119ca3de21a412ec64c"
+    },
+    "prop_peddler_stall_source.glb": {
+      "bytes": 14955212,
+      "sha256": "d65144c00e8b341294a162b774fb4b8d8644b5ea2803f1746e4813a018d52c88"
+    },
+    "qa_0_front.png": {
+      "bytes": 113226,
+      "sha256": "77752c9dd54088e278be2f7a0bdbdedad29872a07a801693f5f9e1300f957ee2"
+    },
+    "qa_1_right.png": {
+      "bytes": 82692,
+      "sha256": "16d42d81facfcd4adb317bf8584e255179125fbf25f3757b459189473f556e5e"
+    },
+    "qa_2_back.png": {
+      "bytes": 114134,
+      "sha256": "6677ad2fad83621d07fe3dc81d02eb72383cc8bdbbe042e743d571e840ce3dea"
+    },
+    "qa_3_left.png": {
+      "bytes": 89230,
+      "sha256": "9a790e2ed4a8fef9621eda08f615e0694a5595ba9b4609abc2586a6bb4773631"
+    },
+    "qa_4_isometric.png": {
+      "bytes": 283246,
+      "sha256": "f9922f65902ed7d0921558c0001011c7d07369761ef2fc97cc1c21b7bceb86a1"
+    },
+    "qa_5_top.png": {
+      "bytes": 434445,
+      "sha256": "e2ae1e721a5ef5fb76f9f13d6b52f8bd8dd1b9b424bf34bfca4d5fcc1117d1c5"
+    },
+    "qa_6_bottom.png": {
+      "bytes": 409436,
+      "sha256": "c8b532b51b0809f3d43940b2bd63920a0c5e55b628769ee3e20cb52de51d5ab7"
+    },
+    "qa_7_low_support.png": {
+      "bytes": 104692,
+      "sha256": "128c6b453d630524aadd57f3f517aaa2978fd35b207df764a9484eefa5d9ef03"
+    },
+    "qa_data.json": {
+      "bytes": 1824,
+      "sha256": "6b419b68507176a89b2eb3e972a96ab366bcac288f1b71dd8733ada8baa30a87"
+    },
+    "qa_eight_views.jpg": {
+      "bytes": 142817,
+      "sha256": "12ae965dc2b5232c917341b73900449b361827be3252c51bf057f7a4f0e4a934"
+    },
+    "qa_reproduced.json": {
+      "bytes": 1824,
+      "sha256": "6b419b68507176a89b2eb3e972a96ab366bcac288f1b71dd8733ada8baa30a87"
+    },
+    "qa_visual_review.json": {
+      "bytes": 1130,
+      "sha256": "ab6f76775b4f37bbe619f2bb6143352eef9a280902a2616cbe50dd1ba4a99a5a"
+    },
+    "reference_attempt01_bfed.png": {
+      "bytes": 2015711,
+      "sha256": "9e9f63d03d76ecfd829124f20b295d7f5bce9e9faa63db1a76512695b0f0ed5c"
+    },
+    "reference_attempt01_bfed_original.webp": {
+      "bytes": 1640368,
+      "sha256": "88870f53dad66e1e9a5a9b3984a9d05064c670c0cf9b9e2d152e7b6ad2123d9b"
+    },
+    "reference_attempt02_59ce.png": {
+      "bytes": 2078142,
+      "sha256": "2fa7f86fcb6c0b9e958d9acb2129d2974078bebd7be07a27a9dd93c263ff479f"
+    },
+    "reference_attempt02_59ce_original.webp": {
+      "bytes": 1689698,
+      "sha256": "d417f14273f31bd96f086230e8b8db50743a081cfdc8731b52e31d5db5eef9f2"
+    },
+    "reference_front.png": {
+      "bytes": 2078142,
+      "sha256": "2fa7f86fcb6c0b9e958d9acb2129d2974078bebd7be07a27a9dd93c263ff479f"
+    },
+    "reference_original.webp": {
+      "bytes": 1689698,
+      "sha256": "d417f14273f31bd96f086230e8b8db50743a081cfdc8731b52e31d5db5eef9f2"
+    },
+    "source_identity.json": {
+      "bytes": 626,
+      "sha256": "1b7bb89d5003f5faafe962a5c330cd24883b7bbb7b87287e0961ba4ec9bfb7e9"
+    },
+    "prompts.json": {
+      "bytes": 3691,
+      "sha256": "99d7f5262ea8b2b2f8ac26e763997ba3b9725c86c5a02e91c16ed9dc1deb5b75"
+    },
+    "LICENSE.md": {
+      "bytes": 810,
+      "sha256": "9129af01d44f94b115099338a0460f6b32504023c4e5e37016b3241b649dd44e"
+    },
+    "qa_controller.json": {
+      "bytes": 1029,
+      "sha256": "852e0bf55106b0ed0bf062c0dcbe9b568046bc99048a025ef89207f9933133e2"
+    },
+    "qa_controller_topology.json": {
+      "bytes": 891,
+      "sha256": "3a3af611d1b0287604adf62c465f8980d38c7797d5a4132a7586cadc9035e1ae"
+    }
+  },
+  "record_transformations": [
+    "QA path fields and processing README commands/links normalized for portable handoff; current processing hashes regenerated. SourceGLB bytes untouched."
+  ]
+}
