@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《尘缘问道》手绘背景验证 · R0 风格目标审核台</title>
+  <style>
+    :root {
+      --bg: #141615;
+      --panel: #1d201f;
+      --border: #323836;
+      --text: #e6e4dc;
+      --muted: #9fa6a0;
+      --accent: #6da38b;
+      --warn: #d49b54;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Noto Sans SC", "PingFang SC", sans-serif;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1480px; margin: 0 auto; }
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px 0; font-size: 22px; }
+    h2 { margin: 0 0 12px 0; font-size: 17px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 13px; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #27332e;
+      color: #a9d4c0;
+      border: 1px solid #3c544a;
+      font-size: 12px;
+    }
+    .badge.warn { background: #362b1c; color: #eec184; border-color: #5c4628; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    button, select {
+      background: #252a28;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.active {
+      background: #2d463c;
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .compare-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0d0f0e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .compare-box.native-zoom {
+      aspect-ratio: auto;
+      height: 640px;
+      overflow: auto;
+    }
+    .compare-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .compare-box.native-zoom .compare-inner {
+      width: 1920px;
+      height: 1080px;
+    }
+    .compare-inner img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .clip-left {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .divider-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 6px rgba(0,0,0,0.8);
+      pointer-events: none;
+    }
+    .corner-tag {
+      position: absolute;
+      top: 12px;
+      padding: 4px 10px;
+      background: rgba(15, 18, 17, 0.82);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 4px;
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .corner-tag.left { left: 12px; }
+    .corner-tag.right { right: 12px; }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #171a19;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; cursor: pointer; display: block; }
+    .card-body { padding: 12px 14px; font-size: 13px; flex: 1; }
+    .card-title { font-weight: 600; font-size: 14px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .issue { color: #ebb978; margin-top: 6px; }
+    .hash { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: var(--muted); margin-top: 6px; word-break: break-all; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #232826; }
+    textarea, input[type=text] {
+      width: 100%;
+      background: #141716;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <h1>《尘缘问道》手绘背景加 3D 角色验证 · R0 风格目标审核台</h1>
+        <div>
+          <span class="badge warn">状态：待审核人评审（R0 + PR-A）</span>
+          <span class="badge">零第三方输入资产</span>
+        </div>
+      </div>
+      <div class="meta">
+        <span>验证区域：<code>tingyu_town</code>（听雨镇）</span>
+        <span>主审机位：药庐门口 <code>Camera2D(1180, 700)</code> · <code>1920×1080</code></span>
+        <span>基线提交：<code>2613cc52</code>（PR #52 / v0.9.2）</span>
+        <span>分支：<code>codex/painted-bg-docs</code>（Draft PR-A）</span>
+        <span>说明：R0 整屏模型原生直出为 <code>1376×768</code>（重采样至 <code>1920×1080</code> 供滑块比对；正式 R2 采用 ~900×800 分块直出以保持 ≥1:1 像素密度）</span>
+      </div>
+    </header>
+
+    <section class="panel">
+      <h2>1. 交互式新旧 / 白模前后对比滑块（支持 1:1 1080p 原尺寸放大滚动）</h2>
+      <div class="controls">
+        <label>左侧对照底图：
+          <select id="baseSelect">
+            <option value="./painted-bg-review-assets/yaolu_gate_legacy_1080p.png">当前旧版 3D 画面（去角色/交互物）</option>
+            <option value="./painted-bg-review-assets/yaolu_gate_whitebox_1080p.png">结构白模输入图（平涂材质 + 左上太阳光）</option>
+          </select>
+        </label>
+        <span>右侧 R0 候选：</span>
+        <div id="candButtons" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <button id="zoomBtn" type="button">切换 1:1 原尺寸 (1920×1080)</button>
+      </div>
+
+      <div id="compareBox" class="compare-box">
+        <div id="compareInner" class="compare-inner">
+          <img id="rightImg" src="./painted-bg-review-assets/r0_style_01_gongbi_linework.png" alt="R0 Candidate" />
+          <div id="clipLeft" class="clip-left" style="width: 50%;">
+            <img id="leftImg" src="./painted-bg-review-assets/yaolu_gate_legacy_1080p.png" alt="Baseline" style="width:100%; height:100%;" />
+          </div>
+          <div id="dividerLine" class="divider-line" style="left: 50%;"></div>
+          <div id="leftTag" class="corner-tag left">左侧：当前旧版 3D 画面</div>
+          <div id="rightTag" class="corner-tag right">右侧：候选 01 · 偏工笔界画线描</div>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <span>拖动滑块对比（0% 全看右侧候选 / 100% 全看左侧基准）：</span>
+        <input id="splitRange" type="range" min="0" max="100" value="50" />
+        <span id="splitVal">50%</span>
+      </div>
+      <div id="activeNotes" style="margin-top:10px; font-size:13px; color:var(--muted);"></div>
+    </section>
+
+    <section class="panel">
+      <h2>2. R0 五张风格方向候选与输入参考网格（点击任意卡片载入上方对比器）</h2>
+      <div id="candGrid" class="grid"></div>
+      <div class="grid" style="margin-top:16px;">
+        <div class="card">
+          <img src="./painted-bg-review-assets/yaolu_gate_whitebox_1080p.png" alt="Whitebox" onclick="window.open(this.src,'_blank')" />
+          <div class="card-body">
+            <div class="card-title"><span>输入 1 · 药庐门口白模颜色图</span><span class="badge">1920×1080</span></div>
+            <div>已隐藏角色、NPC、灵宠及 Tripo 丹炉/灵碑交互物，原位露出干净地面；左上 45° 太阳光阴影作为光向基准。</div>
+            <div class="hash">SHA-256: ef2349e37451dbdc0c3643ed0120762f911bca80d45ce21fc9d8eb0bdfca073f</div>
+          </div>
+        </div>
+        <div class="card">
+          <img src="./painted-bg-review-assets/title_qianli_jiangshan.png" alt="Style Ref" onclick="window.open(this.src,'_blank')" />
+          <div class="card-body">
+            <div class="card-title"><span>输入 2 · 自有风格参考图（标题画《千里江山》）</span><span class="badge">项目自有资产</span></div>
+            <div>仅提取宋明青绿矿物色板（石青、石绿、赭石、泛黄绢本）与铁线描笔意，严禁使用第三方游戏截图。</div>
+            <div class="hash">SHA-256: 58b963edbb7c23316cd0ed34cd432dd3229f44052a862fa282fbff15c594efd2</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>3. 审核人打分表与 R0 结论回填生成器（规格第 7 节）</h2>
+      <p style="font-size:13px; color:var(--muted); margin-top:0;">填写后可一键复制 Markdown 结论贴回会话或写入 <code>docs/reviews/painted-bg-spike/R0-style-target.md</code>：</p>
+      <table>
+        <thead>
+          <tr><th style="width:44%;">评审问题</th><th style="width:16%;">分数 (1–5)</th><th>批注 / 圈改位置</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1. 第一眼，这像一款正经上架的游戏吗？</td><td><select class="score-sel" data-q="第一眼，这像一款正经上架的游戏吗？"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
+          <tr><td>2. 和标题画面是同一种风格吗？</td><td><select class="score-sel" data-q="和标题画面是同一种风格吗？"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
+          <tr><td>3. 有没有一眼看出来“假”或“崩”的地方？（有就圈出来）</td><td><select class="score-sel" data-q="有没有一眼看出来“假”或“崩”的地方？"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="如：门楼门洞不可画门扇、禁画静态雨丝等" /></td></tr>
+          <tr><td>4. 能看清哪里能走、哪里是墙吗？</td><td><select class="score-sel" data-q="能看清哪里能走、哪里是墙吗？"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
+          <tr><td>5. 角色是否清楚，是否像站在场景里？（R3、R4 适用）</td><td><input type="text" value="N/A（R0 不含角色）" disabled /></td><td><input type="text" class="note-inp" placeholder="R3/R4 阶段填写" /></td></tr>
+          <tr><td>6. 和《永恒之柱》《极乐迪斯科》这类游戏相比，档次差距大吗？（只做人工对比，不入库）</td><td><select class="score-sel" data-q="与同类标杆人工对比"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
+        </tbody>
+      </table>
+      <div class="controls" style="margin-top:14px;">
+        <label>选定 R0 风格基准：
+          <select id="pickSelect">
+            <option value="候选 01 (r0_style_01_gongbi_linework)">候选 01 · 偏工笔界画线描</option>
+            <option value="候选 02 (r0_style_02_qinglv_slate)">候选 02 · 偏青绿矿物设色·青石路缘版</option>
+            <option value="候选 03 (r0_style_03_qinglv_xuan)">候选 03 · 偏青绿矿物设色·宣纸留白街面版</option>
+            <option value="候选 04 (r0_style_04_jiangnan_rainwash)">候选 04 · 工笔青绿润墨·江南雨后墙苔版</option>
+            <option value="候选 05 (r0_style_05_xieyi_inkwash)">候选 05 · 偏写意水墨淡赭</option>
+            <option value="需按批注重出 R0">需按批注重出 R0</option>
+          </select>
+        </label>
+        <label>PR-A 文档结论：
+          <select id="praDecision">
+            <option value="通过，允许启动 PR-B 与 PR-C">通过，允许启动 PR-B 与 PR-C</option>
+            <option value="需先按意见修改 PR-A 文档">需先按意见修改 PR-A 文档</option>
+          </select>
+        </label>
+        <button id="copyMdBtn" type="button" class="active">生成并复制 R0 评审结论 Markdown</button>
+        <span id="copyHint" style="font-size:12px; color:var(--accent);"></span>
+      </div>
+      <textarea id="mdOut" rows="6" readonly placeholder="点击上方按钮生成评审结论 Markdown..."></textarea>
+    </section>
+  </div>
+
+  <script>
+    const CANDIDATES = [{"id": "r0_style_01_gongbi_linework", "code": "候选 01", "title": "偏工笔界画线描（淡彩宣纸底）", "img": "./painted-bg-review-assets/r0_style_01_gongbi_linework.png", "prompt_ver": "v0.2-gongbi-jiehua", "sha256": "f3e6e3d44c719152bad5d141c5c534faa366ea1a3274832a4b3c48a96adb71be", "facts": "建筑屋瓦、檐椽、木格门窗、院墙压顶与石桥栏杆线描清晰；门楼门洞保持敞开；无新增树木或杂物。", "issues": "主街路面呈宣纸留白渐变，青石板缝与南北路缘石边界偏弱，正式出图需增强可行走边界提示。"}, {"id": "r0_style_02_qinglv_slate", "code": "候选 02", "title": "偏青绿矿物设色 · 青石路缘版", "img": "./painted-bg-review-assets/r0_style_02_qinglv_slate.png", "prompt_ver": "v0.2-qinglv-slate", "sha256": "4531fd59b52b04a3af46b328452c3eb1a28a2e02071927d5c4419cd73c84ece0", "facts": "石青黛瓦、石绿树冠、粉墙毛石勒脚与低对比青石板街面分明，街道与草坡路缘边界一眼可辨。", "issues": "【结构问题】药庐门楼（YaoluTimberGatehouse）敞开门洞被画上了闭合木门扇，R1/R2 必须强制门洞敞开。"}, {"id": "r0_style_03_qinglv_xuan", "code": "候选 03", "title": "偏青绿矿物设色 · 宣纸留白街面版", "img": "./painted-bg-review-assets/r0_style_03_qinglv_xuan.png", "prompt_ver": "v0.1-qinglv-mineral", "sha256": "2124d8c7bfc7f5bb1100e57b0ed477a4e7de1d98e29c23267f5aa4a1d1b0d10b", "facts": "整体底色贴近标题画《千里江山》泛黄绢本色调；药庐内院与茶寮地面保留青石分缝；门楼门洞敞开。", "issues": "院外主街与南侧草地之间缺少硬质路缘石边界；右下角草坡范围较白模略有外扩。"}, {"id": "r0_style_04_jiangnan_rainwash", "code": "候选 04", "title": "工笔青绿润墨 · 江南雨后墙苔版", "img": "./painted-bg-review-assets/r0_style_04_jiangnan_rainwash.png", "prompt_ver": "v0.1-jiangnan-balance", "sha256": "d0064a874652dfe7804be60f036b8bbf4a3b8ac6a39a4e2c517f6cfd587ea785", "facts": "粉墙根部带有雨后水渍与青苔，檐下灯笼暖光明显，门楼门洞保持敞开。", "issues": "画面静态画入了斜向雨丝与左上角暖黄光晕（正式底图须禁画静态雨丝，统一由动态粒子渲染）。"}, {"id": "r0_style_05_xieyi_inkwash", "code": "候选 05", "title": "偏写意水墨淡赭（苍润留白版）", "img": "./painted-bg-review-assets/r0_style_05_xieyi_inkwash.png", "prompt_ver": "v0.1-xieyi-inkwash", "sha256": "c572c7e94710f8b09d71f104ce66cfe495722895e1246a371d4e8cf7d081a13d", "facts": "屋面、树木、山石采用水墨皴擦晕染，街面大面积低对比留白，门楼门洞敞开，布局无增删。", "issues": "石青/石绿矿物色比例低于标题画；主街与草地交界为水墨软过渡而非硬质路缘。"}];
+    let activeIdx = 0;
+    let nativeZoom = false;
+
+    const baseSelect = document.getElementById('baseSelect');
+    const candButtons = document.getElementById('candButtons');
+    const candGrid = document.getElementById('candGrid');
+    const compareBox = document.getElementById('compareBox');
+    const compareInner = document.getElementById('compareInner');
+    const leftImg = document.getElementById('leftImg');
+    const rightImg = document.getElementById('rightImg');
+    const clipLeft = document.getElementById('clipLeft');
+    const dividerLine = document.getElementById('dividerLine');
+    const leftTag = document.getElementById('leftTag');
+    const rightTag = document.getElementById('rightTag');
+    const splitRange = document.getElementById('splitRange');
+    const splitVal = document.getElementById('splitVal');
+    const activeNotes = document.getElementById('activeNotes');
+    const zoomBtn = document.getElementById('zoomBtn');
+
+    function syncLeftWidth() {
+      const w = compareInner.clientWidth;
+      leftImg.style.width = w + 'px';
+      leftImg.style.height = compareInner.clientHeight + 'px';
+    }
+
+    function setSplit(pct) {
+      const v = Math.max(0, Math.min(100, Number(pct)));
+      splitRange.value = v;
+      splitVal.textContent = v + '%';
+      clipLeft.style.width = v + '%';
+      dividerLine.style.left = v + '%';
+      syncLeftWidth();
+    }
+
+    function selectCandidate(idx) {
+      activeIdx = idx;
+      const c = CANDIDATES[idx];
+      rightImg.src = c.img;
+      rightTag.textContent = '右侧：' + c.code + ' · ' + c.title;
+      activeNotes.innerHTML = '<strong>' + c.code + '（' + c.title + '）</strong> — 事实特征：' + c.facts + ' <span style="color:#ebb978;">已知问题：' + c.issues + '</span>';
+      Array.from(candButtons.children).forEach((b, i) => b.classList.toggle('active', i === idx));
+      Array.from(candGrid.children).forEach((card, i) => card.classList.toggle('selected', i === idx));
+    }
+
+    CANDIDATES.forEach((c, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = c.code + ' · ' + c.title.split('（')[0].split(' · ')[0];
+      btn.onclick = () => selectCandidate(idx);
+      candButtons.appendChild(btn);
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <img src="${c.img}" alt="${c.code}" />
+        <div class="card-body">
+          <div class="card-title"><span>${c.code} · ${c.title}</span><span class="badge">${c.prompt_ver}</span></div>
+          <div>${c.facts}</div>
+          <div class="issue">已知问题：${c.issues}</div>
+          <div class="hash">SHA-256: ${c.sha256}</div>
+        </div>
+      `;
+      card.querySelector('img').onclick = () => {
+        selectCandidate(idx);
+        compareBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+      candGrid.appendChild(card);
+    });
+
+    baseSelect.onchange = () => {
+      leftImg.src = baseSelect.value;
+      leftTag.textContent = '左侧：' + baseSelect.options[baseSelect.selectedIndex].text.split('（')[0];
+    };
+
+    splitRange.oninput = (e) => setSplit(e.target.value);
+
+    let dragging = false;
+    compareInner.addEventListener('pointerdown', (e) => {
+      if (nativeZoom) return;
+      dragging = true;
+      const rect = compareInner.getBoundingClientRect();
+      setSplit(Math.round(((e.clientX - rect.left) / rect.width) * 100));
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging || nativeZoom) return;
+      const rect = compareInner.getBoundingClientRect();
+      setSplit(Math.round(((e.clientX - rect.left) / rect.width) * 100));
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('resize', syncLeftWidth);
+
+    zoomBtn.onclick = () => {
+      nativeZoom = !nativeZoom;
+      compareBox.classList.toggle('native-zoom', nativeZoom);
+      zoomBtn.classList.toggle('active', nativeZoom);
+      zoomBtn.textContent = nativeZoom ? '退出 1:1 原尺寸（返回自适应视口）' : '切换 1:1 原尺寸 (1920×1080)';
+      setTimeout(syncLeftWidth, 30);
+    };
+
+    document.getElementById('copyMdBtn').onclick = async () => {
+      const rows = document.querySelectorAll('tbody tr');
+      const lines = [
+        '### R0 风格目标与 PR-A 评审结论',
+        '- **PR-A 文档结论**：' + document.getElementById('praDecision').value,
+        '- **选定 R0 风格参考**：' + document.getElementById('pickSelect').value,
+        '',
+        '| 问题 | 分数 (1-5) | 批注 |',
+        '|---|---|---|'
+      ];
+      rows.forEach((tr) => {
+        const q = tr.children[0].textContent.trim();
+        const sel = tr.querySelector('select');
+        const score = sel ? (sel.value || '-') : 'N/A';
+        const note = tr.querySelector('.note-inp').value.trim() || '-';
+        lines.push(`| ${q} | ${score} | ${note} |`);
+      });
+      const txt = lines.join('\n');
+      document.getElementById('mdOut').value = txt;
+      try {
+        await navigator.clipboard.writeText(txt);
+        document.getElementById('copyHint').textContent = '已复制到剪贴板';
+      } catch (_e) {
+        document.getElementById('copyHint').textContent = '已生成在下方文本框，请手动复制';
+      }
+    };
+
+    selectCandidate(0);
+    setTimeout(() => setSplit(50), 50);
+  </script>
+</body>
+</html>
