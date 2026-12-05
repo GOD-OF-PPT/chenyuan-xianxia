@@ -1,0 +1,110 @@
+{
+  "order": 15,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "45d9a5882b430de90bb83ad46eeb68093fde5074e648204f4d391555b197609d"
+    },
+    "pet_fire_fox_source.glb": {
+      "bytes": 12301820,
+      "sha256": "d3479bbdd1dfbe7ea6cc3a83030c39553630e2e0b009774e76a8d4d336eae9e6",
+      "triangles": 70718,
+      "vertices": 76213,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "pet_fire_fox.glb": {
+      "bytes": 12149160,
+      "sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+      "triangles": 70718,
+      "vertices": 76213,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        39
+      ],
+      "animations": [
+        "idle",
+        "walk",
+        "run"
+      ]
+    },
+    "pet_fire_fox_rigged_raw.glb": {
+      "bytes": 11567332,
+      "sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96",
+      "triangles": 70718,
+      "vertices": 76213,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        40
+      ],
+      "animations": [
+        "preset:quadruped:walk"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

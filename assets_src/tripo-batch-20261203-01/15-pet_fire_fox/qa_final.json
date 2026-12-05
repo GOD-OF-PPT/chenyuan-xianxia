@@ -1,0 +1,92 @@
+{
+  "file": "fox_candidate.glb",
+  "vertices": 76213,
+  "triangles": 70718,
+  "bones": 39,
+  "height_m": 0.94879,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    38
+  ],
+  "textures": [
+    {
+      "name": "pet_fire_fox_B_assist_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pet_fire_fox_B_assist_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pet_fire_fox_B_assist_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 4.0,
+      "channels": 118,
+      "sampled_frames": 121,
+      "max_edge_stretch": 18.244,
+      "p99_edge_stretch": 1.23,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.003,
+        0.003
+      ],
+      "hip_translation_span": null
+    },
+    {
+      "name": "walk",
+      "duration": 0.8667,
+      "channels": 118,
+      "sampled_frames": 121,
+      "max_edge_stretch": 31.501,
+      "p99_edge_stretch": 1.567,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.00291,
+        0.003
+      ],
+      "hip_translation_span": null
+    },
+    {
+      "name": "run",
+      "duration": 0.66,
+      "channels": 118,
+      "sampled_frames": 121,
+      "max_edge_stretch": 41.391,
+      "p99_edge_stretch": 1.827,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.00196,
+        0.03698
+      ],
+      "hip_translation_span": null
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "Authored bone animation; no dynamic secondary-motion simulation or runtime terrain IK."
+  ],
+  "rig_type": "Tripo quadruped",
+  "candidate_sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+  "archived_file": "pet_fire_fox.glb",
+  "archival_integrity": "Byte-identical to independently tested frozen candidate; original tested path retained in file field."
+}

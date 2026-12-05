@@ -1,0 +1,34 @@
+{
+  "path": "wpn_gu_qingfeng_sword_source.glb",
+  "triangles": 45340,
+  "vertices": 28275,
+  "face_cap": 50000,
+  "within_face_cap": true,
+  "textures": [
+    {
+      "name": "wpn_gu_qingfeng_sword_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "wpn_gu_qingfeng_sword_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "wpn_gu_qingfeng_sword_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "skins": 0,
+  "animations": [],
+  "bytes": 11499936,
+  "sha256": "96b81b6d881b290a08c9316021eb654a9595aa46ca521f9de7d1b3bc8bd26d8c"
+}

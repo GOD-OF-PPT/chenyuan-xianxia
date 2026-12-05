@@ -1,0 +1,96 @@
+{
+  "asset_file": "prop_shen_herb_basket.glb",
+  "intended_target": "project/assets/models/props/prop_shen_herb_basket.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2",
+    "H3.5 Preview"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 60000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game prop, 3/4 front view of a traditional Chinese Song-Ming bamboo herbalist apothecary back-basket on a plain neutral middle-grey studio background. Finely woven weathered green-brown split bamboo frame with a small rolled straw rain-cover, filled neatly at the top with bundled medicinal green herbs, white snow-lotus buds, a small tied celadon ceramic medicine gourd on the side, and a rolled linen acupuncture needle scroll tucked into the side pocket. Crisp 4K PBR woven bamboo and botanical texture, soft even studio lighting, no loose shoulder straps hanging out, no ground base.",
+  "actual_reference_prompt": "Single isolated 3D game prop, 3/4 front view of a traditional Chinese Song-Ming bamboo herbalist apothecary back-basket on a plain neutral middle-grey studio background. Finely woven weathered green-brown split bamboo frame with a small rolled straw rain-cover, filled neatly at the top with bundled medicinal green herbs, white snow-lotus buds, a small tied celadon ceramic medicine gourd on the side, and a rolled linen acupuncture needle scroll tucked into the side pocket. Crisp 4K PBR woven bamboo and botanical texture, soft even studio lighting, no loose shoulder straps hanging out, no ground base. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "a0a483d2-92a2-495d-9b6e-c56dc411aebc",
+    "model_task_id": "0a9ff33a-2b9e-4c80-b557-2034fb268373",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 70,
+  "manual_adjustment": "None; original generated static mesh retained unchanged.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Four-side and elevated Godot views inspected: complete basket body/back, rolled rain cover, herbs/white lotus, tied celadon gourd and linen rolls. No display base. 56222 triangles, 3 embedded 4K PBR maps, no bones or animation as requested.",
+  "controller_acceptance": {
+    "sha256": "53417564a840a2512b669ebd52f8929831612f536dc01691c9ad45e76e960963",
+    "verified_at": "2026-12-03T13:20:18.621197+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected original four/five side Godot render sheets; complete silhouette, back and thickness. Existing biped raw/final QA and sampled motion sheets retained.",
+    "scope": "Master asset; runtime integration not included."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "prop_shen_herb_basket.glb": {
+      "bytes": 11825460,
+      "sha256": "53417564a840a2512b669ebd52f8929831612f536dc01691c9ad45e76e960963"
+    },
+    "prop_shen_herb_basket_source.glb": {
+      "bytes": 11825460,
+      "sha256": "53417564a840a2512b669ebd52f8929831612f536dc01691c9ad45e76e960963"
+    },
+    "qa_data.json": {
+      "bytes": 629,
+      "sha256": "4fb516d7ab761571f9a7048fd6d6ecb031fd4c1be8097debb214335ed7ad85b0"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 75763,
+      "sha256": "5c8407cc2a37575398708720a4b16cc85218c87c2cf2793f31e866da8cfc4389"
+    },
+    "reference_front.png": {
+      "bytes": 1698062,
+      "sha256": "a6beca3800fc8a1e7eccb02db274940263b239af70275e8697874a922f76cf55"
+    },
+    "prompts.json": {
+      "bytes": 2079,
+      "sha256": "f7295b1fa7b781374c744e96292bfab01b3f1e0be0fb2503e2932b679c430f67"
+    },
+    "qa_controller.json": {
+      "bytes": 1447,
+      "sha256": "6862e572f82d5737dd817e49812b34333d80b0da1fc728922c5f5400977ae1fa"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:34.921977+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/05-prop_shen_herb_basket",
+    "source_provenance_sha256": "70056fdcb6020f6b2324155238ca81a5b78e248156662a7c3dd01c9a86d2aeb2",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

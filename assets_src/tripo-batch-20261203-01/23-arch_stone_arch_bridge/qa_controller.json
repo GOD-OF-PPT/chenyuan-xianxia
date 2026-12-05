@@ -1,0 +1,71 @@
+{
+  "order": 23,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "e6d9fa336a13edcaea27e40a7b1dce0a45a39aa0691eabfa1efaff1c87978421"
+    },
+    "arch_stone_arch_bridge_source.glb": {
+      "bytes": 21224088,
+      "sha256": "e200f4ea60b434d66484b70ca6301a8cbbe4d017b9d7f50764a4efb24ceaa157",
+      "triangles": 85280,
+      "vertices": 47274,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "arch_stone_arch_bridge.glb": {
+      "bytes": 21224088,
+      "sha256": "e200f4ea60b434d66484b70ca6301a8cbbe4d017b9d7f50764a4efb24ceaa157",
+      "triangles": 85280,
+      "vertices": 47274,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

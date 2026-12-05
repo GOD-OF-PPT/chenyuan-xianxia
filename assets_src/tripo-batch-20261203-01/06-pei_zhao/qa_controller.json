@@ -1,0 +1,114 @@
+{
+  "order": 6,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "f2ad8ed97cfe65100317b48c0cdfc8bab9a8df559acb5176690c24e47e6d4489"
+    },
+    "pei_zhao_source.glb": {
+      "bytes": 12002216,
+      "sha256": "b88c08c490e8c70a67c2d449edf9acd7df9fa37b1a1a97fc3d6e86cbe9946e17",
+      "triangles": 96482,
+      "vertices": 63161,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "pei_zhao.glb": {
+      "bytes": 11105996,
+      "sha256": "0e4317fe842dcf5e6fdca505fc9bb0e0c90615d1dc21c9f8092190b529a8934c",
+      "triangles": 96482,
+      "vertices": 63165,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "slash",
+        "idle",
+        "walk",
+        "run"
+      ]
+    },
+    "pei_zhao_rigged_raw.glb": {
+      "bytes": 10564568,
+      "sha256": "b3c50f9952a8d3b8691c14e71028c9f066ed28cc13e1cfd1e6155d61bac269c2",
+      "triangles": 96482,
+      "vertices": 63165,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "slash",
+        "idle",
+        "walk",
+        "run"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

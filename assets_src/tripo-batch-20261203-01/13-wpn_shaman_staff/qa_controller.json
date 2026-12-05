@@ -1,0 +1,71 @@
+{
+  "order": 13,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "baef470ec18999665508d6514d62ad42f0fda3f7d91a1b927ba6c9c7d981e162"
+    },
+    "wpn_shaman_staff_source.glb": {
+      "bytes": 9491504,
+      "sha256": "f820a0068397dc1dd43b172bb747bb92b2753efb9e85bf8d16df84b2faf6be53",
+      "triangles": 48518,
+      "vertices": 41223,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "wpn_shaman_staff.glb": {
+      "bytes": 9491504,
+      "sha256": "f820a0068397dc1dd43b172bb747bb92b2753efb9e85bf8d16df84b2faf6be53",
+      "triangles": 48518,
+      "vertices": 41223,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

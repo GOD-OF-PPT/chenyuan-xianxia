@@ -1,0 +1,71 @@
+{
+  "order": 21,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "833e0255c8d3920f645528c6fbdc8903e0df93f5ba4f66cdbdcf92be4e472dbe"
+    },
+    "prop_alchemy_cauldron_source.glb": {
+      "bytes": 17776844,
+      "sha256": "a0009d713214e29a76655157978276b0ef10801477b4df8991d6021b39651c93",
+      "triangles": 77804,
+      "vertices": 47487,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "prop_alchemy_cauldron.glb": {
+      "bytes": 17777176,
+      "sha256": "cbf8e13f5897ef7a74b5040eec21ff9c17882e4bb54611d5a2f5f64c407a25ee",
+      "triangles": 77804,
+      "vertices": 47487,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

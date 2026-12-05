@@ -1,0 +1,100 @@
+{
+  "asset_file": "prop_gu_broken_jade_box.glb",
+  "intended_target": "project/assets/models/props/prop_gu_broken_jade_box.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2",
+    "H3.5 Preview"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 60000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game artifact asset, 3/4 front orthographic view of an ancient Chinese Xianxia rectangular wooden sword casket (Jianxia) standing upright on a plain neutral middle-grey studio background. Crafted from weathered dark aged-ebony wood with mortise-and-tenon antique bronze corner brackets and mechanical sliding clasps, the front panel inlaid with a fractured heirloom celadon-green jade tablet etched with faint ancient seal-script engravings. Authentic Song-Ming antiquarian craftsmanship, realistic 4K PBR dark wood, tarnished bronze, and translucent nephrite jade texture, soft even studio illumination, no straps, no glowing particles, no pedestal.",
+  "actual_reference_prompt": "Single isolated 3D game artifact asset, 3/4 front orthographic view of an ancient Chinese Xianxia rectangular wooden sword casket (Jianxia) standing upright on a plain neutral middle-grey studio background. Crafted from weathered dark aged-ebony wood with mortise-and-tenon antique bronze corner brackets and mechanical sliding clasps, the front panel inlaid with a fractured heirloom celadon-green jade tablet etched with faint ancient seal-script engravings. Authentic Song-Ming antiquarian craftsmanship, realistic 4K PBR dark wood, tarnished bronze, and translucent nephrite jade texture, soft even studio illumination, no straps, no glowing particles, no pedestal. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "caeb15a5-6371-4aa3-a501-5b7477d60cfe",
+    "model_task_id": "d72e1676-ad8c-4459-a575-3ad4ed625cfc",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 70,
+  "manual_adjustment": "None; original generated static mesh retained unchanged.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Four-side Godot render inspected: full casket with bronze corners, side clasps and continuous back; fractured celadon jade panel retained. 56194 triangles; 3 embedded 4K PBR maps; no pedestal or floating straps.",
+  "controller_acceptance": {
+    "sha256": "9b3924fab70ab67fb652664786b2dcc8fef8f8fc194baa6727470f5fa17b7c61",
+    "verified_at": "2026-12-03T13:20:18.568919+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected original four/five side Godot render sheets; complete silhouette, back and thickness. Existing biped raw/final QA and sampled motion sheets retained.",
+    "scope": "Master asset; runtime integration not included."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "prop_gu_broken_jade_box.glb": {
+      "bytes": 13974144,
+      "sha256": "9b3924fab70ab67fb652664786b2dcc8fef8f8fc194baa6727470f5fa17b7c61"
+    },
+    "prop_gu_broken_jade_box_source.glb": {
+      "bytes": 13974144,
+      "sha256": "9b3924fab70ab67fb652664786b2dcc8fef8f8fc194baa6727470f5fa17b7c61"
+    },
+    "qa_data.json": {
+      "bytes": 637,
+      "sha256": "d9812f7336539c93b5e7f5e6775e48ea3a78506f3a58ba7e672ef8bc7c96c2b5"
+    },
+    "qa_materials.json": {
+      "bytes": 346,
+      "sha256": "ef23a744c9ada35e5b59e53ea6507691c416bc8bab5c74a029f412a2c296764e"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 44491,
+      "sha256": "a1c5b304b85809cdcfe688e088a67db1031c45f5f89f0f2602b880d239bac4bb"
+    },
+    "reference_front.png": {
+      "bytes": 1846932,
+      "sha256": "fa3d81535ba2a478316e00623fc1ea506f3d7c1f2dbe9ebb6eb920ed7b829b23"
+    },
+    "prompts.json": {
+      "bytes": 2205,
+      "sha256": "7415a6ba79f462a7fe93980e409690e3805c1944a4132b08c88bcb66c37cc39f"
+    },
+    "qa_controller.json": {
+      "bytes": 1451,
+      "sha256": "8aa65e878329db3181cf7948e367b29daa448f03a277b02f2a3ef813aa4f875e"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:34.735505+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/03-prop_gu_broken_jade_box",
+    "source_provenance_sha256": "6d0984f25757f4a98d30245af72350580fa654ab94301d0eda72aac604dab53e",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

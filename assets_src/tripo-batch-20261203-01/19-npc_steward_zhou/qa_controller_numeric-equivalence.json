@@ -1,0 +1,9 @@
+{
+  "numeric_source": "npc_steward_zhou_candidate.glb",
+  "numeric_source_sha256": "71dfa5d3bdf7078e8a7b29f15bbd97de78e0046ded24516ce0b486c729d93127",
+  "final_file": "npc_steward_zhou.glb",
+  "final_sha256": "68cb740013339548a2e9544c34c3ae982e43264d9b11656b3d1b76ea47e11015",
+  "binary_chunk_identical": true,
+  "all_non_asset_extras_json_identical": true,
+  "explanation": "Final reproduction corrected only local processing metadata fields; geometry, skinning, materials, textures, skeleton and animation data are identical to the numerically audited candidate. Original Tripo AIGC is identical."
+}

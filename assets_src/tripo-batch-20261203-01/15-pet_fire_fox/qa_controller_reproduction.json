@@ -1,0 +1,7 @@
+{
+  "raw_sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96",
+  "final_sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+  "byte_identical_replay": true,
+  "script": "processing/reproduce_assist15.py",
+  "performed_by": "Independent master raw40\u2192neutralrepair39\u2192spatialIK replay in isolated QA directory"
+}

@@ -1,0 +1,142 @@
+{
+  "file": "fox_candidate.glb",
+  "vertices": 76213,
+  "triangles": 70718,
+  "bones": 39,
+  "height_m": 0.94879,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    38
+  ],
+  "textures": [
+    {
+      "name": "pet_fire_fox_B_assist_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pet_fire_fox_B_assist_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pet_fire_fox_B_assist_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 4.0,
+      "channels": 118,
+      "sampled_frames": 121,
+      "max_edge_stretch": 18.244,
+      "p99_edge_stretch": 1.23,
+      "endpoint_vertex_rms": 0.0,
+      "sampled_floor_min_m": 0.003,
+      "sampled_floor_max_m": 0.003,
+      "largest_stretched_edge": {
+        "time": 3.0,
+        "rest_edge_m": 0.0004662656810610472,
+        "posed_edge_m": 0.008506434826405831,
+        "rest_center": [
+          -0.14693,
+          0.28343,
+          0.18822
+        ],
+        "bones": [
+          [
+            "tripo::0_Left_Limb_1",
+            "tripo::Spine_2"
+          ],
+          [
+            "tripo::0_Left_Limb_1",
+            "tripo::Spine_2"
+          ]
+        ]
+      },
+      "hip_translation_span": null
+    },
+    {
+      "name": "walk",
+      "duration": 0.8667,
+      "channels": 118,
+      "sampled_frames": 121,
+      "max_edge_stretch": 31.501,
+      "p99_edge_stretch": 1.567,
+      "endpoint_vertex_rms": 0.0,
+      "sampled_floor_min_m": 0.00291,
+      "sampled_floor_max_m": 0.003,
+      "largest_stretched_edge": {
+        "time": 0.4188888927300771,
+        "rest_edge_m": 0.0004662656810610472,
+        "posed_edge_m": 0.014687852900800005,
+        "rest_center": [
+          -0.14693,
+          0.28343,
+          0.18822
+        ],
+        "bones": [
+          [
+            "tripo::0_Left_Limb_1",
+            "tripo::Spine_2"
+          ],
+          [
+            "tripo::0_Left_Limb_1",
+            "tripo::Spine_2"
+          ]
+        ]
+      },
+      "hip_translation_span": null
+    },
+    {
+      "name": "run",
+      "duration": 0.66,
+      "channels": 118,
+      "sampled_frames": 121,
+      "max_edge_stretch": 41.391,
+      "p99_edge_stretch": 1.827,
+      "endpoint_vertex_rms": 0.0,
+      "sampled_floor_min_m": 0.00196,
+      "sampled_floor_max_m": 0.03698,
+      "largest_stretched_edge": {
+        "time": 0.09900000393390655,
+        "rest_edge_m": 0.0004662656810610472,
+        "posed_edge_m": 0.01929926845134696,
+        "rest_center": [
+          -0.14693,
+          0.28343,
+          0.18822
+        ],
+        "bones": [
+          [
+            "tripo::0_Left_Limb_1",
+            "tripo::Spine_2"
+          ],
+          [
+            "tripo::0_Left_Limb_1",
+            "tripo::Spine_2"
+          ]
+        ]
+      },
+      "hip_translation_span": null
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "No cloth or ponytail physics bones in the exported Mixamo rig."
+  ]
+}

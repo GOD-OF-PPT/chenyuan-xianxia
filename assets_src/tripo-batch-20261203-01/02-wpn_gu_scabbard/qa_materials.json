@@ -1,0 +1,14 @@
+{
+  "file": "wpn_gu_scabbard.glb",
+  "embedded_binary": true,
+  "finite_position_normal_uv": true,
+  "materials": [
+    {
+      "name": "tripo_material_26b820f4-36f2-44ca-a5b8-f8c8438767ab",
+      "base_color_texture": true,
+      "metallic_roughness_texture": true,
+      "normal_texture": true,
+      "alpha_mode": "OPAQUE"
+    }
+  ]
+}

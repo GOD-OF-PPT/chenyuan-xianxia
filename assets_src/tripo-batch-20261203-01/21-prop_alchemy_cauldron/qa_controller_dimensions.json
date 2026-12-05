@@ -1,0 +1,20 @@
+{
+  "file": "prop_alchemy_cauldron.glb",
+  "world_bounds_min": [
+    -0.7287205159664154,
+    0.0,
+    -0.6379099309444428
+  ],
+  "world_bounds_max": [
+    0.7287205159664154,
+    1.8,
+    0.6379099309444428
+  ],
+  "world_size_m": [
+    1.4574410319328308,
+    1.8,
+    1.2758198618888856
+  ],
+  "requested_height_m": 1.8,
+  "height_pass": true
+}

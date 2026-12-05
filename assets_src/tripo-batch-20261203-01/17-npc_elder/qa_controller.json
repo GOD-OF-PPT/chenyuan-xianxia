@@ -1,0 +1,110 @@
+{
+  "order": 17,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "892f6ed82e384bdde9c2e8fd28430a59b5cd21193fc7c5d6a554d94f06de2822"
+    },
+    "npc_elder_source.glb": {
+      "bytes": 12966032,
+      "sha256": "d0e7150b5e8f3ad34de2b23b5079b96ec1a1274cf62a2b38fda4d5a88adc7f26",
+      "triangles": 85816,
+      "vertices": 53452,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "npc_elder.glb": {
+      "bytes": 10107940,
+      "sha256": "2eab2ef17f07106887ca66f621fe94e86c32c7ef5dddbcf9565b143df7357fd7",
+      "triangles": 85816,
+      "vertices": 53453,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "npc_elder_rigged_raw.glb": {
+      "bytes": 9648968,
+      "sha256": "d647d3d6d19c0c8c74bb1e10bf53cf2dbb55a725335597724a53158b0146f3a6",
+      "triangles": 85816,
+      "vertices": 53453,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

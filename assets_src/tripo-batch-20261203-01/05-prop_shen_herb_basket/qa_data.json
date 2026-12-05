@@ -1,0 +1,34 @@
+{
+  "path": "prop_shen_herb_basket.glb",
+  "triangles": 56222,
+  "vertices": 52663,
+  "face_cap": 60000,
+  "within_face_cap": true,
+  "textures": [
+    {
+      "name": "prop_shen_herb_basket_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "prop_shen_herb_basket_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "prop_shen_herb_basket_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "skins": 0,
+  "animations": [],
+  "bytes": 11825460,
+  "sha256": "53417564a840a2512b669ebd52f8929831612f536dc01691c9ad45e76e960963"
+}

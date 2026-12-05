@@ -1,0 +1,34 @@
+{
+  "path": "wpn_pei_frost_blade.glb",
+  "triangles": 46436,
+  "vertices": 29880,
+  "face_cap": 50000,
+  "within_face_cap": true,
+  "textures": [
+    {
+      "name": "wpn_pei_frost_blade_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "wpn_pei_frost_blade_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "wpn_pei_frost_blade_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "skins": 0,
+  "animations": [],
+  "bytes": 11078936,
+  "sha256": "fd979534fc04a76f4a77e400ea6642d8718ac12445d4b424904a24beaae664dc"
+}

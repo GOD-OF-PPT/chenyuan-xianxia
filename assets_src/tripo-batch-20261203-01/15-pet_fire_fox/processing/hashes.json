@@ -1,0 +1,20 @@
+{
+  "audit_deformation_detail.py": "98796ac118a89fc4128b3d34e49dda51272d547851209a7a2387c87f7216e2ff",
+  "audit.py": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe",
+  "fix_neutral.py": "41cf538f9f13e3d40858d075d8ba479c9d8eb3b7bf5bfdf7b777b4965189c6a2",
+  "reproduce_assist15.py": "d89e5fb47d8076830a77a93a509daa7492f5717617e290a707722a4e4694fb6a",
+  "reproduce.py": "3c86355ba9168783c699aebb48f3f9a89b2cba4c3741ce8f60190184e8e48afb",
+  "render_underarm.gd": "0a10e8c62ea55cb2794ea578b6ff4bca2a6e6e3c15055313e6221b765e8a8dd4",
+  "author_quadruped_ik.py": "b0c70150970091406831704c7c7a4728cc26dd132f81e4468584a2baf70bf725",
+  "render_side_ground.gd": "6b8a4c0fb6cec788badaf2b795f95a4ba53a40f2d89fa036b2b7d8e133639dae",
+  "audit_tail.py": "24bcf184668d0e01490cb2b15ab1790632999ff1b02ebd655c56be8480c9ab54",
+  "render_quadruped.gd": "78cc9a167027f94781fc62ac5c0b410a1fb8a3f80bd4629a87184b3007f0235e",
+  "pack_playback.py": "aa83b75197c60c022fa322e2ee96a6872702cb29c94a27a0a30c6c1e5f217d8a",
+  "README.md": "63c15b6f1f02e3b52b0546f63d3e8051fdc7974a5b3e63508e0252a601424311",
+  "author_fox_ik.py": "6b88e1451e48c177d889b868648323ae6b77d539523573a84dd243442efc3e3f",
+  "review_fox_contacts.py": "f55f7af9826701577f9b8f31e556ca98b532ad406f3f86a3e77e0af690c369b0",
+  "audit_quadruped.py": "cb39ed0051f6b6fdf57f2613101101bc4421e1dd57914ba6926a07af8a224ae6",
+  "project.godot": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88",
+  "render_spot.gd": "24204055e4d160d6b1aa53ec530c0bf546abdb5b5ce5655f2971ae597b9bf64f",
+  "pack_side_review.py": "eacb1c6db1ed4797f23064ca1430dece37ea5782cdc15c9b751cfb8e07801d71"
+}

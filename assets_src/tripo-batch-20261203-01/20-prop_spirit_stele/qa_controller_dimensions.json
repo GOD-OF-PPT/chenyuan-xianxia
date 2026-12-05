@@ -1,0 +1,20 @@
+{
+  "file": "prop_spirit_stele.glb",
+  "world_bounds_min": [
+    -0.5982827603816986,
+    0.0,
+    -0.44798263311386105
+  ],
+  "world_bounds_max": [
+    0.5982827603816986,
+    2.8,
+    0.44798263311386105
+  ],
+  "world_size_m": [
+    1.1965655207633972,
+    2.8,
+    0.8959652662277221
+  ],
+  "requested_height_m": 2.8,
+  "height_pass": true
+}

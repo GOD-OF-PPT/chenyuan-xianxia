@@ -1,0 +1,217 @@
+{
+  "candidate_sha256": "7c8c519851b7d9f2a4c037624007a9d8e64058563f93a3ad64bfe65e1e104ca0",
+  "height_m": 0.5169067065396473,
+  "sole_vertex_counts": {
+    "0_Left": 407,
+    "0_Right": 526,
+    "1_Left": 383,
+    "1_Right": 687
+  },
+  "contact_threshold_m": 0.008,
+  "clips": [
+    {
+      "name": "idle",
+      "duration": 4.0,
+      "sample_count": 241,
+      "minimum_supporting_feet": 4,
+      "maximum_supporting_feet": 4,
+      "no_support_fraction": 0.0,
+      "per_foot": [
+        {
+          "group": "0_Left",
+          "contact_fraction": 1.0,
+          "lowest_y_range_m": [
+            0.0029999831190691555,
+            0.0030000177393407724
+          ],
+          "forward_excursion_m": 4.6376086804134076e-08,
+          "max_step_displacement_m": 4.571072798646182e-08,
+          "contact_transition_phases": []
+        },
+        {
+          "group": "0_Right",
+          "contact_fraction": 1.0,
+          "lowest_y_range_m": [
+            0.002999986165983178,
+            0.00300001507748573
+          ],
+          "forward_excursion_m": 4.062774039415018e-08,
+          "max_step_displacement_m": 3.638596649320426e-08,
+          "contact_transition_phases": []
+        },
+        {
+          "group": "1_Left",
+          "contact_fraction": 1.0,
+          "lowest_y_range_m": [
+            0.0029999908144577687,
+            0.0030000135991593876
+          ],
+          "forward_excursion_m": 1.2409592214934762e-08,
+          "max_step_displacement_m": 2.3477772515443653e-08,
+          "contact_transition_phases": []
+        },
+        {
+          "group": "1_Right",
+          "contact_fraction": 1.0,
+          "lowest_y_range_m": [
+            0.0029999804157788096,
+            0.0030000106841594847
+          ],
+          "forward_excursion_m": 1.4729535313673381e-08,
+          "max_step_displacement_m": 2.0980074501407433e-08,
+          "contact_transition_phases": []
+        }
+      ],
+      "shell_marker_sample_count": 1251,
+      "shell_pair_count": 228,
+      "shell_pair_distance_ratio_range": [
+        0.9997491710234991,
+        1.0002498532431507
+      ]
+    },
+    {
+      "name": "walk",
+      "duration": 2.5999999046325684,
+      "sample_count": 241,
+      "minimum_supporting_feet": 1,
+      "maximum_supporting_feet": 4,
+      "no_support_fraction": 0.0,
+      "per_foot": [
+        {
+          "group": "0_Left",
+          "contact_fraction": 0.5625,
+          "lowest_y_range_m": [
+            0.002985516881291478,
+            0.023002189963309383
+          ],
+          "forward_excursion_m": 0.06745506743172033,
+          "max_step_displacement_m": 0.0021334034107931064,
+          "contact_transition_phases": [
+            0.3125,
+            0.75
+          ]
+        },
+        {
+          "group": "0_Right",
+          "contact_fraction": 0.5625,
+          "lowest_y_range_m": [
+            0.0029786451089929278,
+            0.024394884225610973
+          ],
+          "forward_excursion_m": 0.05034568414841134,
+          "max_step_displacement_m": 0.001512504274353281,
+          "contact_transition_phases": [
+            0.4375,
+            0.875
+          ]
+        },
+        {
+          "group": "1_Left",
+          "contact_fraction": 0.5708333333333333,
+          "lowest_y_range_m": [
+            0.002971563199647753,
+            0.024136800904659292
+          ],
+          "forward_excursion_m": 0.09857407868661487,
+          "max_step_displacement_m": 0.002485309895319333,
+          "contact_transition_phases": [
+            0.1042,
+            0.5333
+          ]
+        },
+        {
+          "group": "1_Right",
+          "contact_fraction": 0.5541666666666667,
+          "lowest_y_range_m": [
+            0.002970412338785404,
+            0.026098990191799537
+          ],
+          "forward_excursion_m": 0.10533312278478484,
+          "max_step_displacement_m": 0.002252714091664622,
+          "contact_transition_phases": [
+            0.0583,
+            0.6125
+          ]
+        }
+      ],
+      "shell_marker_sample_count": 1251,
+      "shell_pair_count": 228,
+      "shell_pair_distance_ratio_range": [
+        0.9999999552050017,
+        1.0000000447950037
+      ]
+    },
+    {
+      "name": "run",
+      "duration": 1.2999999523162842,
+      "sample_count": 241,
+      "minimum_supporting_feet": 3,
+      "maximum_supporting_feet": 4,
+      "no_support_fraction": 0.0,
+      "per_foot": [
+        {
+          "group": "0_Left",
+          "contact_fraction": 0.8083333333333333,
+          "lowest_y_range_m": [
+            0.002956020046807656,
+            0.022936532904444272
+          ],
+          "forward_excursion_m": 0.08432638364105777,
+          "max_step_displacement_m": 0.0021462330207668743,
+          "contact_transition_phases": [
+            0.7667,
+            0.9583
+          ]
+        },
+        {
+          "group": "0_Right",
+          "contact_fraction": 0.8083333333333333,
+          "lowest_y_range_m": [
+            0.002982825299256951,
+            0.024269529220264555
+          ],
+          "forward_excursion_m": 0.08437498474787392,
+          "max_step_displacement_m": 0.0021470259102992456,
+          "contact_transition_phases": [
+            0.2667,
+            0.4583
+          ]
+        },
+        {
+          "group": "1_Left",
+          "contact_fraction": 0.8083333333333333,
+          "lowest_y_range_m": [
+            0.0029471652635776682,
+            0.024075389603456017
+          ],
+          "forward_excursion_m": 0.08460146560697326,
+          "max_step_displacement_m": 0.002166943472743273,
+          "contact_transition_phases": [
+            0.5167,
+            0.7083
+          ]
+        },
+        {
+          "group": "1_Right",
+          "contact_fraction": 0.8083333333333333,
+          "lowest_y_range_m": [
+            0.0029919101473811936,
+            0.026011730686141536
+          ],
+          "forward_excursion_m": 0.08466170215233243,
+          "max_step_displacement_m": 0.0021807570854970996,
+          "contact_transition_phases": [
+            0.0167,
+            0.2083
+          ]
+        }
+      ],
+      "shell_marker_sample_count": 1251,
+      "shell_pair_count": 228,
+      "shell_pair_distance_ratio_range": [
+        0.9995814270138663,
+        1.0004158298245402
+      ]
+    }
+  ]
+}

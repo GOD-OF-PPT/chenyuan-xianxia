@@ -1,0 +1,102 @@
+{
+  "file": "shen_qinghe_rigged_raw.glb",
+  "vertices": 58215,
+  "triangles": 97466,
+  "bones": 65,
+  "height_m": 0.98102,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    63
+  ],
+  "textures": [
+    {
+      "name": "shen_qinghe_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "shen_qinghe_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "shen_qinghe_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 15.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 5.854,
+      "p99_edge_stretch": 1.21,
+      "endpoint_vertex_rms": 6e-05,
+      "hip_translation_span": [
+        0.0,
+        0.00892999954521656,
+        0.0
+      ]
+    },
+    {
+      "name": "walk",
+      "duration": 2.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 8.157,
+      "p99_edge_stretch": 1.361,
+      "endpoint_vertex_rms": 7e-05,
+      "hip_translation_span": [
+        0.0,
+        0.02013999968767166,
+        0.0
+      ]
+    },
+    {
+      "name": "slash",
+      "duration": 6.5833,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 20.433,
+      "p99_edge_stretch": 1.806,
+      "endpoint_vertex_rms": 0.0,
+      "hip_translation_span": [
+        0.0,
+        0.046939998865127563,
+        0.0
+      ]
+    },
+    {
+      "name": "run",
+      "duration": 1.25,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 12.855,
+      "p99_edge_stretch": 1.838,
+      "endpoint_vertex_rms": 0.02222,
+      "hip_translation_span": [
+        0.0,
+        0.03381999954581261,
+        0.0
+      ]
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "No cloth or ponytail physics bones in the exported Mixamo rig."
+  ]
+}

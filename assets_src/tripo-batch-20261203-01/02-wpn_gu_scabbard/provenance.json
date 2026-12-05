@@ -1,0 +1,100 @@
+{
+  "asset_file": "wpn_gu_scabbard.glb",
+  "intended_target": "project/assets/models/weapons/wpn_gu_scabbard.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2",
+    "H3.5 Preview"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 50000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game prop asset, orthographic front view of an empty ancient Chinese Wuxia Jian sword scabbard standing vertically on a plain neutral middle-grey studio background. Octagonal dark matte lacquered ebony wood body, reinforced with weathered antique bronze throat locket, middle suspension band with two small side rings, and carved cloud-motif bronze chape at the bottom tip, subtle inlaid celadon jade medallion near the upper mount. Crisp symmetrical straight geometry matching a straight Jian blade, realistic 4K PBR wood grain and aged bronze patina, soft even studio lighting, no sword hilt inside, no straps floating loose, no stand.",
+  "actual_reference_prompt": "Single isolated 3D game prop asset, orthographic front view of an empty ancient Chinese Wuxia Jian sword scabbard standing vertically on a plain neutral middle-grey studio background. Octagonal dark matte lacquered ebony wood body, reinforced with weathered antique bronze throat locket, middle suspension band with two small side rings, and carved cloud-motif bronze chape at the bottom tip, subtle inlaid celadon jade medallion near the upper mount. Crisp symmetrical straight geometry matching a straight Jian blade, realistic 4K PBR wood grain and aged bronze patina, soft even studio lighting, no sword hilt inside, no straps floating loose, no stand. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "a1916371-caf6-47f1-b924-ed3d0b27172e",
+    "model_task_id": "fbb964b2-cffa-4589-a18e-ee81d7fa775f",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 70,
+  "manual_adjustment": "None; original generated static mesh retained unchanged.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Four-side Godot render inspected: scabbard has closed solid side walls, bronze throat and chape, jade inset and separated suspension rings; no sword or display base. 49214 triangles, 3 embedded 4K maps. Pairing and exact weapon-socket fit remain integration checks.",
+  "controller_acceptance": {
+    "sha256": "c4f9ba32b2ba1a4a1e9ccec7166baea4e40305f4f8edcea610c2211b4d2e236b",
+    "verified_at": "2026-12-03T13:20:18.524501+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected original four/five side Godot render sheets; complete silhouette, back and thickness. Existing biped raw/final QA and sampled motion sheets retained.",
+    "scope": "Master asset; runtime integration not included."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "qa_data.json": {
+      "bytes": 605,
+      "sha256": "8a8cd6d4dd58b2bb9c9d48546bb53b7e506ec50936b5fc41f769ffe36cd9f615"
+    },
+    "qa_materials.json": {
+      "bytes": 338,
+      "sha256": "10c57957d4f1acf3636b4447fd742b420c3b38a2b46d5dc5cc47a40e29b06caf"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 26629,
+      "sha256": "3fd47d8c824d3baeaaebc5dbcc4f7d3cf853f727a14d38c36ec8c7bd609042e7"
+    },
+    "reference_front.png": {
+      "bytes": 995344,
+      "sha256": "586e57080bfe1db07a184360cf0e6868aebf145d1801c1be6cb9a1a36a035f9a"
+    },
+    "wpn_gu_scabbard.glb": {
+      "bytes": 10192168,
+      "sha256": "c4f9ba32b2ba1a4a1e9ccec7166baea4e40305f4f8edcea610c2211b4d2e236b"
+    },
+    "wpn_gu_scabbard_source.glb": {
+      "bytes": 10192168,
+      "sha256": "c4f9ba32b2ba1a4a1e9ccec7166baea4e40305f4f8edcea610c2211b4d2e236b"
+    },
+    "prompts.json": {
+      "bytes": 2179,
+      "sha256": "cfd53b15a2dda5ebf41fdb6b5258e410ed9503101becac5992080ab955999e6e"
+    },
+    "qa_controller.json": {
+      "bytes": 1435,
+      "sha256": "dd342e82b3c0f9a79a253825f0a1cde79cbc2d22b409d5e78e77d769a2347660"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:34.617997+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/02-wpn_gu_scabbard",
+    "source_provenance_sha256": "6016c28e2852e8fffd9d8af75b072916597958aa3adb0d624a0e25d476293d96",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

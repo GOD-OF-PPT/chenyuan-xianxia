@@ -1,0 +1,73 @@
+{
+  "file": "arch_stone_arch_bridge.glb",
+  "arch_opening_rays": [
+    {
+      "x": -0.08,
+      "y": 0.06,
+      "ray_axis": "+Z through full bridge width",
+      "intersection_count": 0
+    },
+    {
+      "x": -0.08,
+      "y": 0.12,
+      "ray_axis": "+Z through full bridge width",
+      "intersection_count": 0
+    },
+    {
+      "x": -0.08,
+      "y": 0.18,
+      "ray_axis": "+Z through full bridge width",
+      "intersection_count": 0
+    },
+    {
+      "x": 0.0,
+      "y": 0.06,
+      "ray_axis": "+Z through full bridge width",
+      "intersection_count": 0
+    },
+    {
+      "x": 0.0,
+      "y": 0.12,
+      "ray_axis": "+Z through full bridge width",
+      "intersection_count": 0
+    },
+    {
+      "x": 0.0,
+      "y": 0.18,
+      "ray_axis": "+Z through full bridge width",
+      "intersection_count": 0
+    },
+    {
+      "x": 0.08,
+      "y": 0.06,
+      "ray_axis": "+Z through full bridge width",
+      "intersection_count": 0
+    },
+    {
+      "x": 0.08,
+      "y": 0.12,
+      "ray_axis": "+Z through full bridge width",
+      "intersection_count": 0
+    },
+    {
+      "x": 0.08,
+      "y": 0.18,
+      "ray_axis": "+Z through full bridge width",
+      "intersection_count": 0
+    }
+  ],
+  "abutment_solid_control_rays": [
+    {
+      "x": -0.44,
+      "y": 0.06,
+      "intersection_count": 2
+    },
+    {
+      "x": 0.44,
+      "y": 0.06,
+      "intersection_count": 2
+    }
+  ],
+  "passed": true,
+  "note": "Nine center arch rays across Z pass unobstructed; solid-abutment controls distinguish real opening from missing mesh. Complements rendered underside and sideviews."
+}

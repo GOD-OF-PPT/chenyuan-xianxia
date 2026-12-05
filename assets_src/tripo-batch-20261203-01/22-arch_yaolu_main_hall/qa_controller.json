@@ -1,0 +1,71 @@
+{
+  "order": 22,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "1416f193dbd7d2d8ebe567c46998caf24f68165d84f34a0bdda7634a273483bf"
+    },
+    "arch_yaolu_main_hall_source.glb": {
+      "bytes": 14697724,
+      "sha256": "4c40d78c177f5bdac31891306fc802b569e36bff8f5f6c9b03f5ec471c480b65",
+      "triangles": 95780,
+      "vertices": 72915,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "arch_yaolu_main_hall.glb": {
+      "bytes": 14697724,
+      "sha256": "4c40d78c177f5bdac31891306fc802b569e36bff8f5f6c9b03f5ec471c480b65",
+      "triangles": 95780,
+      "vertices": 72915,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "asset_file": "prop_alchemy_cauldron.glb",
+  "intended_target": "project/assets/models/world/prop_alchemy_cauldron.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 80000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an ornate ancient Chinese Taoist three-legged bronze alchemy pill cauldron (Ding furnace, 1.8 meters tall) on a plain neutral middle-grey studio background. Heavy cast dark antique bronze belly embossed with archaic cloud-and-dragon relief patterns and verdigris patina in recessed grooves, two upright curved handles, three sturdy beast-mask cabriole legs resting on a compact octagonal bluestone hearth ring, topped with a pierced cloud-lattice conical bronze lid and a small arched fire-viewing vent on the lower front belly showing warm ember-red interior glow. Crisp symmetrical craftsmanship, 4K PBR bronze and stone texture, soft even studio lighting, no smoke plumes, no extra floor.",
+  "actual_reference_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an ornate ancient Chinese Taoist three-legged bronze alchemy pill cauldron (Ding furnace, 1.8 meters tall) on a plain neutral middle-grey studio background. Heavy cast dark antique bronze belly embossed with archaic cloud-and-dragon relief patterns and verdigris patina in recessed grooves, two upright curved handles, three sturdy beast-mask cabriole legs resting on a compact octagonal bluestone hearth ring, topped with a pierced cloud-lattice conical bronze lid and a small arched fire-viewing vent on the lower front belly showing warm ember-red interior glow. Crisp symmetrical craftsmanship, 4K PBR bronze and stone texture, soft even studio lighting, no smoke plumes, no extra floor. Keep the complete lid, both handles, all three legs and its compact integral octagonal bluestone hearth ring entirely visible with grey margins. Show the front fire vent and warm ember glow, no smoke or extra floor. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture. Clarification: functional integral construction/support described in the main prompt is REQUIRED and must remain. Negative base/pedestal/platform terms forbid only unrelated added display stands or extra terrain, not this asset's own structural foot/hearth/foundation.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "40754a05-f7c1-47ea-8fb0-014aba05f7bd",
+    "model_task_id": "80a4ceaa-a5ac-4f3b-a7da-23c51ba4d776",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 70,
+  "manual_adjustment": [
+    "FinalGLB root transform uniformlyscaled x1.8 to fulfill requestedphysicalheight1.8m;sourceGLB preserved unchanged;mesh/indices/PBR BIN unchanged."
+  ],
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": {
+    "script": "processing/set_physical_scale.py",
+    "arguments": [
+      "prop_alchemy_cauldron_source.glb",
+      "prop_alchemy_cauldron.glb",
+      "1.8"
+    ],
+    "source_sha256": "a0009d713214e29a76655157978276b0ef10801477b4df8991d6021b39651c93",
+    "final_sha256": "cbf8e13f5897ef7a74b5040eec21ff9c17882e4bb54611d5a2f5f64c407a25ee",
+    "byte_identical_replay": true
+  },
+  "quality_limitations": [],
+  "quality_review": "Final physicalheight1.8m verified in Godot worldAABB and numericworldbounds; localmesh1m withuniformrootx1.8. Godot8views(front/back/sides/top/bottom/lowfrontback)inspected, integral functional support and flatclosedunderside intact. Positionweldedtopology0boundary/0nonmanifoldedges. 77804triangles withinlimit;3embedded4096²PBRmaps;static0bones/animations. Source retained unchanged. Gameplaycollision/LOD/runtimeinteraction integration remains separate.",
+  "controller_acceptance": {
+    "sha256": "cbf8e13f5897ef7a74b5040eec21ff9c17882e4bb54611d5a2f5f64c407a25ee",
+    "verified_at": "2026-12-03T14:42:12.201955+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected eight-side/top/underside/low-angle render sheet. Functional integral support retained with closed flat underside, no extra terrain stand. Independent hierarchy-transformed world bounds match requested physical height; source preserved and final root transform documented.",
+    "scope": "4K master asset; runtime scene/controller/socket/collision/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "processing/README.md": {
+      "bytes": 341,
+      "sha256": "4c75718ff35ebeb7ec782a3c08a35a600852b3b3ec63c2a8927835f6e5c3395c"
+    },
+    "processing/set_physical_scale.py": {
+      "bytes": 1006,
+      "sha256": "83ab6da102b689c95a02f10605061c32c86a71c3245f3921f3c9c74b2cdc4817"
+    },
+    "prop_alchemy_cauldron.glb": {
+      "bytes": 17777176,
+      "sha256": "cbf8e13f5897ef7a74b5040eec21ff9c17882e4bb54611d5a2f5f64c407a25ee"
+    },
+    "prop_alchemy_cauldron_source.glb": {
+      "bytes": 17776844,
+      "sha256": "a0009d713214e29a76655157978276b0ef10801477b4df8991d6021b39651c93"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 208492,
+      "sha256": "36a82b9cec763a9377ba15051acf32ae168a595ea6f98893002b72e6f414ac36"
+    },
+    "qa_numeric.json": {
+      "bytes": 1572,
+      "sha256": "47737af070268a16fabd3156dd73be29985400a7fc1312f3795ed398be8869c3"
+    },
+    "qa_support.json": {
+      "bytes": 729,
+      "sha256": "994f78c93f203c5b2c966eba56df33ef6dd4fa912f20948000c4ecb7cb35d413"
+    },
+    "reference_download.webp": {
+      "bytes": 926810,
+      "sha256": "bee53356c5497388335e828c614ae0e9d40401f7b126c4d725ef171ad53ede0b"
+    },
+    "reference_front.png": {
+      "bytes": 1153085,
+      "sha256": "833e0255c8d3920f645528c6fbdc8903e0df93f5ba4f66cdbdcf92be4e472dbe"
+    },
+    "prompts.json": {
+      "bytes": 2894,
+      "sha256": "1f9173da3df49cf86fb54847e2ccdf8f1e7c32088a51d11a76da24cd74539f7c"
+    },
+    "qa_controller.json": {
+      "bytes": 1448,
+      "sha256": "3e026195ea120c44f60d4178cc537b7fd635e56e568c69f4807d6b6db6b108b9"
+    },
+    "qa_controller_dimensions.json": {
+      "bytes": 347,
+      "sha256": "7f0ba7885767990cc54e7bbbba1bad743c7cda2c394ed96fa2179b9938304af5"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:40.739078+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/21-prop_alchemy_cauldron",
+    "source_provenance_sha256": "5c72f6652709d83cbda2b5281180353e654805757f3c1706b2dd1b98b303302d",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "order": 2,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "586e57080bfe1db07a184360cf0e6868aebf145d1801c1be6cb9a1a36a035f9a"
+    },
+    "wpn_gu_scabbard_source.glb": {
+      "bytes": 10192168,
+      "sha256": "c4f9ba32b2ba1a4a1e9ccec7166baea4e40305f4f8edcea610c2211b4d2e236b",
+      "triangles": 49214,
+      "vertices": 31062,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "wpn_gu_scabbard.glb": {
+      "bytes": 10192168,
+      "sha256": "c4f9ba32b2ba1a4a1e9ccec7166baea4e40305f4f8edcea610c2211b4d2e236b",
+      "triangles": 49214,
+      "vertices": 31062,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

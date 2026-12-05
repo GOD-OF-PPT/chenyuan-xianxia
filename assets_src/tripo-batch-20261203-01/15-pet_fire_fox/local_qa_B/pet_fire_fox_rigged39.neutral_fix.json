@@ -1,0 +1,87 @@
+{
+  "source_sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96",
+  "original_bones": 40,
+  "final_bones": 39,
+  "removed_joint": "neutral_bone",
+  "method": "Seven wronglystaticvertices inthreecoincidentUVpositiongroups receive consistent normalized healthyone-ring/nearest-neighbor weights. Allnode/skin/animationreferencesremapped;meshpositions/indices/UV/texturesunchanged.",
+  "changes": [
+    {
+      "vertices": [
+        11262,
+        11263
+      ],
+      "neighbors": [
+        12441,
+        12442,
+        12749,
+        13072,
+        13073
+      ],
+      "joints": [
+        10,
+        9,
+        14,
+        3
+      ],
+      "weights": [
+        0.668235294117647,
+        0.2792156862745098,
+        0.02823529411764706,
+        0.02431372549019608
+      ]
+    },
+    {
+      "vertices": [
+        42487,
+        42488,
+        42489
+      ],
+      "neighbors": [
+        42327,
+        42328,
+        42534,
+        42537,
+        42817,
+        42818
+      ],
+      "joints": [
+        33,
+        32,
+        34,
+        39
+      ],
+      "weights": [
+        0.3856209141886053,
+        0.3660130726096417,
+        0.24836601320175303,
+        0.0
+      ]
+    },
+    {
+      "vertices": [
+        66172,
+        66173
+      ],
+      "neighbors": [
+        65064,
+        65065,
+        65241,
+        65242,
+        65296
+      ],
+      "joints": [
+        33,
+        34,
+        32,
+        35
+      ],
+      "weights": [
+        0.4196078401131958,
+        0.41176470347187105,
+        0.13333333780368162,
+        0.03529411861125159
+      ]
+    }
+  ],
+  "output_sha256": "a451819623c2ae49a1e94fbf660a6056fd598aa958cf01d5b4d80c0d62ddef39"
+}

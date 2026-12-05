@@ -1,0 +1,28 @@
+{
+  "raw_sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96",
+  "neutral_fixed_sha256": "a451819623c2ae49a1e94fbf660a6056fd598aa958cf01d5b4d80c0d62ddef39",
+  "raw_bones": 40,
+  "neutral_fixed_bones": 39,
+  "unchanged_mesh_attributes": {
+    "POSITION": true,
+    "NORMAL": true,
+    "TEXCOORD_0": true,
+    "indices": true
+  },
+  "changed_active_weight_vertices": [
+    11262,
+    11263,
+    42487,
+    42488,
+    42489,
+    66172,
+    66173
+  ],
+  "other_named_node_TRS_unchanged": true,
+  "embedded_texture_bytes_unchanged": [
+    true,
+    true,
+    true
+  ],
+  "AIGC_preserved": true
+}

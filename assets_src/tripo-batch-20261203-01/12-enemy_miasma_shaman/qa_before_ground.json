@@ -1,0 +1,118 @@
+{
+  "file": "enemy_miasma_shaman.glb",
+  "vertices": 71176,
+  "triangles": 94710,
+  "bones": 65,
+  "height_m": 0.9809,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    63
+  ],
+  "textures": [
+    {
+      "name": "enemy_miasma_shaman_B_assist_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "enemy_miasma_shaman_B_assist_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "enemy_miasma_shaman_B_assist_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "run",
+      "duration": 1.25,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 8.501,
+      "p99_edge_stretch": 1.778,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        -0.0151,
+        0.03077
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.034170001745224,
+        0.0
+      ]
+    },
+    {
+      "name": "slash",
+      "duration": 6.5833,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 14.241,
+      "p99_edge_stretch": 1.96,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        -0.00901,
+        -0.00242
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.04743000119924545,
+        0.0
+      ]
+    },
+    {
+      "name": "idle",
+      "duration": 15.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 3.877,
+      "p99_edge_stretch": 1.277,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        -0.0077,
+        -0.00556
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.009019999764859676,
+        0.0
+      ]
+    },
+    {
+      "name": "walk",
+      "duration": 2.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 5.656,
+      "p99_edge_stretch": 1.335,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        -0.00994,
+        -0.00328
+      ],
+      "hip_translation_span": [
+        0.0,
+        0.020349999889731407,
+        0.0
+      ]
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "No cloth or ponytail physics bones in the exported Mixamo rig."
+  ]
+}

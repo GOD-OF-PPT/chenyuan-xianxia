@@ -1,0 +1,353 @@
+{
+  "asset_file": "enemy_rot_wolf.glb",
+  "intended_target": "project/assets/models/enemies/enemy_rot_wolf.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 80000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "quadruped",
+    "animations": [
+      "idle",
+      "walk",
+      "run"
+    ]
+  },
+  "original_prompt": "Single full-body 3D game monster, clean 3/4 front-left studio view of a lean ferocious Chinese Xianxia corrupted timber wolf (Rot-Claw Demon Wolf) standing symmetrically on all four legs on a plain neutral middle-grey studio background. Gaunt sinewy wolf body with matted dark charcoal-grey and moss-green fur, jagged splintered deadwood thorns protruding along its spine, oversized gnarled dark wood-hardened front claws stained with muted purple-green swamp miasma, snarling muzzle. Pose optimized for quadruped auto-rigging: balanced standing pose, all four paws planted cleanly apart with clear separation between legs, tail angled back clear of hind legs. Realistic 4K PBR coarse fur and rotting bark texture, soft even studio lighting, no pedestal base, no collage.",
+  "actual_reference_prompt": "Single full-body 3D game monster, clean 3/4 front-left studio view of a lean ferocious Chinese Xianxia corrupted timber wolf (Rot-Claw Demon Wolf) standing symmetrically on all four legs on a plain neutral middle-grey studio background. Gaunt sinewy wolf body with matted dark charcoal-grey and moss-green fur, jagged splintered deadwood thorns protruding along its spine, oversized gnarled dark wood-hardened front claws stained with muted purple-green swamp miasma, snarling muzzle. Pose optimized for quadruped auto-rigging: balanced standing pose, all four paws planted cleanly apart with clear separation between legs, tail angled back clear of hind legs. Realistic 4K PBR coarse fur and rotting bark texture, soft even studio lighting, no pedestal base, no collage. Keep the complete wolf, all dorsal wood-thorn tips, all four paws and the whole tail fully inside the frame with generous empty grey margins on all sides. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "7e2db919-447b-4a0d-ac5e-e25a41cccc06",
+    "model_task_id": "4cdd3d09-b56d-4737-b3ce-3aaea772f481",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/4cdd3d09-b56d-4737-b3ce-3aaea772f481",
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": {
+    "record": "processing/README.md",
+    "description": "Exact local processing, source preservation, parameters and reproduction are recorded in the archived processing instructions.",
+    "animation_changes": {
+      "idle": "Local bind-pose breathing/head/tail with complete paw IK planting, 4s",
+      "walk": "Tripo multi-stride quadruped walk, extracted actual single 0.866667s stride, loop and complete ankle-descendant IK cleanup",
+      "run": "Local spatial stance/swing paw trajectories, analytic limb IK, paw roll, body flexion and aerial intervals, 0.8s; not retimed walk"
+    }
+  },
+  "animation_provenance": {
+    "idle": "Local bind-pose breathing/head/tail with complete paw IK planting, 4s",
+    "walk": "Tripo multi-stride quadruped walk, extracted actual single 0.866667s stride, loop and complete ankle-descendant IK cleanup",
+    "run": "Local spatial stance/swing paw trajectories, analytic limb IK, paw roll, body flexion and aerial intervals, 0.8s; not retimed walk"
+  },
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Complete ankle descendants including unnamed sibling claw branches are sampled; 121-frame full-mesh QA has valid weights, zero loop RMS and global minY>=2.9mm for all clips; 241-frame full-claw contact review has 2 contact transitions per foot/run with 13.33% aerial frames. Actual front/back and pure-side Godot playback inspected, no major tears or claw penetration. Initial rejected claw-penetrating draft retained separately.",
+  "controller_acceptance": {
+    "sha256": "96a7bb0ccfc62545312d8cf95129023ccfe7f90bfa0877f8bb64cefa42f2fcf2",
+    "verified_at": "2026-12-03T16:32:34.945596+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected fullclaw-inclusive ground-side walk/run frombothsides and24phasefront running sheet. Actual43bones andalloriginalweights retained, missingclawbranches fromrejectedV1 included insole/IKsampling.121wholemesh and241completeclawcontactchecks matchSHA,positivegroundclearance,closedloops,distinctrunreach/push/recovery+aerialphase. Independentmasterreplay byteidentical;originalrawbinaryprefix,meshes/skin/nodes/maps/AIGC unchanged.",
+    "scope": "4K master; offlineflatgroundandposesampledQA,runtime scene/controller/terrainIK/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "contact_review/foot_contact_review.json": {
+      "bytes": 4057,
+      "sha256": "b50a0f8de7e925451f13c25dd23ed70edc9c589a883814b145cad15d6d94a229"
+    },
+    "contact_review/foot_contact_review.png": {
+      "bytes": 161011,
+      "sha256": "3aff53f81cb87ad92c88492c210ec9502310481f15211193b22588794c08b179"
+    },
+    "contact_review/audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "contact_review/review_contacts.py": {
+      "bytes": 5262,
+      "sha256": "e630ad31795a10c7b0de9d6e451a4a7cfc2207fdb5441140a2264c54c2a6d576"
+    },
+    "contact_review/wolf_candidate.glb": {
+      "bytes": 12828668,
+      "sha256": "91f3a7e502caa26208325625819e9faae7004ab2d5d51792616d5eda4abc2d35"
+    },
+    "contact_review_v2/foot_contact_review.json": {
+      "bytes": 4058,
+      "sha256": "e34253836cf1b5a024d64045d6ab9d9e2ff1dfece51ba1d3d3ad0d3f90cd6938"
+    },
+    "contact_review_v2/foot_contact_review.png": {
+      "bytes": 163315,
+      "sha256": "b8216ba82df136624d3f17336447de2fc32f45ec5ee890886fe36bb234a02fd1"
+    },
+    "contact_review_v2/review_contacts.py": {
+      "bytes": 5484,
+      "sha256": "e7c334751d09fd1355c7a3a6eb621b90c2d834dc7e3bbfcd6e8c458354873c57"
+    },
+    "contact_review_v2/wolf_candidate.glb": {
+      "bytes": 12828620,
+      "sha256": "96a7bb0ccfc62545312d8cf95129023ccfe7f90bfa0877f8bb64cefa42f2fcf2"
+    },
+    "enemy_rot_wolf.animation_recipe.json": {
+      "bytes": 2846,
+      "sha256": "7a3b4642a3b3f7c13af9d06c142eb2bbb70e145c0220627bed060015c7ef1e4a"
+    },
+    "enemy_rot_wolf.gait_diagnostics.json": {
+      "bytes": 417067,
+      "sha256": "fcf6cf520c3fe653a9f6d62f38f49573a37773d9d08107c34d6d3911bd92ced1"
+    },
+    "enemy_rot_wolf.glb": {
+      "bytes": 12828620,
+      "sha256": "96a7bb0ccfc62545312d8cf95129023ccfe7f90bfa0877f8bb64cefa42f2fcf2"
+    },
+    "enemy_rot_wolf_rigged_raw.glb": {
+      "bytes": 12193280,
+      "sha256": "917e2b010604852a50c0610aa0eb1ddc513a3771851a3eb5243da9a89d74e41c"
+    },
+    "enemy_rot_wolf_source.glb": {
+      "bytes": 14526984,
+      "sha256": "808d867fde6770d029c54f92fd5df0657decca11c838f7fd945eba0dec4a77c0"
+    },
+    "processing/README.md": {
+      "bytes": 2817,
+      "sha256": "ce5cc3a8a00dc309c784cc131ea61f49a35cdf4867ee030f53d346fb337967c8"
+    },
+    "processing/audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "processing/audit_quadruped.py": {
+      "bytes": 573,
+      "sha256": "cb39ed0051f6b6fdf57f2613101101bc4421e1dd57914ba6926a07af8a224ae6"
+    },
+    "processing/author_quadruped_ik.py": {
+      "bytes": 20721,
+      "sha256": "c505bc84f2b0a6e1a386873f65c4d1fafb22424ae1b423e7c25ae35a058b9b87"
+    },
+    "processing/hashes.json": {
+      "bytes": 1000,
+      "sha256": "7b8e3919a4057c77b0ba0a7e0b4a2cdf1fc5bd5ac93c6fd68ce0d7803f59d401"
+    },
+    "processing/pack_playback.py": {
+      "bytes": 1452,
+      "sha256": "ed286b9adb89d8b1955643c68f34c82b91acf47c73e8804779b9f58ad7b849ad"
+    },
+    "processing/pack_side_review.py": {
+      "bytes": 1898,
+      "sha256": "eacb1c6db1ed4797f23064ca1430dece37ea5782cdc15c9b751cfb8e07801d71"
+    },
+    "processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "processing/recipe_with_structure.json": {
+      "bytes": 3020,
+      "sha256": "72bba1df1cd9189a6ccd881d60ddeea150ff7d2cf1d8e046362a5ccced4494af"
+    },
+    "processing/render_quadruped.gd": {
+      "bytes": 4097,
+      "sha256": "78cc9a167027f94781fc62ac5c0b410a1fb8a3f80bd4629a87184b3007f0235e"
+    },
+    "processing/render_side_ground.gd": {
+      "bytes": 4914,
+      "sha256": "6b8a4c0fb6cec788badaf2b795f95a4ba53a40f2d89fa036b2b7d8e133639dae"
+    },
+    "processing/reproduce.py": {
+      "bytes": 755,
+      "sha256": "474e5400183a4502bd26c65e43efb3572ff94daf277b1c379e820064e4a42b2d"
+    },
+    "qa_final.json": {
+      "bytes": 1986,
+      "sha256": "94f66b74e788f62773a460186aaa31de91b4e0d7f03e87932874aba0ea873c75"
+    },
+    "qa_side_draft_v1.jpg": {
+      "bytes": 209824,
+      "sha256": "68b3cc878c046026b89a346d185d73f5efdb61dd6938e7466e62752fa98f2c78"
+    },
+    "qa_source_data.json": {
+      "bytes": 629,
+      "sha256": "d6125d229296d0447749dcd032d6e674cd951873b53e1275ef2eeea082cea34e"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 33345,
+      "sha256": "5947bb0ef4787cdb98727e92b4935d2ac57b2896f0ac8c38caaa284af66ea304"
+    },
+    "raw_export_verification.json": {
+      "bytes": 788,
+      "sha256": "0be3df95f5d707dfaec65ac3dba57e4d679b1ec970a44848651b08fc8b312908"
+    },
+    "reference_front.png": {
+      "bytes": 2612043,
+      "sha256": "366b01a3ccdc9a5413b8d5c82e3ff573dc0bc5cce7ac775d404d298a86343d8e"
+    },
+    "rejected_v1/enemy_rot_wolf.animation_recipe.json": {
+      "bytes": 2868,
+      "sha256": "a008f6dfc684420c8afcf76c2cc8d7dfc870d1c5f9d2056acbeb33fc6f635bcd"
+    },
+    "rejected_v1/enemy_rot_wolf.gait_diagnostics.json": {
+      "bytes": 417226,
+      "sha256": "84fdc7003a28f9a9ea809656d864624c534c207910daae87071a2ed5c7e18f6d"
+    },
+    "rejected_v1/enemy_rot_wolf.glb": {
+      "bytes": 12828668,
+      "sha256": "91f3a7e502caa26208325625819e9faae7004ab2d5d51792616d5eda4abc2d35"
+    },
+    "rejected_v1/qa_final.json": {
+      "bytes": 1994,
+      "sha256": "2c346b5681f47b2e993e03bfb29942d429e4f27f2bacb0eb64cef9d1f2fbfca8"
+    },
+    "rejected_v1/qa_side_draft_v1.jpg": {
+      "bytes": 209824,
+      "sha256": "68b3cc878c046026b89a346d185d73f5efdb61dd6938e7466e62752fa98f2c78"
+    },
+    "reproduction_verification.json": {
+      "bytes": 502,
+      "sha256": "598d7ef561d906439392ee44e5eec387230cc76fb0188335c1ed0d0138022cb6"
+    },
+    "working_ik/qa_authored_numeric.json": {
+      "bytes": 1986,
+      "sha256": "94f66b74e788f62773a460186aaa31de91b4e0d7f03e87932874aba0ea873c75"
+    },
+    "working_ik/qa_idle_back.gif": {
+      "bytes": 1671711,
+      "sha256": "2797efe9f68d5bf7379ce3966fecfea8b3b6135eb0b9890004e9f6bbccb457d5"
+    },
+    "working_ik/qa_idle_back_contact.jpg": {
+      "bytes": 341324,
+      "sha256": "69f65650d4df1131738be5fa333f90ba5bea95efb2db3df612cb2ed6e23ed196"
+    },
+    "working_ik/qa_idle_front.gif": {
+      "bytes": 1752978,
+      "sha256": "f1022bc5a8bbcb4a9d0df6a9fd9490626c634090019cc27310e81151e2915a47"
+    },
+    "working_ik/qa_idle_front_contact.jpg": {
+      "bytes": 357422,
+      "sha256": "0f94b3c569ae984470582fc0d029b2c7da0b0827342f6d5c1edbd0f82da9ee31"
+    },
+    "working_ik/qa_run_back.gif": {
+      "bytes": 1577842,
+      "sha256": "2852020825d63e26ddbdc6646585a5bf14b8c0684845bd14d9df957170a3166d"
+    },
+    "working_ik/qa_run_back_contact.jpg": {
+      "bytes": 323190,
+      "sha256": "aaffcd67860f4f7b2b0a12a170db5b77456b78c35ec99c01768208aa884fd123"
+    },
+    "working_ik/qa_run_front.gif": {
+      "bytes": 1644990,
+      "sha256": "2d28e868271e2c9d307e7221b30c958d2d76c279f08f727079808414c715038d"
+    },
+    "working_ik/qa_run_front_contact.jpg": {
+      "bytes": 336721,
+      "sha256": "3c0b6458fb76445510635d40389c75c48c952965c0febd573fa959cf9bd844e6"
+    },
+    "working_ik/qa_side_ground_comparison.jpg": {
+      "bytes": 359689,
+      "sha256": "41d3da644b04290c947306bf9c1c44ba69a24fce85297ec0393b14a74d7e8a0a"
+    },
+    "working_ik/qa_side_ground_quick.jpg": {
+      "bytes": 209310,
+      "sha256": "add0e0c87b229dccadc2fb062ef3f075ec6b7985fdcb1456497bdc8ba6d5a54d"
+    },
+    "working_ik/qa_side_run_-1_contact.jpg": {
+      "bytes": 386063,
+      "sha256": "127f12ec5ffe4ee0d5f6d65cde816a9a06965629339a0239620fc83bf482cdc5"
+    },
+    "working_ik/qa_side_run_-1_slow.gif": {
+      "bytes": 3744634,
+      "sha256": "347ae7ac44f4e10d111f123f72bd37b198cde3e22740ff1b06be558149539978"
+    },
+    "working_ik/qa_side_run_1_contact.jpg": {
+      "bytes": 363734,
+      "sha256": "eed93d7f4b39a43e8dd253e0b0446435d3092cef9527f2afab301bd2052d78d6"
+    },
+    "working_ik/qa_side_run_1_slow.gif": {
+      "bytes": 3451037,
+      "sha256": "4bf32b9888a9f85ac5b18b28afae6b223b3e991809e92bd66a4ae9101b771c11"
+    },
+    "working_ik/qa_side_walk_-1_contact.jpg": {
+      "bytes": 390128,
+      "sha256": "f2ada578587bb77ffd6619a7c730c7dc8d8d83c0a78d022d9889a1be9608ce1a"
+    },
+    "working_ik/qa_side_walk_-1_slow.gif": {
+      "bytes": 3791008,
+      "sha256": "7bf88272a917a0919a4aa146443ed05f3446bbeb0863fad49d2821e78e59e9f0"
+    },
+    "working_ik/qa_side_walk_1_contact.jpg": {
+      "bytes": 369766,
+      "sha256": "60c4544234532c69eb1d7f786a10ac9b07dbdc084a77f880e4c3d5d289599884"
+    },
+    "working_ik/qa_side_walk_1_slow.gif": {
+      "bytes": 3515114,
+      "sha256": "47729e0c2ebdde43b6558a2adbf3d47f9a6817a16f6c03024c036b4352480a3c"
+    },
+    "working_ik/qa_walk_back.gif": {
+      "bytes": 1626463,
+      "sha256": "4a9932e000c0d4b21c9d4b9e4441b905934d2b7b09097399dad70b1a4833c343"
+    },
+    "working_ik/qa_walk_back_contact.jpg": {
+      "bytes": 331988,
+      "sha256": "4c8aa17dde7e6b17c50826705466933e1044fb155f6035f9bac8d4d533183993"
+    },
+    "working_ik/qa_walk_front.gif": {
+      "bytes": 1691585,
+      "sha256": "de9a12511307a4ab2e7aba9beda32c69d3a9568e8afce6a740342694c2239ead"
+    },
+    "working_ik/qa_walk_front_contact.jpg": {
+      "bytes": 345557,
+      "sha256": "4a6beee83f11bfd87e92651974abfeb990aa4c4a2eac9e2fbdd246c794dbfed1"
+    },
+    "working_ik/wolf_candidate.glb": {
+      "bytes": 12828620,
+      "sha256": "96a7bb0ccfc62545312d8cf95129023ccfe7f90bfa0877f8bb64cefa42f2fcf2"
+    },
+    "prompts.json": {
+      "bytes": 2964,
+      "sha256": "f253557fa2fb63a4e7e262608883b5d2efb43a3c78403373c84ea04c1dd93f67"
+    },
+    "qa_controller.json": {
+      "bytes": 2136,
+      "sha256": "bc95ea7119010ca5ad3742455825eed8d8374bf74d29c8649dd2e92e72259a65"
+    },
+    "qa_controller_original-preservation.json": {
+      "bytes": 317,
+      "sha256": "213c22bc1f0813d3f8e67bb19ac7caf1bedf54eef6c02d02c0a8f68d9da99fc4"
+    },
+    "qa_controller_reproduction.json": {
+      "bytes": 317,
+      "sha256": "0fed88ebc9cb2b843c15914dd5e639cdbe051094004014ce96699782432f1e6b"
+    },
+    "qa_controller_skeleton.json": {
+      "bytes": 2036,
+      "sha256": "d70d09bd2f2e665bfd41a4e4d2e21710eb133a7c1af614ccd5e7eb80aad64b2b"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:37.239466+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/09-enemy_rot_wolf",
+    "source_provenance_sha256": "b6b6ed0092169315aa75847c872b74055103287f5632d28c41347168311c224f",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

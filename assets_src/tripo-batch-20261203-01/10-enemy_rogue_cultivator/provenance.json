@@ -1,0 +1,204 @@
+{
+  "asset_file": "enemy_rogue_cultivator.glb",
+  "intended_target": "project/assets/models/enemies/enemy_rogue_cultivator.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 100000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "mixamo_biped",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "slash"
+    ]
+  },
+  "original_prompt": "Create ONE clean orthographic FRONT VIEW of a single 30-year-old Chinese Wuxia outlaw bandit cultivator (Rogue Saber Cultivator), full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Wearing a wide woven bamboo conical rain hat (Douli) tilted slightly so fierce scarred eyes remain visible, dark cloth lower-face mask, compact weathered palm-fiber rain shoulder-collar (Suoyi) trimmed short above the shoulders so upper arms are completely unobstructed, ragged charcoal-black (#26292B) cross-collar martial jacket with iron-studded leather belt and dark iron forearm guards; knee-length hem with wide open FRONT and SIDE splits exposing dark cloth leg-wraps and muddy straw-and-leather combat boots. Pose optimized for 3D auto-rigging: symmetrical 45-degree A-pose, both straight arms extended diagonally down and out clear of the torso and rain collar, wrists rotated so BOTH PALMS FACE THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps on each hand, legs slightly apart. Soft even studio lighting, no saber, no weapon, no base, no collage.",
+  "actual_reference_prompt": "Create ONE clean orthographic FRONT VIEW of a single 30-year-old Chinese Wuxia outlaw bandit cultivator (Rogue Saber Cultivator), full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Wearing a wide woven bamboo conical rain hat (Douli) tilted slightly so fierce scarred eyes remain visible, dark cloth lower-face mask, compact weathered palm-fiber rain shoulder-collar (Suoyi) trimmed short above the shoulders so upper arms are completely unobstructed, ragged charcoal-black (#26292B) cross-collar martial jacket with iron-studded leather belt and dark iron forearm guards; knee-length hem with wide open FRONT and SIDE splits exposing dark cloth leg-wraps and muddy straw-and-leather combat boots. Pose optimized for 3D auto-rigging: symmetrical 45-degree A-pose, both straight arms extended diagonally down and out clear of the torso and rain collar, wrists rotated so BOTH PALMS FACE THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps on each hand, legs slightly apart. Soft even studio lighting, no saber, no weapon, no base, no collage. Keep every tunic panel ending around the knees, with the front and side splits wide open; no calf-length panels. Keep all five fingers on each hand separated, both hands and all boots entirely in frame with grey margins. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "13b7c84c-f7f4-4add-8107-48e5e3ff951b",
+    "model_task_id": "b8457f61-5b28-4a58-b65c-f832e803a862",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/b8457f61-5b28-4a58-b65c-f832e803a862",
+    "export_task_id": "4a096513-15ce-4859-ab5f-b136c9e33fed"
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": [
+    {
+      "script": "processing/prepare_biped.py",
+      "hips_xz": "bind-pose anchored",
+      "loop_clips": [
+        "idle",
+        "walk",
+        "run"
+      ],
+      "hips_y_offsets": {
+        "idle": 0.014,
+        "slash": 0.0198,
+        "walk": 0.015,
+        "run": 0.0237
+      },
+      "geometry_weights_textures_scale": "unchanged"
+    }
+  ],
+  "animation_provenance": {
+    "idle": "Tripo Studio preset retarget; local root/contact cleanup, with loop closure for idle/walk/run",
+    "walk": "Tripo Studio preset retarget; local root/contact cleanup, with loop closure for idle/walk/run",
+    "run": "Tripo Studio preset retarget; local root/contact cleanup, with loop closure for idle/walk/run",
+    "slash": "Tripo Studio preset retarget; local root/contact cleanup, with loop closure for idle/walk/run"
+  },
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Four-side bind pose, front/back idle/walk/run/slash phase views, full 5-finger palms and head/hat closeups inspected; no obvious large intersections or runaway skin. 65 bones, 4 embedded clips, 97796 triangles, 3 embedded 4K maps; 31-frame/clip finite weights/loops/flat-ground checks passed.",
+  "controller_acceptance": {
+    "sha256": "f09caf7d67bb79df56975c3688592c7775f8aaeaf59c7bd6c3bec6b9ec48d952",
+    "verified_at": "2026-12-03T14:42:11.985566+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected four-side pose, full separated hand detail, front run and back slash phase sheets plus numerical all-four-clip report. Independently reran archived reproduction script in isolated QA directory: byte-identical final and no numerical errors. Original AIGC retained.",
+    "scope": "4K master asset; runtime scene/controller/socket/collision/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "enemy_rogue_cultivator.glb": {
+      "bytes": 13556896,
+      "sha256": "f09caf7d67bb79df56975c3688592c7775f8aaeaf59c7bd6c3bec6b9ec48d952"
+    },
+    "enemy_rogue_cultivator_rigged_raw.glb": {
+      "bytes": 13015172,
+      "sha256": "0a937bb7435387963cd57a8caba12f5864fe96bfd35828504b6838d6368c876b"
+    },
+    "enemy_rogue_cultivator_source.glb": {
+      "bytes": 14080848,
+      "sha256": "029744026d35d4d70b25fc3f2c65b9603f3b64cc328fd909ab9c4effbca74fb1"
+    },
+    "processing/README.md": {
+      "bytes": 1561,
+      "sha256": "ce78238f6855813161ea446028e0a61485b0a0449bb31480d1e91030b4b08fd0"
+    },
+    "processing/audit.py": {
+      "bytes": 5722,
+      "sha256": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe"
+    },
+    "processing/ground_offsets.json": {
+      "bytes": 73,
+      "sha256": "d4e870d376e58110cd4aff614d9c69893e8d864999b700f0d966470c747ebced"
+    },
+    "processing/prepare_biped.py": {
+      "bytes": 4653,
+      "sha256": "f37142802f5cf20ad15ccb6587d76579329f4d3b41d549d7cfe2ce789d3add42"
+    },
+    "processing/project.godot": {
+      "bytes": 188,
+      "sha256": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88"
+    },
+    "processing/render_biped.gd": {
+      "bytes": 4970,
+      "sha256": "131ca0e8d7dee843caa4a48da7ee4781993d93c8af51e07f37e5387f9fa9c982"
+    },
+    "processing/reproduce.py": {
+      "bytes": 478,
+      "sha256": "569dc3efb1c476a5beda241fb30044ed4079b126c82797e0718d59b702531881"
+    },
+    "qa_back_idle_sheet.jpg": {
+      "bytes": 41529,
+      "sha256": "e4d805e8bc7b93ba57c7a2187585b1a512fbc35ed9e52efe901d5d5998278bba"
+    },
+    "qa_back_run_sheet.jpg": {
+      "bytes": 40671,
+      "sha256": "12bb0e5f4f3430063617d8aefc813113a9c7419661fa0ddbd0c76262f3b1b2f5"
+    },
+    "qa_back_slash_sheet.jpg": {
+      "bytes": 41052,
+      "sha256": "5f3016efb93651aebb6b17b50a388de70f9da3a74ca7f1ba28eb08e321d510dc"
+    },
+    "qa_back_walk_sheet.jpg": {
+      "bytes": 42961,
+      "sha256": "0a3371922da4b01a8219e069955f998985dd0d94b06a354c5ed35264e78cc7b8"
+    },
+    "qa_final.json": {
+      "bytes": 2502,
+      "sha256": "490dea29e51aba312332100430d3d5614cc67e11ca6b617295d7867e4b391379"
+    },
+    "qa_idle_sheet.jpg": {
+      "bytes": 45311,
+      "sha256": "b0b217d5513c81d241935b9e5cf9ee3bc1ce07a641e2813a9b3c238b213f5f0e"
+    },
+    "qa_pre_ground.json": {
+      "bytes": 2505,
+      "sha256": "33c2dea2bfb64c86afe1c12a4e2a6004b638f50739dc62aa7f531a34f0a9890b"
+    },
+    "qa_run_sheet.jpg": {
+      "bytes": 45751,
+      "sha256": "af7b2dc53b5aed765c0098cc186ae50ada523986b1942789aba15f56b906657f"
+    },
+    "qa_slash_sheet.jpg": {
+      "bytes": 45873,
+      "sha256": "2c5a7fdee209bdff3f39e8798eb204c860bb58f93816f8ed43ee033a6afcfbbd"
+    },
+    "qa_source_data.json": {
+      "bytes": 662,
+      "sha256": "222e81aee2dd88f31e0734cb1269cc58d8cd54791662ed38c5023eabbebd7332"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 46096,
+      "sha256": "9aec0df3ab54f9917f608583d7f0211d26119537c242710665053ed156e90fde"
+    },
+    "qa_walk_sheet.jpg": {
+      "bytes": 47232,
+      "sha256": "cc5496f8ead25a01d215939ae07a98c3d1b07ec5689ca98c6404f987361afd18"
+    },
+    "reference_front.png": {
+      "bytes": 1979571,
+      "sha256": "805de1c945aa5148fc6eb49d70f6d03eb787191bdb5fbd635c5188c4ab6b8542"
+    },
+    "reference_original.webp": {
+      "bytes": 1604306,
+      "sha256": "c9d1ad8882061a94f99d1507c0e1ad8d1b81c151f72c359faad294ddfa1f2c96"
+    },
+    "prompts.json": {
+      "bytes": 3826,
+      "sha256": "506c0539fc70a3589f170d14d59a5b084d76761b5af671011768cbd776f5678a"
+    },
+    "qa_controller.json": {
+      "bytes": 2209,
+      "sha256": "64904f25d7bb613d9b771c239e4394dcf97aa19041aca1ceabf2a9e42f03e12f"
+    },
+    "qa_controller_reproduction.json": {
+      "bytes": 315,
+      "sha256": "0358d6d7dc3f77d949601691fbd6823aa3cc9e518b7a71d0a396ca6cdd03666e"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:37.408139+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/10-enemy_rogue_cultivator",
+    "source_provenance_sha256": "7d28e9b06f658d4e67352c59548132f8ce9ad4770df9660870abd95b532b4b01",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "file": "wpn_gu_qingfeng_sword.glb",
+  "embedded_binary": true,
+  "finite_position_normal_uv": true,
+  "materials": [
+    {
+      "name": "tripo_material_471541c2-95e9-49a1-a633-96a960ff3b49",
+      "base_color_texture": true,
+      "metallic_roughness_texture": true,
+      "normal_texture": true,
+      "alpha_mode": "OPAQUE"
+    }
+  ]
+}

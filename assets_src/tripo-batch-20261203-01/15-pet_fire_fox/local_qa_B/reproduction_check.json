@@ -1,0 +1,20 @@
+{
+  "source_sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96",
+  "fixed39_sha256": "a451819623c2ae49a1e94fbf660a6056fd598aa958cf01d5b4d80c0d62ddef39",
+  "candidate_sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+  "expected_sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+  "byte_identical_replay": true,
+  "commands": [
+    [
+      "fix_neutral.py",
+      "pet_fire_fox_rigged_raw.glb",
+      "pet_fire_fox_rigged39.glb"
+    ],
+    [
+      "author_fox_ik.py",
+      "pet_fire_fox_rigged39.glb",
+      "fox_candidate.glb"
+    ]
+  ],
+  "scope": "Temporarydirectoryreplayfromoriginalraw40throughsevenvertexneutralrepairto39bonecandidate;masterandAassetfilesnotmodified."
+}

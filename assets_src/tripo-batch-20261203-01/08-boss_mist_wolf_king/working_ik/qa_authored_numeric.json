@@ -1,0 +1,89 @@
+{
+  "file": "boss_mist_wolf_king.glb",
+  "vertices": 88142,
+  "triangles": 94032,
+  "bones": 41,
+  "height_m": 0.73566,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    40
+  ],
+  "textures": [
+    {
+      "name": "boss_mist_wolf_king_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "boss_mist_wolf_king_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "boss_mist_wolf_king_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 4.0,
+      "channels": 121,
+      "sampled_frames": 121,
+      "max_edge_stretch": 1.351,
+      "p99_edge_stretch": 1.035,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.003,
+        0.003
+      ],
+      "hip_translation_span": null
+    },
+    {
+      "name": "walk",
+      "duration": 0.8667,
+      "channels": 121,
+      "sampled_frames": 121,
+      "max_edge_stretch": 13.859,
+      "p99_edge_stretch": 1.581,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.00294,
+        0.00301
+      ],
+      "hip_translation_span": null
+    },
+    {
+      "name": "run",
+      "duration": 0.8,
+      "channels": 121,
+      "sampled_frames": 121,
+      "max_edge_stretch": 29.631,
+      "p99_edge_stretch": 2.089,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.00294,
+        0.0322
+      ],
+      "hip_translation_span": null
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "Authored bone animation; no dynamic secondary-motion simulation or runtime terrain IK."
+  ],
+  "rig_type": "Tripo quadruped"
+}

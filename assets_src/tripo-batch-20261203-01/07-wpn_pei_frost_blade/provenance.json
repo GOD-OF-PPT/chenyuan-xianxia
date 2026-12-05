@@ -1,0 +1,105 @@
+{
+  "asset_file": "wpn_pei_frost_blade.glb",
+  "intended_target": "project/assets/models/weapons/wpn_pei_frost_blade.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 50000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game weapon asset, orthographic front view of a noble Chinese Xianxia sect broad-bladed straight Jian sword standing vertically on a plain neutral middle-grey studio background. Polished pale frost-steel double-edged blade with subtle engraved cloud fuller, ornate gilt-bronze and carved white-jade cloud-wing crossguard, white-cord-wrapped grip with antique gold pommel and a short compact cinnabar-red silk cord knot at the pommel. Symmetrical crisp hard-surface geometry, realistic 4K PBR metal, jade, and silk cord texture, soft even studio illumination, no hands, no stand, no glowing particles.",
+  "actual_reference_prompt": "Single isolated 3D game weapon asset, orthographic front view of a noble Chinese Xianxia sect broad-bladed straight Jian sword standing vertically on a plain neutral middle-grey studio background. Polished pale frost-steel double-edged blade with subtle engraved cloud fuller, ornate gilt-bronze and carved white-jade cloud-wing crossguard, white-cord-wrapped grip with antique gold pommel and a short compact cinnabar-red silk cord knot at the pommel. Symmetrical crisp hard-surface geometry, realistic 4K PBR metal, jade, and silk cord texture, soft even studio illumination, no hands, no stand, no glowing particles. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "8911df48-2301-488f-b753-c44faa19e64d",
+    "model_task_id": "be885974-f450-4e7a-be61-3bb9869b2c3e",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": null,
+  "credits_actual": 70,
+  "manual_adjustment": "align_long_axis.py: lower-blade PCA alignment to +Y, bottom-tip origin; rigid transform baked, no resampling or decimation.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Four-side Godot views inspected after 27.4404-degree rigid long-axis correction baked into positions/normals/tangents. Blade, guard, white grip and red knot complete, no display base; 46436 triangles and 3 embedded 4K PBR maps. Source retained unchanged; topology, UVs, material maps and scale preserved.",
+  "controller_acceptance": {
+    "sha256": "fd979534fc04a76f4a77e400ea6642d8718ac12445d4b424904a24beaae664dc",
+    "verified_at": "2026-12-03T13:20:18.673266+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected original four/five side Godot render sheets; complete silhouette, back and thickness. Existing biped raw/final QA and sampled motion sheets retained.",
+    "scope": "Master asset; runtime integration not included."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "audit.py": {
+      "bytes": 5631,
+      "sha256": "646433d954fc8fbeb20355d0d768ec62e73f33cd19f914fcdb5028a27c403363"
+    },
+    "align_long_axis.py": {
+      "bytes": 2786,
+      "sha256": "a4e3acddd7e8ca154a2a206e6185e6dd40cfe691be0004f8b9f4a8fc2776466e"
+    },
+    "qa_data.json": {
+      "bytes": 621,
+      "sha256": "b3152cdf9b1c8cff94a8eee7aa2b16b7fe22e5a274450524d504a010255f2e34"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 26045,
+      "sha256": "46c4a28a26f9c98584582ddcc51dae778364c01a1848e74469759a32908604ad"
+    },
+    "reference_front.png": {
+      "bytes": 538292,
+      "sha256": "46e90377a32d1b110314a1f8990bdac8e7aa5f6985d06849e4501d0b564eb382"
+    },
+    "wpn_pei_frost_blade.glb": {
+      "bytes": 11078936,
+      "sha256": "fd979534fc04a76f4a77e400ea6642d8718ac12445d4b424904a24beaae664dc"
+    },
+    "wpn_pei_frost_blade_source.glb": {
+      "bytes": 11078520,
+      "sha256": "c2060805a427ebcf79ae4781318a113c287fab02f7fa3cfc9687b84fcea1bd31"
+    },
+    "prompts.json": {
+      "bytes": 2105,
+      "sha256": "68a5b2a0fb479164ba182e251736702b30b0b54270b91f1897cf46dd68c7d818"
+    },
+    "qa_controller.json": {
+      "bytes": 1443,
+      "sha256": "3a1a5a74b036ac8118a997e151f233110358524329b69f72cd54f146694c5be4"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:35.124270+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/07-wpn_pei_frost_blade",
+    "source_provenance_sha256": "f98d0fd8ce0ba11502e27ad7dea77f3b17b1fd282151003f4850b034794250d6",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

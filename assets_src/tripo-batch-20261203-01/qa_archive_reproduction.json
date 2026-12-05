@@ -1,0 +1,26 @@
+[
+  {
+    "order": 4,
+    "final_sha256": "574962312f23591ea682343145554a8875ff6a45494f429d5811cf86d0250879",
+    "byte_identical": true,
+    "archived_scripts_only": true
+  },
+  {
+    "order": 6,
+    "final_sha256": "0e4317fe842dcf5e6fdca505fc9bb0e0c90615d1dc21c9f8092190b529a8934c",
+    "byte_identical": true,
+    "archived_scripts_only": true
+  },
+  {
+    "order": 7,
+    "final_sha256": "fd979534fc04a76f4a77e400ea6642d8718ac12445d4b424904a24beaae664dc",
+    "byte_identical": true,
+    "archived_scripts_only": true
+  },
+  {
+    "order": 14,
+    "final_sha256": "68735276b4fe6801af51f4bda8a218e9c4b04e9bb6581d4499fdb07be3c4cdde",
+    "byte_identical": true,
+    "archived_scripts_only": true
+  }
+]

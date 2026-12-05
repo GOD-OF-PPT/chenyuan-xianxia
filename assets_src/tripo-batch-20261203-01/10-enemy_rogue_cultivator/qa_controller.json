@@ -1,0 +1,114 @@
+{
+  "order": 10,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "805de1c945aa5148fc6eb49d70f6d03eb787191bdb5fbd635c5188c4ab6b8542"
+    },
+    "enemy_rogue_cultivator_source.glb": {
+      "bytes": 14080848,
+      "sha256": "029744026d35d4d70b25fc3f2c65b9603f3b64cc328fd909ab9c4effbca74fb1",
+      "triangles": 97796,
+      "vertices": 74611,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "enemy_rogue_cultivator.glb": {
+      "bytes": 13556896,
+      "sha256": "f09caf7d67bb79df56975c3688592c7775f8aaeaf59c7bd6c3bec6b9ec48d952",
+      "triangles": 97796,
+      "vertices": 74611,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "idle",
+        "slash",
+        "walk",
+        "run"
+      ]
+    },
+    "enemy_rogue_cultivator_rigged_raw.glb": {
+      "bytes": 13015172,
+      "sha256": "0a937bb7435387963cd57a8caba12f5864fe96bfd35828504b6838d6368c876b",
+      "triangles": 97796,
+      "vertices": 74611,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [
+        65
+      ],
+      "animations": [
+        "idle",
+        "slash",
+        "walk",
+        "run"
+      ]
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

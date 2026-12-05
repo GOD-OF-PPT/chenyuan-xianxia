@@ -1,0 +1,173 @@
+{
+  "asset_file": "pei_zhao.glb",
+  "intended_target": "project/assets/models/characters/pei_zhao.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 100000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "mixamo_biped",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "slash"
+    ]
+  },
+  "original_prompt": "Create ONE clean orthographic FRONT VIEW of a single 20-year-old noble Chinese Xianxia male sword prodigy (Pei Zhao of Qingyun Sect), full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Tall lean athletic build, sharp proud handsome East Asian face, heroic upward sword-eyebrows, bright spirited eyes, jet-black hair tied high into a crisp topknot wearing a refined gilt-bronze cloud-motif hair crown, sleek ponytail hanging cleanly down the upper back clear of shoulders. Wearing an aristocratic Song-Ming martial swordsman tunic in warm alabaster-white (#E6E1D6) and slate-blue (#2E4B63) trim embroidered with subtle muted antique-gold (#C69B4B) cloud-scroll borders, structured shoulder seams, wide dark leather belt with gilt-bronze buckle, fitted white-and-bronze leather forearm bracers; knee-length tunic with clearly open FRONT and SIDE splits revealing dark charcoal martial trousers and tall black leather boots with subtle bronze toe-trim so both legs stand clearly apart for rigging. Pose optimized for 3D auto-rigging: symmetrical 45-degree A-pose, both straight arms extended diagonally down and out clear of the torso, wrists rotated so BOTH PALMS FACE THE CAMERA, each hand having five anatomically distinct straight gently-splayed fingers with generous air gaps from base to fingertip. Soft even studio lighting, no sword, no weapon, no cape, no pedestal base, no collage.",
+  "actual_reference_prompt": "Create ONE clean orthographic FRONT VIEW of a single 20-year-old noble Chinese Xianxia male sword prodigy (Pei Zhao of Qingyun Sect), full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Tall lean athletic build, sharp proud handsome East Asian face, heroic upward sword-eyebrows, bright spirited eyes, jet-black hair tied high into a crisp topknot wearing a refined gilt-bronze cloud-motif hair crown, sleek ponytail hanging cleanly down the upper back clear of shoulders. Wearing an aristocratic Song-Ming martial swordsman tunic in warm alabaster-white (#E6E1D6) and slate-blue (#2E4B63) trim embroidered with subtle muted antique-gold (#C69B4B) cloud-scroll borders, structured shoulder seams, wide dark leather belt with gilt-bronze buckle, fitted white-and-bronze leather forearm bracers; short knee-length tunic ending just ABOVE the kneecaps with clearly wide open FRONT and SIDE splits revealing dark charcoal martial trousers and tall black leather boots with subtle bronze toe-trim so both legs stand clearly apart for rigging. Pose optimized for 3D auto-rigging: symmetrical 45-degree A-pose, both straight arms extended diagonally down and out clear of the torso, wrists rotated so BOTH PALMS FACE THE CAMERA, each hand having five anatomically distinct straight gently-splayed fingers with generous air gaps from base to fingertip. Soft even studio lighting, no sword, no weapon, no cape, no pedestal base, no collage. Critical rigging silhouette: the hem and ALL hanging panels must finish just ABOVE the knees. No calf-length coat, no ankle-length robe, no long front tabs, no continuous back skirt. Both knees and both thighs must be individually visible through generous front and side slits. Sleek ponytail ends between the shoulder blades, entirely behind the neck, away from shoulders and arms. Keep the same young noble character description, white and slate-blue garments with subtle antique-gold trim, open five-finger palms and symmetrical A-pose. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [
+    {
+      "image_task_id": "86806380-a402-4696-8521-d67714856fe3",
+      "file": "reference_attempt01.png",
+      "prompt": "Create ONE clean orthographic FRONT VIEW of a single 20-year-old noble Chinese Xianxia male sword prodigy (Pei Zhao of Qingyun Sect), full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Tall lean athletic build, sharp proud handsome East Asian face, heroic upward sword-eyebrows, bright spirited eyes, jet-black hair tied high into a crisp topknot wearing a refined gilt-bronze cloud-motif hair crown, sleek ponytail hanging cleanly down the upper back clear of shoulders. Wearing an aristocratic Song-Ming martial swordsman tunic in warm alabaster-white (#E6E1D6) and slate-blue (#2E4B63) trim embroidered with subtle muted antique-gold (#C69B4B) cloud-scroll borders, structured shoulder seams, wide dark leather belt with gilt-bronze buckle, fitted white-and-bronze leather forearm bracers; knee-length tunic with clearly open FRONT and SIDE splits revealing dark charcoal martial trousers and tall black leather boots with subtle bronze toe-trim so both legs stand clearly apart for rigging. Pose optimized for 3D auto-rigging: symmetrical 45-degree A-pose, both straight arms extended diagonally down and out clear of the torso, wrists rotated so BOTH PALMS FACE THE CAMERA, each hand having five anatomically distinct straight gently-splayed fingers with generous air gaps from base to fingertip. Soft even studio lighting, no sword, no weapon, no cape, no pedestal base, no collage. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+      "result": "Rejected: hem and front tabs extend to calf instead of knee-length; revise before paid mesh generation."
+    }
+  ],
+  "tasks": {
+    "image_task_id": "624066be-d847-4027-b587-c4d45f672f90",
+    "model_task_id": "b71f31bf-7e27-4f5e-a41a-b670c0ae4d9d",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/b71f31bf-7e27-4f5e-a41a-b670c0ae4d9d",
+    "export_task_id": "70881e74-12fe-42c6-9d6f-d85681fce97b"
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": "prepare_biped.py idle,walk,run,slash 0.015; mesh, weights, skeleton, textures and scale unchanged",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Godot imported and played all 4 clips; 31 frames/clip audited, front/back poses and separated 5-finger hands inspected. 65 bones, no invalid/unweighted vertices. Fixed Hips XZ anchor, idle/walk/run loop seams and +0.015 source-unit hip height for sampled flat-ground clearance. Original rig export and 4K source retained; no cloth/hair physics or controller integration.",
+  "controller_acceptance": {
+    "sha256": "0e4317fe842dcf5e6fdca505fc9bb0e0c90615d1dc21c9f8092190b529a8934c",
+    "verified_at": "2026-12-03T13:20:18.648392+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected original four/five side Godot render sheets; complete silhouette, back and thickness. Existing biped raw/final QA and sampled motion sheets retained.",
+    "scope": "Master asset; runtime integration not included."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "pei_zhao.glb": {
+      "bytes": 11105996,
+      "sha256": "0e4317fe842dcf5e6fdca505fc9bb0e0c90615d1dc21c9f8092190b529a8934c"
+    },
+    "pei_zhao_rigged_raw.glb": {
+      "bytes": 10564568,
+      "sha256": "b3c50f9952a8d3b8691c14e71028c9f066ed28cc13e1cfd1e6155d61bac269c2"
+    },
+    "pei_zhao_source.glb": {
+      "bytes": 12002216,
+      "sha256": "b88c08c490e8c70a67c2d449edf9acd7df9fa37b1a1a97fc3d6e86cbe9946e17"
+    },
+    "processing/audit.py": {
+      "bytes": 5631,
+      "sha256": "646433d954fc8fbeb20355d0d768ec62e73f33cd19f914fcdb5028a27c403363"
+    },
+    "processing/prepare_biped.py": {
+      "bytes": 4456,
+      "sha256": "1f40736b7de7383723a5f449ad5952222c7a8a5f320a930834e227248216e1bd"
+    },
+    "processing/qa_contact_sheet.py": {
+      "bytes": 1186,
+      "sha256": "c1cb6a388996b362076fd343653db1d3893126181cd04431d885c73d768bed74"
+    },
+    "processing/render_biped.gd": {
+      "bytes": 4620,
+      "sha256": "eb4574b3dcb9d48e3fa096565caad60a0c41c2ff31b4782e6516060210db2ed9"
+    },
+    "qa_back_idle_sheet.jpg": {
+      "bytes": 38756,
+      "sha256": "2dd48c58f5a9daad5fe4639f90fc4c2dc94270e8d2c8781e9fcc79354cb95c58"
+    },
+    "qa_back_run_sheet.jpg": {
+      "bytes": 38654,
+      "sha256": "4db3ee12d7e6659f4822630bdc64c733464f7da7a519b221426363d0a540597e"
+    },
+    "qa_back_slash_sheet.jpg": {
+      "bytes": 37657,
+      "sha256": "6eda959c204206867a6c95224dd3f4b6a01ad44e4050e89a0c507b748d2464eb"
+    },
+    "qa_back_walk_sheet.jpg": {
+      "bytes": 39152,
+      "sha256": "a5a82b34ac5d3f4eedbb69a4866f6b69597cb6e1652aa790466838649da8f4d0"
+    },
+    "qa_final.json": {
+      "bytes": 2443,
+      "sha256": "5e0ed8318b8815f1f71d2420500492472fc32ba57383a43ace85cbb8e5e50977"
+    },
+    "qa_idle_sheet.jpg": {
+      "bytes": 42330,
+      "sha256": "b6d29484ffc6708272b5f29d6015c9242ef19c921b6b68911ea649f27d7729ca"
+    },
+    "qa_rigged_raw.json": {
+      "bytes": 2469,
+      "sha256": "e23f9317553f49028e06b5b46f8fe57cd9fc7499cf4e50dbdff635167dc2457d"
+    },
+    "qa_run_sheet.jpg": {
+      "bytes": 43076,
+      "sha256": "a1af66a5cd1ffef16f2c4e4ef96cbef6c2b7280b6d2174c02a4359fcc6ad1e15"
+    },
+    "qa_slash_sheet.jpg": {
+      "bytes": 41677,
+      "sha256": "9f087e3a9ae4f0b887272a9cbdc5f885c7e2afd2b81911ee7a42fb949ff60273"
+    },
+    "qa_source_data.json": {
+      "bytes": 606,
+      "sha256": "2c0831dc880695617c33a0c0db59e77b64b45c2d505d4f902cae73096644f0d3"
+    },
+    "qa_turnaround.jpg": {
+      "bytes": 41654,
+      "sha256": "cd1f3597cb70eda46c70ccc6e2ae91a3eecf4d983abdc52b92b425aeeb26556a"
+    },
+    "qa_walk_sheet.jpg": {
+      "bytes": 44596,
+      "sha256": "809fbd1036402d67fd71728f9ec694b92677cf214e3969e43ed28e6e61392ec9"
+    },
+    "reference_attempt01.png": {
+      "bytes": 1990178,
+      "sha256": "2ccbfec1bdcca96f0ac58a4e54d598c0f6207a6310e42bc308df7e7b3c6dcb7c"
+    },
+    "reference_front.png": {
+      "bytes": 1668904,
+      "sha256": "f2ad8ed97cfe65100317b48c0cdfc8bab9a8df559acb5176690c24e47e6d4489"
+    },
+    "prompts.json": {
+      "bytes": 6451,
+      "sha256": "2a8d973d835200d0cf0ec6219e58828ed1863dc6f093bc12a9673d0ecb7a794e"
+    },
+    "qa_controller.json": {
+      "bytes": 2166,
+      "sha256": "9835902b9cf4ed8e435320ef7d1617d356c0b2a7c7bf0bb1f5af4cbf7e8f3d0a"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:35.070861+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/06-pei_zhao",
+    "source_provenance_sha256": "811264f3d74c25ff3b2a9631eee68de5cca17f6cc83470b3bbecfc413d728dd3",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

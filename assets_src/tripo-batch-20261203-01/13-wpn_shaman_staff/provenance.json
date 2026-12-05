@@ -1,0 +1,100 @@
+{
+  "asset_file": "wpn_shaman_staff.glb",
+  "intended_target": "project/assets/models/weapons/wpn_shaman_staff.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 50000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game weapon asset, orthographic front view of a gnarled ancient Chinese Xianxia shamanic wood staff standing vertically on a plain neutral middle-grey studio background. Twisted dark bog-wood shaft bound with hemp cord, topped with interwoven deadwood roots cradling a rough-cut dull celadon-purple miasma crystal and small carved bone chimes. Crisp 4K PBR aged wood, bone, and mineral crystal texture, soft even studio lighting, no hands, no stand, no smoke.",
+  "actual_reference_prompt": "Single isolated 3D game weapon asset, orthographic front view of a gnarled ancient Chinese Xianxia shamanic wood staff standing vertically on a plain neutral middle-grey studio background. Twisted dark bog-wood shaft bound with hemp cord, topped with interwoven deadwood roots cradling a rough-cut dull celadon-purple miasma crystal and small carved bone chimes. Crisp 4K PBR aged wood, bone, and mineral crystal texture, soft even studio lighting, no hands, no stand, no smoke. Keep the complete staff, all root tips, bone chimes and bottom end entirely inside the frame with generous grey margins. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "76b25219-e81a-458c-a9b2-8ef6c772a791",
+    "model_task_id": "2118d676-7a88-48a8-a2e7-ed5194ae3888",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": "Studio free direct GLB export does not display separate export task ID; model task URL and unique file name establish identity.",
+  "credits_actual": 70,
+  "manual_adjustment": "None; original generated static mesh retained unchanged.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Godot 4.6.1 Compatibility loaded successfully; five views inspected: complete root staff, faceted mineral crystal, bone chimes and lower root structure, textured back and sides, no display base. 48,518 triangles <=50,000; three embedded 4096x4096 basecolor/metallic-roughness/normal maps; static no bones or animations. Source and final identical. Original generated 1m height retained; gameplay scale/socket/collision/LOD integration remains separate.",
+  "controller_acceptance": {
+    "sha256": "f820a0068397dc1dd43b172bb747bb92b2753efb9e85bf8d16df84b2faf6be53",
+    "verified_at": "2026-12-03T13:27:24.334402+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected qa_contact_sheet.jpg: complete staff and lower root tips, crystal, bone chimes, textured back and thickness; no display base.",
+    "scope": "Master asset; runtime integration not included."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 50143,
+      "sha256": "5a08c1b82123bebe5503c6488b9b5e06d36a35293972a7ee9be6e916e28df783"
+    },
+    "qa_numeric.json": {
+      "bytes": 1555,
+      "sha256": "6ab310723492a43afbf8b499ccc927a485c24904524d08f9930215ddd50e658c"
+    },
+    "reference_download.webp": {
+      "bytes": 586610,
+      "sha256": "fc0cdfe12df91cb3b2e611552d217fd3c36bb5619b3393a5165cef92fe50b534"
+    },
+    "reference_front.png": {
+      "bytes": 727885,
+      "sha256": "baef470ec18999665508d6514d62ad42f0fda3f7d91a1b927ba6c9c7d981e162"
+    },
+    "wpn_shaman_staff.glb": {
+      "bytes": 9491504,
+      "sha256": "f820a0068397dc1dd43b172bb747bb92b2753efb9e85bf8d16df84b2faf6be53"
+    },
+    "wpn_shaman_staff_source.glb": {
+      "bytes": 9491504,
+      "sha256": "f820a0068397dc1dd43b172bb747bb92b2753efb9e85bf8d16df84b2faf6be53"
+    },
+    "prompts.json": {
+      "bytes": 1944,
+      "sha256": "d180c2f839c469f7e8d2c49efae4a0c478d69726d05a00c7b9120eefee4fd958"
+    },
+    "qa_controller.json": {
+      "bytes": 1436,
+      "sha256": "8336542d47ef3352b7c0d98e6d135407f6e650f0d0a7ae0f6d1806e6bed1e622"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:37.707960+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/13-wpn_shaman_staff",
+    "source_provenance_sha256": "508ee524d48a01aec1aeea6dbc8fcd9a1a2520aeac92f65488c743b72f1c7f88",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

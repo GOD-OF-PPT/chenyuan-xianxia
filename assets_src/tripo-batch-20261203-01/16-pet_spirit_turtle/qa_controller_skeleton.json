@@ -1,0 +1,36 @@
+{
+  "actual_bones": 33,
+  "raw_sha256": "2768e077bd3fc356436ae57b578a2ee19a4d43046b966ae8221b3b6fc3b50999",
+  "verified_at": "2026-12-03T15:31:31.504245+00:00",
+  "leg_chains": {
+    "0_Left": [
+      "tripo::0_Left_Limb_0",
+      "tripo::0_Left_Limb_1",
+      "tripo::0_Left_Limb_2"
+    ],
+    "0_Right": [
+      "tripo::0_Right_Limb_0",
+      "tripo::0_Right_Limb_1",
+      "tripo::0_Right_Limb_2"
+    ],
+    "1_Left": [
+      "tripo::1_Left_Limb_0",
+      "tripo::1_Left_Limb_1",
+      "tripo::1_Left_Limb_2"
+    ],
+    "1_Right": [
+      "tripo::1_Right_Limb_0",
+      "tripo::1_Right_Limb_1",
+      "tripo::1_Right_Limb_2"
+    ]
+  },
+  "tail_chain": [
+    "bone_1",
+    "bone_2",
+    "bone_3",
+    "bone_4",
+    "bone_5",
+    "bone_6"
+  ],
+  "basis": "Direct independent raw skeleton hierarchy and bind-coordinate inspection. Four separated connected3-joint legs,6-joint posterior tail and head/spine chains. Studio Other topology-adaptive33bones; no dummybones added. Bone count alone does not establish gait/shell quality."
+}

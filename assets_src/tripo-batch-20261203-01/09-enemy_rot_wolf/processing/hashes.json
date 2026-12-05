@@ -1,0 +1,13 @@
+{
+  "audit.py": "3cb41c386c9a37777d40320ac9a2610c6396a7261efac6cbbbb535cabbc342fe",
+  "recipe_with_structure.json": "72bba1df1cd9189a6ccd881d60ddeea150ff7d2cf1d8e046362a5ccced4494af",
+  "reproduce.py": "9b1a473145cd87668e4d9a45b9f098e68268798cc8ea115f35539dccda452cca",
+  "author_quadruped_ik.py": "c505bc84f2b0a6e1a386873f65c4d1fafb22424ae1b423e7c25ae35a058b9b87",
+  "render_side_ground.gd": "6b8a4c0fb6cec788badaf2b795f95a4ba53a40f2d89fa036b2b7d8e133639dae",
+  "render_quadruped.gd": "78cc9a167027f94781fc62ac5c0b410a1fb8a3f80bd4629a87184b3007f0235e",
+  "pack_playback.py": "ed286b9adb89d8b1955643c68f34c82b91acf47c73e8804779b9f58ad7b849ad",
+  "README.md": "42031e7ed2502dc3c8fd03921f486db83bb9a4865e37db49ef3426c6f5daf7fd",
+  "audit_quadruped.py": "cb39ed0051f6b6fdf57f2613101101bc4421e1dd57914ba6926a07af8a224ae6",
+  "project.godot": "4f2c50307af1501ad05c32f992a182f7f02503fc9ec0cb6456d883b31a293d88",
+  "pack_side_review.py": "eacb1c6db1ed4797f23064ca1430dece37ea5782cdc15c9b751cfb8e07801d71"
+}

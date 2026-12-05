@@ -1,0 +1,104 @@
+{
+  "asset_file": "arch_yaolu_main_hall.glb",
+  "intended_target": "project/assets/models/world/arch_yaolu_main_hall.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 100000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "original_prompt": "Single isolated 3D game building asset, 35-degree isometric 3/4 front view of a traditional Chinese Song-Ming Jiangnan medical hall main building (three-bay timber-and-masonry hall) completely visible on a plain neutral middle-grey studio background. Authentic whitewashed lime plaster side walls with damp rain-aged patina at the base, dark grey clay barrel-tiled gable-and-hip roof with graceful upturned eaves corners, dark lacquered timber columns on carved bluestone plinths, intricate wooden lattice doors and windows, a dark wood horizontal plaque above the central entrance, bundled drying medicinal herbs hanging neatly under the front eaves, resting on a low three-step bluestone foundation platform with a clean flat rectangular footprint. Realistic 4K PBR tile, timber, whitewash, and bluestone texture, soft even delight lighting, no trees attached, no street pavement outside the foundation.",
+  "actual_reference_prompt": "Single isolated 3D game building asset, 35-degree isometric 3/4 front view of a traditional Chinese Song-Ming Jiangnan medical hall main building (three-bay timber-and-masonry hall) completely visible on a plain neutral middle-grey studio background. Authentic whitewashed lime plaster side walls with damp rain-aged patina at the base, dark grey clay barrel-tiled gable-and-hip roof with graceful upturned eaves corners, dark lacquered timber columns on carved bluestone plinths, intricate wooden lattice doors and windows, a dark wood horizontal plaque above the central entrance, bundled drying medicinal herbs hanging neatly under the front eaves, resting on a low three-step bluestone foundation platform with a clean flat rectangular footprint. Realistic 4K PBR tile, timber, whitewash, and bluestone texture, soft even delight lighting, no trees attached, no street pavement outside the foundation. Keep the whole roof including every upturned eave tip, all columns and full rectangular three-step stone foundation inside the frame with generous grey margins. Preserve the integral functional foundation and steps; no surrounding street, soil, trees or unrelated display base. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture. Clarification: functional integral construction/support described in the main prompt is REQUIRED and must remain. Negative base/pedestal/platform terms forbid only unrelated added display stands or extra terrain, not this asset's own structural foot/hearth/foundation.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "37f1c6dc-1d01-45f4-940b-59d678bf7143",
+    "model_task_id": "9189af11-5d9e-4514-adc6-470dc7b0b1be",
+    "rig_task_id": null,
+    "rig_asset_url": null,
+    "export_task_id": null
+  },
+  "task_id_notes": "Free static export does not expose separateUUID.",
+  "credits_actual": 70,
+  "manual_adjustment": "None; original generated static mesh retained unchanged.",
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": null,
+  "quality_limitations": [],
+  "quality_review": "Godot8views includingbottom/lowfront/back inspected: fullroof/eaves,columns,latticewindows/doors,medicinalherbs,integralrectangularfoundation/steps complete; flatclosedunderside. Positionweldedtopology0boundary/0nonmanifold.95,780triangles<=100k,3embedded4096²PBRmaps,static0bones/animations. Source/finalidentical,generatedworldbounds1.0x0.702979x0.800425m retained because no exactbuildingdimension specified. Collision/interiorfunction/gameplayplacement/LODremain separateintegration.",
+  "controller_acceptance": {
+    "sha256": "4c40d78c177f5bdac31891306fc802b569e36bff8f5f6c9b03f5ec471c480b65",
+    "verified_at": "2026-12-03T14:50:56.107030+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected complete eight views including full roof/eaves, herb bundles, timber bays/windows/doors, white side walls, foundation/steps and closed flat underside. No extra terrain tray. Position-welded topology closed; source/final identical.",
+    "scope": "4K master asset; runtime scene/controller/collision/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "arch_yaolu_main_hall.glb": {
+      "bytes": 14697724,
+      "sha256": "4c40d78c177f5bdac31891306fc802b569e36bff8f5f6c9b03f5ec471c480b65"
+    },
+    "arch_yaolu_main_hall_source.glb": {
+      "bytes": 14697724,
+      "sha256": "4c40d78c177f5bdac31891306fc802b569e36bff8f5f6c9b03f5ec471c480b65"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 136981,
+      "sha256": "d9ef976e80d8e6d0702cb1689a1c1a62e21fa11f9f22186d1da251833f944c5b"
+    },
+    "qa_numeric.json": {
+      "bytes": 1554,
+      "sha256": "b296307606a89ed6773abe6c0f532473ea05613ce38b268812fd60f17a9d8009"
+    },
+    "qa_support.json": {
+      "bytes": 562,
+      "sha256": "ba6a108334d756afd848234695344656ee75d1979ad902ba68e4230999844842"
+    },
+    "reference_download.webp": {
+      "bytes": 1817866,
+      "sha256": "c474c6c5a1b136915d34bdcfeb3553c1ebaf45a5f891d6c5fd3c561e243f203e"
+    },
+    "reference_front.png": {
+      "bytes": 2309340,
+      "sha256": "1416f193dbd7d2d8ebe567c46998caf24f68165d84f34a0bdda7634a273483bf"
+    },
+    "prompts.json": {
+      "bytes": 3224,
+      "sha256": "a694bac89925081e4584f98033ede658d115e5c88e5632c0cd761c489b39d467"
+    },
+    "qa_controller.json": {
+      "bytes": 1446,
+      "sha256": "332f56b517d0934fec1f84a92237b5e5c0406f11bed5f71a1f26b0d887bf8b1b"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:40.831128+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/22-arch_yaolu_main_hall",
+    "source_provenance_sha256": "f6ce4347e5507e3f2847dcfe3afa709ae929004c6a9fa9578a6e2dbba0cb6702",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

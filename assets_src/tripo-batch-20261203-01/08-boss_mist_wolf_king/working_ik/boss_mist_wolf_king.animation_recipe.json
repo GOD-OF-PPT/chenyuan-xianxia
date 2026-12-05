@@ -1,0 +1,87 @@
+{
+  "source": "boss_mist_wolf_king_rigged_raw.glb",
+  "source_sha256": "1352b600728eca97da1aa8e9bcadddc74f37795712dcffc5863b21ad0707565c",
+  "species": "wolf",
+  "profile": {
+    "period": 0.8,
+    "duty": 0.28,
+    "pitch": 3.0,
+    "flex": 2.0,
+    "flight": 0.025,
+    "tail": 2.0,
+    "phases": {
+      "1_Left": 0.0,
+      "1_Right": 0.12,
+      "0_Left": 0.5,
+      "0_Right": 0.62
+    },
+    "stride_ratio": 0.4,
+    "lift_ratio": 0.32,
+    "crouch_ratio": 0.06,
+    "toe_off": 18.0,
+    "fold": 24.0,
+    "forelean": -3.0
+  },
+  "source_landing_phases": {
+    "0_Left": 0.8229166666666666,
+    "0_Right": 0.3333333333333333,
+    "1_Left": 0.5729166666666666,
+    "1_Right": 0.0625
+  },
+  "source_stance_fractions": {
+    "0_Left": 0.35,
+    "0_Right": 0.3645833333333333,
+    "1_Left": 0.40625,
+    "1_Right": 0.4166666666666667
+  },
+  "grounding": {
+    "walk": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.016798838228153524,
+        -5.082065200188589e-12
+      ],
+      "max_support_sole_error": 2.714842239903703e-16,
+      "max_reach_error": 8.497534470933849e-08,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "idle": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.0006521438383650538,
+        -0.0001165661537337091
+      ],
+      "max_support_sole_error": 2.437286483747414e-16,
+      "max_reach_error": 6.685878790559961e-08,
+      "contact_margin": 0.003,
+      "common_half_stride": null,
+      "virtual_forward_speed": null
+    },
+    "run": {
+      "method": "individual paw spatial targets and analytic two-link IK",
+      "body_y_range": [
+        -0.021697132408765845,
+        0.002036503607840294
+      ],
+      "max_support_sole_error": 1.6393136847980827e-16,
+      "max_reach_error": 8.292275677690615e-08,
+      "contact_margin": 0.003,
+      "common_half_stride": 0.09100905054300265,
+      "virtual_forward_speed": 0.8125808084196664
+    }
+  },
+  "provenance": {
+    "walk": "Tripo quadruped walk; loop and individual-paw IK contact cleanup",
+    "idle": "Locally authored bind-pose breathing, head and tail motion",
+    "run": "Locally authored spatial stance/swing trajectories, analytic limb IK, paw roll, body flexion and species-specific aerial/crawl profile; not retimed walk"
+  },
+  "unchanged": "mesh geometry, skin weights, skeleton, UVs, textures and original AIGC metadata",
+  "validation_status": "requires numerical and actual playback review",
+  "gait_method": "spatial paw targets + two-link IK",
+  "source_walk_duration_original": 2.5833332538604736,
+  "source_walk_extracted_period": 0.8666666666666648,
+  "source_period_fit_error_degrees": 0.36732053728689157,
+  "gait_diagnostics_file": "boss_mist_wolf_king.gait_diagnostics.json"
+}

@@ -1,0 +1,8 @@
+{
+  "raw_sha256": "1352b600728eca97da1aa8e9bcadddc74f37795712dcffc5863b21ad0707565c",
+  "final_sha256": "4a1b6213e65d2480f33d3b9d02a64071e4c763b8adc532191037921dbe4162ec",
+  "raw_binary_prefix_unchanged": true,
+  "meshes_skin_nodes_images_materials_textures_scenes_unchanged": true,
+  "original_AIGC_identical": true,
+  "changes": "Appended explicit localanimation data and provenance; originalmesh/skin/skeleton/texturebytes retained."
+}

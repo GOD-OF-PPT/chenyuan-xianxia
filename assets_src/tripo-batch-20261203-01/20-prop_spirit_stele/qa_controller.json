@@ -1,0 +1,71 @@
+{
+  "order": 20,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "a5284804e6c7f65170f9a149d18191a5ccd7aa8cac9e661b4c722b59f0681fb9"
+    },
+    "prop_spirit_stele_source.glb": {
+      "bytes": 21503636,
+      "sha256": "ad093c31add981cf9de81f0466eda2f50dc1eeba7b64677b7fd3da074cd0050a",
+      "triangles": 76420,
+      "vertices": 43188,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "prop_spirit_stele.glb": {
+      "bytes": 21503972,
+      "sha256": "6e8f7bee71de33d470285dd1c9712ef8b92b39b7b1ae1a175ea88f9015e8d24e",
+      "triangles": 76420,
+      "vertices": 43188,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

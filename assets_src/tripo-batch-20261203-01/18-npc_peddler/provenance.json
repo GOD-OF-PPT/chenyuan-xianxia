@@ -1,0 +1,221 @@
+{
+  "asset_file": "npc_peddler.glb",
+  "intended_target": "project/assets/models/characters/npc_peddler.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 90000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "mixamo_biped",
+    "animations": [
+      "idle",
+      "walk"
+    ]
+  },
+  "original_prompt": "Create ONE clean orthographic FRONT VIEW of a single 36-year-old Chinese Xianxia wandering Taoist peddler cultivator, full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Shrewd expressive East Asian face with a thin neat mustache, black hair tucked under a slate-blue Song-style Taoist cloth cap (Xiaoyao Jin). Wearing a road-worn slate-grey and faded celadon patchwork Taoist cross-collar tunic with fitted cuffs, leather waist belt hung tightly with a flat brass feng-shui compass disc and a string of antique copper coins flat against the hip; knee-length tunic with wide open FRONT and SIDE splits clearly exposing dark trousers and weathered cloth-and-leather travel boots. Symmetrical 45-degree A-pose for auto-rigging: straight arms out at 45 degrees clear of body, BOTH PALMS FACING THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps, legs apart. Soft even studio lighting, no backpack, no handheld items, no base.",
+  "actual_reference_prompt": "Create ONE clean orthographic FRONT VIEW of a single 36-year-old Chinese Xianxia wandering Taoist peddler cultivator, full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Shrewd expressive East Asian face with a thin neat mustache, black hair tucked under a slate-blue Song-style Taoist cloth cap (Xiaoyao Jin). Wearing a road-worn slate-grey and faded celadon patchwork Taoist cross-collar tunic with fitted cuffs, leather waist belt hung tightly with a flat brass feng-shui compass disc and a string of antique copper coins flat against the hip; knee-length tunic with wide open FRONT and SIDE splits clearly exposing dark trousers and weathered cloth-and-leather travel boots. Symmetrical 45-degree A-pose for auto-rigging: straight arms out at 45 degrees clear of body, BOTH PALMS FACING THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps, legs apart. Soft even studio lighting, no backpack, no handheld items, no base. Keep the front opening wide from below the belt to the knee-length hem, with NO central apron panel bridging the upper legs; both trouser thighs clearly separate and visible. Keep full head, all five separated fingers on each front-facing palm, and boots inside the frame with grey margins. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "dbea4255-b2d4-4b3a-8512-0af88e8cdcae",
+    "model_task_id": "3eeb985d-96d2-42a5-84ad-8a222c4e4380",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/3eeb985d-96d2-42a5-84ad-8a222c4e4380",
+    "export_task_id": "42bd7468-cb15-4fd0-976d-2b7cea10594e"
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": [
+    "Preserved raw65-bone idle/walk export.",
+    "Smoothed only posterior knee/hem weights using24 graph iterations and coincidentUV-seam weight equality;6653vertices affected, mesh/indices/textures/skeleton unchanged.",
+    "Closed cyclic residuals, anchored hipsXZ and raised hipsY+0.01309m at original scale.",
+    "Rejected first experimental weight smoothing because UV seam duplicates developed fine cracks; accepted seam-aware second version passed rendered comparison."
+  ],
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": {
+    "scripts": [
+      "processing/smooth_peddler_hem_weights.py",
+      "processing/prepare_biped.py"
+    ],
+    "helper": "processing/audit.py",
+    "commands": [
+      [
+        "npc_peddler_rigged_raw.glb",
+        "npc_peddler_weight_adjusted.glb"
+      ],
+      [
+        "npc_peddler_weight_adjusted.glb",
+        "npc_peddler.glb",
+        "idle,walk",
+        "0.01309"
+      ]
+    ],
+    "source_sha256": "5bdc231479cfc5c313ff7617f54e6f8290b0cffa5b46a37576dc6efa62eebc2c",
+    "final_sha256": "e668dda25fea8596fa223ab507628dd849fa7600fff4ca076d89a7d4039172f4",
+    "byte_identical_replay": true
+  },
+  "quality_limitations": [
+    "No runtime controller/cloth physics/collision/LOD/gameplay-scale integration.",
+    "Posterior robe uses skinning, not physical cloth; sampled tests cannot prove all possible intersections absent."
+  ],
+  "quality_review": "Godot final GLB loaded successfully. Front/back rest, hand closeups, idle/walk front/back24-frame playback inspected; five fingers distinct, robe/legs separate, rear knee/hem seam-aware weights reduce local stretching without visible cracks.84,906triangles<=90k;65Mixamo bones;3embedded4096²PBR maps;idle15.3333s/walk2.3333s,195channels each;all vertices weighted, finite sampled transforms, cyclic endpointRMS0.",
+  "controller_acceptance": {
+    "sha256": "e668dda25fea8596fa223ab507628dd849fa7600fff4ca076d89a7d4039172f4",
+    "verified_at": "2026-12-03T14:22:18.710342+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected hand closeups, full front/back rest/idle/walk phases and before/after seam-aware hem weight comparison. Five separated fingers, clear legs and no visible seam cracks in accepted views. First rejected experiment preserved. Numerical candidate is byte-identical to final; raw and final hashes match reproduced pipeline record; AIGC metadata retained.",
+    "scope": "Master asset. Posterior cloth is skinned without cloth physics; runtime scene/controller/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "candidate-qa/weight_comparison.jpg": {
+      "bytes": 110229,
+      "sha256": "32f4d3b4d9b3095ec2b9f7af4e2754d89064d5883fdf49082634991a3321f880"
+    },
+    "candidate-qa/weight_comparison_v2.jpg": {
+      "bytes": 109859,
+      "sha256": "7a2cff698626e0a5bd7fa2ac978844fd46a558b666ee275f82479f85cac54cdb"
+    },
+    "npc_peddler.glb": {
+      "bytes": 9266320,
+      "sha256": "e668dda25fea8596fa223ab507628dd849fa7600fff4ca076d89a7d4039172f4"
+    },
+    "npc_peddler_before_weight_refinement.glb": {
+      "bytes": 9265820,
+      "sha256": "ab3c5f357b82c8a87ed41b3fb70c7cd538619b403743e4a9b968baaeaa694cf4"
+    },
+    "npc_peddler_candidate.glb": {
+      "bytes": 9266320,
+      "sha256": "e668dda25fea8596fa223ab507628dd849fa7600fff4ca076d89a7d4039172f4"
+    },
+    "npc_peddler_candidate_v1_rejected.glb": {
+      "bytes": 9266256,
+      "sha256": "1b0b171a889e60c9c312b09b5c92a7d19ffb39a478f998cadea772f288160020"
+    },
+    "npc_peddler_rigged_raw.glb": {
+      "bytes": 8805980,
+      "sha256": "5bdc231479cfc5c313ff7617f54e6f8290b0cffa5b46a37576dc6efa62eebc2c"
+    },
+    "npc_peddler_source.glb": {
+      "bytes": 11881540,
+      "sha256": "99c336f3b2206957be17f47217729db0ce5d99cca315b3a0e66e6023224b1bea"
+    },
+    "npc_peddler_weight_adjusted.glb": {
+      "bytes": 8806476,
+      "sha256": "6bff0bdbf3b1b247bf735c3c13a8e98b56b090715a5f7fc8027f77c0ac44ea95"
+    },
+    "processing/README.md": {
+      "bytes": 1058,
+      "sha256": "1778c00ff1212440aab4bf6f748e07b6306158246d255622b109e8af45eb0dbd"
+    },
+    "processing/audit.py": {
+      "bytes": 5631,
+      "sha256": "646433d954fc8fbeb20355d0d768ec62e73f33cd19f914fcdb5028a27c403363"
+    },
+    "processing/prepare_biped.py": {
+      "bytes": 4456,
+      "sha256": "1f40736b7de7383723a5f449ad5952222c7a8a5f320a930834e227248216e1bd"
+    },
+    "processing/smooth_peddler_hem_weights.py": {
+      "bytes": 3317,
+      "sha256": "0e495c00e0551298e77a8701c6d30bca30dfe2d93110a2f1535a6f1d3128b622"
+    },
+    "processing/smooth_peddler_hem_weights_v1_rejected.py": {
+      "bytes": 2888,
+      "sha256": "767ce40e5b349b4354e714c0b638129027393a0ce1a434c8ca5c3f115a2a115d"
+    },
+    "qa_before_weight_refinement.json": {
+      "bytes": 2660,
+      "sha256": "d5d8dea8f7a2ee2746b726a808b078837470d032c2760d31f8ddfae223e08db3"
+    },
+    "qa_candidate_numeric.json": {
+      "bytes": 2752,
+      "sha256": "e3b59a6c6f9d9dc06b97339dc49ecf9d645d3375b821ccebccaae205b52b3ffd"
+    },
+    "qa_candidate_v1_rejected_numeric.json": {
+      "bytes": 2682,
+      "sha256": "c6f4149d142fac427481b0b2cd353cb4eb48cf4a1c327697677a3047872e3b4a"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 126851,
+      "sha256": "6ae6cb227fb182e56d9a2a415f479651e9dfec5455ab77a2ae588956a6052092"
+    },
+    "qa_deformation_detail.json": {
+      "bytes": 2660,
+      "sha256": "d5d8dea8f7a2ee2746b726a808b078837470d032c2760d31f8ddfae223e08db3"
+    },
+    "qa_idle_back.gif": {
+      "bytes": 929752,
+      "sha256": "b6b14e211d5aa9df5f4e51fef3ffef9060887ac842adc687ac948ff935a6eeb9"
+    },
+    "qa_idle_front.gif": {
+      "bytes": 908875,
+      "sha256": "b4d9bf371ae4e3284a1004b04443fee362d2da066f14681754e1cb1bd4f4b564"
+    },
+    "qa_numeric.json": {
+      "bytes": 2752,
+      "sha256": "e3b59a6c6f9d9dc06b97339dc49ecf9d645d3375b821ccebccaae205b52b3ffd"
+    },
+    "qa_raw_numeric.json": {
+      "bytes": 1732,
+      "sha256": "0fbcb482273c4280b6b684720a134c87138235fefd4aa402a8aedcaaa0bd5632"
+    },
+    "qa_source_numeric.json": {
+      "bytes": 1543,
+      "sha256": "6f32e4f6d3cd69f0eb9d1967e2edf0a73c3eec97e8f2db5599756997e9a19397"
+    },
+    "qa_walk_back.gif": {
+      "bytes": 962531,
+      "sha256": "8192666710765f965f3b006aeaabb47b829ddc3298c4b04b36cb656141847a10"
+    },
+    "qa_walk_front.gif": {
+      "bytes": 948105,
+      "sha256": "89f5b2b09ddaa95a85499d5abc11060017f21f0e405e9a3dde2cef0c29485def"
+    },
+    "reference_download.webp": {
+      "bytes": 988582,
+      "sha256": "417a1960cc418df28704bf842fd67abe4b3b7056a83b3bdc109848d180418654"
+    },
+    "reference_front.png": {
+      "bytes": 1201212,
+      "sha256": "a14aad9bc340f752ab0d30037a33c5fde1bd3861aad08cf60b7317207e10755e"
+    },
+    "prompts.json": {
+      "bytes": 3190,
+      "sha256": "8dcd1143d1cdc5cb83fe164e66394d4c03e726357e84a12f10359a813f9f8bee"
+    },
+    "qa_controller.json": {
+      "bytes": 2110,
+      "sha256": "cb6be5705549bba1214b73465575cbfa74d62dbab96682c9174c1b2b27e31874"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:40.264591+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/18-npc_peddler",
+    "source_provenance_sha256": "4bc8be01f25f630a0408c70e0c5fe7558eac6f04c8f5e63fb25e57f973a2264d",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

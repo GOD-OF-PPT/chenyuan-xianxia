@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-03T16:14:30.556566+00:00",
+  "byte_identical_reproduction": true,
+  "final_sha256": "96a7bb0ccfc62545312d8cf95129023ccfe7f90bfa0877f8bb64cefa42f2fcf2",
+  "source_raw_sha256": "917e2b010604852a50c0610aa0eb1ddc513a3771851a3eb5243da9a89d74e41c",
+  "verified_command": "processing/reproduce.py",
+  "skeleton_bones_actual": 43,
+  "complete_claw_branch_sampling": true,
+  "actual_Godot_frames": {
+    "front_back": 148,
+    "pure_side_ground": 192
+  },
+  "rejected_draft": "rejected_v1"
+}

@@ -1,0 +1,73 @@
+{
+  "file": "enemy_wood_golem_source.glb",
+  "bytes": 17908596,
+  "sha256": "5b3084ceb6a0443d2356b6483a24a56b008d1fd88694b2f330d82d5634b93b66",
+  "vertices": 57074,
+  "triangles": 95822,
+  "triangle_limit": 100000,
+  "primitives": [
+    {
+      "vertices": 57074,
+      "triangles": 95822,
+      "bounds_min": [
+        -0.37751421332359314,
+        0.0,
+        -0.13247275352478027
+      ],
+      "bounds_max": [
+        0.37751421332359314,
+        1.0,
+        0.13247275352478027
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "enemy_wood_golem_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "enemy_wood_golem_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "enemy_wood_golem_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_31fe4bb5-2060-47b5-922f-bbd3d23a2d1c",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

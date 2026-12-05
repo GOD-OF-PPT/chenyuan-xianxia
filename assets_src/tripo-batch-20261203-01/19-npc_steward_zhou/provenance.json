@@ -1,0 +1,211 @@
+{
+  "asset_file": "npc_steward_zhou.glb",
+  "intended_target": "project/assets/models/characters/npc_steward_zhou.glb",
+  "generated_date": "2026-12-03",
+  "date_basis": "Observed mesh submission ledger in Asia/Singapore; pre-handoff items use the recorded execution date. Task IDs preserved below.",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview",
+    "Codex-assisted deterministic Python/NumPy/SciPy local processing"
+  ],
+  "verification_tools": [
+    "Godot 4.6.1 Compatibility",
+    "Python numerical GLB/skin/animation checks"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 90000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "mixamo_biped",
+    "animations": [
+      "idle",
+      "walk"
+    ]
+  },
+  "original_prompt": "Create ONE clean orthographic FRONT VIEW of a single 45-year-old Chinese Song-Ming medical hall senior steward (Steward Zhou), full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Dignified scholarly East Asian face with a neat three-strand dark goatee, wearing a structured black gauze scholar square cap (Fangjin). Dressed in a tailored deep ink-slate (#26383F) Song-Ming cross-collar scholar-steward robe (Zhiduo) with crisp off-white inner collar, tailored narrower sleeves, silk cord belt with a flat embroidered ledger pouch; the robe has high open FRONT and SIDE slits clearly separating dark charcoal trousers and black thick-soled cloth boots for clean leg rigging. Symmetrical 45-degree A-pose: straight arms extended diagonally down at 45 degrees clear of torso, BOTH PALMS FACING THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps, legs apart. Soft even studio lighting, no abacus in hand, no base.",
+  "actual_reference_prompt": "Create ONE clean orthographic FRONT VIEW of a single 45-year-old Chinese Song-Ming medical hall senior steward (Steward Zhou), full body entirely visible from head to toe on a plain neutral middle-grey studio background, realistic PBR materials. Dignified scholarly East Asian face with a neat three-strand dark goatee, wearing a structured black gauze scholar square cap (Fangjin). Dressed in a tailored deep ink-slate (#26383F) Song-Ming cross-collar scholar-steward robe (Zhiduo) with crisp off-white inner collar, tailored narrower sleeves, silk cord belt with a flat embroidered ledger pouch; the robe has high open FRONT and SIDE slits clearly separating dark charcoal trousers and black thick-soled cloth boots for clean leg rigging. Symmetrical 45-degree A-pose: straight arms extended diagonally down at 45 degrees clear of torso, BOTH PALMS FACING THE CAMERA, five distinct straight gently-splayed fingers with clear air gaps, legs apart. Soft even studio lighting, no abacus in hand, no base. Keep the front opening wide from below the silk belt to the hem, with two separate robe panels lying over the outer thighs; NO closed central apron panel. Both trouser thighs and boots must be clearly visible and separated through the front opening. Preserve five separate fingers with generous air gaps on each front-facing palm. Keep complete head, hands, robe and boots fully inside grey margins. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, pedestal, stand, circular base, platform, floor slab, harsh cast shadows, neon fluorescent colors, glossy plastic skin, merged fingers, webbed fingers, mittens, fists, extra limbs, cropped feet, blurry texture.",
+  "reference_edit_prompt": null,
+  "reference_attempts": [],
+  "tasks": {
+    "image_task_id": "8e4f6169-4f7f-4e19-862e-a9563f906858",
+    "model_task_id": "2e266ca7-338b-48a5-b9e7-48bcb28d5060",
+    "rig_task_id": null,
+    "rig_asset_url": "https://studio.tripo3d.ai/zh/workspace/rigging/2e266ca7-338b-48a5-b9e7-48bcb28d5060",
+    "export_task_id": "e39d5204-7206-476a-9755-e604de11aad8"
+  },
+  "task_id_notes": null,
+  "credits_actual": 90,
+  "manual_adjustment": [
+    "Removed erroneous arm/hand/shoulder weighting from9263lower-robe vertices, redistributed to existing body/leg influences with soft mask; original geometry/materials/skeleton unchanged.",
+    "Closed idle/walk loops, fixed hipsXZ and raised hipsY0.01335m at originalscale."
+  ],
+  "animation_provenance": null,
+  "skeleton_validation": null,
+  "manual_adjustment_reproduction": {
+    "scripts": [
+      "processing/remove_lower_robe_arm_weights.py",
+      "processing/prepare_biped.py"
+    ],
+    "helper": "processing/audit.py",
+    "commands": [
+      [
+        "npc_steward_zhou_rigged_raw.glb",
+        "npc_steward_zhou_weight_adjusted.glb"
+      ],
+      [
+        "npc_steward_zhou_weight_adjusted.glb",
+        "npc_steward_zhou.glb",
+        "idle,walk",
+        "0.01335"
+      ]
+    ],
+    "source_sha256": "2ed918faa4e22950525cb0a0e35259f5b1519ff76060accf05703880afb8dd11",
+    "final_sha256": "68cb740013339548a2e9544c34c3ae982e43264d9b11656b3d1b76ea47e11015",
+    "byte_identical_replay": true
+  },
+  "quality_limitations": [
+    "No runtime controller/cloth physics/collision/LOD/gameplay-scale integration.",
+    "Skin-driven robe, no physical cloth. Sampled tests cannot prove every possible intersection absent."
+  ],
+  "quality_review": "Godot final GLB loaded; front/back rest, hand closeups and24-frame idle/walk front/back playback inspected after lower-robe arm contamination correction. Five distinct fingers; separate robe panels/legs; no hand-driven spikes or visible seams.89,330triangles<=90k,65Mixamo bones,3embedded4096²PBR maps,195channels per clip;idle15.3333s/walk2.3333s;all vertices weighted/finite, cyclic endpointRMS0;sampled flat-ground minima positive.",
+  "controller_acceptance": {
+    "sha256": "68cb740013339548a2e9544c34c3ae982e43264d9b11656b3d1b76ea47e11015",
+    "verified_at": "2026-12-03T14:28:47.340502+00:00",
+    "evidence": "qa_controller.json; local QA reports and rendered sheets in this directory.",
+    "visual_review": "Controller inspected separate fingers, rest/idle/walk front/back sheets and before/after lower-robe weighting comparison. No hand-driven spikes in accepted views. Final data matches numerical candidate exactly except descriptive asset-extras processing metadata; final pipeline reproduction SHA and raw AIGC checks passed.",
+    "scope": "Master asset; skin-driven cloth. Runtime scene/controller/LOD integration pending."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "90440aa586cfcdd311d7781a87d799888782e6b35bfe33dd721ffffbd72c6b71"
+    },
+    "candidate-qa/weight_comparison.jpg": {
+      "bytes": 95145,
+      "sha256": "172ee2387330f1c7b70d84c0e9387f71bd03d009612f56c00ebcca4516d01d6e"
+    },
+    "npc_steward_zhou.glb": {
+      "bytes": 8617032,
+      "sha256": "68cb740013339548a2e9544c34c3ae982e43264d9b11656b3d1b76ea47e11015"
+    },
+    "npc_steward_zhou_before_weight_refinement.glb": {
+      "bytes": 8616520,
+      "sha256": "ae546868ceb02d4a7afe5b9e7c557852d210e50f3c51244786e198e414b1c12d"
+    },
+    "npc_steward_zhou_candidate.glb": {
+      "bytes": 8617000,
+      "sha256": "71dfa5d3bdf7078e8a7b29f15bbd97de78e0046ded24516ce0b486c729d93127"
+    },
+    "npc_steward_zhou_rigged_raw.glb": {
+      "bytes": 8156896,
+      "sha256": "2ed918faa4e22950525cb0a0e35259f5b1519ff76060accf05703880afb8dd11"
+    },
+    "npc_steward_zhou_source.glb": {
+      "bytes": 9493376,
+      "sha256": "c0178b6db93b096093a88f685b199e6335fcec7af70eefaa390b1c5311446759"
+    },
+    "npc_steward_zhou_weight_adjusted.glb": {
+      "bytes": 8157404,
+      "sha256": "bc8d55fee0188799951e8cc4e4f10bbd4fcfd3b96609ae3066c8dadae0f9235a"
+    },
+    "processing/README.md": {
+      "bytes": 764,
+      "sha256": "e79bcc443d85e48fff1737a54b290addc915c550b193397876987afe49ee5fc3"
+    },
+    "processing/audit.py": {
+      "bytes": 5631,
+      "sha256": "646433d954fc8fbeb20355d0d768ec62e73f33cd19f914fcdb5028a27c403363"
+    },
+    "processing/prepare_biped.py": {
+      "bytes": 4456,
+      "sha256": "1f40736b7de7383723a5f449ad5952222c7a8a5f320a930834e227248216e1bd"
+    },
+    "processing/remove_lower_robe_arm_weights.py": {
+      "bytes": 3731,
+      "sha256": "bd804dce8dc4e9ab2bf4c9ff601e06cac7a590b3c15f323603641e5fe92a69fa"
+    },
+    "qa_before_weight_refinement.jpg": {
+      "bytes": 99792,
+      "sha256": "accbb648388339c1ca4e6ad450bfccdffd304b43507894115ec8ad888b101059"
+    },
+    "qa_before_weight_refinement.json": {
+      "bytes": 2761,
+      "sha256": "7304646f9e024b0a6ed813fc95606aa7f94212f3f3cbe5d2e84864003fdbfa0b"
+    },
+    "qa_candidate_numeric.json": {
+      "bytes": 2703,
+      "sha256": "2d8a6a394018f00cfac4d07114de89176aeab68adb2d0476305e26663e7448a0"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 100535,
+      "sha256": "5d9fa55048f0913b323fbcdfcc7b56e54b229310de8606d0ca1a12ac1fba4173"
+    },
+    "qa_deformation_detail.json": {
+      "bytes": 2761,
+      "sha256": "7304646f9e024b0a6ed813fc95606aa7f94212f3f3cbe5d2e84864003fdbfa0b"
+    },
+    "qa_idle_back.gif": {
+      "bytes": 959285,
+      "sha256": "70e04c645e7332b4417295c6714dfcd5485ae2eebf575bf5779ffcf88e1893b5"
+    },
+    "qa_idle_front.gif": {
+      "bytes": 932820,
+      "sha256": "1d6f3d3f512fd2dc56558bbd230aa622e3cd9256d23fd3e19c7e9ef0cb270288"
+    },
+    "qa_numeric.json": {
+      "bytes": 2703,
+      "sha256": "2d8a6a394018f00cfac4d07114de89176aeab68adb2d0476305e26663e7448a0"
+    },
+    "qa_raw_numeric.json": {
+      "bytes": 1754,
+      "sha256": "a8728d2b19ddcd8252a246a208d01239b9c9bdbbcd4c40aeb1c5329fa0ee1a26"
+    },
+    "qa_source_numeric.json": {
+      "bytes": 1560,
+      "sha256": "c7db1687b063781c6f2b57061284a49a7f8aa554cb56e38ac37b6d66c9e758ce"
+    },
+    "qa_walk_back.gif": {
+      "bytes": 972385,
+      "sha256": "26b6f55e6981b15cad219ee9c379d515879f69249192fb5401f5f1c7c4222943"
+    },
+    "qa_walk_front.gif": {
+      "bytes": 966823,
+      "sha256": "8c419d92119b06eb0708f854b51c677ae7119b3b4bf137cae1be2a422e1b3ec4"
+    },
+    "reference_download.webp": {
+      "bytes": 1514390,
+      "sha256": "626ae0143a2dc4808c10beb2c2fe12378b074439324796c1a0f9e3e8570fc25f"
+    },
+    "reference_front.png": {
+      "bytes": 1841227,
+      "sha256": "ed55aec14a3e05d7bf4bfc378ce25fcf3924889d766a575072572dc78c7a7fcb"
+    },
+    "prompts.json": {
+      "bytes": 3273,
+      "sha256": "a6491c162d0b4176ebbd3b356a5d5939e176b94bf94c5136fe6243b99a50fbec"
+    },
+    "qa_controller.json": {
+      "bytes": 2124,
+      "sha256": "627212ec958b1ad24a2f1fe40bff371eba148bb4e60822862e74d238e78c5f71"
+    },
+    "qa_controller_numeric-equivalence.json": {
+      "bytes": 602,
+      "sha256": "39e3e4d34fd25b0b6169dd6c2ab07c197985a3b3dd5ed85bb3f2db8aaa208815"
+    }
+  },
+  "runtime_status": "Master asset only; controller, scene, sockets, collision, runtime texture budgets and LOD integration are separate checks.",
+  "recorded_at": "2026-12-03T17:00:40.518362+00:00",
+  "archive": {
+    "path": "assets_src/tripo-batch-20261203-01/19-npc_steward_zhou",
+    "source_provenance_sha256": "6b0e941a1641d3f94f2e7dd2231fe7cfc1b067a7fe545df5f1a40782ba356631",
+    "record_transformations": [
+      "QA JSON file/path fields normalized to local basenames.",
+      "Processing README interpreter examples and helper import paths made portable; required audit helper bundled.",
+      "Portable Markdown/reproduction wrappers normalized to one final newline; frozen input remains byte-identical.",
+      "Original task request/account UI proof omitted; exact prompts and task IDs retained."
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "file": "pet_fire_fox_B_assist_rigged_raw.glb",
+  "bytes": 11567332,
+  "sha256": "9eae4eda940775be0c3a3e147b4a404677f9b9bfaba123c95bd563e291dabf96",
+  "triangles": 70718,
+  "bones": 40,
+  "clips": [
+    "preset:quadruped:walk"
+  ],
+  "images": [
+    {
+      "name": "pet_fire_fox_B_assist_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "pet_fire_fox_B_assist_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "pet_fire_fox_B_assist_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "ProduceID": "80f47a49-f693-471f-805d-20630b469e85",
+  "cost_actual": 0,
+  "operation": "NormalStudioUIexistingassetfreeexportassistanceonly"
+}

@@ -1,0 +1,71 @@
+{
+  "order": 11,
+  "status": "complete",
+  "files": {
+    "reference_front.png": {
+      "sha256": "217e8f31574c72f72a73300a56a2cc21163baeb72e9a3d1809af90fe6f34f4d2"
+    },
+    "wpn_rogue_saber_source.glb": {
+      "bytes": 10401568,
+      "sha256": "0d53231be74a7660f3a825d3cb05d508a1de82c1a6ea0dad8f9ce27490cb9912",
+      "triangles": 43320,
+      "vertices": 28798,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "wpn_rogue_saber.glb": {
+      "bytes": 10401568,
+      "sha256": "0d53231be74a7660f3a825d3cb05d508a1de82c1a6ea0dad8f9ce27490cb9912",
+      "triangles": 43320,
+      "vertices": 28798,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks do not establish visual quality or correct foot contact."
+  ]
+}

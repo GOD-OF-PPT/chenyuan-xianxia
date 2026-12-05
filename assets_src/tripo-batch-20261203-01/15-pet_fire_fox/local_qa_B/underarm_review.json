@@ -1,0 +1,18 @@
+{
+  "candidate_sha256": "3983e48a06dc9a98193f54f18459ca9e25805ab52575e736c4e0356eb986da6e",
+  "region": "Leftfrontunderarm/shoulderlegtotorsocrease,edge7256-7283,restcenter[-.14693,.28343,.18822]",
+  "rest_edge_m": 0.0004662656810610472,
+  "worst_posed_edges_m": {
+    "idle": 0.008506434826405831,
+    "walk": 0.014687852900800005,
+    "run": 0.01929926845134696
+  },
+  "closeup_jobs": "underarm_closeup_jobs.json",
+  "closeup_contact": "underarm/underarm_contact.jpg",
+  "field_of_view_m": 0.12,
+  "views_per_pose": 4,
+  "review": "Closedoverlappingfurfolds remain covered;noexposedbodyholeorlongneedleobservedin12cmcloseupsacrossidle/walk/runmax-stretchposes. Intentionalpointedfurclumpsareoriginalgeometry. Relativeedgeratioisrecordedwithphysicalscale,notignored. Aindependentreviewpending.",
+  "owner_independent_review": "PassedbyAafterbothB12cm4anglesandA18cm3angles:continuousfur,noblackhole,detachedpatchornewisolatedlongspike. Maximum19.3mmnarrowfurfoldstretchremainsdisclosed;notarigid-edgeclaim.",
+  "owner_review_evidence_directory": "local_qa_A",
+  "review_status": "B_and_A_visual_review_passed"
+}

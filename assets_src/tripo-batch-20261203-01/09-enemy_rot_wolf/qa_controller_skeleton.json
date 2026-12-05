@@ -1,0 +1,79 @@
+{
+  "actual_bones": 43,
+  "raw_sha256": "917e2b010604852a50c0610aa0eb1ddc513a3771851a3eb5243da9a89d74e41c",
+  "verified_at": "2026-12-03T16:00:23.614968+00:00",
+  "leg_chains": {
+    "0_Left": [
+      "tripo::0_Left_Limb_0",
+      "tripo::0_Left_Limb_1",
+      "tripo::0_Left_Limb_2",
+      "tripo::0_Left_Limb_3"
+    ],
+    "0_Right": [
+      "tripo::0_Right_Limb_0",
+      "tripo::0_Right_Limb_1",
+      "tripo::0_Right_Limb_2",
+      "tripo::0_Right_Limb_3"
+    ],
+    "1_Left": [
+      "tripo::1_Left_Limb_0",
+      "tripo::1_Left_Limb_1",
+      "tripo::1_Left_Limb_2",
+      "tripo::1_Left_Limb_3",
+      "tripo::1_Left_Limb_4"
+    ],
+    "1_Right": [
+      "tripo::1_Right_Limb_0",
+      "tripo::1_Right_Limb_1",
+      "tripo::1_Right_Limb_2",
+      "tripo::1_Right_Limb_3",
+      "tripo::1_Right_Limb_4"
+    ]
+  },
+  "all_joint_names": [
+    "tripo::Root",
+    "tripo::Spine_0",
+    "tripo::Spine_1",
+    "tripo::1_Left_Limb_0",
+    "tripo::1_Left_Limb_1",
+    "tripo::1_Left_Limb_2",
+    "tripo::1_Left_Limb_3",
+    "tripo::1_Left_Limb_4",
+    "tripo::1_Right_Limb_0",
+    "tripo::1_Right_Limb_1",
+    "tripo::1_Right_Limb_2",
+    "tripo::1_Right_Limb_3",
+    "tripo::1_Right_Limb_4",
+    "tripo::Spine_2",
+    "tripo::Spine_3",
+    "tripo::Head_0",
+    "tripo::Head_1",
+    "tripo::Head_2",
+    "bone_18",
+    "bone_19",
+    "bone_20",
+    "bone_21",
+    "bone_22",
+    "tripo::0_Left_Limb_0",
+    "tripo::0_Left_Limb_1",
+    "tripo::0_Left_Limb_2",
+    "bone_26",
+    "tripo::0_Left_Limb_3",
+    "bone_28",
+    "bone_29",
+    "bone_30",
+    "tripo::0_Right_Limb_0",
+    "tripo::0_Right_Limb_1",
+    "tripo::0_Right_Limb_2",
+    "bone_34",
+    "tripo::0_Right_Limb_3",
+    "bone_36",
+    "bone_37",
+    "bone_38",
+    "tripo::Tail_0",
+    "tripo::Tail_1",
+    "tripo::Tail_2",
+    "bone_42"
+  ],
+  "basis": "Direct independent rawGLB header,scene/skin/animationreferences andconnectedfourleg/head/tailchain checks. ActualOther adaptive43bones; notpadded/reducedtoobservedwolfking41. Finaldeformation/gaitmustseparatelypass."
+}

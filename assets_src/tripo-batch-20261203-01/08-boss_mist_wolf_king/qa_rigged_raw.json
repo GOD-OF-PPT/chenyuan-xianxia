@@ -1,0 +1,60 @@
+{
+  "file": "boss_mist_wolf_king_rigged_raw.glb",
+  "vertices": 88142,
+  "triangles": 94032,
+  "bones": 41,
+  "height_m": 0.73566,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    40
+  ],
+  "textures": [
+    {
+      "name": "boss_mist_wolf_king_rigged_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "boss_mist_wolf_king_rigged_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "boss_mist_wolf_king_rigged_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "preset:quadruped:walk",
+      "duration": 2.5833,
+      "channels": 120,
+      "sampled_frames": 31,
+      "max_edge_stretch": 15.435,
+      "p99_edge_stretch": 1.621,
+      "endpoint_vertex_rms": 0.00199,
+      "lowest_vertex_y_range": [
+        -0.02504,
+        -0.00029
+      ],
+      "hip_translation_span": null
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "No cloth or ponytail physics bones in the exported Mixamo rig."
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "file": "npc_elder_source.glb",
+  "bytes": 12966032,
+  "sha256": "d0e7150b5e8f3ad34de2b23b5079b96ec1a1274cf62a2b38fda4d5a88adc7f26",
+  "vertices": 53452,
+  "triangles": 85816,
+  "triangle_limit": 90000,
+  "primitives": [
+    {
+      "vertices": 53452,
+      "triangles": 85816,
+      "bounds_min": [
+        -0.3667868971824646,
+        0.0,
+        -0.10202820599079132
+      ],
+      "bounds_max": [
+        0.3667868971824646,
+        1.0,
+        0.10202820599079132
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "npc_elder_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_elder_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "npc_elder_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_bd95762e-9410-42f7-92e0-02d85b4ed0c0",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "file": "pet_spirit_turtle.glb",
+  "vertices": 43991,
+  "triangles": 77156,
+  "bones": 33,
+  "height_m": 0.51691,
+  "max_weight_sum_error": 1.1920928955078125e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    32
+  ],
+  "textures": [
+    {
+      "name": "pet_spirit_turtle_B_walk_raw_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pet_spirit_turtle_B_walk_raw_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "pet_spirit_turtle_B_walk_raw_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 4.0,
+      "channels": 100,
+      "sampled_frames": 121,
+      "max_edge_stretch": 1.806,
+      "p99_edge_stretch": 1.083,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.003,
+        0.003
+      ],
+      "hip_translation_span": null
+    },
+    {
+      "name": "walk",
+      "duration": 2.6,
+      "channels": 100,
+      "sampled_frames": 121,
+      "max_edge_stretch": 4.59,
+      "p99_edge_stretch": 1.263,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.00285,
+        0.003
+      ],
+      "hip_translation_span": null
+    },
+    {
+      "name": "run",
+      "duration": 1.3,
+      "channels": 100,
+      "sampled_frames": 121,
+      "max_edge_stretch": 5.435,
+      "p99_edge_stretch": 1.31,
+      "endpoint_vertex_rms": 0.0,
+      "lowest_vertex_y_range": [
+        0.00295,
+        0.003
+      ],
+      "hip_translation_span": null
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "Authored bone animation; no dynamic secondary-motion simulation or runtime terrain IK."
+  ],
+  "rig_type": "Tripo quadruped",
+  "sha256": "32c41aeee573fbaa6e6b40c34e7fc0c7ea90245800de74a5908a233b36df9844",
+  "candidate_byte_identity_verified": true
+}

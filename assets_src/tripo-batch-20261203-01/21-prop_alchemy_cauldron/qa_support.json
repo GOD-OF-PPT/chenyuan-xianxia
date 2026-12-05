@@ -1,0 +1,22 @@
+{
+  "file": "prop_alchemy_cauldron.glb",
+  "position_weld_tolerance_m": 1e-06,
+  "boundary_edges_total": 0,
+  "nonmanifold_edges": 0,
+  "boundary_edges_with_endpoint_in_bottom4percent": 0,
+  "bottom4percent_threshold_m": 0.07199999809265137,
+  "bounds_min": [
+    -0.728720486164093,
+    0.0,
+    -0.6379098892211914
+  ],
+  "bounds_max": [
+    0.728720486164093,
+    1.7999999523162842,
+    0.6379098892211914
+  ],
+  "note": "Position-welded topology audit complements visible underside inspection. Open decorative holes are not necessarily defects; base closure is assessed separately.",
+  "bounds_coordinate_space": "World meters after final GLB uniform root transform",
+  "local_mesh_height_m": 1.0,
+  "world_height_m": 1.8
+}

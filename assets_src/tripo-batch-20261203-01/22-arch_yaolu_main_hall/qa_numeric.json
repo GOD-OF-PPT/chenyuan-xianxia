@@ -1,0 +1,73 @@
+{
+  "file": "arch_yaolu_main_hall.glb",
+  "bytes": 14697724,
+  "sha256": "4c40d78c177f5bdac31891306fc802b569e36bff8f5f6c9b03f5ec471c480b65",
+  "vertices": 72915,
+  "triangles": 95780,
+  "triangle_limit": 100000,
+  "primitives": [
+    {
+      "vertices": 72915,
+      "triangles": 95780,
+      "bounds_min": [
+        -0.5,
+        0.0,
+        -0.4002123475074768
+      ],
+      "bounds_max": [
+        0.5,
+        0.7029786705970764,
+        0.4002123475074768
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "arch_yaolu_main_hall_B_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "arch_yaolu_main_hall_B_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "arch_yaolu_main_hall_B_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_b9f3ce80-3b7f-44a8-b34c-8b5a60215b33",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}
