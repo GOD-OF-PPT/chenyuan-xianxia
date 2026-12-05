@@ -94,6 +94,7 @@ const HUMANOID_PROFILES: Dictionary = {
 		"is_gu": false,
 		"peaceful_back_weapon": false,
 		"standing_h": 2.26,
+		"ground_offset_y": -0.016,
 		"celadon_grade": 0.18,
 		"outline_w": 0.0036,
 	},
@@ -104,6 +105,7 @@ const HUMANOID_PROFILES: Dictionary = {
 		"is_gu": false,
 		"peaceful_back_weapon": false,
 		"standing_h": 2.26,
+		"ground_offset_y": -0.016,
 		"celadon_grade": 0.18,
 		"outline_w": 0.0036,
 	},
@@ -285,6 +287,14 @@ var pelvis_com_ground_world: Vector3 = Vector3.ZERO
 var sword_tip_world: Vector3 = Vector3.ZERO
 var sword_grip_world: Vector3 = Vector3.ZERO
 
+## 运行时世界空间支撑足锚定 IK 状态（TA-09 / C1 / C8：仅在角色真实世界位移时启用，棚拍原地预览零干扰）
+var _fl_prev_root_world: Vector3 = Vector3.ZERO
+var _fl_has_hist: bool = false
+var _fl_l_locked: bool = false
+var _fl_r_locked: bool = false
+var _fl_l_anchor_world: Vector3 = Vector3.ZERO
+var _fl_r_anchor_world: Vector3 = Vector3.ZERO
+
 
 static func is_available_for(p_sprite_id: String) -> bool:
 	if not HUMANOID_PROFILES.has(p_sprite_id):
@@ -353,6 +363,9 @@ func setup_humanoid(p_sprite_id: String) -> bool:
 	_apply_npr_wuxia_materials()
 	_setup_bone_mounts_and_single_sword()
 
+	ground_offset_y = float(_profile.get("ground_offset_y", 0.0))
+	if glb_root != null:
+		glb_root.position.y = ground_offset_y
 	var has_wpn: bool = (weapon_mesh_node != null)
 	var starts_sheathed: bool = bool(_profile.get("peaceful_back_weapon", false))
 	draw_progress_u = 0.0 if (has_wpn and starts_sheathed) else 1.0
@@ -1092,6 +1105,9 @@ func step_rig(
 		_step_facial_morph_targets(anim_state, combat_delta)
 	_last_expr_override = expression_override
 
+	# 8b. World-space stance foot-lock 2-bone IK during live ground travel (TA-09 / C1 / C8)
+	_apply_world_stance_foot_lock_ik(anim_state, combat_delta)
+
 	# 9. Dynamic Skinned Hull Ground Clamp (0.0mm penetration across LOD0/1/2, crossfades, down & 15..120Hz)
 	if anim_state != "dash":
 		_apply_dynamic_ground_hull_clamp()
@@ -1276,6 +1292,73 @@ func _apply_anatomical_down_pose() -> void:
 	_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(10.0))
 
 
+func _apply_world_stance_foot_lock_ik(anim_state: String, combat_delta: float) -> void:
+	if skeleton == null or not is_inside_tree() or force_instant_pose or combat_delta <= 0.00001:
+		_fl_l_locked = false
+		_fl_r_locked = false
+		_fl_has_hist = false
+		return
+	if anim_state != "run" and anim_state != "walk":
+		_fl_l_locked = false
+		_fl_r_locked = false
+		_fl_has_hist = false
+		return
+	var root_w: Vector3 = global_position
+	if not _fl_has_hist:
+		_fl_prev_root_world = root_w
+		_fl_has_hist = true
+		_fl_l_locked = false
+		_fl_r_locked = false
+		return
+	var step_xz: float = Vector2(root_w.x - _fl_prev_root_world.x, root_w.z - _fl_prev_root_world.z).length()
+	_fl_prev_root_world = root_w
+	if step_xz < 0.002 or step_xz > 0.45:
+		_fl_l_locked = false
+		_fl_r_locked = false
+		return
+
+	var inv_root: Transform3D = global_transform.affine_inverse()
+	for side: int in range(2):
+		var b_up: int = _bidx("LeftUpLeg" if side == 0 else "RightUpLeg")
+		var b_lo: int = _bidx("LeftLeg" if side == 0 else "RightLeg")
+		var b_ft: int = _bidx("LeftFoot" if side == 0 else "RightFoot")
+		var b_toe: int = _bidx("LeftToeBase" if side == 0 else "RightToeBase")
+		if b_up < 0 or b_lo < 0 or b_ft < 0:
+			continue
+		if b_toe < 0:
+			b_toe = b_ft
+		var p_ft_c: Vector3 = _char_pos(b_ft)
+		var p_toe_c: Vector3 = _char_pos(b_toe)
+		var planted: bool = (p_toe_c.y <= 0.058)
+		if planted:
+			var was_locked: bool = _fl_l_locked if side == 0 else _fl_r_locked
+			var anchor_w: Vector3 = _fl_l_anchor_world if side == 0 else _fl_r_anchor_world
+			if not was_locked:
+				anchor_w = global_transform * p_toe_c
+				if side == 0:
+					_fl_l_locked = true
+					_fl_l_anchor_world = anchor_w
+				else:
+					_fl_r_locked = true
+					_fl_r_anchor_world = anchor_w
+			var anchor_c: Vector3 = inv_root * anchor_w
+			var delta_xz: Vector2 = Vector2(anchor_c.x - p_toe_c.x, anchor_c.z - p_toe_c.z)
+			if delta_xz.length() > 0.24:
+				delta_xz = delta_xz.normalized() * 0.24
+			var w_ik: float = clampf((0.062 - p_toe_c.y) / 0.012, 0.0, 1.0)
+			var tgt_ft_c: Vector3 = p_ft_c + Vector3(delta_xz.x * w_ik, 0.0, delta_xz.y * w_ik)
+			var p_up_c: Vector3 = _char_pos(b_up)
+			var p_lo_c: Vector3 = _char_pos(b_lo)
+			var knee_bias: Vector3 = (p_lo_c - (p_up_c + p_ft_c) * 0.5)
+			var pole_c: Vector3 = (knee_bias + Vector3(0.0, 0.0, 0.35)).normalized()
+			_solve_two_bone_limb_ik_char(b_up, b_lo, b_ft, tgt_ft_c, pole_c, 16.0)
+		else:
+			if side == 0:
+				_fl_l_locked = false
+			else:
+				_fl_r_locked = false
+
+
 func _apply_dynamic_ground_hull_clamp() -> void:
 	var scnt: int = _hull_w0.size()
 	if scnt == 0 or skeleton == null:
@@ -1308,8 +1391,9 @@ func _apply_dynamic_ground_hull_clamp() -> void:
 
 	# +4.2mm safety clearance guarantees all 95k LOD0/LOD1/LOD2 vertices stay >= 0.0mm across rapid transitions & 15..120Hz!
 	const MIN_GROUND_CLEARANCE_M: float = 0.0056
-	if min_y_char < MIN_GROUND_CLEARANCE_M:
-		var lift_m: float = MIN_GROUND_CLEARANCE_M - min_y_char
+	var eff_min_y_char: float = min_y_char + ground_offset_y
+	if eff_min_y_char < MIN_GROUND_CLEARANCE_M:
+		var lift_m: float = MIN_GROUND_CLEARANCE_M - eff_min_y_char
 		var p_hp: int = skeleton.get_bone_parent(b_hips)
 		var hp_parent_b: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp).basis) if p_hp >= 0 else _skel_to_char.basis
 		var cur_hp: Vector3 = skeleton.get_bone_pose_position(b_hips)

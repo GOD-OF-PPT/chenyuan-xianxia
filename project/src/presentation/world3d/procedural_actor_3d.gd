@@ -1204,11 +1204,13 @@ func step_pose_3d(
 	alpha_val: float = 1.0,
 	occluded_val: float = 0.0
 ) -> void:
-	# Convert 2D logical facing (x right, y down/+Z) -> 3D yaw around +Y (+Z is 0 rad, +X is +PI/2)
+	# Convert 2D logical facing -> exact 3D ground yaw (+Z is 0 rad, +X is +PI/2) matching 35° projection (TA-09 / C2)
 	if facing_2d.length_squared() > 0.0001:
-		_target_yaw = atan2(facing_2d.x, facing_2d.y)
+		_target_yaw = GroundMetric.yaw_from_2d(facing_2d)
 	if combat_delta > 0.0:
-		_cur_yaw = lerp_angle(_cur_yaw, _target_yaw, minf(1.0, combat_delta * 18.0))
+		var max_turn_rad: float = deg_to_rad(560.0) * combat_delta
+		var yaw_diff: float = wrapf(_target_yaw - _cur_yaw, -PI, PI)
+		_cur_yaw = wrapf(_cur_yaw + clampf(yaw_diff, -max_turn_rad, max_turn_rad), -PI, PI)
 	else:
 		_cur_yaw = _target_yaw
 	rotation.y = _cur_yaw

@@ -540,11 +540,15 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 			next_state = "run"
 
 		var anim_dt: float = combat_delta
-		if next_state == "run" and _has_prev_anim_pos:
+		var world_spd_mps: float = 0.0
+		if _has_prev_anim_pos:
 			var dvec: Vector2 = position - _prev_anim_world_pos
 			if dvec.length_squared() < 8100.0:
-				var iso_spd: float = Vector2(dvec.x, dvec.y * 1.46).length() / maxf(0.001, combat_delta)
-				anim_dt = combat_delta * clampf(iso_spd / 215.0, 0.58, 1.34)
+				world_spd_mps = GroundMetric.world_speed_mps(dvec, combat_delta)
+		if next_state == "run" and world_spd_mps > 0.05:
+			# Match clip playback rate to true 3D ground speed (TA-09 / C1): measured grounded stance velocity = 3.42 m/s
+			var ref_clip_mps: float = 3.42 if sprite_id == "gu_changqing" else 3.42
+			anim_dt = combat_delta * clampf(world_spd_mps / ref_clip_mps, 0.25, 2.20)
 		_prev_anim_world_pos = position
 		_has_prev_anim_pos = true
 
@@ -653,9 +657,12 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 			else:
 				lunge_curve = cos(((u_atk - 0.52) / 0.48) * PI * 0.5)
 			var max_lunge: float = 28.0 if is_boss else (14.0 if lookup_key == "cast_release" else 22.0)
+			if use_3d_stage and sprite_id == "gu_changqing" and lookup_key != "cast_release":
+				# Gu's custom martial slash clips already bake 0.12-0.19m hip lunge; scale 2D root step to prevent double displacement
+				max_lunge *= 0.35
 			target_root = dir_n * lunge_curve * max_lunge
 			if step_dt > 0.0:
-				_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 280.0)
+				_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 360.0)
 		elif lookup_key == "hit" or _hit_shake_timer > 0.0:
 			var perp_h: Vector2 = Vector2(-dir_n.y, dir_n.x)
 			var sh_amp: float = clampf(_hit_shake_timer / 0.16, 0.0, 1.0)
@@ -704,6 +711,10 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 			_occlusion_silhouette.region_rect = _sprite.region_rect
 			_occlusion_silhouette.flip_h = flip
 			_occlusion_silhouette.position = _visual_root_offset
+
+
+func get_visual_root_offset_2d() -> Vector2:
+	return _visual_root_offset
 
 
 func get_hit_rect_local() -> Rect2:

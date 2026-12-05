@@ -174,6 +174,9 @@ func _sample_mesh_deck_y_at_xz(root_node: Node3D, wx: float, wz: float) -> float
 					if arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null:
 						continue
 					var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX] as PackedVector3Array
+					var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] as PackedVector3Array if (arr.size() > Mesh.ARRAY_NORMAL and arr[Mesh.ARRAY_NORMAL] != null) else PackedVector3Array()
+					var has_n: bool = (norms.size() == verts.size())
+					var n_basis: Basis = xf.basis.orthonormalized()
 					var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX] as PackedInt32Array if arr.size() > Mesh.ARRAY_INDEX and arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 					var tri_cnt: int = (indices.size() / 3) if indices.size() > 0 else (verts.size() / 3)
 					for ti: int in range(tri_cnt):
@@ -187,11 +190,8 @@ func _sample_mesh_deck_y_at_xz(root_node: Node3D, wx: float, wz: float) -> float
 							continue
 						if maxf(a.z, maxf(b.z, c.z)) < wz or minf(a.z, minf(b.z, c.z)) > wz:
 							continue
-						var n: Vector3 = (b - a).cross(c - a)
-						if n.y < 0.0:
-							n = -n
-						var nlen: float = n.length()
-						if nlen < 1e-6 or (n.y / nlen) < 0.35:
+						var up_y: float = (n_basis * ((norms[i0] + norms[i1] + norms[i2]) / 3.0)).normalized().y if has_n else (c - a).cross(b - a).normalized().y
+						if up_y < 0.35:
 							continue
 						var v0x: float = c.x - a.x
 						var v0z: float = c.z - a.z
