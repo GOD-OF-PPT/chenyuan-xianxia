@@ -1054,17 +1054,56 @@ func step_rig(
 	else:
 		active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, false)
 
-	# 3. Cast mudra / hit / anatomical wounded-kneel `down` overlays
+	# 3. Dynamic kinetic dash / Taoist mudra cast / damped recoil hit / anatomical wounded-kneel `down` overlays (TA-09 / C6)
 	if anim_state == "cast_loop" or anim_state == "cast_release":
-		var lift: float = 1.0 if anim_state == "cast_release" else (0.78 + 0.12 * sin(anim_clock * 5.5))
-		_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-5.0))
-		_rot_bone_char_axis("LeftArm", Vector3.RIGHT, -0.78 * lift)
-		_rot_bone_char_axis("LeftForeArm", Vector3.UP, 0.55 * lift)
-		if weapon_mesh_node != null and actor_id.contains("shaman"):
-			_rot_bone_char_axis("RightArm", Vector3.RIGHT, -0.68 * lift)
+		var is_rel: bool = (anim_state == "cast_release")
+		var cyc_t: float = maxf(0.0, anim_clock)
+		var breath_w: float = sin(cyc_t * 4.8)
+		var mudra_s: float = sin(cyc_t * 5.6)
+		var mudra_c: float = cos(cyc_t * 5.6)
+		if is_rel:
+			var rel_u: float = clampf(cyc_t / 0.34, 0.0, 1.0)
+			var thrust: float = sin(rel_u * PI)
+			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(8.0 * thrust))
+			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(12.0 * thrust))
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(14.0 * thrust))
+			_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-68.0 * (0.45 + 0.55 * thrust)))
+			_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(36.0 * (1.0 - 0.5 * thrust)))
+			if weapon_mesh_node != null and actor_id.contains("shaman"):
+				_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-52.0 * thrust))
+		else:
+			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-5.0 + 5.5 * breath_w))
+			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-6.0 + 6.5 * breath_w))
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(11.0 * mudra_c))
+			_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-44.0 + 18.0 * mudra_s))
+			_rot_bone_char_axis("LeftArm", Vector3.UP, deg_to_rad(22.0 * mudra_c))
+			_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(34.0 + 18.0 * sin(cyc_t * 5.6 + 0.9)))
+			_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-18.0 + 12.0 * sin(cyc_t * 4.8 - 0.5)))
+			if weapon_mesh_node != null and actor_id.contains("shaman"):
+				_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-42.0 + 14.0 * mudra_s))
 	elif anim_state == "hit":
-		_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-9.0))
-		_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(-8.0))
+		var ht: float = maxf(0.0, anim_clock)
+		# Primary recoil stagger wave + damped rebound oscillation (distinct from idle both in combat & showcase!)
+		var recoil_p: float = sin(clampf(ht / 0.24, 0.0, 1.0) * PI)
+		var rebound: float = sin(ht * 16.5) * exp(-ht * 2.2)
+		var eff_imp: float = 0.65 * recoil_p + 0.42 * rebound + 0.25 * (1.0 - clampf(ht / 0.55, 0.0, 1.0))
+		_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-18.0 * eff_imp))
+		_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-14.0 * eff_imp))
+		_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(-16.0 * eff_imp + 8.0 * rebound))
+		_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(12.0 * sin((ht - 0.03) * 14.0) * exp(-ht * 1.8)))
+		_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-28.0 * eff_imp))
+		_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(26.0 * eff_imp))
+		_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-14.0 * eff_imp))
+	elif anim_state == "dash":
+		var dt_c: float = maxf(0.0, anim_clock)
+		var stride_w: float = sin(dt_c * 16.0)
+		var stride_c: float = cos(dt_c * 16.0)
+		_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(18.0 + 5.0 * stride_w))
+		_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(12.0 + 4.0 * stride_c))
+		_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(11.0 * stride_w))
+		_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(28.0 + 14.0 * stride_w))
+		_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(18.0 + 10.0 * stride_c))
+		_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(16.0 + 10.0 * stride_c))
 	elif anim_state == "down":
 		_apply_anatomical_down_pose()
 		left_foot_locked = true
@@ -1177,9 +1216,13 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 		var w_anim: Animation = anim_player.get_animation(target_anim)
 		if w_anim != null and w_anim.length > 0.001:
 			if state == "attack_1" or state == "attack_2":
-				sample_t = clampf(t, 0.0, w_anim.length - 0.001)
+				var c_step: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if combo_idx >= 3 else 1)
+				var c_cfg: Dictionary = AnimClipTiming.get_gu_combo(c_step)
+				var p_rate: float = float(c_cfg.get("play_rate", 1.15))
+				sample_t = clampf(t * p_rate, 0.0, w_anim.length - 0.001)
 			elif state == "dash":
-				sample_t = 0.25
+				# Dynamic wind-sprint dash stride (replaces frozen sample_t = 0.25, TA-09 / C6)
+				sample_t = fposmod(maxf(0.0, t * 1.65), w_anim.length)
 			else:
 				sample_t = fposmod(maxf(0.0, t), w_anim.length)
 	else:
@@ -1202,13 +1245,12 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 			if state == "slash":
 				sample_t = fposmod(maxf(0.0, t), n_anim.length)
 			else:
-				var u_atk: float = clampf(fposmod(maxf(0.0, t), 0.56) / 0.56, 0.0, 1.0)
-				if combo_idx == 2 or state == "attack_2":
-					sample_t = lerpf(1.85, minf(3.10, n_anim.length - 0.01), u_atk)
-				elif combo_idx >= 3:
-					sample_t = lerpf(3.25, minf(4.65, n_anim.length - 0.01), u_atk)
-				else:
-					sample_t = lerpf(0.55, minf(1.75, n_anim.length - 0.01), u_atk)
+				var h_idx: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if combo_idx >= 3 else 1)
+				var h_cfg: Dictionary = AnimClipTiming.get_humanoid_attack(h_idx)
+				var s_t: float = float(h_cfg.get("start_t", 0.55))
+				var e_t: float = minf(float(h_cfg.get("end_t", 1.55)), n_anim.length - 0.01)
+				var h_rate: float = float(h_cfg.get("play_rate", 1.18))
+				sample_t = clampf(s_t + maxf(0.0, t) * h_rate, s_t, e_t)
 		elif state == "dash":
 			sample_t = fposmod(maxf(0.0, t * 1.45), n_anim.length)
 		elif clip_key == "idle":
@@ -1803,19 +1845,19 @@ func _solve_draw_sheathe_ik_and_handover(combat_delta: float) -> bool:
 
 	var desired_hand_char: Transform3D = desired_sword_char * sock_xf.affine_inverse()
 
-	# Smooth elbow pole transition across pull_dist_m (zero pole discontinuity!)
+	# Smooth elbow pole transition across pull_dist_m (naturally lowered swordsman elbows at u=0.78, zero T-pose flare!)
 	var pole_t: float = smoothstep(0.18, 0.56, pull_dist_m)
-	var elbow_pole_r: Vector3 = Vector3(-0.78, +0.25, -0.56).normalized().lerp(
-		Vector3(-0.75, -0.28, +0.58).normalized(), pole_t
+	var elbow_pole_r: Vector3 = Vector3(-0.68, +0.18, -0.58).normalized().lerp(
+		Vector3(-0.46, -0.62, +0.64).normalized(), pole_t
 	).normalized()
 	_solve_two_bone_arm_ik_char(b_rarm, b_rfarm, b_rhand, desired_hand_char.origin, elbow_pole_r)
 	var upd_rf_b: Basis = _char_basis_ortho(b_rfarm)
 	skeleton.set_bone_pose_rotation(b_rhand, (upd_rf_b.inverse() * desired_hand_char.basis.orthonormalized()).get_rotation_quaternion())
 	_clamp_right_wrist_cone_and_twist(58.0, 28.0)
 
-	# Left hand steadies scabbard Jianzhi slide during active draw/sheathe
-	var jianzhi_char: Vector3 = scab_char_xf.origin - scab_char_xf.basis.z.normalized() * 0.26 + Vector3(+0.05, 0.0, +0.08)
-	_solve_two_bone_arm_ik_char(b_larm, b_lfarm, b_lhand, jianzhi_char, Vector3(+0.75, -0.35, +0.55).normalized())
+	# Left hand steadies scabbard Jianzhi slide during active draw/sheathe with relaxed downward elbow
+	var jianzhi_char: Vector3 = scab_char_xf.origin - scab_char_xf.basis.z.normalized() * 0.26 + Vector3(+0.03, -0.04, +0.10)
+	_solve_two_bone_arm_ik_char(b_larm, b_lfarm, b_lhand, jianzhi_char, Vector3(+0.42, -0.72, +0.55).normalized())
 
 	var ik_q_ra: Quaternion = skeleton.get_bone_pose_rotation(b_rarm)
 	var ik_q_rf: Quaternion = skeleton.get_bone_pose_rotation(b_rfarm)
