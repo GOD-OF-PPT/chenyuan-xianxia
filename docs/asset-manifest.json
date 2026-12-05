@@ -3574,7 +3574,8 @@
       "generated_date": "2026-12-05",
       "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/LICENSE.md",
       "provenance_path": "assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/provenance.json",
-      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
+      "runtime_status": "4K static source master (unmodified); runtime LOD0/LOD1 derivative integrated at project/assets/models/world/prop_peddler_stall.glb.",
+      "intended_runtime_target": "project/assets/models/world/prop_peddler_stall.glb"
     },
     {
       "path": "assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/prop_yaolu_counter_source.glb",
@@ -3586,7 +3587,8 @@
       "generated_date": "2026-12-05",
       "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/LICENSE.md",
       "provenance_path": "assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/provenance.json",
-      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
+      "runtime_status": "4K static source master (unmodified); runtime LOD0/LOD1 derivative integrated at project/assets/models/world/prop_yaolu_counter.glb.",
+      "intended_runtime_target": "project/assets/models/world/prop_yaolu_counter.glb"
     },
     {
       "path": "assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/prop_discarded_pill_basket_source.glb",
@@ -3598,7 +3600,8 @@
       "generated_date": "2026-12-05",
       "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/LICENSE.md",
       "provenance_path": "assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/provenance.json",
-      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
+      "runtime_status": "4K static source master (unmodified); runtime LOD0/LOD1 derivative integrated at project/assets/models/world/prop_discarded_pill_basket.glb.",
+      "intended_runtime_target": "project/assets/models/world/prop_discarded_pill_basket.glb"
     },
     {
       "path": "assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/prop_spirit_herb_node_source.glb",
@@ -3610,7 +3613,8 @@
       "generated_date": "2026-12-05",
       "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/LICENSE.md",
       "provenance_path": "assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/provenance.json",
-      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
+      "runtime_status": "4K static source master (unmodified); runtime LOD0/LOD1 derivative integrated at project/assets/models/world/prop_spirit_herb_node.glb.",
+      "intended_runtime_target": "project/assets/models/world/prop_spirit_herb_node.glb"
     },
     {
       "path": "assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/prop_corrupt_sludge_barrel_source.glb",
@@ -3622,7 +3626,493 @@
       "generated_date": "2026-12-05",
       "license": "Tripo platform terms2026-11-13; assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/LICENSE.md",
       "provenance_path": "assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/provenance.json",
-      "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative."
+      "runtime_status": "4K static source master (unmodified); runtime LOD0/LOD1 derivative integrated at project/assets/models/world/prop_corrupt_sludge_barrel.glb.",
+      "intended_runtime_target": "project/assets/models/world/prop_corrupt_sludge_barrel.glb"
+    },
+    {
+      "path": "project/assets/models/world/prop_peddler_stall.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/prop_peddler_stall_source.glb",
+      "category": "models_3d_tripo_world",
+      "dimensions": "Runtime LOD0=3740 / LOD1=1196 tris; size=[2.3027, 0.7781, 1.541]m (+Z forward, Y=0 ground); 512x512 WebP PBR from (74824 tris 4096x4096 master)",
+      "sha256": "e4276279f1d9dcd895d83416100e12f3cb59fda1b014ceadf914a588ec8e132a",
+      "creation_method": "tools/build_tingyu_interactable_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.0.2 headless LOD0/LOD1 decimation, target meter calibration [2.3, 0.78, 1.55]m, Y=0 grounding, 512x512 WebP PBR & original Tripo generator header preservation) from assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/prop_peddler_stall_source.glb | Tripo Studio H3.5 Preview Ultra 4K PBR+Delight (exact prompts/tasks in assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/provenance.json).",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform User Assets terms (2026-11-13), section 5.2; assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/LICENSE.md; https://www.tripo3d.ai/terms",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/01-prop_peddler_stall/provenance.json"
+    },
+    {
+      "path": "project/assets/models/world/prop_yaolu_counter.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/prop_yaolu_counter_source.glb",
+      "category": "models_3d_tripo_world",
+      "dimensions": "Runtime LOD0=3128 / LOD1=1137 tris; size=[2.2471, 1.3051, 0.8742]m (+Z forward, Y=0 ground); 512x512 WebP PBR from (75120 tris 4096x4096 master)",
+      "sha256": "5496d5e46d5ff611242e486d68b27ec4be26ff77b128978a20bff16c490a8381",
+      "creation_method": "tools/build_tingyu_interactable_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.0.2 headless LOD0/LOD1 decimation, target meter calibration [2.25, 1.32, 0.88]m, Y=0 grounding, 512x512 WebP PBR & original Tripo generator header preservation) from assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/prop_yaolu_counter_source.glb | Tripo Studio H3.5 Preview Ultra 4K PBR+Delight (exact prompts/tasks in assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/provenance.json).",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform User Assets terms (2026-11-13), section 5.2; assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/LICENSE.md; https://www.tripo3d.ai/terms",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/02-prop_yaolu_counter/provenance.json"
+    },
+    {
+      "path": "project/assets/models/world/prop_discarded_pill_basket.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/prop_discarded_pill_basket_source.glb",
+      "category": "models_3d_tripo_world",
+      "dimensions": "Runtime LOD0=2359 / LOD1=458 tris; size=[0.7882, 0.5736, 0.7246]m (+Z forward, Y=0 ground); 512x512 WebP PBR from (56676 tris 4096x4096 master)",
+      "sha256": "ecfacaf9f6c5894cf3acc9590c53369b956b599c44ce219056fb6d3eb1ec9ab0",
+      "creation_method": "tools/build_tingyu_interactable_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.0.2 headless LOD0/LOD1 decimation, target meter calibration [0.85, 0.56, 0.75]m, Y=0 grounding, 512x512 WebP PBR & original Tripo generator header preservation) from assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/prop_discarded_pill_basket_source.glb | Tripo Studio H3.5 Preview Ultra 4K PBR+Delight (exact prompts/tasks in assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/provenance.json).",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform User Assets terms (2026-11-13), section 5.2; assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/LICENSE.md; https://www.tripo3d.ai/terms",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/03-prop_discarded_pill_basket/provenance.json"
+    },
+    {
+      "path": "project/assets/models/world/prop_spirit_herb_node.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/prop_spirit_herb_node_source.glb",
+      "category": "models_3d_tripo_world",
+      "dimensions": "Runtime LOD0=2188 / LOD1=766 tris; size=[0.7272, 0.4949, 0.7276]m (+Z forward, Y=0 ground); 512x512 WebP PBR from (59258 tris 4096x4096 master)",
+      "sha256": "90920de8c16e451900178792c47562093b39daef66f438dc6b9c1c9d16741a1f",
+      "creation_method": "tools/build_tingyu_interactable_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.0.2 headless LOD0/LOD1 decimation, target meter calibration [0.76, 0.52, 0.76]m, Y=0 grounding, 512x512 WebP PBR & original Tripo generator header preservation) from assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/prop_spirit_herb_node_source.glb | Tripo Studio H3.5 Preview Ultra 4K PBR+Delight (exact prompts/tasks in assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/provenance.json).",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform User Assets terms (2026-11-13), section 5.2; assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/LICENSE.md; https://www.tripo3d.ai/terms",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/04-prop_spirit_herb_node/provenance.json"
+    },
+    {
+      "path": "project/assets/models/world/prop_corrupt_sludge_barrel.glb",
+      "source_path": "assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/prop_corrupt_sludge_barrel_source.glb",
+      "category": "models_3d_tripo_world",
+      "dimensions": "Runtime LOD0=2208 / LOD1=780 tris; size=[0.8791, 0.5785, 0.7684]m (+Z forward, Y=0 ground); 512x512 WebP PBR from (59544 tris 4096x4096 master)",
+      "sha256": "635df6cde3da37ffc609c20279227110fa479fcc2b8a36811307e86482074218",
+      "creation_method": "tools/build_tingyu_interactable_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.0.2 headless LOD0/LOD1 decimation, target meter calibration [0.88, 0.58, 0.78]m, Y=0 grounding, 512x512 WebP PBR & original Tripo generator header preservation) from assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/prop_corrupt_sludge_barrel_source.glb | Tripo Studio H3.5 Preview Ultra 4K PBR+Delight (exact prompts/tasks in assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/provenance.json).",
+      "generated_date": "2026-12-05",
+      "license": "Tripo platform User Assets terms (2026-11-13), section 5.2; assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/LICENSE.md; https://www.tripo3d.ai/terms",
+      "provenance_path": "assets_src/tripo-batch-tingyu-interactables/05-prop_corrupt_sludge_barrel/provenance.json"
+    },
+    {
+      "path": "assets_src/painted_bg/tingyu_town/whitebox/color.png",
+      "source_path": "project/src/presentation/world3d/qinglan_stage_3d.gd",
+      "category": "painted_bg_whitebox",
+      "dimensions": "2400x1400 RGB structural material whitebox",
+      "sha256": "77873b98bdc06f055128d56d622666b2b9cb36286866b7691ece7148859b6f36",
+      "creation_method": "tools/painted_bg/render_whitebox.gd + tools/painted_bg/postprocess_whitebox.py (Godot 4.3 opengl3 deterministic 35-deg orthographic whitebox capture; western folk house & paifang spacing de-overlapped per R2 review)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Original Procedural Render (Commercial Rights Cleared)"
+    },
+    {
+      "path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "source_path": "project/src/presentation/world3d/qinglan_stage_3d.gd",
+      "category": "painted_bg_whitebox",
+      "dimensions": "2400x1400 RGB object ID map",
+      "sha256": "9b758287c0918401b3b1cbedd530558549263f6fbda706ed5fe06506b851228b",
+      "creation_method": "tools/painted_bg/render_whitebox.gd + tools/painted_bg/postprocess_whitebox.py (Godot 4.3 opengl3 deterministic 35-deg orthographic whitebox capture; western folk house & paifang spacing de-overlapped per R2 review)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Original Procedural Render (Commercial Rights Cleared)"
+    },
+    {
+      "path": "assets_src/painted_bg/tingyu_town/whitebox/depth16.png",
+      "source_path": "project/src/presentation/world3d/qinglan_stage_3d.gd",
+      "category": "painted_bg_whitebox",
+      "dimensions": "2400x1400 16-bit orthographic linear depth map",
+      "sha256": "cc84adc8a49032af96cdae83b2f40cb9e412cd8a628695332295ca47abf58c85",
+      "creation_method": "tools/painted_bg/render_whitebox.gd + tools/painted_bg/postprocess_whitebox.py (Godot 4.3 opengl3 deterministic 35-deg orthographic whitebox capture; western folk house & paifang spacing de-overlapped per R2 review)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Original Procedural Render (Commercial Rights Cleared)"
+    },
+    {
+      "path": "assets_src/painted_bg/tingyu_town/whitebox/edges.png",
+      "source_path": "project/src/presentation/world3d/qinglan_stage_3d.gd",
+      "category": "painted_bg_whitebox",
+      "dimensions": "2400x1400 8-bit ID/normal/depth silhouette edge map",
+      "sha256": "d021984356f76efe1290935350c71f0670bf2060015adaf86340fafcb5f943a2",
+      "creation_method": "tools/painted_bg/render_whitebox.gd + tools/painted_bg/postprocess_whitebox.py (Godot 4.3 opengl3 deterministic 35-deg orthographic whitebox capture; western folk house & paifang spacing de-overlapped per R2 review)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Original Procedural Render (Commercial Rights Cleared)"
+    },
+    {
+      "path": "assets_src/painted_bg/tingyu_town/whitebox/legacy.png",
+      "source_path": "project/src/presentation/world3d/qinglan_stage_3d.gd",
+      "category": "painted_bg_whitebox",
+      "dimensions": "2400x1400 legacy 3D baseline render",
+      "sha256": "5571f013f08a6fe7d60009f5e6f25f7c2fb9d59575060edb2919f463e331ec8a",
+      "creation_method": "tools/painted_bg/render_whitebox.gd + tools/painted_bg/postprocess_whitebox.py (Godot 4.3 opengl3 deterministic 35-deg orthographic whitebox capture; western folk house & paifang spacing de-overlapped per R2 review)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Original Procedural Render (Commercial Rights Cleared)"
+    },
+    {
+      "path": "assets_src/painted_bg/tingyu_town/final_src/backdrop_master.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/final_src/backdrop_master.png",
+      "category": "painted_bg_source_master",
+      "dimensions": "2400x1400",
+      "sha256": "cbae0cb8c3e2f614208b43e223cdf84930645483ef986b9ad0efa175496721c4",
+      "creation_method": "Gemini Image Generation (generate_image 4:3 native 1200x896 x 7 tiles, prompt v2.2_r2_deoverlap_and_water in assets_src/painted_bg/tingyu_town/gen/prompts_v2.0_r2_tiles.md, zero third-party inputs logged in gen_log.jsonl) + tools/painted_bg/stitch_and_grade.py (id.png object-coherent Voronoi partition + 6-level Burt-Adelson Laplacian multi-band blend + 2400px canal water Lab harmonization; manual review adjustments: de-overlapped west houses & refined south canal water)",
+      "generated_date": "2026-12-05",
+      "license": "AI-Assisted First-Party Original Asset (Owned Whitebox + R0 Approved Style Reference Only, Zero Third-Party Inputs, Commercial Rights Cleared)"
+    },
+    {
+      "path": "assets_src/painted_bg/tingyu_town/final_src/backdrop_graded_r2.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/final_src/backdrop_master.png",
+      "category": "painted_bg_source_master",
+      "dimensions": "2400x1400",
+      "sha256": "cdaba03b75432ec6e22e0629b3c285437af8f9e01b397eb7f5b5836a443225f4",
+      "creation_method": "Gemini Image Generation (generate_image 4:3 native 1200x896 x 7 tiles, prompt v2.2_r2_deoverlap_and_water) + tools/painted_bg/stitch_and_grade.py + tools/build_step2_assets.py::apply_song_ming_lut(warmth=1.0, sat_scale=0.88)",
+      "generated_date": "2026-12-05",
+      "license": "AI-Assisted First-Party Original Asset (Owned Whitebox + R0 Approved Style Reference Only, Zero Third-Party Inputs, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/backdrop.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/final_src/backdrop_master.png",
+      "category": "painted_bg_runtime",
+      "dimensions": "2400x1400",
+      "sha256": "cdaba03b75432ec6e22e0629b3c285437af8f9e01b397eb7f5b5836a443225f4",
+      "creation_method": "Gemini Image Generation (generate_image 4:3 native 1200x896 x 7 tiles, prompt v2.2_r2_deoverlap_and_water in assets_src/painted_bg/tingyu_town/gen/prompts_v2.0_r2_tiles.md) + tools/painted_bg/stitch_and_grade.py (6-level multi-band blend + canal water harmonization + apply_song_ming_lut; R2 reviewer signed off 2026-12-05)",
+      "generated_date": "2026-12-05",
+      "license": "AI-Assisted First-Party Original Asset (Owned Whitebox + R0 Approved Style Reference Only, Zero Third-Party Inputs, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/ancient_camphor_tree.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "20cb3583f074367f11ca6c099b8d5b6c5637605c07c4588fd326ea72d1f84c11",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/canal_water.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "0ae98bacc9559803d3ea951b2cb7862c080f245a3f84754bda07a05a70071cef",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/canal_willow_tree.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "029320717b5c207df668bbe24f2efc8db3255a5445c63ec4e8b8f261b38c1ed4",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/canopy.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "c1f4245af927832ffad2174c1e37c800a5115fca1510668b70adf289c8f304aa",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/east_willow_tree.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "0e181415e252516ba93b970ee97811d63cb0bbd358724c141544d1a088acab18",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/entry_paifang.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "a3d4e9461edff68a504ac50480125637bc593d156bd0dd5948285f6c8adf6e9b",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_nw_1.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "5f144d02f279cbda2a4dbfe0ad61bbc5b3dfd50267c2c10af97f73351a425699",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_se.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "e7557731ced777227df372a0a8d6621c011f77bb723c3e6b9aaf655603d1ac65",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_sw_1.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "5c881ac377692e1f4c43c7f4a84574fef12405a0c980d84a721ec9faa1d0b254",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_sw_2.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "0954d6f962037f11ff827ce609937224ac7b1749df277a3a035c141299d3b463",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_sw_3.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "b85e32a4d15d5f16aecb6af82e6698250fb7864df82e49180600e3e5320a80a3",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_west_mid.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "d66e4a47449d780e6cb248533d977670aafd9daf5fdf173e4f50a99837b140ef",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/lanterns.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "36a01a5b9cd2fc7bb441525620fb4e12017e1df1b0a122f5da63691984fdc165",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/stone_arch_bridge.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "6cd9fa02b66e5513c3bf20a05414ecdb89b1bcee3f141f609735b0612940daf7",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/tea_pavilion_3d.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "29f99a0a52eebd1c349cbf7bd674860c0bdb6e48980af676873f5da952a8b11c",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_0.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "51cf22e5e442bf66af8865728d47c7cd17b7b09c962b7b7fd0dd885e770dca81",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_1.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "55524cde1d1532dd6ed408303118d9dde3cf883a5c08cef739b76bdcb3e5d830",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_2.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "82969476144acce20dace6ac39551302dbc46e4931e3cda7d431f0e1c6efa69e",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_3.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "e08ea4d4698d85f148cac40544ed31cc8f90bb17b37734f38ac2d44df0ca8b0c",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_4.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "e1dc8b6206d23e940863ee2220b69e79b1683b868c42abf6a5cca8947c2e5e8b",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_5.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "b74f671a055d93c68e778a2a66002c63af9bcd39841c9ae5e5ee3e811d01688d",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_6.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "705dfecdde7b1096dcf6fdb92db3b3bc126a7533948b228e34108b41be034ba2",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_7.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "4d09b4eda71dbc225a464244b42ad7c9f212d74ccb9499fb9c6ef31ef28f7690",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_garden_rock_1.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "f6aed27ba03be2b9d4b8db6ebde6a52560cb252e117fdc835687f31da9bd588e",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_garden_rock_2.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "29587a00119dbb383ebbfc5e66276198b3f7e5aa861957d3525b4341533ade36",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/town_garden_rock_3.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "2b33b31aabca8e6829067d963f590c7983601260aa31f37f915176b0619bb74c",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_alchemy_pavilion.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "f6d05fdd4a09b94511ac5a5d764791ba283333cb0395b88daf3258c34c0496b4",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_gatehouse.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "6e5f8f28fc0a906fb643889f2dc29582841037913b1bd5c0e0d7364ac55bd925",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_herb_rack.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "1674c9c928aca5322b5a8efd137cf5482e5dd14919bcb4ea71950447f1f4f769",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_main_hall.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "c04cf545e1e1d4084d3a6b029fa05a21f83d623e22485272b0cf589039c5f5da",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_wall_0.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "918e11f971368fc8cefc0ff1f90f7b7403b90263a5fae3f23f002d465f2aac8a",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_wall_1.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "080d6ceba5c5fba6121095600ca2d435888b78e9734c8443e0f6ecd89ee35ae8",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_wall_2.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "0c58ad3319d4f80be180741338ba6068edc218b7273a72f64238af6085a51e36",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_wall_3.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "63578fe5ba086c1e5ea4e2df4ef009fdc3991ac148730568673bf6317c99ffb0",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_wall_4.png",
+      "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
+      "category": "painted_bg_mask",
+      "dimensions": "2400x1400 L8 mask",
+      "sha256": "255e68f6283538b93ea732f35017c77aae2eaef63da84907d6b37b02487b9a1a",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png trimap initialization + OpenCV BSD cv2.grabCut silhouette edge snapping / Gaussian overlay mask generation against backdrop.png)",
+      "generated_date": "2026-12-05",
+      "license": "First-Party Derived Technical Mask (OpenCV BSD GrabCut + Owned Whitebox ID Map, Commercial Rights Cleared)"
     }
   ],
   "version": "0.9.0"

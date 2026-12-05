@@ -1,0 +1,157 @@
+{
+  "blender_version": "Blender 4.0.2",
+  "total_runtime_glb_bytes": 1968044,
+  "total_runtime_glb_mb": 1.877,
+  "assets": [
+    {
+      "slug": "prop_peddler_stall",
+      "runtime_path": "project/assets/models/world/prop_peddler_stall.glb",
+      "bytes": 476476,
+      "sha256": "e4276279f1d9dcd895d83416100e12f3cb59fda1b014ceadf914a588ec8e132a",
+      "lod0_tris": 3740,
+      "lod0_budget": 3800,
+      "lod1_tris": 1196,
+      "lod1_budget": 1300,
+      "target_size_m": [
+        2.3,
+        0.78,
+        1.55
+      ],
+      "measured_size_m": [
+        2.3027,
+        0.7781,
+        1.541
+      ],
+      "measured_min_m": [
+        -1.1533,
+        0.0,
+        -0.766
+      ],
+      "measured_max_m": [
+        1.1494,
+        0.7781,
+        0.775
+      ]
+    },
+    {
+      "slug": "prop_yaolu_counter",
+      "runtime_path": "project/assets/models/world/prop_yaolu_counter.glb",
+      "bytes": 411328,
+      "sha256": "5496d5e46d5ff611242e486d68b27ec4be26ff77b128978a20bff16c490a8381",
+      "lod0_tris": 3128,
+      "lod0_budget": 3400,
+      "lod1_tris": 1137,
+      "lod1_budget": 1200,
+      "target_size_m": [
+        2.25,
+        1.32,
+        0.88
+      ],
+      "measured_size_m": [
+        2.2471,
+        1.3051,
+        0.8742
+      ],
+      "measured_min_m": [
+        -1.1234,
+        0.0,
+        -0.4378
+      ],
+      "measured_max_m": [
+        1.1237,
+        1.3051,
+        0.4364
+      ]
+    },
+    {
+      "slug": "prop_discarded_pill_basket",
+      "runtime_path": "project/assets/models/world/prop_discarded_pill_basket.glb",
+      "bytes": 369556,
+      "sha256": "ecfacaf9f6c5894cf3acc9590c53369b956b599c44ce219056fb6d3eb1ec9ab0",
+      "lod0_tris": 2359,
+      "lod0_budget": 2400,
+      "lod1_tris": 458,
+      "lod1_budget": 850,
+      "target_size_m": [
+        0.85,
+        0.56,
+        0.75
+      ],
+      "measured_size_m": [
+        0.7882,
+        0.5736,
+        0.7246
+      ],
+      "measured_min_m": [
+        -0.4227,
+        0.0,
+        -0.3496
+      ],
+      "measured_max_m": [
+        0.3655,
+        0.5736,
+        0.375
+      ]
+    },
+    {
+      "slug": "prop_spirit_herb_node",
+      "runtime_path": "project/assets/models/world/prop_spirit_herb_node.glb",
+      "bytes": 394740,
+      "sha256": "90920de8c16e451900178792c47562093b39daef66f438dc6b9c1c9d16741a1f",
+      "lod0_tris": 2188,
+      "lod0_budget": 2200,
+      "lod1_tris": 766,
+      "lod1_budget": 800,
+      "target_size_m": [
+        0.76,
+        0.52,
+        0.76
+      ],
+      "measured_size_m": [
+        0.7272,
+        0.4949,
+        0.7276
+      ],
+      "measured_min_m": [
+        -0.3642,
+        0.0,
+        -0.347
+      ],
+      "measured_max_m": [
+        0.363,
+        0.4949,
+        0.3806
+      ]
+    },
+    {
+      "slug": "prop_corrupt_sludge_barrel",
+      "runtime_path": "project/assets/models/world/prop_corrupt_sludge_barrel.glb",
+      "bytes": 315944,
+      "sha256": "635df6cde3da37ffc609c20279227110fa479fcc2b8a36811307e86482074218",
+      "lod0_tris": 2208,
+      "lod0_budget": 2400,
+      "lod1_tris": 780,
+      "lod1_budget": 850,
+      "target_size_m": [
+        0.88,
+        0.58,
+        0.78
+      ],
+      "measured_size_m": [
+        0.8791,
+        0.5785,
+        0.7684
+      ],
+      "measured_min_m": [
+        -0.4369,
+        0.0,
+        -0.3846
+      ],
+      "measured_max_m": [
+        0.4422,
+        0.5785,
+        0.3838
+      ]
+    }
+  ]
+}

@@ -49,12 +49,12 @@
           -3.374
         ]
       },
-      "pixel_count": 1533428,
+      "pixel_count": 1645428,
       "bbox_px": [
         0,
         0,
         2399,
-        1246
+        1248
       ],
       "mask_top_py": 0
     },
@@ -95,7 +95,7 @@
           33.885
         ]
       },
-      "pixel_count": 273838,
+      "pixel_count": 280881,
       "bbox_px": [
         0,
         1246,
@@ -141,7 +141,7 @@
           34.291
         ]
       },
-      "pixel_count": 86806,
+      "pixel_count": 95591,
       "bbox_px": [
         0,
         1187,
@@ -187,14 +187,14 @@
           31.772
         ]
       },
-      "pixel_count": 38800,
+      "pixel_count": 40272,
       "bbox_px": [
         1089,
-        1065,
+        1064,
         1240,
         1399
       ],
-      "mask_top_py": 1065
+      "mask_top_py": 1064
     },
     {
       "baseline_px": [
@@ -291,12 +291,12 @@
     {
       "baseline_px": [
         [
-          -8,
-          610
+          256,
+          478
         ],
         [
-          416,
-          610
+          620,
+          478
         ]
       ],
       "category": "building",
@@ -315,34 +315,34 @@
       "object_id": "folk_house_nw_1",
       "world_aabb": {
         "max": [
-          6.71,
-          5.151,
-          17.151
+          9.997,
+          4.781,
+          13.444
         ],
         "min": [
-          -0.13,
+          4.133,
           0,
-          11.366
+          8.526
         ]
       },
-      "pixel_count": 38113,
+      "pixel_count": 81656,
       "bbox_px": [
-        0,
-        220,
-        409,
-        573
+        262,
+        128,
+        612,
+        463
       ],
-      "mask_top_py": 220
+      "mask_top_py": 128
     },
     {
       "baseline_px": [
         [
-          219,
-          589.5
+          128,
+          775
         ],
         [
-          653,
-          589.5
+          456,
+          775
         ]
       ],
       "category": "building",
@@ -356,39 +356,39 @@
       ],
       "is_occluder": true,
       "node_names": [
-        "FolkHouse_NW2"
+        "FolkHouse_WestMid"
       ],
-      "object_id": "folk_house_nw_2",
+      "object_id": "folk_house_west_mid",
       "world_aabb": {
         "max": [
-          10.535,
-          5.311,
-          16.575
+          7.353,
+          4.641,
+          21.79
         ],
         "min": [
-          3.529,
+          2.066,
           0,
-          10.838
+          17.31
         ]
       },
-      "pixel_count": 75247,
+      "pixel_count": 76992,
       "bbox_px": [
-        225,
-        196,
-        646,
-        578
+        134,
+        445,
+        449,
+        771
       ],
-      "mask_top_py": 196
+      "mask_top_py": 445
     },
     {
       "baseline_px": [
         [
-          32.5,
-          771.5
+          72.5,
+          1228
         ],
         [
-          419.5,
-          771.5
+          399.5,
+          1228
         ]
       ],
       "category": "building",
@@ -402,39 +402,39 @@
       ],
       "is_occluder": true,
       "node_names": [
-        "FolkHouse_WestMid"
+        "FolkHouse_SW1"
       ],
-      "object_id": "folk_house_west_mid",
+      "object_id": "folk_house_sw_1",
       "world_aabb": {
         "max": [
-          6.767,
-          4.991,
-          21.691
+          6.44,
+          4.641,
+          34.526
         ],
         "min": [
-          0.524,
+          1.173,
           0,
-          16.611
+          29.871
         ]
       },
-      "pixel_count": 83535,
+      "pixel_count": 72335,
       "bbox_px": [
-        39,
-        411,
-        412,
-        762
+        79,
+        892,
+        392,
+        1206
       ],
-      "mask_top_py": 411
+      "mask_top_py": 892
     },
     {
       "baseline_px": [
         [
-          58,
-          1233.5
+          419,
+          1272
         ],
         [
-          458,
-          1233.5
+          757,
+          1272
         ]
       ],
       "category": "building",
@@ -448,39 +448,39 @@
       ],
       "is_occluder": true,
       "node_names": [
-        "FolkHouse_SW1"
+        "FolkHouse_SW2"
       ],
-      "object_id": "folk_house_sw_1",
+      "object_id": "folk_house_sw_2",
       "world_aabb": {
         "max": [
-          7.386,
-          5.051,
-          34.684
+          12.206,
+          4.691,
+          35.772
         ],
         "min": [
-          0.936,
+          6.761,
           0,
-          29.488
+          30.977
         ]
       },
-      "pixel_count": 94108,
+      "pixel_count": 77730,
       "bbox_px": [
-        65,
-        868,
-        451,
-        1220
+        425,
+        929,
+        749,
+        1267
       ],
-      "mask_top_py": 868
+      "mask_top_py": 929
     },
     {
       "baseline_px": [
         [
-          407,
-          1281
+          768.5,
+          1314
         ],
         [
-          825,
-          1281
+          1103.5,
+          1314
         ]
       ],
       "category": "building",
@@ -494,39 +494,39 @@
       ],
       "is_occluder": true,
       "node_names": [
-        "FolkHouse_SW2"
+        "FolkHouse_SW3"
       ],
-      "object_id": "folk_house_sw_2",
+      "object_id": "folk_house_sw_3",
       "world_aabb": {
         "max": [
-          13.305,
-          5.141,
-          36.027
+          17.802,
+          4.641,
+          36.957
         ],
         "min": [
-          6.566,
+          12.391,
           0,
-          30.609
+          32.143
         ]
       },
-      "pixel_count": 110167,
+      "pixel_count": 76138,
       "bbox_px": [
-        413,
-        905,
-        818,
-        1275
+        775,
+        973,
+        1097,
+        1308
       ],
-      "mask_top_py": 905
+      "mask_top_py": 973
     },
     {
       "baseline_px": [
         [
-          753,
-          1326.5
+          1683,
+          1269.5
         ],
         [
-          1163,
-          1326.5
+          2101,
+          1269.5
         ]
       ],
       "category": "building",
@@ -540,43 +540,43 @@
       ],
       "is_occluder": true,
       "node_names": [
-        "FolkHouse_SW3"
+        "FolkHouse_SE"
       ],
-      "object_id": "folk_house_sw_3",
+      "object_id": "folk_house_se",
       "world_aabb": {
         "max": [
-          18.755,
-          5.041,
-          37.305
+          33.889,
+          4.981,
+          35.694
         ],
         "min": [
-          12.148,
+          27.143,
           0,
-          31.907
+          29.92
         ]
       },
-      "pixel_count": 104525,
+      "pixel_count": 99018,
       "bbox_px": [
-        759,
-        959,
-        1155,
-        1319
+        1689,
+        884,
+        2094,
+        1257
       ],
-      "mask_top_py": 959
+      "mask_top_py": 884
     },
     {
       "baseline_px": [
         [
-          1670,
-          1273.5
+          49,
+          921
         ],
         [
-          2114,
-          1273.5
+          147,
+          921
         ]
       ],
-      "category": "building",
-      "default_proxy": "card",
+      "category": "gatehouse",
+      "default_proxy": "mesh",
       "id_hex": "#e517c2",
       "id_index": 13,
       "id_rgb": [
@@ -586,75 +586,29 @@
       ],
       "is_occluder": true,
       "node_names": [
-        "FolkHouse_SE"
-      ],
-      "object_id": "folk_house_se",
-      "world_aabb": {
-        "max": [
-          34.101,
-          5.121,
-          35.81
-        ],
-        "min": [
-          26.932,
-          0,
-          29.802
-        ]
-      },
-      "pixel_count": 110550,
-      "bbox_px": [
-        1676,
-        878,
-        2107,
-        1260
-      ],
-      "mask_top_py": 878
-    },
-    {
-      "baseline_px": [
-        [
-          154,
-          969.5
-        ],
-        [
-          282,
-          969.5
-        ]
-      ],
-      "category": "gatehouse",
-      "default_proxy": "mesh",
-      "id_hex": "#32b18e",
-      "id_index": 14,
-      "id_rgb": [
-        50,
-        177,
-        142
-      ],
-      "is_occluder": true,
-      "node_names": [
         "TingyuEntryPaifang"
       ],
       "object_id": "entry_paifang",
       "world_aabb": {
         "max": [
-          4.546,
-          5.051,
-          27.266
+          2.368,
+          4.041,
+          25.892
         ],
         "min": [
-          2.486,
+          0.793,
           0,
-          21.382
+          21.8
         ]
       },
-      "pixel_count": 24190,
+      "pixel_count": 16278,
       "bbox_px": [
-        155,
-        541,
-        280,
-        891
+        49,
+        594,
+        146,
+        903
       ],
-      "mask_top_py": 541
+      "mask_top_py": 594
     },
     {
       "baseline_px": [
@@ -669,12 +623,12 @@
       ],
       "category": "pavilion",
       "default_proxy": "card",
-      "id_hex": "#7c4d5a",
-      "id_index": 15,
+      "id_hex": "#32b18e",
+      "id_index": 14,
       "id_rgb": [
-        124,
-        77,
-        90
+        50,
+        177,
+        142
       ],
       "is_occluder": true,
       "node_names": [
@@ -693,7 +647,7 @@
           15.099
         ]
       },
-      "pixel_count": 70069,
+      "pixel_count": 69850,
       "bbox_px": [
         417,
         407,
@@ -715,12 +669,12 @@
       ],
       "category": "tree",
       "default_proxy": "card",
-      "id_hex": "#c5e424",
-      "id_index": 16,
+      "id_hex": "#7c4d5a",
+      "id_index": 15,
       "id_rgb": [
-        197,
-        228,
-        36
+        124,
+        77,
+        90
       ],
       "is_occluder": true,
       "node_names": [
@@ -761,12 +715,12 @@
       ],
       "category": "tree",
       "default_proxy": "card",
-      "id_hex": "#0f80ed",
-      "id_index": 17,
+      "id_hex": "#c5e424",
+      "id_index": 16,
       "id_rgb": [
-        15,
-        128,
-        237
+        197,
+        228,
+        36
       ],
       "is_occluder": true,
       "node_names": [
@@ -807,12 +761,12 @@
       ],
       "category": "tree",
       "default_proxy": "card",
-      "id_hex": "#5c19b9",
-      "id_index": 18,
+      "id_hex": "#0f80ed",
+      "id_index": 17,
       "id_rgb": [
-        92,
-        25,
-        185
+        15,
+        128,
+        237
       ],
       "is_occluder": true,
       "node_names": [
@@ -853,12 +807,12 @@
       ],
       "category": "building",
       "default_proxy": "card",
-      "id_hex": "#a5b385",
-      "id_index": 19,
+      "id_hex": "#5c19b9",
+      "id_index": 18,
       "id_rgb": [
-        165,
-        179,
-        133
+        92,
+        25,
+        185
       ],
       "is_occluder": true,
       "node_names": [
@@ -899,16 +853,16 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#ee4f51",
-      "id_index": 20,
+      "id_hex": "#a5b385",
+      "id_index": 19,
       "id_rgb": [
-        238,
-        79,
-        81
+        165,
+        179,
+        133
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@22"
+        "@MeshInstance3D@21"
       ],
       "object_id": "yaolu_wall_0",
       "world_aabb": {
@@ -945,16 +899,16 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#3ce61a",
-      "id_index": 21,
+      "id_hex": "#ee4f51",
+      "id_index": 20,
       "id_rgb": [
-        60,
-        230,
-        26
+        238,
+        79,
+        81
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@23"
+        "@MeshInstance3D@22"
       ],
       "object_id": "yaolu_wall_1",
       "world_aabb": {
@@ -991,12 +945,12 @@
       ],
       "category": "gatehouse",
       "default_proxy": "mesh",
-      "id_hex": "#8582e4",
-      "id_index": 22,
+      "id_hex": "#3ce61a",
+      "id_index": 21,
       "id_rgb": [
-        133,
-        130,
-        228
+        60,
+        230,
+        26
       ],
       "is_occluder": true,
       "node_names": [
@@ -1037,16 +991,16 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#ce1cb0",
-      "id_index": 23,
+      "id_hex": "#8582e4",
+      "id_index": 22,
       "id_rgb": [
-        206,
-        28,
-        176
+        133,
+        130,
+        228
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@33"
+        "@MeshInstance3D@32"
       ],
       "object_id": "yaolu_wall_2",
       "world_aabb": {
@@ -1083,16 +1037,16 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#19b57c",
-      "id_index": 24,
+      "id_hex": "#ce1cb0",
+      "id_index": 23,
       "id_rgb": [
-        25,
-        181,
-        124
+        206,
+        28,
+        176
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@34"
+        "@MeshInstance3D@33"
       ],
       "object_id": "yaolu_wall_3",
       "world_aabb": {
@@ -1129,16 +1083,16 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#655148",
-      "id_index": 25,
+      "id_hex": "#19b57c",
+      "id_index": 24,
       "id_rgb": [
-        101,
-        81,
-        72
+        25,
+        181,
+        124
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@35"
+        "@MeshInstance3D@34"
       ],
       "object_id": "yaolu_wall_4",
       "world_aabb": {
@@ -1175,12 +1129,12 @@
       ],
       "category": "pavilion",
       "default_proxy": "card",
-      "id_hex": "#aee810",
-      "id_index": 26,
+      "id_hex": "#655148",
+      "id_index": 25,
       "id_rgb": [
-        174,
-        232,
-        16
+        101,
+        81,
+        72
       ],
       "is_occluder": true,
       "node_names": [
@@ -1221,12 +1175,12 @@
       ],
       "category": "prop",
       "default_proxy": "card",
-      "id_hex": "#f784db",
-      "id_index": 27,
+      "id_hex": "#aee810",
+      "id_index": 26,
       "id_rgb": [
-        247,
-        132,
-        219
+        174,
+        232,
+        16
       ],
       "is_occluder": true,
       "node_names": [
@@ -1257,12 +1211,58 @@
     {
       "baseline_px": [
         [
-          72,
-          536.5
+          86.5,
+          434.5
         ],
         [
-          190,
-          536.5
+          204.5,
+          434.5
+        ]
+      ],
+      "category": "bamboo",
+      "default_proxy": "card",
+      "id_hex": "#f784db",
+      "id_index": 27,
+      "id_rgb": [
+        247,
+        132,
+        219
+      ],
+      "is_occluder": true,
+      "node_names": [
+        "TownBamboo_0"
+      ],
+      "object_id": "town_bamboo_0",
+      "world_aabb": {
+        "max": [
+          4.895,
+          5.188,
+          14.319
+        ],
+        "min": [
+          -0.201,
+          -0.01,
+          9.755
+        ]
+      },
+      "pixel_count": 27116,
+      "bbox_px": [
+        40,
+        131,
+        265,
+        452
+      ],
+      "mask_top_py": 131
+    },
+    {
+      "baseline_px": [
+        [
+          -7,
+          1138
+        ],
+        [
+          110.5,
+          1138
         ]
       ],
       "category": "bamboo",
@@ -1276,75 +1276,29 @@
       ],
       "is_occluder": true,
       "node_names": [
-        "TownBamboo_0"
-      ],
-      "object_id": "town_bamboo_0",
-      "world_aabb": {
-        "max": [
-          4.658,
-          5.187,
-          17.265
-        ],
-        "min": [
-          -0.43,
-          -0.01,
-          12.517
-        ]
-      },
-      "pixel_count": 9208,
-      "bbox_px": [
-        6,
-        270,
-        241,
-        442
-      ],
-      "mask_top_py": 270
-    },
-    {
-      "baseline_px": [
-        [
-          33,
-          1168.5
-        ],
-        [
-          151,
-          1168.5
-        ]
-      ],
-      "category": "bamboo",
-      "default_proxy": "card",
-      "id_hex": "#8eb773",
-      "id_index": 29,
-      "id_rgb": [
-        142,
-        183,
-        115
-      ],
-      "is_occluder": true,
-      "node_names": [
         "TownBamboo_1"
       ],
       "object_id": "town_bamboo_1",
       "world_aabb": {
         "max": [
-          3.744,
+          3.099,
           5.032,
-          34.876
+          33.803
         ],
         "min": [
-          -0.775,
+          -1.429,
           -0.01,
-          30.475
+          29.899
         ]
       },
-      "pixel_count": 21070,
+      "pixel_count": 14066,
       "bbox_px": [
         0,
-        875,
-        215,
-        1195
+        898,
+        156,
+        1155
       ],
-      "mask_top_py": 875
+      "mask_top_py": 898
     },
     {
       "baseline_px": [
@@ -1359,12 +1313,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#d7533f",
-      "id_index": 30,
+      "id_hex": "#8eb773",
+      "id_index": 29,
       "id_rgb": [
-        215,
-        83,
-        63
+        142,
+        183,
+        115
       ],
       "is_occluder": true,
       "node_names": [
@@ -1405,12 +1359,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#23ea05",
-      "id_index": 31,
+      "id_hex": "#d7533f",
+      "id_index": 30,
       "id_rgb": [
-        35,
-        234,
-        5
+        215,
+        83,
+        63
       ],
       "is_occluder": true,
       "node_names": [
@@ -1451,12 +1405,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#6e86d2",
-      "id_index": 32,
+      "id_hex": "#23ea05",
+      "id_index": 31,
       "id_rgb": [
-        110,
-        134,
-        210
+        35,
+        234,
+        5
       ],
       "is_occluder": true,
       "node_names": [
@@ -1497,12 +1451,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#b7209e",
-      "id_index": 33,
+      "id_hex": "#6e86d2",
+      "id_index": 32,
       "id_rgb": [
-        183,
-        32,
-        158
+        110,
+        134,
+        210
       ],
       "is_occluder": true,
       "node_names": [
@@ -1521,7 +1475,7 @@
           29.543
         ]
       },
-      "pixel_count": 30860,
+      "pixel_count": 31163,
       "bbox_px": [
         2025,
         877,
@@ -1543,12 +1497,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#00b96a",
-      "id_index": 34,
+      "id_hex": "#b7209e",
+      "id_index": 33,
       "id_rgb": [
-        0,
-        185,
-        106
+        183,
+        32,
+        158
       ],
       "is_occluder": true,
       "node_names": [
@@ -1589,12 +1543,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#4e5535",
-      "id_index": 35,
+      "id_hex": "#00b96a",
+      "id_index": 34,
       "id_rgb": [
-        78,
-        85,
-        53
+        0,
+        185,
+        106
       ],
       "is_occluder": true,
       "node_names": [
@@ -1635,12 +1589,12 @@
       ],
       "category": "rockery",
       "default_proxy": "card",
-      "id_hex": "#97ecfd",
-      "id_index": 36,
+      "id_hex": "#4e5535",
+      "id_index": 35,
       "id_rgb": [
-        151,
-        236,
-        253
+        78,
+        85,
+        53
       ],
       "is_occluder": true,
       "node_names": [
@@ -1681,12 +1635,12 @@
       ],
       "category": "rockery",
       "default_proxy": "card",
-      "id_hex": "#e088c9",
-      "id_index": 37,
+      "id_hex": "#97ecfd",
+      "id_index": 36,
       "id_rgb": [
-        224,
-        136,
-        201
+        151,
+        236,
+        253
       ],
       "is_occluder": true,
       "node_names": [
@@ -1727,12 +1681,12 @@
       ],
       "category": "rockery",
       "default_proxy": "card",
-      "id_hex": "#2d2295",
-      "id_index": 38,
+      "id_hex": "#e088c9",
+      "id_index": 37,
       "id_rgb": [
-        45,
-        34,
-        149
+        224,
+        136,
+        201
       ],
       "is_occluder": true,
       "node_names": [

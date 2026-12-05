@@ -113,6 +113,11 @@ func _refresh_all_actors_painted_lighting() -> void:
 			a3.set_painted_zone_lighting(pb_on, amb_c, shd_t)
 			if not pb_on:
 				a3.set_painted_local_light(Vector3.ONE)
+	for lm: TripoWorldAssetLoader3D in world_landmarks:
+		if is_instance_valid(lm):
+			var lm_p2: Vector2 = pos_3d_to_2d(lm.global_position)
+			var lm_loc: Vector3 = painted_backdrop.sample_local_light_mult(lm_p2) if pb_on else Vector3.ONE
+			lm.set_painted_zone_lighting(pb_on, amb_c, shd_t, lm_loc)
 
 
 func _process(_delta: float) -> void:
@@ -155,6 +160,8 @@ func _sync_omni_lights_from_2d() -> void:
 			omni.visible = pl2d.enabled and pl2d.visible
 			var orig_e: float = maxf(0.1, float(ld.get("orig_pl_energy", 1.0)))
 			omni.light_energy = float(ld.get("base_energy", 2.0)) * (pl2d.energy / orig_e)
+	if is_painted_backdrop_active():
+		painted_backdrop.sync_dynamic_lights(synced_omni_lights)
 
 
 func _init_3d_viewport() -> void:
@@ -990,22 +997,22 @@ func _build_tingyu_town_3d() -> void:
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatWest", pos_2d_to_3d(Vector2(436.0, 1335.0), -0.42), rad_to_deg(0.14))
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatEast", pos_2d_to_3d(Vector2(1618.0, 1335.0), -0.42), rad_to_deg(-0.14))
 
-	# 3. North & South 20-Part Song-Ming Folk Residences (2.8x~3.4x character scale, glowing lattice windows & carved doors!)
-	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_NW1", pos_2d_to_3d(Vector2(204.0, 505.0)), Vector3(4.6, 2.75, 3.4), rad_to_deg(0.18), 1.48, false)
-	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_NW2", pos_2d_to_3d(Vector2(436.0, 485.0)), Vector3(4.9, 2.85, 3.5), rad_to_deg(0.14), 1.54, true)
-	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(226.0, 678.0)), Vector3(4.4, 2.65, 3.2), rad_to_deg(0.08), 1.42, true)
+	# 3. North & South 20-Part Song-Ming Folk Residences (well-spaced with open garden gaps & zero roof/paifang overlap)
+	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_NW1", pos_2d_to_3d(Vector2(438.0, 388.0)), Vector3(3.90, 2.58, 2.90), rad_to_deg(0.12), 1.28, true)
+	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(292.0, 692.0)), Vector3(3.55, 2.48, 2.75), rad_to_deg(0.06), 1.24, true)
 
-	var sw_h1: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(258.0, 1138.0)), Vector3(4.6, 2.68, 3.3), rad_to_deg(-0.08), 1.45, true)
-	roof_occluders.append({"rect_2d": Rect2(110.0, 945.0, 300.0, 185.0), "mat": sw_h1["roof_mat"], "cur_alpha": 1.0})
-	var sw_h2: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW2", pos_2d_to_3d(Vector2(616.0, 1182.0)), Vector3(4.8, 2.74, 3.4), rad_to_deg(-0.10), 1.48, false)
-	roof_occluders.append({"rect_2d": Rect2(465.0, 990.0, 305.0, 185.0), "mat": sw_h2["roof_mat"], "cur_alpha": 1.0})
-	var sw_h3: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW3", pos_2d_to_3d(Vector2(958.0, 1228.0)), Vector3(4.6, 2.68, 3.3), rad_to_deg(-0.12), 1.44, true)
-	roof_occluders.append({"rect_2d": Rect2(810.0, 1035.0, 295.0, 185.0), "mat": sw_h3["roof_mat"], "cur_alpha": 1.0})
-	var se_h: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SE", pos_2d_to_3d(Vector2(1892.0, 1165.0)), Vector3(4.8, 2.72, 3.4), rad_to_deg(-0.22), 1.48, true)
-	roof_occluders.append({"rect_2d": Rect2(1740.0, 975.0, 305.0, 185.0), "mat": se_h["roof_mat"], "cur_alpha": 1.0})
+	var sw_h1: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(236.0, 1142.0)), Vector3(3.45, 2.48, 2.85), rad_to_deg(-0.08), 1.24, true)
+	roof_occluders.append({"rect_2d": Rect2(108.0, 955.0, 256.0, 180.0), "mat": sw_h1["roof_mat"], "cur_alpha": 1.0})
+	var sw_h2: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW2", pos_2d_to_3d(Vector2(588.0, 1184.0)), Vector3(3.55, 2.52, 2.90), rad_to_deg(-0.10), 1.25, false)
+	roof_occluders.append({"rect_2d": Rect2(456.0, 995.0, 264.0, 180.0), "mat": sw_h2["roof_mat"], "cur_alpha": 1.0})
+	var sw_h3: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW3", pos_2d_to_3d(Vector2(936.0, 1226.0)), Vector3(3.45, 2.48, 2.85), rad_to_deg(-0.12), 1.24, true)
+	roof_occluders.append({"rect_2d": Rect2(808.0, 1038.0, 256.0, 180.0), "mat": sw_h3["roof_mat"], "cur_alpha": 1.0})
+	var se_h: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SE", pos_2d_to_3d(Vector2(1892.0, 1165.0)), Vector3(4.40, 2.68, 3.25), rad_to_deg(-0.22), 1.38, true)
+	roof_occluders.append({"rect_2d": Rect2(1745.0, 978.0, 295.0, 182.0), "mat": se_h["roof_mat"], "cur_alpha": 1.0})
 
-	# 4. Town Entry Paifang Archway & Lived-In Thatched Tea Pavilion (with tables, benches, teapot, wine jars & oiled umbrella!)
-	SongArchBuilder3D.spawn_gatehouse_paifang(zone_env_root, "TingyuEntryPaifang", pos_2d_to_3d(Vector2(218.0, 865.0)), 4.6, rad_to_deg(1.52), "")
+	# 4. Town Entry Paifang Archway (at true west street gate, clear of FolkHouse_WestMid) & Lived-In Thatched Tea Pavilion
+	var west_pf: Dictionary = SongArchBuilder3D.spawn_gatehouse_paifang(zone_env_root, "TingyuEntryPaifang", pos_2d_to_3d(Vector2(98.0, 848.0)), 4.1, rad_to_deg(1.54), "")
+	(west_pf["root"] as Node3D).scale = Vector3(0.76, 0.80, 0.80)
 	var tea_pav: Dictionary = SongArchBuilder3D.spawn_thatch_pavilion(zone_env_root, "TeaPavilion3D", pos_2d_to_3d(Vector2(576.0, 622.0)), Vector3(3.7, 2.30, 3.1), rad_to_deg(0.16), true, "teahouse")
 	var tea_props: MeshInstance3D = SongPropsBuilder3D.spawn_teahouse_interior_props(tea_pav["root"] as Node3D, Vector3.ZERO)
 	tea_props.position = Vector3.ZERO
@@ -1074,11 +1081,12 @@ func _build_tingyu_town_3d() -> void:
 	else:
 		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGateFallback", pos_2d_to_3d(Vector2(1896.0, 756.0)), true)
 	var bpts: Array[Vector2] = [
-		Vector2(128.0, 545.0), Vector2(88.0, 1165.0), Vector2(935.0, 365.0), Vector2(1695.0, 420.0),
+		Vector2(148.0, 435.0), Vector2(48.0, 1132.0), Vector2(935.0, 365.0), Vector2(1695.0, 420.0),
 		Vector2(2152.0, 865.0), Vector2(2148.0, 1165.0), Vector2(1465.0, 1085.0), Vector2(765.0, 520.0),
 	]
 	for b_idx: int in range(bpts.size()):
-		SongBotanyBuilder3D.spawn_bamboo_grove(zone_env_root, "TownBamboo_%d" % b_idx, pos_2d_to_3d(bpts[b_idx]), 7, 100 + b_idx)
+		var stem_cnt: int = 5 if b_idx <= 1 else 7
+		SongBotanyBuilder3D.spawn_bamboo_grove(zone_env_root, "TownBamboo_%d" % b_idx, pos_2d_to_3d(bpts[b_idx]), stem_cnt, 100 + b_idx)
 	SongBotanyBuilder3D.spawn_garden_rockery(zone_env_root, "TownGardenRock1", pos_2d_to_3d(Vector2(1212.0, 1185.0)), 1.05, 401)
 	SongBotanyBuilder3D.spawn_garden_rockery(zone_env_root, "TownGardenRock2", pos_2d_to_3d(Vector2(1768.0, 626.0)), 1.0, 402)
 	SongBotanyBuilder3D.spawn_garden_rockery(zone_env_root, "TownGardenRock3", pos_2d_to_3d(Vector2(1612.0, 995.0)), 0.95, 403)
@@ -1257,7 +1265,7 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 		return
 	if kind == "stele" or kind == "alchemy" or kind == "water_barrier" or kind == "cliff_vista" or kind == "temple_clash" or kind == "boss_intro":
 		return
-	var p3: Vector3 = pos_2d_to_3d(pos_2d, 0.0)
+	var p3: Vector3 = pos_2d_to_3d(pos_2d, sample_ground_height(pos_2d))
 	var root_n: Node3D = Node3D.new()
 	root_n.name = "InteractProp3D_" + id_str
 	root_n.position = p3
@@ -1276,17 +1284,28 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 	if INTERACTABLE_TRIPO_SLUGS.has(kind):
 		var tripo_slug: String = str(INTERACTABLE_TRIPO_SLUGS[kind])
 		if TripoWorldLoaderMod.get_packed_scene(tripo_slug) != null:
+			var yaw_prop: float = 24.0 if kind == "shop" else (-8.0 if kind == "stall" else 0.0)
+			var disc_r: float = 1.05 if (kind == "stall" or kind == "shop") else 0.52
 			var tr_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
 				root_n,
 				"TripoInteract3D_" + id_str,
 				tripo_slug,
 				Vector3.ZERO,
-				0.0,
+				yaw_prop,
 				Vector3.ONE,
 				{"roof_cutaway_min_y": 99.0}
 			)
 			if bool(tr_d.get("ok", false)) and tr_d.get("root") is TripoWorldAssetLoader3D:
-				world_landmarks.append(tr_d["root"] as TripoWorldAssetLoader3D)
+				var lm_inst: TripoWorldAssetLoader3D = tr_d["root"] as TripoWorldAssetLoader3D
+				SongArchBuilder3D.spawn_contact_shadow_disc_node(root_n, disc_r, 0.68, Vector3.ZERO)
+				world_landmarks.append(lm_inst)
+				if is_painted_backdrop_active():
+					lm_inst.set_painted_zone_lighting(
+						true,
+						painted_backdrop.get_zone_ambient_color(),
+						painted_backdrop.get_zone_shadow_tint(),
+						painted_backdrop.sample_local_light_mult(pos_2d)
+					)
 				return
 
 	SongCavernBuilder3D.populate_interactable_prop_3d(root_n, kind)

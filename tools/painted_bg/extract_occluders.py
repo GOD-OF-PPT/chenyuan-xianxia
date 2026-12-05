@@ -81,10 +81,11 @@ def refine_mask_grabcut(
     try:
         cv2.grabCut(roi_bgr, gc_mask, None, bgd_model, fgd_model, iters, cv2.GC_INIT_WITH_MASK)
         refined_roi = np.where((gc_mask == cv2.GC_FGD) | (gc_mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
-        # Prevent runaway GrabCut expansion if painted ground color matches wall color
+        # Bound lateral bleeding to the 8px transition band (`prob_bg`) around whitebox geometry
+        refined_roi = np.where(prob_bg > 0, refined_roi, 0).astype(np.uint8)
         orig_area = max(1, int(roi_m.sum()))
         new_area = int((refined_roi > 0).sum())
-        if new_area < orig_area * 0.45 or new_area > orig_area * 1.45:
+        if new_area < orig_area * 0.45 or new_area > orig_area * 1.40:
             refined_roi = roi_m * 255
     except cv2.error:
         refined_roi = roi_m * 255
@@ -128,6 +129,7 @@ def main() -> int:
     canopy_union = np.zeros((1400, 2400), dtype=np.uint8)
     water_union = np.zeros((1400, 2400), dtype=np.uint8)
 
+    mesh_categories = {"gatehouse", "wall", "bridge", "pavilion", "rockery", "prop"}
     id_i16 = id_rgb.astype(np.int16)
     for obj in legend.get("objects", []):
         oid = obj["object_id"]
@@ -157,10 +159,11 @@ def main() -> int:
 
         ys_m, xs_m = np.where(final_mask > 127)
         mask_top_py = int(ys_m.min()) if len(ys_m) > 0 else int(obj.get("mask_top_py", 0))
+        proxy_kind = "mesh" if cat in mesh_categories else obj.get("default_proxy", "card")
         entry: dict[str, Any] = {
             "id": oid,
             "category": cat,
-            "proxy": obj.get("default_proxy", "card"),
+            "proxy": proxy_kind,
             "node_names": obj.get("node_names", []),
             "mask": f"{args.masks_rel_prefix}{mask_fn}",
             "mask_top_py": mask_top_py,

@@ -1,0 +1,18 @@
+{
+  "base_prc_pck_bytes": 53309184,
+  "prc_plus_tripo5_pck_bytes": 54283296,
+  "prd_full_pck_bytes": 59790128,
+  "tripo5_interactables_delta_bytes": 974112,
+  "tripo5_interactables_delta_mib": 0.929,
+  "tripo5_interactables_delta_mb_decimal": 0.974,
+  "single_zone_painted_bg_delta_bytes": 5506832,
+  "single_zone_painted_bg_delta_mib": 5.252,
+  "single_zone_painted_bg_delta_mb_decimal": 5.507,
+  "combined_branch_delta_bytes": 6480944,
+  "combined_branch_delta_mib": 6.181,
+  "backdrop_ctex_mib": 5.016,
+  "masks_35_ctex_mib": 0.206,
+  "threshold_single_zone_mb": 6.0,
+  "pass_single_zone_le_6mib": true,
+  "pass_single_zone_le_6mb_decimal": true
+}

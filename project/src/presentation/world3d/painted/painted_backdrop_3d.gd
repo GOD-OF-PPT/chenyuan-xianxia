@@ -533,6 +533,7 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			or top_nm.contains("Embankment")
 		)
 		var is_mesh_proxy: bool = mesh_proxy_by_node_name.has(top_nm)
+		var occ_cat: String = str((mesh_proxy_by_node_name[top_nm] as Dictionary).get("category", "")) if is_mesh_proxy else ""
 
 		var stack: Array[Node] = [top_n3]
 		while not stack.is_empty():
@@ -543,8 +544,10 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 				var mi := cur as MeshInstance3D
 				_snapshot_mesh(mi)
 				if is_ground_or_water or is_mesh_proxy:
-					# Skip contact shadow / outline helper meshes and secondary LOD1/LOD2 duplicates
+					# Skip contact shadow / outline helper meshes, secondary LOD1/LOD2 duplicates, and low pavilion floor plinths
 					var skip_helper: bool = (mi.name.contains("_LOD1") or mi.name.contains("_LOD2"))
+					if occ_cat == "pavilion" and mi.mesh != null and mi.get_aabb().end.y <= 0.48:
+						skip_helper = true
 					if mi.material_override is ShaderMaterial:
 						var sm_h := mi.material_override as ShaderMaterial
 						if sm_h.shader != null and (sm_h.shader.resource_path.ends_with("contact_shadow_3d.gdshader") or sm_h.shader.resource_path.ends_with("ink_outline_hull.gdshader")):
@@ -556,7 +559,7 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					mi.layers = LAYER_MAIN_3D
 					mi.material_override = _shared_ground_mat
-					if is_mesh_proxy:
+					if is_mesh_proxy and occ_cat != "bridge":
 						_spawn_sil_black_clone(mi, null)
 				else:
 					mi.visible = false
@@ -936,6 +939,31 @@ func sync_party_actor_silhouette(a3: Node3D, is_party: bool, actor_visible: bool
 			sil_mi.skeleton = src_mi.skeleton
 
 
+func sync_dynamic_lights(synced_lights: Array) -> void:
+	if not is_loaded or not is_active:
+		return
+	var has_fire: bool = false
+	var fire_px := Vector2(1385.0, 642.0)
+	var fire_ratio: float = 1.0
+	for ld_v: Variant in synced_lights:
+		if ld_v is Dictionary:
+			var pl2d: PointLight2D = (ld_v as Dictionary).get("pl2d", null) as PointLight2D
+			if is_instance_valid(pl2d) and pl2d.position.distance_to(Vector2(1405.0, 618.0)) < 145.0:
+				has_fire = true
+				fire_px = pl2d.position
+				if not (pl2d.enabled and pl2d.visible):
+					fire_ratio = 0.0
+				else:
+					var orig_e: float = maxf(0.1, float((ld_v as Dictionary).get("orig_pl_energy", 1.0)))
+					fire_ratio = clampf(pl2d.energy / orig_e, 0.0, 1.5)
+				break
+	for pm: ShaderMaterial in _all_proj_mats:
+		if pm != null:
+			pm.set_shader_parameter("has_cauldron_fire", has_fire)
+			pm.set_shader_parameter("cauldron_fire_px", fire_px)
+			pm.set_shader_parameter("cauldron_fire_ratio", fire_ratio)
+
+
 func step_overlays(delta: float, reduced_motion: bool, synced_lights: Array) -> void:
 	if not is_loaded or not is_active:
 		return
@@ -944,6 +972,7 @@ func step_overlays(delta: float, reduced_motion: bool, synced_lights: Array) -> 
 		_anim_clock += delta
 	# Smooth 0.85 Hz + 1.45 Hz dual-sine lantern/fire breath strictly inside [0.5, 2.0] Hz (Spec 2.6)
 	_flicker_gain = 1.0 + (0.09 * sin(_anim_clock * TAU * 0.85) + 0.05 * sin(_anim_clock * TAU * 1.42)) if eff_en else 1.0
+	sync_dynamic_lights(synced_lights)
 	for pm: ShaderMaterial in _all_proj_mats:
 		if pm != null:
 			pm.set_shader_parameter("enable_overlays", eff_en)

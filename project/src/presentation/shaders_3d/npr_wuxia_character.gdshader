@@ -285,6 +285,18 @@ void light() {
 		}
 	} else {
 		float falloff = ATTENUATION * (0.35 + 0.65 * ndotl);
-		DIFFUSE_LIGHT += LIGHT_COLOR * 0.42 * falloff * mix(0.68, 1.0, v_ao) * (1.0 - METALLIC * 0.75);
+		float omni_gain = painted_light_active ? 0.16 : 0.42;
+		DIFFUSE_LIGHT += LIGHT_COLOR * omni_gain * falloff * mix(0.68, 1.0, v_ao) * (1.0 - METALLIC * 0.75);
+	}
+
+	if (painted_light_active) {
+		// Smooth highlight shoulder roll-off under Linear tonemap: keeps dark robes (<0.42 linear) 100% untouched
+		// while preventing pale robes (Shen Qinghe, Pei Zhao, white-robed townsfolk) from clipping to flat white
+		vec3 lit_est = ALBEDO * DIFFUSE_LIGHT;
+		float peak = max(lit_est.r, max(lit_est.g, lit_est.b));
+		if (peak > 0.42) {
+			float compressed = 0.42 + 0.30 * (1.0 - exp(-(peak - 0.42) * 2.4));
+			DIFFUSE_LIGHT *= (compressed / peak);
+		}
 	}
 }
