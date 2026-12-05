@@ -138,10 +138,10 @@
   <div class="wrap">
     <header>
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-        <h1>《尘缘问道》手绘背景加 3D 角色验证 · R2 v2 局部修正定稿复核 审核台</h1>
+        <h1>《尘缘问道》手绘背景加 3D 角色验证 · R3 游戏内 1080p 合成静帧 审核台</h1>
         <div>
           <span class="badge">R0 已确认：候选 04</span>
-          <span class="badge warn">当前节点：R2 v2 局部修正定稿复核（待审核人拍板）</span>
+          <span class="badge">R2 已签收 (4/5/4/5/N/A/4)</span> <span class="badge warn">当前节点：R3 游戏内 1080p 合成静帧审核</span>
         </div>
       </div>
       <div class="meta">
@@ -151,6 +151,40 @@
         <span>当前节点：R2 v2 局部修正稿复核（已按审核人意见解除最左侧房屋/牌坊重叠，并重绘全镇南水渠苍碧水色、暖灯水影与工笔水纹）。</span>
       </div>
     </header>
+
+
+    <section class="panel">
+      <h2>0. R3 游戏内 1080p 合成静帧前后对比滑块（手绘背景 + 3D 角色/Tripo 交互物 vs 旧版 3D 同机位）</h2>
+      <div class="controls">
+        <label>选择 1080p 游戏内实景机位：
+          <select id="r3SceneSelect">
+            <option value="0">R3-01 · 药庐门口主审机位 (1180, 700) — 顾长青/沈清禾/裴昭 + 茶寮 NPC + 地摊/药渣桶/丹炉/石碑</option>
+            <option value="1">R3-02 · 药庐外院机位 (1360, 600) — 院内丹炉旁与院墙遮挡层次</option>
+            <option value="2">R3-03 · 南岸石拱桥与漕河机位 (1240, 860) — 桥面高度图贴合与水岸船埠</option>
+            <option value="3">R3-04 · 药庐门楼穿门遮挡剪影 (1180, 700) — 飞檐遮挡青灰剪影 vs 药庐门口旧版对照</option>
+          </select>
+        </label>
+      </div>
+      <div id="r3CompareBox" class="compare-box">
+        <div id="r3CompareInner" class="compare-inner" style="aspect-ratio: 16 / 9;">
+          <img id="r3RightImg" src="./painted-bg-review-assets/r3_01_yaolu_entrance_painted.png" alt="R3 Painted" />
+          <div id="r3ClipLeft" class="clip-left" style="width: 50%;">
+            <img id="r3LeftImg" src="./painted-bg-review-assets/r3_01_yaolu_entrance_legacy.png" alt="R3 Legacy" />
+          </div>
+          <div id="r3DividerLine" class="divider-line" style="left: 50%;"></div>
+          <div id="r3LeftTag" class="corner-tag left">左侧：旧版 3D 同机位 (1920×1080)</div>
+          <div id="r3RightTag" class="corner-tag right">右侧：手绘背景 + 3D 角色合成 (1920×1080)</div>
+        </div>
+      </div>
+      <div class="slider-row">
+        <span>拖动 R3 对比滑块：</span>
+        <input id="r3SplitRange" type="range" min="0" max="100" value="50" />
+        <span id="r3SplitVal">50%</span>
+      </div>
+      <div style="margin-top:10px; font-size:13px; color:var(--muted);">
+        自动闸门实测：投影误差最大 <code>1.048/255</code>（错位 <code>0.032px</code>）| 对齐均值 <code>0.70px</code> | AB-14 躯干/地面比 <code>0.638 / 0.697 / 0.604</code>（≥0.60）| 桥面接地误差 <code>0.000m</code> | 单区域 .pck 增量 <code>5.252 MiB</code>（≤6 MB）| 全套 E2E <code>216/216 PASS</code>（注：软件 GL <code>llvmpipe</code> 采集，硬件 GPU / WebGL 实机未验证）。
+      </div>
+    </section>
 
     <section class="panel">
       <h2>1. 整镇 2400×1400 前后对比滑块（支持切换对齐诊断图 & 1:1 药庐门口原尺寸滚动检视）</h2>
@@ -209,7 +243,7 @@
     </section>
 
     <section class="panel">
-      <h2>3. R2 v2 局部修正定稿复核 审核人选图、光向确认与 1–5 分打分表</h2>
+      <h2>3. R3 游戏内 1080p 合成静帧 审核人 1–5 分打分表、光向确认与 1–5 分打分表</h2>
       <table>
         <thead>
           <tr><th style="width:44%;">评审问题</th><th style="width:16%;">分数 (1–5)</th><th>批注 / 圈改位置</th></tr>
@@ -219,7 +253,7 @@
           <tr><td>2. 和标题画面是同一种风格吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
           <tr><td>3. 有没有一眼看出来“假”或“崩”的地方？（有就圈出来）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="圈出需在 R2 分块细化修正的区域" /></td></tr>
           <tr><td>4. 能看清哪里能走、哪里是墙吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
-          <tr><td>5. 角色是否清楚，是否像站在场景里？（R3、R4 适用）</td><td><select class="score-sel"><option value="N/A">N/A</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="R3/R4 阶段填写" /></td></tr>
+          <tr><td>5. 角色是否清楚，是否像站在场景里？（R3、R4 适用）</td><td><select class="score-sel"><option value="">待填</option><option value="N/A">N/A</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="R3/R4 阶段填写" /></td></tr>
           <tr><td>6. 和《永恒之柱》《极乐迪斯科》这类游戏相比，档次差距大吗？（只做人工对比）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
         </tbody>
       </table>
@@ -387,6 +421,57 @@
         document.getElementById('copyHint').textContent = '已生成在下方文本框，请手动复制';
       }
     };
+
+
+    const R3_SCENES = [
+      { left: "./painted-bg-review-assets/r3_01_yaolu_entrance_legacy.png", right: "./painted-bg-review-assets/r3_01_yaolu_entrance_painted.png", title: "R3-01 药庐门口 (1180, 700)" },
+      { left: "./painted-bg-review-assets/r3_02_yaolu_courtyard_legacy.png", right: "./painted-bg-review-assets/r3_02_yaolu_courtyard_painted.png", title: "R3-02 药庐外院 (1360, 600)" },
+      { left: "./painted-bg-review-assets/r3_03_canal_bridge_legacy.png", right: "./painted-bg-review-assets/r3_03_canal_bridge_painted.png", title: "R3-03 南岸石拱桥 (1240, 860)" },
+      { left: "./painted-bg-review-assets/r3_01_yaolu_entrance_legacy.png", right: "./painted-bg-review-assets/r3_04_archway_silhouette_painted.png", title: "R3-04 门楼穿门青灰剪影 (1180, 700)" }
+    ];
+    const r3SceneSelect = document.getElementById("r3SceneSelect");
+    const r3CompareInner = document.getElementById("r3CompareInner");
+    const r3LeftImg = document.getElementById("r3LeftImg");
+    const r3RightImg = document.getElementById("r3RightImg");
+    const r3ClipLeft = document.getElementById("r3ClipLeft");
+    const r3DividerLine = document.getElementById("r3DividerLine");
+    const r3SplitRange = document.getElementById("r3SplitRange");
+    const r3SplitVal = document.getElementById("r3SplitVal");
+    const r3RightTag = document.getElementById("r3RightTag");
+    function syncR3LeftWidth() {
+      r3LeftImg.style.width = r3CompareInner.clientWidth + "px";
+      r3LeftImg.style.height = r3CompareInner.clientHeight + "px";
+    }
+    function setR3Split(pct) {
+      const v = Math.max(0, Math.min(100, Number(pct)));
+      r3SplitRange.value = v;
+      r3SplitVal.textContent = v + "%";
+      r3ClipLeft.style.width = v + "%";
+      r3DividerLine.style.left = v + "%";
+      syncR3LeftWidth();
+    }
+    r3SceneSelect.onchange = () => {
+      const s = R3_SCENES[Number(r3SceneSelect.value) || 0];
+      r3LeftImg.src = s.left;
+      r3RightImg.src = s.right;
+      r3RightTag.textContent = "右侧：" + s.title + " · 手绘合成 (1920×1080)";
+      setTimeout(syncR3LeftWidth, 30);
+    };
+    r3SplitRange.oninput = (e) => setR3Split(e.target.value);
+    let r3Dragging = false;
+    r3CompareInner.addEventListener("pointerdown", (e) => {
+      r3Dragging = true;
+      const rect = r3CompareInner.getBoundingClientRect();
+      setR3Split(Math.round(((e.clientX - rect.left) / rect.width) * 100));
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!r3Dragging) return;
+      const rect = r3CompareInner.getBoundingClientRect();
+      setR3Split(Math.round(((e.clientX - rect.left) / rect.width) * 100));
+    });
+    window.addEventListener("pointerup", () => { r3Dragging = false; });
+    window.addEventListener("resize", syncR3LeftWidth);
+    setTimeout(() => setR3Split(50), 80);
 
     if (CANDIDATES.length) selectCandidate(0);
     setTimeout(() => setSplit(50), 50);
