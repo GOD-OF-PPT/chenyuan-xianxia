@@ -19,6 +19,7 @@ signal dialogue_advance_requested()
 signal escape_pressed()
 signal alt_highlight_changed(active: bool)
 signal keybinds_updated()
+signal debug_painted_backdrop_toggled()
 
 const MODE_WORLD_COMBAT: int = 0
 const MODE_DIALOGUE: int = 1
@@ -26,6 +27,7 @@ const MODE_MODAL_MENU: int = 2
 const MODE_CUTSCENE_CG: int = 3
 const MODE_BREW_MINIGAME: int = 4
 
+const DEBUG_PAINTED_BG_KEY: Key = KEY_F9
 const DIALOGUE_LOCK_DURATION_SEC: float = 0.40
 const DOUBLE_TAP_WINDOW_SEC: float = 0.30
 
@@ -186,6 +188,11 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if code == DEBUG_PAINTED_BG_KEY and OS.is_debug_build():
+		debug_painted_backdrop_toggled.emit()
+		get_viewport().set_input_as_handled()
+		return
+
 	if int(code) == int(keybinds.get("dash_evade", KEY_SHIFT)):
 		dash_evade_pressed.emit()
 		get_viewport().set_input_as_handled()
@@ -252,6 +259,8 @@ func check_key_conflict(action_id: String, new_key: int) -> String:
 		return "FORBIDDEN_SPACE_DIALOGUE"
 	if new_key == KEY_ENTER and action_id != "dialogue_confirm":
 		return "dialogue_confirm"
+	if new_key == DEBUG_PAINTED_BG_KEY and OS.is_debug_build():
+		return "debug_painted_bg"
 	for existing_var: Variant in keybinds.keys():
 		var existing_action: String = str(existing_var)
 		if existing_action != action_id and int(keybinds[existing_action]) == new_key:

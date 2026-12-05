@@ -12,6 +12,14 @@ const SIN_PITCH: float = 0.573576436
 const COS_PITCH: float = 0.819152044
 const CAM_DIST_M: float = 32.0
 const TripoWorldLoaderMod = preload("res://src/presentation/world3d/actors/tripo_world_asset_loader_3d.gd")
+const PaintedBackdropMod = preload("res://src/presentation/world3d/painted/painted_backdrop_3d.gd")
+const INTERACTABLE_TRIPO_SLUGS: Dictionary = {
+	"stall": "prop_peddler_stall",
+	"shop": "prop_yaolu_counter",
+	"burnt_pill_pickup": "prop_discarded_pill_basket",
+	"herb": "prop_spirit_herb_node",
+	"alley_culprit": "prop_corrupt_sludge_barrel",
+}
 
 var sub_vp: SubViewport = null
 var display_sprite: Sprite2D = null
@@ -27,6 +35,7 @@ var actors_root_3d: Node3D = null
 var vfx_root_3d: Node3D = null
 var weather_particles_3d: CPUParticles3D = null
 var leaf_particles_3d: CPUParticles3D = null
+var painted_backdrop: PaintedBackdrop3D = null
 
 var terrain_mat: ShaderMaterial = null
 var water_mat: ShaderMaterial = null
@@ -58,15 +67,58 @@ var _terrain_chasm_rect_2d: Rect2 = Rect2()
 var _terrain_is_town: bool = false
 var _walkable_surfaces: Array[Dictionary] = []
 var _vp_resize_connected: bool = false
+var _debug_painted_connected: bool = false
 
 
 func _ready() -> void:
 	_headless_mode = (DisplayServer.get_name() == "headless")
 	_init_3d_viewport()
+	if not _debug_painted_connected and InputRouter != null:
+		InputRouter.debug_painted_backdrop_toggled.connect(_on_debug_painted_backdrop_toggled)
+		_debug_painted_connected = true
+
+
+func is_painted_backdrop_active() -> bool:
+	return painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded and painted_backdrop.is_active
+
+
+func _on_debug_painted_backdrop_toggled() -> void:
+	toggle_painted_backdrop_debug()
+
+
+func toggle_painted_backdrop_debug() -> bool:
+	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded:
+		painted_backdrop.set_active_mode(not painted_backdrop.is_active)
+		_refresh_all_actors_painted_lighting()
+		NotifyHub.push_explore_slip(
+			tr("UI_DEBUG_PAINTED_BG_ON" if painted_backdrop.is_active else "UI_DEBUG_PAINTED_BG_OFF"),
+			"",
+			"system"
+		)
+		return painted_backdrop.is_active
+	if _cur_zone_id != "" and try_load_zone_painted_backdrop(_cur_zone_id):
+		NotifyHub.push_explore_slip(tr("UI_DEBUG_PAINTED_BG_ON"), "", "system")
+		return true
+	NotifyHub.push_explore_slip(tr("UI_DEBUG_PAINTED_BG_NONE"), "", "system")
+	return false
+
+
+func _refresh_all_actors_painted_lighting() -> void:
+	var pb_on: bool = is_painted_backdrop_active()
+	var amb_c: Color = painted_backdrop.get_zone_ambient_color() if pb_on else Color(0.38, 0.54, 0.68)
+	var shd_t: Color = painted_backdrop.get_zone_shadow_tint() if pb_on else Color(0.42, 0.47, 0.52)
+	for iid_v: Variant in actor_3d_map.keys():
+		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
+		if is_instance_valid(a3):
+			a3.set_painted_zone_lighting(pb_on, amb_c, shd_t)
+			if not pb_on:
+				a3.set_painted_local_light(Vector3.ONE)
 
 
 func _process(_delta: float) -> void:
 	_sync_omni_lights_from_2d()
+	var pb_loaded: bool = (painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded)
+	var pb_active: bool = (pb_loaded and painted_backdrop.is_active)
 	for iid_v: Variant in actor_3d_map.keys():
 		var obj: Object = instance_from_id(int(iid_v))
 		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
@@ -82,6 +134,11 @@ func _process(_delta: float) -> void:
 				var vis_off: Vector2 = n2d.call("get_visual_root_offset_2d") as Vector2 if n2d.has_method("get_visual_root_offset_2d") else Vector2.ZERO
 				var eff_p2: Vector2 = n2d.position + vis_off
 				a3.position = pos_2d_to_3d(eff_p2, sample_ground_height(eff_p2))
+				if pb_loaded:
+					a3.set_painted_zone_lighting(pb_active, painted_backdrop.get_zone_ambient_color(), painted_backdrop.get_zone_shadow_tint())
+					a3.set_painted_local_light(painted_backdrop.sample_local_light_mult(eff_p2) if pb_active else Vector3.ONE)
+			if pb_loaded:
+				painted_backdrop.sync_party_actor_silhouette(a3, is_party, a3.visible)
 	var p_node: Node = get_parent()
 	if p_node != null:
 		var cam_v: Variant = p_node.get("_camera")
@@ -315,14 +372,24 @@ func sync_camera_2d(cam_center_2d: Vector2, cam_zoom: Vector2) -> void:
 		leaf_particles_3d.position = target_3d + Vector3(4.0, 7.5, -1.5)
 
 	# Dynamically switch static Tripo landmark LOD0 (focal viewport < 14.0m) vs LOD1 (peripheral >= 14.0m or zoomed out)
+	var pb_on_cam: bool = is_painted_backdrop_active()
 	for lm: TripoWorldAssetLoader3D in world_landmarks:
 		if is_instance_valid(lm):
+			if pb_on_cam and not (lm.name.begins_with("YaoluBronzeCauldron") or lm.name.begins_with("Stele") or lm.name.begins_with("TripoInteract3D_")):
+				continue
 			var dist_xz: float = Vector2(lm.position.x - target_3d.x, lm.position.z - target_3d.z).length()
 			var want_lod: int = 1 if (camera_3d.size >= 20.0 or dist_xz >= 14.0) else 0
 			lm.set_lod_level(want_lod)
 
+	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded and sub_vp != null:
+		painted_backdrop.sync_camera_with_main(camera_3d, sub_vp.size)
+
 
 func clear_all_3d_zone_content() -> void:
+	if painted_backdrop != null and is_instance_valid(painted_backdrop):
+		painted_backdrop.cleanup_painted_backdrop()
+		painted_backdrop.queue_free()
+	painted_backdrop = null
 	world_landmarks.clear()
 	roof_occluders.clear()
 	synced_omni_lights.clear()
@@ -361,10 +428,43 @@ func clear_all_3d_zone_content() -> void:
 
 	if zone_env_root != null:
 		for ch: Node in zone_env_root.get_children():
+			zone_env_root.remove_child(ch)
 			ch.queue_free()
 
 
 var interactable_3d_map: Dictionary = {} # id_str -> Node3D
+
+
+func try_load_zone_painted_backdrop(zone_id_arg: String) -> bool:
+	return setup_painted_backdrop_override({}, {}, zone_id_arg)
+
+
+func setup_painted_backdrop_override(
+	override_cfg: Dictionary,
+	override_textures: Dictionary = {},
+	zone_id_arg: String = ""
+) -> bool:
+	if _headless_mode or zone_env_root == null:
+		return false
+	var eff_zone: String = zone_id_arg if zone_id_arg != "" else _cur_zone_id
+	if painted_backdrop != null and is_instance_valid(painted_backdrop):
+		painted_backdrop.cleanup_painted_backdrop()
+		if painted_backdrop.get_parent() != null:
+			painted_backdrop.get_parent().remove_child(painted_backdrop)
+		painted_backdrop.queue_free()
+		painted_backdrop = null
+	var pb: PaintedBackdrop3D = PaintedBackdropMod.new()
+	pb.name = "PaintedBackdrop3D"
+	zone_env_root.add_child(pb)
+	if not pb.setup_for_stage(self, eff_zone, override_cfg, override_textures):
+		zone_env_root.remove_child(pb)
+		pb.queue_free()
+		return false
+	painted_backdrop = pb
+	if camera_3d != null and sub_vp != null:
+		painted_backdrop.sync_camera_with_main(camera_3d, sub_vp.size)
+	_refresh_all_actors_painted_lighting()
+	return true
 
 
 func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> void:
@@ -453,6 +553,10 @@ func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> 
 			"base_energy": base_e,
 			"orig_pl_energy": orig_e,
 		})
+
+	# Auto-activate painted backdrop when zone data JSON exists; otherwise log dev fallback to stderr (Spec 2.3)
+	if not _headless_mode:
+		try_load_zone_painted_backdrop(zone_id)
 
 
 func _build_organic_terrain_mesh(
@@ -1169,6 +1273,22 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 		beast_a.step_pose_3d(Vector2(0.8, 0.6), "down", 0.5, 0.0, 1, 0.0, 1.0, 0.0)
 		return
 
+	if INTERACTABLE_TRIPO_SLUGS.has(kind):
+		var tripo_slug: String = str(INTERACTABLE_TRIPO_SLUGS[kind])
+		if TripoWorldLoaderMod.get_packed_scene(tripo_slug) != null:
+			var tr_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+				root_n,
+				"TripoInteract3D_" + id_str,
+				tripo_slug,
+				Vector3.ZERO,
+				0.0,
+				Vector3.ONE,
+				{"roof_cutaway_min_y": 99.0}
+			)
+			if bool(tr_d.get("ok", false)) and tr_d.get("root") is TripoWorldAssetLoader3D:
+				world_landmarks.append(tr_d["root"] as TripoWorldAssetLoader3D)
+				return
+
 	SongCavernBuilder3D.populate_interactable_prop_3d(root_n, kind)
 
 
@@ -1477,15 +1597,19 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 			var orig_e: float = maxf(0.1, float(ld.get("orig_pl_energy", 1.0)))
 			omni.light_energy = float(ld.get("base_energy", 2.0)) * (pl2d.energy / orig_e)
 
-	# Smooth 55% roof/canopy cutaway when alive lead actor steps behind southern building/tree footprint
-	for occ: Dictionary in roof_occluders:
-		var r2: Rect2 = occ["rect_2d"] as Rect2
-		var target_a: float = 0.52 if (lead_alive and r2.has_point(lead_pos_2d)) else 1.0
-		var cur_a: float = lerpf(float(occ["cur_alpha"]), target_a, minf(1.0, ui_delta * 10.0))
-		occ["cur_alpha"] = cur_a
-		var rmat: ShaderMaterial = occ["mat"] as ShaderMaterial
-		if rmat != null:
-			rmat.set_shader_parameter("roof_alpha", cur_a)
+	if is_painted_backdrop_active():
+		var red_m: bool = bool(SaveManager.reduced_motion) if SaveManager != null else false
+		painted_backdrop.step_overlays(0.0 if tactical_paused else combat_delta, red_m, synced_omni_lights)
+	else:
+		# Smooth 55% roof/canopy cutaway when alive lead actor steps behind southern building/tree footprint
+		for occ: Dictionary in roof_occluders:
+			var r2: Rect2 = occ["rect_2d"] as Rect2
+			var target_a: float = 0.52 if (lead_alive and r2.has_point(lead_pos_2d)) else 1.0
+			var cur_a: float = lerpf(float(occ["cur_alpha"]), target_a, minf(1.0, ui_delta * 10.0))
+			occ["cur_alpha"] = cur_a
+			var rmat: ShaderMaterial = occ["mat"] as ShaderMaterial
+			if rmat != null:
+				rmat.set_shader_parameter("roof_alpha", cur_a)
 
 	if combat_delta <= 0.0:
 		return
