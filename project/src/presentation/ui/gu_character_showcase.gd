@@ -870,12 +870,28 @@ func _process(delta: float) -> void:
 		_rig.has_gaze_target = _gaze_cam and (_cam != null)
 		if _cam != null:
 			_rig.gaze_target_world = _cam.global_position
+		var step_mode: String = _anim_mode
+		var step_clk: float = _anim_clock
+		var step_combo: int = 1
+		if _anim_mode == "slash" and _rig.is_gu_hero:
+			# 1:1 parity with live combat combo sequence via shared AnimClipTiming table (TA-09 / C12)
+			var d1: float = float(AnimClipTiming.get_gu_combo(1).get("visual_duration", 0.75))
+			var d2: float = float(AnimClipTiming.get_gu_combo(2).get("visual_duration", 0.66))
+			var d3: float = float(AnimClipTiming.get_gu_combo(3).get("visual_duration", 1.00))
+			var tot_d: float = d1 + d2 + d3
+			var cyc_t: float = fposmod(_anim_clock, tot_d)
+			if cyc_t < d1:
+				step_mode = "attack_1"; step_clk = cyc_t; step_combo = 1
+			elif cyc_t < d1 + d2:
+				step_mode = "attack_2"; step_clk = cyc_t - d1; step_combo = 2
+			else:
+				step_mode = "attack_1"; step_clk = cyc_t - d1 - d2; step_combo = 3
 		if _force_refresh_while_paused:
 			_rig.force_instant_pose = false
-			_rig.step_rig(_anim_mode, _anim_clock, 0.0001, 1, 0.0, _actor_alpha_val, 0.0, _actor_yaw_cur)
+			_rig.step_rig(step_mode, step_clk, 0.0001, step_combo, 0.0, _actor_alpha_val, 0.0, _actor_yaw_cur)
 			_force_refresh_while_paused = false
 		else:
-			_rig.step_rig(_anim_mode, _anim_clock, combat_dt, 1, 0.0, _actor_alpha_val, 0.0, _actor_yaw_cur)
+			_rig.step_rig(step_mode, step_clk, combat_dt, step_combo, 0.0, _actor_alpha_val, 0.0, _actor_yaw_cur)
 	elif _quad_rig != null:
 		_quad_rig.rotation.y = _actor_yaw_cur
 		var step_dt: float = 0.0001 if _force_refresh_while_paused else combat_dt

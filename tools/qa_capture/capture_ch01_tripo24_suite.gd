@@ -356,6 +356,7 @@ func _run_all() -> void:
 						if a_res.loop_mode != Animation.LOOP_NONE:
 							loop_none_ok = false
 			var fwd_z_ok: bool = _check_humanoid_forward_z(rig)
+			rig.step_rig("idle", 0.0, 0.0, 1, 0.0, 1.0, 0.0, 0.0)
 			var ground_min_y: float = _collect_mesh_min_y_m(rig)
 			var ground_ok: bool = (ground_min_y >= -0.005 and ground_min_y <= 0.020)
 			var has_wpn_sock: bool = (rig.weapon_mesh_node != null)
@@ -444,6 +445,7 @@ func _run_all() -> void:
 						if ar2.loop_mode != Animation.LOOP_NONE:
 							q_loop_none_ok = false
 			var q_fwd_ok: bool = _check_quadruped_forward_z(qrig)
+			qrig.step_rig("idle", 0.0, 0.0, 1, 0.0, 1.0, 0.0)
 			var q_ground_min_y: float = _collect_mesh_min_y_m(qrig)
 			var q_ground_ok: bool = (q_ground_min_y >= -0.005 and q_ground_min_y <= 0.020)
 			var q_has_vfx: bool = (qrig.chest_attach != null and qrig.head_attach != null)
@@ -762,7 +764,7 @@ func _run_all() -> void:
 				if lm_n != null and str(lm_n.get("asset_key")) == "arch_stone_arch_bridge":
 					bridge_node = lm_n
 					break
-			var gu_3d_map: Dictionary = stg3d.get("actors_3d") as Dictionary
+			var gu_3d_map: Dictionary = stg3d.get("actor_3d_map") as Dictionary
 			var gu_3d: Node3D = gu_3d_map.get(gu_a.get_instance_id(), null) as Node3D
 			if bridge_node != null and gu_3d != null:
 				bridge_3d_max_err = 0.0

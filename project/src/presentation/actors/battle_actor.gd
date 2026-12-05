@@ -88,6 +88,8 @@ var _cur_col_offset: int = 0
 var _use_back_facing: bool = false
 var _prev_anim_world_pos: Vector2 = Vector2.ZERO
 var _has_prev_anim_pos: bool = false
+var _one_shot_cancel_remaining: float = 0.0
+var _smooth_world_spd_mps: float = 0.0
 var wet_ground_reflection: bool = false
 
 ## Tier 1 头顶轻量宣纸气泡
@@ -355,18 +357,19 @@ func is_knocked_down() -> bool:
 func has_active_attack_or_cast() -> bool:
 	if is_casting:
 		return true
-	return _one_shot_remaining > 0.0 and (
+	return _one_shot_cancel_remaining > 0.0 and (
 		_one_shot_state == "attack_1"
 		or _one_shot_state == "attack_2"
 		or _one_shot_state == "cast_release"
 	)
 
 
-func play_action_anim(anim_name: String, duration_sec: float = 0.42) -> void:
+func play_action_anim(anim_name: String, duration_sec: float = 0.42, cancel_sec: float = -1.0) -> void:
 	if is_knocked_down():
 		return
 	_one_shot_state = anim_name
 	_one_shot_remaining = duration_sec
+	_one_shot_cancel_remaining = duration_sec if cancel_sec < 0.0 else minf(duration_sec, cancel_sec)
 	_anim_state = anim_name
 	_anim_timer = 0.0
 	_apply_current_frame()
@@ -523,38 +526,70 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 			_hit_shake_timer = maxf(0.0, _hit_shake_timer - combat_delta)
 		_hp_trail_ratio = move_toward(_hp_trail_ratio, live_hp_r, combat_delta * 0.56)
 		_ward_trail_ratio = move_toward(_ward_trail_ratio, live_ward_r, combat_delta * 0.64)
-		var next_state: String = "idle"
-		if is_knocked_down():
-			next_state = "down"
-		elif _one_shot_remaining > 0.0:
-			_one_shot_remaining = maxf(0.0, _one_shot_remaining - combat_delta)
-			if _one_shot_remaining > 0.0:
-				next_state = _one_shot_state
-			elif is_casting:
-				next_state = "cast_loop"
-			elif is_moving:
-				next_state = "run"
-		elif is_casting:
-			next_state = "cast_loop"
-		elif is_moving:
-			next_state = "run"
-
-		var anim_dt: float = combat_delta
 		var world_spd_mps: float = 0.0
 		if _has_prev_anim_pos:
 			var dvec: Vector2 = position - _prev_anim_world_pos
 			if dvec.length_squared() < 8100.0:
 				world_spd_mps = GroundMetric.world_speed_mps(dvec, combat_delta)
-		if next_state == "run" and world_spd_mps > 0.05:
-			# Match clip playback rate to true 3D ground speed (TA-09 / C1): measured grounded stance velocity = 3.42 m/s
-			var ref_clip_mps: float = 3.42 if sprite_id == "gu_changqing" else 3.42
-			anim_dt = combat_delta * clampf(world_spd_mps / ref_clip_mps, 0.25, 2.20)
+		if is_moving:
+			_smooth_world_spd_mps = lerpf(_smooth_world_spd_mps, world_spd_mps, minf(1.0, combat_delta * 14.0)) if _smooth_world_spd_mps > 0.05 else world_spd_mps
+		else:
+			_smooth_world_spd_mps = move_toward(_smooth_world_spd_mps, 0.0, combat_delta * 12.0)
+
+		var loco_cfg: Dictionary = AnimClipTiming.get_locomotion_speeds(sprite_id)
+		var walk_mps: float = float(loco_cfg.get("walk_mps", 1.03))
+		var run_mps: float = float(loco_cfg.get("run_mps", 3.42))
+		var walk_to_run_mps: float = float(loco_cfg.get("walk_to_run_mps", 1.80))
+		var loco_state: String = "run"
+		if AnimClipTiming.is_npc_walk_only(sprite_id):
+			loco_state = "walk"
+		elif _anim_state == "walk":
+			loco_state = "run" if _smooth_world_spd_mps > (walk_to_run_mps + 0.15) else "walk"
+		else:
+			loco_state = "walk" if _smooth_world_spd_mps < (walk_to_run_mps - 0.10) else "run"
+
+		var next_state: String = "idle"
+		if is_knocked_down():
+			next_state = "down"
+			_one_shot_remaining = 0.0
+			_one_shot_cancel_remaining = 0.0
+		elif _one_shot_remaining > 0.0:
+			_one_shot_remaining = maxf(0.0, _one_shot_remaining - combat_delta)
+			_one_shot_cancel_remaining = maxf(0.0, _one_shot_cancel_remaining - combat_delta)
+			var is_attack_tail: bool = (
+				_one_shot_cancel_remaining <= 0.0
+				and (_one_shot_state == "attack_1" or _one_shot_state == "attack_2" or _one_shot_state == "cast_release")
+			)
+			if is_attack_tail and is_moving:
+				# Manual movement cleanly cancels post-hit recovery tail without truncating standing follow-through (TA-09 / C3)
+				_one_shot_remaining = 0.0
+				next_state = loco_state
+			elif _one_shot_remaining > 0.0:
+				next_state = _one_shot_state
+			elif is_casting:
+				next_state = "cast_loop"
+			elif is_moving:
+				next_state = loco_state
+		elif is_casting:
+			next_state = "cast_loop"
+		elif is_moving:
+			next_state = loco_state
+
+		var anim_dt: float = combat_delta
+		if (next_state == "run" or next_state == "walk") and world_spd_mps > 0.05:
+			var ref_clip_mps: float = walk_mps if next_state == "walk" else run_mps
+			anim_dt = combat_delta * clampf(world_spd_mps / maxf(0.25, ref_clip_mps), 0.35, 2.20)
 		_prev_anim_world_pos = position
 		_has_prev_anim_pos = true
 
 		if next_state != _anim_state:
+			var prev_is_loco: bool = (_anim_state == "idle" or _anim_state == "walk" or _anim_state == "run")
+			var next_is_loco: bool = (next_state == "idle" or next_state == "walk" or next_state == "run")
 			_anim_state = next_state
-			_anim_timer = 0.0
+			if not (prev_is_loco and next_is_loco):
+				_anim_timer = 0.0
+			else:
+				_anim_timer += anim_dt
 		else:
 			_anim_timer += anim_dt
 
@@ -587,7 +622,7 @@ func _resolve_effective_lookup_key() -> String:
 		_use_back_facing = false
 	if _anim_state == "idle":
 		return "idle_ne" if _use_back_facing else "idle_se"
-	if _anim_state == "run":
+	if _anim_state == "run" or _anim_state == "walk":
 		return "run_ne" if _use_back_facing else "run_se"
 	return _anim_state
 

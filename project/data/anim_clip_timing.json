@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "description": "Single source of truth for 3D skeletal clip timing, decoupled gameplay cancel windows, and zero-slip locomotion speeds (TA-09 / CB-09 / C1 / C3 / C5 / C12).",
+  "gu_changqing": {
+    "walk_mps": 1.03,
+    "run_mps": 3.42,
+    "walk_to_run_mps": 1.80,
+    "combo_1": {
+      "clip": "wuxia/sword_slash_1",
+      "clip_len": 0.84,
+      "play_rate": 1.15,
+      "hit_u": 0.30,
+      "cancel_sec": 0.34,
+      "visual_duration": 0.75
+    },
+    "combo_2": {
+      "clip": "wuxia/sword_slash_2",
+      "clip_len": 0.72,
+      "play_rate": 1.12,
+      "hit_u": 0.28,
+      "cancel_sec": 0.34,
+      "visual_duration": 0.66
+    },
+    "combo_3": {
+      "clip": "wuxia/sword_slash_3",
+      "clip_len": 1.20,
+      "play_rate": 1.22,
+      "hit_u": 0.34,
+      "cancel_sec": 0.42,
+      "visual_duration": 1.00
+    }
+  },
+  "humanoid_default": {
+    "walk_mps": 1.05,
+    "run_mps": 3.42,
+    "walk_to_run_mps": 1.80,
+    "attack_1": {
+      "start_t": 0.55,
+      "end_t": 1.55,
+      "play_rate": 1.18,
+      "cancel_sec": 0.38,
+      "visual_duration": 0.86
+    },
+    "attack_2": {
+      "start_t": 1.85,
+      "end_t": 2.95,
+      "play_rate": 1.18,
+      "cancel_sec": 0.40,
+      "visual_duration": 0.94
+    },
+    "attack_3": {
+      "start_t": 3.25,
+      "end_t": 4.45,
+      "play_rate": 1.20,
+      "cancel_sec": 0.44,
+      "visual_duration": 1.02
+    }
+  },
+  "npc_walk_only": [
+    "npc_elder",
+    "npc_peddler",
+    "npc_steward_zhou"
+  ]
+}

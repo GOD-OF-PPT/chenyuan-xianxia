@@ -1,0 +1,246 @@
+{
+  "character_luminance": {
+    "measured": true,
+    "tingyu_ground_luma_255": 123.4,
+    "tingyu_torso_luma_255": 83,
+    "tingyu_torso_to_ground_ratio": 0.673
+  },
+  "combat_combo_and_lunge": {
+    "enemy_3d_lunge_m": 0.354,
+    "gu_3d_lunge_m": [
+      0.447,
+      0.447,
+      0.672
+    ],
+    "gu_combo_completion_ratios": [
+      0.999,
+      0.999,
+      0.999
+    ]
+  },
+  "dynamic_overlays": {
+    "cast_loop": {
+      "steady_motion_range_deg": 33.6,
+      "steady_peak_frame_deg": 2.02
+    },
+    "dash": {
+      "steady_motion_range_deg": 77.85,
+      "steady_peak_frame_deg": 21.65
+    },
+    "hit": {
+      "steady_motion_range_deg": 20.95,
+      "steady_peak_frame_deg": 5.85
+    }
+  },
+  "failures": [],
+  "locomotion_8dir": {
+    "E": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 0.157,
+      "stance_slip_pct": 4.2,
+      "yaw_err_deg": 0
+    },
+    "N": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 0.202,
+      "stance_slip_pct": 5.4,
+      "yaw_err_deg": 0
+    },
+    "NE": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 0.18,
+      "stance_slip_pct": 4.8,
+      "yaw_err_deg": 0
+    },
+    "NW": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 0.178,
+      "stance_slip_pct": 4.8,
+      "yaw_err_deg": 0
+    },
+    "S": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 0.14,
+      "stance_slip_pct": 3.8,
+      "yaw_err_deg": 0
+    },
+    "SE": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 0.172,
+      "stance_slip_pct": 4.6,
+      "yaw_err_deg": 0
+    },
+    "SW": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 0.184,
+      "stance_slip_pct": 4.9,
+      "yaw_err_deg": 0
+    },
+    "W": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 0.169,
+      "stance_slip_pct": 4.5,
+      "yaw_err_deg": 0
+    },
+    "summary": {
+      "max_slip_mps": 0.202,
+      "max_slip_pct": 5.4,
+      "max_speed_mps": 3.728,
+      "max_yaw_err_deg": 0,
+      "min_speed_mps": 3.728,
+      "speed_anisotropy_ratio": 1
+    }
+  },
+  "overall_pass": true,
+  "probe_version": "ta09_v2",
+  "stone_bridge_3d": {
+    "bridge_tris_upward": 2956,
+    "deck_samples_hit": 13,
+    "max_abs_sole_deck_err_m": 0,
+    "min_head_above_deck_m": 1.779,
+    "samples": [
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 1.323,
+        "deck_y_m": 1.323,
+        "y_2d": 1180
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 1.467,
+        "deck_y_m": 1.467,
+        "y_2d": 1190
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 1.62,
+        "deck_y_m": 1.62,
+        "y_2d": 1200
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 1.773,
+        "deck_y_m": 1.773,
+        "y_2d": 1210
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 1.938,
+        "deck_y_m": 1.938,
+        "y_2d": 1220
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 2.103,
+        "deck_y_m": 2.1,
+        "y_2d": 1230
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 2.187,
+        "deck_y_m": 2.19,
+        "y_2d": 1240
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 2.25,
+        "deck_y_m": 2.25,
+        "y_2d": 1250
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 2.28,
+        "deck_y_m": 2.28,
+        "y_2d": 1260
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 2.28,
+        "deck_y_m": 2.28,
+        "y_2d": 1270
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 2.247,
+        "deck_y_m": 2.247,
+        "y_2d": 1280
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 2.19,
+        "deck_y_m": 2.19,
+        "y_2d": 1290
+      },
+      {
+        "abs_err_m": 0,
+        "actor_y_m": 2.091,
+        "deck_y_m": 2.091,
+        "y_2d": 1300
+      }
+    ]
+  },
+  "turn_180": {
+    "peak_turn_deg_per_sec": 560,
+    "time_to_90pct_sec": 0.3
+  },
+  "unified_grounding": {
+    "boss_mist_wolf_king": {
+      "min_y_m": 0.014,
+      "strict_ok": true
+    },
+    "enemy_miasma_shaman": {
+      "min_y_m": 0.013,
+      "strict_ok": true
+    },
+    "enemy_rogue_cultivator": {
+      "min_y_m": 0.011,
+      "strict_ok": true
+    },
+    "enemy_rot_wolf": {
+      "min_y_m": 0.008,
+      "strict_ok": true
+    },
+    "enemy_wood_golem": {
+      "min_y_m": 0.009,
+      "strict_ok": true
+    },
+    "gu_changqing": {
+      "min_y_m": 0.006,
+      "strict_ok": true
+    },
+    "npc_elder": {
+      "min_y_m": 0.008,
+      "strict_ok": true
+    },
+    "npc_peddler": {
+      "min_y_m": 0.006,
+      "strict_ok": true
+    },
+    "npc_steward_zhou": {
+      "min_y_m": 0.008,
+      "strict_ok": true
+    },
+    "pei_zhao": {
+      "min_y_m": 0.012,
+      "strict_ok": true
+    },
+    "pet_fire_fox": {
+      "min_y_m": 0.006,
+      "strict_ok": true
+    },
+    "pet_spirit_turtle": {
+      "min_y_m": 0.008,
+      "strict_ok": true
+    },
+    "shen_qinghe": {
+      "min_y_m": 0.012,
+      "strict_ok": true
+    }
+  },
+  "version_consistency": {
+    "consistent": true,
+    "project_godot_version": "0.9.2-slice",
+    "save_manager_game_build": "0.9.2-slice",
+    "version_file": "0.9.2-slice"
+  }
+}

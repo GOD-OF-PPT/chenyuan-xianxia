@@ -773,7 +773,10 @@ func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(
 	gu.set_facing(dir)
 	gu.has_move_waypoint = false
 	gu.combo_stage_visual = combo_step
-	gu.play_action_anim("attack_2" if combo_step == 2 else "attack_1", 0.34 if combo_step < 3 else 0.42)
+	var c_timing: Dictionary = AnimClipTiming.get_gu_combo(combo_step)
+	var vis_dur: float = float(c_timing.get("visual_duration", 0.75 if combo_step == 1 else (0.66 if combo_step == 2 else 1.00)))
+	var can_dur: float = float(c_timing.get("cancel_sec", 0.34 if combo_step < 3 else 0.42))
+	gu.play_action_anim("attack_2" if combo_step == 2 else "attack_1", vis_dur, can_dur)
 
 	# 踏步微突进（身随剑走，绝不卡进障碍墙）
 	var lunge_px: float = 20.0 if combo_step < 3 else 34.0
@@ -1749,7 +1752,8 @@ func _step_enemy_units(dt: float, zone_bounds: Rect2) -> void:
 		elif float(eu.get("attack_timer", 0.0)) <= 0.0:
 			eu["attack_timer"] = float(eu.get("attack_interval", 1.85))
 			ea.set_facing(tgt_actor.position - ea.position)
-			ea.play_action_anim("attack_1", 0.38)
+			var ea_t: Dictionary = AnimClipTiming.get_humanoid_attack(1)
+			ea.play_action_anim("attack_1", float(ea_t.get("visual_duration", 0.86)), float(ea_t.get("cancel_sec", 0.38)))
 			if sky_vfx != null:
 				if erange >= 220.0:
 					sky_vfx.spawn_element_bolt(ea.get_vfx_origin_world("cast"), tgt_actor.get_vfx_origin_world("chest"), "miasma", 0.22)
@@ -1922,7 +1926,9 @@ func _perform_party_auto_attack(cid: String, actor: BattleActor, u: Dictionary, 
 	var flip_aa: bool = not bool(u.get("aa_flip", false))
 	u["aa_flip"] = flip_aa
 	actor.set_facing(tgt_ea.position - actor.position)
-	actor.play_action_anim("attack_2" if flip_aa else "attack_1", 0.35)
+	var aa_idx: int = 2 if flip_aa else 1
+	var aa_t: Dictionary = AnimClipTiming.get_gu_combo(aa_idx) if actor.sprite_id == "gu_changqing" else AnimClipTiming.get_humanoid_attack(aa_idx)
+	actor.play_action_anim("attack_2" if flip_aa else "attack_1", float(aa_t.get("visual_duration", 0.75)), float(aa_t.get("cancel_sec", 0.35)))
 	if audio_director != null:
 		audio_director.play_sfx("sfx_auto_slash", AudioDirector.TIER_C)
 
@@ -2240,7 +2246,10 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 			sky_vfx.spawn_dash_afterimage(actor, pre_dash_pos.lerp(actor.position, 0.52), Color(0.86, 0.96, 0.92, 0.44), 0.24)
 
 	actor.set_facing(main_ea.position - actor.position)
-	actor.play_action_anim("attack_2" if float(sdef.get("aoe_radius_px", 0.0)) > 0.0 else "attack_1", 0.40)
+	var sk_is_aoe: bool = float(sdef.get("aoe_radius_px", 0.0)) > 0.0
+	var sk_idx: int = 2 if sk_is_aoe else 1
+	var sk_t: Dictionary = AnimClipTiming.get_gu_combo(sk_idx) if actor.sprite_id == "gu_changqing" else AnimClipTiming.get_humanoid_attack(sk_idx)
+	actor.play_action_anim("attack_2" if sk_is_aoe else "attack_1", float(sk_t.get("visual_duration", 0.80)), float(sk_t.get("cancel_sec", 0.40)))
 
 	# 1. 处理嘲讽（Taunt）
 	if bool(sdef.get("is_taunt", false)):
