@@ -362,6 +362,23 @@ func case_t1_f15_01_save_envelope_roundtrip() -> void:
 		"Restored shen_qinghe recruited state"
 	)
 	assert_true(CampaignState.ink_seals.has("seal_scatter_rain"), "Restored Cinnabar Karma Seal seal_scatter_rain")
+
+	# Legacy 0.6.0-slice save envelope compatibility (TA-09 / C13): must load cleanly without mutating file on disk
+	var legacy_env: Dictionary = env.duplicate(true)
+	legacy_env["game_build"] = "0.6.0-slice"
+	var legacy_path: String = "user://saves/slot_02.json"
+	var lf: FileAccess = FileAccess.open(legacy_path, FileAccess.WRITE)
+	assert_not_null(lf, "Opened scratch slot_02.json for legacy 0.6.0-slice test")
+	if lf != null:
+		var legacy_txt: String = JSON.stringify(legacy_env, "  ")
+		lf.store_string(legacy_txt)
+		lf.close()
+		CampaignState.start_new_campaign("ask_heart")
+		CampaignState.sandbox_mode = false
+		var lres2: Dictionary = SaveManager.load_slot("slot_02", false)
+		assert_true(bool(lres2.get("ok", false)), "Legacy 0.6.0-slice envelope loads cleanly under current build")
+		assert_eq(CampaignState.spirit_stones, 654, "Legacy 0.6.0-slice save restored spirit_stones == 654")
+		assert_eq(FileAccess.get_file_as_string(legacy_path), legacy_txt, "Legacy save file on disk is untouched on load")
 	end_isolated_xdg_save_test()
 
 

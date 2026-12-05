@@ -325,7 +325,8 @@ func _build_overlay_controls() -> void:
 	margin.add_child(vb)
 
 	var title_l: Label = Label.new()
-	title_l.text = "《尘缘问道》第一章 3D 资产与动作审查台（v0.9.0）"
+	var app_ver: String = str(ProjectSettings.get_setting("application/config/version", "0.9.2-slice"))
+	title_l.text = "《尘缘问道》第一章 3D 资产与动作审查台（v%s）" % app_ver
 	title_l.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	title_l.add_theme_font_size_override("font_size", 18)
 	title_l.add_theme_color_override("font_color", UIThemeBuilder.COL_BRONZE_GOLD)

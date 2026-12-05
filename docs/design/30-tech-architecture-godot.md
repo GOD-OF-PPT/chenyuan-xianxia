@@ -104,6 +104,33 @@ project/
 | TA-06 | 【角色手捏部分已由 TA-08 取代】Blender 离线烘焙与接地阴影底座（v0.7.0） | 保留接地接触阴影（Contact Shadow Disc）与异质材质粗糙度分级思想；原“用 Blender Python 代码手工放样生成 14 骨人体网格”的管线正式废止 |
 | TA-07 | 【`gu_changqing_master_blender.py` 已作废】`MSAA_4X` 光影与自适应抗锯齿基础 | 保留 `QinglanStage3D` 的 `Viewport.MSAA_4X`、`TONE_MAPPER_FILMIC`、余切标架法线抗锯齿（`fwidth` / Specular AA）与视距自适应描边算法；作废 `gu_changqing_master_blender.py` 代码捏脸与分拆手掌方案，改由 TA-08 承接 |
 | TA-08 | 第一章 25 项 Tripo H3.5 资产全量接入、生物力学关节限位/逐指握持烘焙、分级贴图/LOD 实测预算与双生骨骼舞台架构（v0.9.1 定稿） | ① **母盘与运行时双轨映射、分级无损法线/ORM 贴图、全 Mipmaps 及 `< 85 MiB` Web 总包硬预算**：`assets_src/tripo-batch-20261203-01/` 与 `assets_src/characters/gu_changqing/` 完整保存未改动 4K 母盘（不打入 `.pck`）；离线确定性管线 `upgrade_gu_v3_blender.py` 与 `tools/build_ch01_tripo_runtime_glbs.py`（隔离临时目录、`--sync-manifest` 显式 opt-in、记录 Blender 版本与面数预算检查）生成焊合流形 `LOD0 / LOD1 (/ LOD2)` 运行时 `.glb`（保留 `Tripo` 与 `AIGC` 标识，第一阶段嵌入 WebP/PNG 纹理，按真实包围盒比例缩放焊接阈值并保护静态小饰件），配合 `.glb.import` 与 `tripo_glb_post_import.gd`（`PortableCompressedTexture2D` 分通道编码：Albedo 采用 `COMPRESSION_MODE_LOSSY`、法线贴图开启 `normal_map=true` 与 `LOSSLESS` 规避 4:2:0 色度子采样损伤、ORM 采用 `LOSSLESS` 保护粗糙度/金属度通道，且**全量 25 项 3D 资产统一生成 Mipmaps** 消除 `17m` 俯视闪烁；在保留表面格式标志与 LOD 的前提下剥离未使用的 BlendShapes，杜绝引擎导入报错并保障 OpenGL3/WebGL2 一致性），确保 `builds/web/index.pck + index.wasm < 85 MiB`、单分片 `≤ 1.5 MiB`，并从运行时实际加载网格/纹理资源实时统计三角面与显存预算；② **离线生物力学剑招烘焙器 `tools/build_gu_martial_anims.gd`**：直接加载 `wpn_gu_qingfeng_sword.glb` 三维剑柄网格与角色右手蒙皮顶点求解虎口掌心及 15 指节真实表面接触（导出至 `gu_rig_calibration.gd`），以正交标架四元数球面插值（`Quaternion.slerp`）替代笛卡尔线性插值消除奇异翻转，按上臂 `25%`（`±32°`）+ 前臂旋前旋后 `55%`（`[-75°, +80°]`）+ 腕部 `20%`（`±15°`）分配轴向扭转并施加腕关节屈伸 `±55°` / 桡尺偏 `[-25°, +35°]` 硬限位（全程前臂—手掌夹角 `≤62°`、`60Hz` 单步手掌角变 `≤20°`），统一持剑奔跑前向低携姿态，并以脚掌前球为支点抬跟且逐帧钳制蒙皮靴底 `min_y ≥ +1.8mm`；③ **通用人形驱动 `TripoCharacterRig3D`、四足驱动 `TripoQuadrupedRig3D` 与实机视距分级 LOD**：`TripoCharacterRig3D` 全量微表情改由面部骨骼驱动（移除无效 `_set_morph` 死代码），锁定眼睑纯平移闭合契约（`blink=1.0` 时上睑 `(0, -7.0, +1.0) mm`、下睑 `(0, +3.0, +1.0) mm`），在 `u=0.34` 交接与 `u ∈ [0.78, 1.00]` 五次多项式 $C^2$ 退鞘补偿上实现正反与中途打断全程连续；非顾角色使用各自兵刃包围盒动态标定的 `weapon_tip_marker` 与独立握持偏移（裴照配备背负玄铁剑鞘）；`TripoQuadrupedRig3D` 自动识别骨骼父子层级，在 `Head_*`/`Spine_*` 叠加层期间对下挂四肢根骨做反向姿态补偿与接地约束，并支持 `combat_delta == 0` 下的初始状态切换（保证获救火狐 `down` 姿态可见而不破坏凝时冻结）；`QinglanStage3D` 按正交镜头焦距中心距离与视口尺寸动态切换地标古建（`TripoWorldAssetLoader3D`）、非顾人形与四足兽 `LOD0/LOD1` 及顾长青 `LOD0/1/2`，同步维护 `body_mesh_inst` 指向当前可见 LOD（确保冲刺残影渲染于可见网格且隐藏脚底接触阴影圆盘），加载失败明确 `push_warning` 并移除已废止的 `BlenderActorLoader3D` 运行时回退路径；全空间着色器与描边/眼球/接地圆盘在 `alpha <= 0.001` 时强制 `discard` 与关闭投影；④ **三维地标碰撞对齐、顺序三端构建与严格非零退出 QA 门禁**：`QinglanWorld` 为药庐主殿与青岚破庙配置匹配 3D 实测投影与旋转角的多圆 2D 碰撞轮廓；`world_modals.gd` 移除测试魔数并统一经 `InputRouter` 读取控火/手印键位；`tools/export_builds.sh` 采用顺序隔离导出并内置 `< 85.00 MiB` Web 包体硬门禁；`capture_ch01_tripo24_suite.gd` 与 `compose_ch01_tripo24_plates.py` 全面采用显式异常/非零退出码（禁用 `assert` 门禁与硬编码 `bridge_walk_ok = True`），记录全部 24 项运行时 GLB SHA-256、面数预算、流形/开放边拓扑、头/手爪面数、`+Z` 朝向、`Y=0` 踏地与 `slash` 非循环校验 |
+| TA-09 | 3D 表现层运动契约、地面高度烘焙、动作时序解耦、角色曝光底线、真实验证闸门与单一版本号来源（v0.9.2 定稿） | 解决“3D 只是逐帧跟随 2D 精灵位移/时长/状态的一层皮”导致的不自然问题，不新增任何游戏系统、货币或常驻 UI 入口：① 逻辑位移按 `GroundMetric`（地面米制等速映射，纵向乘 `SIN_PITCH`）换算至屏幕像素，消除各向 1.74× 速度畸变与打滑；② 角色朝向严格由 3D 地面位移方向 `atan2(dx, dy / SIN_PITCH)` 推导，转身施加角速度上限（`≤ 720°/s`）与上身领先扭转；③ 位移来源唯一化——前冲/受击击退/震动偏移传入 3D 根节点，禁止与动画内嵌髋部 XZ 位移双重叠加；④ `QinglanStage3D::sample_ground_height(p2)` 复用地形起伏公式并在加载时直接从石拱桥/木栈桥/石阶实际三角网格烘焙顶面高度图，确保跨桥鞋底误差 `≤ 1 cm`；⑤ 新增 `project/data/anim_clip_timing.json` 解耦玩法控制权交还窗口（`cancel_u`）与视觉收势完播（`recovery_blend`，倍速 `≤ 1.3×`），游戏实机与 `gu_character_showcase.gd` 共用同一时序表，并启用 `walk`/`run` 速度混合、相位延续、动态 `dash`/`hit`/`cast` 骨骼曲线及 `meta_*_foot_lock` 支撑足锁定；⑥ SubViewport 监听窗口分辨率变化防拉伸、角色着色器补足独立补光与明度底线（`躯干亮度 / 地面亮度 ≥ 0.60`）；⑦ 收紧接地 QA 闸门至统一 `[-0.005, +0.02] m`、`bridge_walk_ok` 实测 3D 桥面高度差、新增实玩模拟探针 `tools/qa_capture/probe_3d_naturalness.gd` 并强制区分摆拍图与实玩录屏；⑧ 统一 `VERSION` 单一来源写入 `project.godot`、`SaveManager.GAME_BUILD`（保留对 `0.6.0-slice` 等旧档的只读兼容迁移）、标题页、审查台与 `gh-pages` 全部入口 |
+
+---
+
+## 6. 3D 表现层运动契约（TA-09 强制规范）
+
+1. **逻辑坐标到 3D 地面度量（GroundMetric）**：
+   - `QinglanStage3D` 正交俯角 `PITCH_DEG = 35°`（`SIN_PITCH = 0.573576436`，`METERS_PER_PX = 1/62`），`pos_2d_to_3d(p2, h) = (p2.x * METERS_PER_PX, h, p2.y * METERS_PER_PX / SIN_PITCH)`。
+   - 玩法移动与探索步进统一按地面米制计算：输入单位方向 `(gx, gz)` 对应的屏幕 2D 位移为 `(gx * speed_px * dt, gz * speed_px * SIN_PITCH * dt)`；追踪目标点 `delta_2d` 时先投影至地面向量 `(delta_2d.x, delta_2d.y / SIN_PITCH)` 归一化后再投影回屏幕，保证 360° 任意方向 3D 实际地速一致（`v_world = speed_px * METERS_PER_PX`），消除 1.74× 纵向冲刺感。
+   - 移动动画播放速率按实测零打滑地速驱动：`anim_rate = v_world_mps / clip_ground_speed`（仅在 `walk/run` 切换区间允许平滑混合，禁止使用过时的 `1.46` 经验系数或 `[0.58, 1.34]` 硬截断）。
+2. **朝向与转身角速度**：
+   - 目标偏航角严格按 3D 地面前进向量计算：`_target_yaw = atan2(facing_2d.x, facing_2d.y / SIN_PITCH)`，斜向移动偏差 `≤ 3°`。
+   - 转身禁用无上限瞬时指数贴合，改用角速度上限 `≤ 720°/s`（默认 `600–640°/s`）并叠加转身微倾与大角度转身上身领先/下身跟随扭转。
+3. **位移唯一来源**：
+   - `BattleActor` 的瞬态视觉偏移 `_visual_root_offset`（攻击前冲、受击后退、受击震颤）统一透传至 `QinglanStage3D` 并写入 `a3.position = pos_2d_to_3d(n2d.position + visual_offset_2d, ground_y)`。
+   - 严禁同一动作同时叠加“动画内嵌髋部 XZ 前移”与“逻辑层/2D 前冲偏移”：对自带髋部前移的武学片段须消除重复 2D 前冲，或将髋部 XZ 提取为单一根节点位移。
+4. **地形与桥梁高度贴合**：
+   - `QinglanStage3D.sample_ground_height(p2)` 统一计算连续地形起伏（与 `_build_organic_terrain_mesh` 同源），并在加载石拱桥（`arch_stone_arch_bridge`）、青岚木栈桥（`PassPlankBridge*`）与古窟青石阶（`Cave*StoneStairs`）时，直接从其实际三维网格朝上面片（`n.y > 0.35`）烘焙二维顶面高度栅格；角色每帧落位取 `max(terrain_y, walkable_surface_y)`，跨桥鞋底误差 `≤ 1 cm`。
+5. **动画状态集与时序解耦（`project/data/anim_clip_timing.json`）**：
+   - 标准状态集合：`idle / walk / run / attack_1 / attack_2 / attack_3 / recovery / dash / hit / cast_loop / cast_release / down`。
+   - 低速（`v_world_mps < 1.8 m/s`）启用 `walk` 片段，仅拥有 `idle/walk` 片段的城镇 NPC 禁止进入 `run` 状态；`idle ↔ walk ↔ run` 切换保持脚步相位延续，禁止每帧切态清零 `_anim_timer`。
+   - `project/data/anim_clip_timing.json` 统一登记 `{clip, play_rate, hit_u, cancel_u, recovery_blend, ground_speed_mps}`（`play_rate ≤ 1.30`）：玩法在 `cancel_u` 后交还输入控制权，表现层继续播完收势或在上半身播完收势的同时混入下半身移动；`gu_character_showcase.gd` 与实机共用同一时序配置。
+   - `dash`、`hit`、`cast_loop`、`cast_release` 严禁静态定格，须具备连续骨骼运动曲线与方向性回弹；启用 `meta_left_foot_lock` / `meta_right_foot_lock` 支撑足锁定降低整体抬髋抖动。
+6. **画质一致性、角色曝光与版本号统一**：
+   - `QinglanSubViewport3D` 跟随窗口分辨率变化并对齐显示精灵整像素；角色材质与舞台补光保障实机角色躯干平均亮度 `≥ 脚下地面平均亮度 × 0.60`。
+   - 全仓库以根目录 `VERSION` 为唯一版本号来源，由发布与构建工具同步至 `project/project.godot`、`SaveManager.GAME_BUILD`、`title_screen.gd`、`gu_character_showcase.gd`、`postprocess_web_export.py` 与 `stage_gh_pages_release.py`；`SaveManager._migrate_envelope()` 永久向下兼容 `0.6.0-slice` / `0.9.0-slice` / `0.9.1-slice` 既有存档信封。
+
 
 
 
