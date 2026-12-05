@@ -1,0 +1,19 @@
+{
+  "asset": "project/assets/models_3d/prop_gu_sword_hilt_sheathed.glb",
+  "generator_tool": "Blender 4.0.2 Headless Python API (Catmull-Clark Subsurf L2 + Solidify + Bevel + 56-Ray BVH Contact AO + Custom Multi-Band UVs)",
+  "builder_scripts": [
+    "assets_src/models_3d/gu_changqing_master_blender.py",
+    "assets_src/models_3d/bmesh_craft_kit.py"
+  ],
+  "vertex_color_channels": {
+    "R": "56-ray golden-spiral hemisphere BVH ambient/contact occlusion",
+    "G": "Dihedral ridge curvature + anatomical wear zones",
+    "B": "Gravity-aligned Jiangnan rain dampness & hem dust gradient",
+    "A": "Garment panel skinning partition tag (0.20 apron, 0.40 left flap, 0.60 right flap, 0.80 pure leg, 1.00 default)"
+  },
+  "specification": "Gu Changqing Sheathed Sword Hilt (在鞘缠缑剑柄、乌铜八棱剑首双股剑穗与如意云头剑格; Subsurf + Bevel + 56-ray BVH AO)",
+  "generated_date": "2026-12-02",
+  "byte_size": 173588,
+  "sha256": "69a9a90a6e9d8421301ef3f652f70954dfeb610f4b1dd9d893fc6089b3d40697",
+  "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+}

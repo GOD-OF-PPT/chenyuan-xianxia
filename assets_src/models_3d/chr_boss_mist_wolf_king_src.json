@@ -1,0 +1,20 @@
+{
+  "asset": "project/assets/models_3d/chr_boss_mist_wolf_king.glb",
+  "generator_tool": "Blender 4.0.2 Headless Python API (bmesh + Solidify + Bevel + Catmull-Clark Subsurf + 40-Ray BVHTree Contact AO)",
+  "builder_scripts": [
+    "assets_src/models_3d/build_actor_cast_blender.py",
+    "assets_src/models_3d/bmesh_craft_kit.py",
+    "assets_src/models_3d/gu_head_hair_blender.py"
+  ],
+  "vertex_color_channels": {
+    "R": "40-ray golden-spiral hemisphere BVH ambient/contact occlusion",
+    "G": "Dihedral ridge curvature + anatomical wear zones",
+    "B": "Gravity-aligned Jiangnan rain dampness & hem dust gradient",
+    "A": "1.0"
+  },
+  "specification": "Mist Wolf King 3.6m Boss (紫黛苍苔瘴纹巨狼、蓬松分层颈鬃脊毛、獠牙怒吻翡翠妖瞳、抓地四足利爪与流云巨尾; Subsurf+40-ray BVH AO)",
+  "generated_date": "2026-12-02",
+  "byte_size": 1183468,
+  "sha256": "c8360ccaece49bad4bb0f819baa8395abf897c02441b939b59dd67913ca86e28",
+  "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+}

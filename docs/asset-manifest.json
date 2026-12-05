@@ -1,6 +1,6 @@
 {
   "project": "尘缘问道 (Seeking Immortality through Mortal Bonds)",
-  "updated_at": "2026-11-27",
+  "updated_at": "2026-12-03",
   "assets": [
     {
       "path": "project/assets/audio/bgm/amb_qinglan_rain.ogg",
@@ -391,6 +391,138 @@
       "creation_method": "Subsetted from Google/Adobe NotoSerifCJK-Regular.ttc (fontNumber=2 SC, 10,078 codepoints) via fontTools.",
       "generated_date": "2026-11-26",
       "license": "SIL Open Font License 1.1 (https://openfontlicense.org/)"
+    },
+    {
+      "path": "project/assets/models/characters/gu_changqing.glb",
+      "source_path": "assets_src/characters/gu_changqing/tripo-20261203/gu_changqing_rigged_raw.glb",
+      "category": "character_3d_master",
+      "dimensions": "1.78m; LOD0 94422 / LOD1 31159 / LOD2 17940 + Eyeballs 2128 tris; 87 bones; 6 morph targets; 4096x4096 PBR",
+      "sha256": "868f7b2aa50b1c939e19f3edf4604f230d26aa26df61b5a91249ce087f2e2359",
+      "creation_method": "Tripo Studio H3.5 Preview ultra geometry (4K PBR, Delight, Mixamo rig) + Blender 4.2.3 LTS v3 audit remediation script assets_src/characters/gu_changqing/tripo-20261203/processing/upgrade_gu_v3_blender.py (separated 3D eyeballs, 2.0mm posterior palpebral rim geometry, 6 morph targets + WebGL2-compatible pure-translation eyelid/brow/mouth bones, 4-bone ponytail & 8 split-hem chain, per-finger sword grip pose, 4K ORM cavity AO, LOD0/1/2).",
+      "generated_date": "2026-12-03",
+      "license": "Tripo User Assets / Paid Content terms (2026-11-13), section 5.2.2; rights record: assets_src/characters/gu_changqing/tripo-20261203/LICENSE.md; https://www.tripo3d.ai/terms",
+      "provenance_path": "assets_src/characters/gu_changqing/tripo-20261203/provenance.json",
+      "runtime_status": "Connected as protagonist Gu Changqing 87-bone LOD0/1/2 runtime character rig with npr_wuxia_character.gdshader, npr_wuxia_eyeball.gdshader, contact-frame IK draw/sheathe, and grounded martial animations."
+    },
+    {
+      "path": "project/assets/models/weapons/wpn_gu_qingfeng_sword.glb",
+      "source_path": "assets_src/weapons/gu_qingfeng/wpn_gu_qingfeng_sword_src.json",
+      "category": "weapon_3d_master",
+      "dimensions": "1.02m 1:1 Song-Ming Jian; 1580 triangles; grip-centered origin (0,0,0); 1024x1024 PBR",
+      "sha256": "5dc1132610b76b304d97a6c0af67e8216ccca909e9a6b89f63e31d1b7e0a2668",
+      "creation_method": "Blender 4.2.3 LTS headless Python (assets_src/weapons/gu_qingfeng/build_gu_weapons_blender.py) | Gu Changqing 1:1 Meter Song-Ming Qingfeng Sword (8-bevel folded steel narrow blade with blood fuller, openwork bronze Ruyi cloud guard with celadon jade inlay, oval silk-corded hilt centered at grip origin 0,0,0).",
+      "generated_date": "2026-12-03",
+      "license": "Original First-Party Procedural 3D & PBR Texture Build (CC0 / Project Proprietary)"
+    },
+    {
+      "path": "project/assets/models/weapons/wpn_gu_scabbard.glb",
+      "source_path": "assets_src/weapons/gu_qingfeng/wpn_gu_scabbard_src.json",
+      "category": "weapon_3d_master",
+      "dimensions": "0.86m 1:1 Song-Ming Octagonal Ebony Scabbard; 736 triangles; seated-sword origin (0,0,0); 1024x1024 PBR",
+      "sha256": "e22a65451ad8f7218e2e9d8e5cd7f423cf32ce23555618cd099afb1d20e6b713",
+      "creation_method": "Blender 4.2.3 LTS headless Python (assets_src/weapons/gu_qingfeng/build_gu_weapons_blender.py) | Gu Changqing 1:1 Meter Song-Ming Octagonal Ebony & Bronze Scabbard (hollow koiguchi throat slot, Jianzhi suspension slide, calfskin cord wrap & Ruyi bronze chape aligned to seated sword Transform3D.IDENTITY).",
+      "generated_date": "2026-12-03",
+      "license": "Original First-Party Procedural 3D & PBR Texture Build (CC0 / Project Proprietary)"
+    },
+    {
+      "path": "project/assets/models_3d/chr_boss_mist_wolf_king.glb",
+      "source_path": "assets_src/models_3d/chr_boss_mist_wolf_king_src.json",
+      "category": "models_3d_actor",
+      "dimensions": "n/a",
+      "sha256": "c8360ccaece49bad4bb0f819baa8395abf897c02441b939b59dd67913ca86e28",
+      "creation_method": "tools/build_v070_actor_glbs.py -> Blender 4.0.2 headless Python (assets_src/models_3d/build_actor_cast_blender.py) | Mist Wolf King 3.6m Boss (紫黛苍苔瘴纹巨狼、蓬松分层颈鬃脊毛、獠牙怒吻翡翠妖瞳、抓地四足利爪与流云巨尾; Subsurf+40-ray BVH AO)",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/models_3d/chr_pei_zhao.glb",
+      "source_path": "assets_src/models_3d/chr_pei_zhao_src.json",
+      "category": "models_3d_actor",
+      "dimensions": "n/a",
+      "sha256": "1574f5305a285d214f2125ad3ae5a4391e87026f1d686f8f0b90dbe1962a858a",
+      "creation_method": "tools/build_v070_actor_glbs.py -> Blender 4.0.2 headless Python (assets_src/models_3d/build_actor_cast_blender.py) | Pei Zhao (抹额金箍高马尾、月白锦袍、乌革错金肩吞腰甲、朱红绶带; Subsurf+Solidify+Bevel+40-ray BVH AO)",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/models_3d/chr_shen_qinghe.glb",
+      "source_path": "assets_src/models_3d/chr_shen_qinghe_src.json",
+      "category": "models_3d_actor",
+      "dimensions": "n/a",
+      "sha256": "469734f27ef1aceb697e63a0c6cacf1261a426a1cc2192f0f17c82eb26ee91c9",
+      "creation_method": "tools/build_v070_actor_glbs.py -> Blender 4.0.2 headless Python (assets_src/models_3d/build_actor_cast_blender.py) | Shen Qinghe (双环如意髻玉簪、米白交领襦衫、青瓷比甲半臂、素白裙门百褶长裙; Subsurf+Solidify+Bevel+40-ray BVH AO)",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/models_3d/chr_wuxia_villager.glb",
+      "source_path": "assets_src/models_3d/chr_wuxia_villager_src.json",
+      "category": "models_3d_actor",
+      "dimensions": "n/a",
+      "sha256": "ba99ee1777e6f37e97ad48654b6250726daf359a5379dcd697c73347f9e09b10",
+      "creation_method": "tools/build_v070_actor_glbs.py -> Blender 4.0.2 headless Python (assets_src/models_3d/build_actor_cast_blender.py) | Jiangnan Wuxia Villager / Scholar / Rogue Base Body (交领广袖襦裳、束腰大带、千层底靴; Subsurf+Solidify+Bevel+40-ray BVH AO)",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/models_3d/prop_gu_back_scabbard.glb",
+      "source_path": "assets_src/models_3d/prop_gu_back_scabbard_src.json",
+      "category": "models_3d_actor",
+      "dimensions": "n/a",
+      "sha256": "cbc34de46c9765b98d1fa1c40b4a1545e4f3da9186047f85335013db96f701c4",
+      "creation_method": "tools/build_gu_changqing_glb.py -> Blender 4.0.2 headless Python (assets_src/models_3d/gu_changqing_master_blender.py) | Gu Changqing Diagonal Back Scabbard (八棱乌木剑鞘、乌铜鲤口、剑璏挂扣与剑珌; Bevel + 56-ray BVH AO)",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/models_3d/prop_gu_qingfeng_unsheathed.glb",
+      "source_path": "assets_src/models_3d/prop_gu_qingfeng_unsheathed_src.json",
+      "category": "models_3d_actor",
+      "dimensions": "n/a",
+      "sha256": "79539bb0a1584601c27a6867f0282c8fb18fb9910ca225bf0922a573cb2d7293",
+      "creation_method": "tools/build_gu_changqing_glb.py -> Blender 4.0.2 headless Python (assets_src/models_3d/gu_changqing_master_blender.py) | Gu Changqing Drawn Qingfeng Sword with Closed 5-Finger Grip Hand (五指360度紧扣缠缑剑柄+拇指锁压闭环右手、如意云头乌铜剑格与八面双血槽寒铁三尺青锋; Subsurf + Bevel + 56-ray BVH AO)",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/models_3d/prop_gu_sword_hilt_sheathed.glb",
+      "source_path": "assets_src/models_3d/prop_gu_sword_hilt_sheathed_src.json",
+      "category": "models_3d_actor",
+      "dimensions": "n/a",
+      "sha256": "69a9a90a6e9d8421301ef3f652f70954dfeb610f4b1dd9d893fc6089b3d40697",
+      "creation_method": "tools/build_gu_changqing_glb.py -> Blender 4.0.2 headless Python (assets_src/models_3d/gu_changqing_master_blender.py) | Gu Changqing Sheathed Sword Hilt (在鞘缠缑剑柄、乌铜八棱剑首双股剑穗与如意云头剑格; Subsurf + Bevel + 56-ray BVH AO)",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/models_3d/prop_herb_basket.glb",
+      "source_path": "assets_src/models_3d/prop_herb_basket_src.json",
+      "category": "models_3d_actor",
+      "dimensions": "n/a",
+      "sha256": "33150b430d40f39bfb7ec40cc4e508d86bf025bc8d7ab040512cccab163d51d2",
+      "creation_method": "tools/build_v070_actor_glbs.py -> Blender 4.0.2 headless Python (assets_src/models_3d/build_actor_cast_blender.py) | Woven Bamboo Medicinal Herb Basket (双层竹篾篮身、卷边提梁与灵草簇; Solidify+Bevel+40-ray BVH AO)",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/models_3d/tex_gu_garment_albedo_ao.png",
+      "source_path": "assets_src/models_3d/tex_gu_garment_albedo_ao_src.json",
+      "category": "models_3d_actor_tex",
+      "dimensions": "2048x2048",
+      "sha256": "30e9a267aa65303e8c8845b97ca0618d894b7804f1d4fa8a9cdf9982a4dcbda3",
+      "creation_method": "tools/build_gu_changqing_textures.py | Gu Changqing 2048x2048 5-band slub-silk/cloud-fret/herringbone/calfskin/hair-strand albedo & stitch/cavity AO",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural Multi-Channel Texture Bake (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/models_3d/tex_gu_garment_norm_rough.png",
+      "source_path": "assets_src/models_3d/tex_gu_garment_norm_rough_src.json",
+      "category": "models_3d_actor_tex",
+      "dimensions": "2048x2048",
+      "sha256": "a33f14b9c79f4d8e56bc86f1c902853ca2fe3995f9f3c0c5227af76302cc94ef",
+      "creation_method": "tools/build_gu_changqing_textures.py | Gu Changqing 2048x2048 5-band tangent-space normal & signed micro-roughness atlas",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural Multi-Channel Texture Bake (CC0 / First-Party Commercial)"
     },
     {
       "path": "project/assets/portraits/gu_changqing_bloodied.png",
@@ -2815,6 +2947,166 @@
       "creation_method": "Gemini Imagen (2026-11-28, prompt: 'Top-down 35-degree isometric uniform flat seamless ground texture in Song-Ming Gongbi style: damp rainy Jiangnan mossy earth with river pebbles and ink grass tufts') + tools/build_polish_r8_gait_town_and_hud.py 2x2 cosine-wrapped seamless tile",
       "license": "Original project artwork generated & hand-refined for Chenyuan Wen Dao (Proprietary, all rights reserved)",
       "sha256": "897c0b9189204948cba9483491a2570d4f3ebf811073379f4e4abdcdf2e1b87f"
+    },
+    {
+      "path": "project/assets/world_3d/tex_bluestone_albedo_ao.png",
+      "source_path": "assets_src/world_3d/tex_bluestone_albedo_ao_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "1024x1024",
+      "sha256": "9ff0cf930937634fb0c3bb194c9c5e5bb790455b647d02dcd8a8f4daa29a89aa",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 1024x1024 Cut Jiangnan Bluestone Slabs Albedo + Cavity AO",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_bluestone_norm_mask.png",
+      "source_path": "assets_src/world_3d/tex_bluestone_norm_mask_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "1024x1024",
+      "sha256": "78bee6140c02adcdb9fb4ceacaef381ff191cad8ed583c199fcc845b725d01bd",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 1024x1024 Cut Jiangnan Bluestone Slabs Tangent Normal + Mortar/Roughness",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_bronze_motif_albedo_norm.png",
+      "source_path": "assets_src/world_3d/tex_bronze_motif_albedo_norm_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "cef21721729050c56535809d8c85dd352bfadb96fb7a889ba648142390654115",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 Vector-Drawn Archaic Bronze Yunlei Relief & Verdigris Patina",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_cedar_timber_albedo_norm.png",
+      "source_path": "assets_src/world_3d/tex_cedar_timber_albedo_norm_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "1c35eae9bdaac5fe04a198cfc6aaf9479bd3653d3a4b887c7a865bdb36b2fdbf",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 Aged Cedar Timber Growth-Ring Albedo + Pore Height",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_cloud_bamboo_gobo.png",
+      "source_path": "assets_src/world_3d/tex_cloud_bamboo_gobo_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "3aa6c3caf4194daefa294497a01341a5192e9d6bd3bac84560c4550e0ebf328e",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: Seamless 512x512 Cloud & Bamboo Canopy Light Gobo + Valley Mist Swirl",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_foliage_bamboo_512.png",
+      "source_path": "assets_src/world_3d/tex_foliage_bamboo_512_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "116c47c5308d8a3e0c617fd3500dcb99dcf4ef1a66d4d46b151a204f0edc52b6",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 RGB-Dilated Song-Ming Bamboo Sprig",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_foliage_camphor_512.png",
+      "source_path": "assets_src/world_3d/tex_foliage_camphor_512_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "8a402c40c5c7ea7672158f741aa45f7903aefdb630ec4d7d6cbbc3d68e1af801",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 RGB-Dilated Song-Ming Camphor Fine Leaf Cluster",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_foliage_willow_512.png",
+      "source_path": "assets_src/world_3d/tex_foliage_willow_512_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "cf0cebdcf06cd496a0cf12f7db945aae996309357e06e4765f3e9962883dcb73",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 RGB-Dilated Jiangnan Weeping Willow Fronds",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_geshan_door_albedo_norm.png",
+      "source_path": "assets_src/world_3d/tex_geshan_door_albedo_norm_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "5e8d9ba09c4369b04fe0ef4840db764055e8561bc7532d9e3e1c829e01a48307",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 Vector-Drawn Song-Ming Geshan Carved Door & Brass Knockers",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_lattice_window_albedo_emit.png",
+      "source_path": "assets_src/world_3d/tex_lattice_window_albedo_emit_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "a53c2a6aee15183d012eaf03744c2a20c848417dd2f59b090d156a1b65987cfb",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 Vector-Drawn Song-Ming Bubujin Lattice Window + Candle Glow Mask",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_macro_weather_moss.png",
+      "source_path": "assets_src/world_3d/tex_macro_weather_moss_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "85204a4b7a0ac18a947c42d5a7a85d4c994ffe9c6842cfb88661028a426d70d0",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: Seamless 512x512 Multi-Scale Terrain Weathering, Puddle Basin & Moss Colony Map",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_plaster_wall_albedo_ao.png",
+      "source_path": "assets_src/world_3d/tex_plaster_wall_albedo_ao_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "1024x1024",
+      "sha256": "da9513006c6ed34c9394396bc5bc9a60ebc805979278859e0085736cc985fba6",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 1024x1024 Jiangnan Xuan Whitewash Wall & Ashlar Plinth Albedo + AO",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_plaster_wall_norm_mask.png",
+      "source_path": "assets_src/world_3d/tex_plaster_wall_norm_mask_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "1024x1024",
+      "sha256": "85caf43adcdfd8b5a65b5e046985fe5a5018c5fe45a3c128bc8bc542845c83d0",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 1024x1024 Jiangnan Xuan Whitewash Wall & Ashlar Plinth Normal + Mask",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_roof_tile_albedo_ao.png",
+      "source_path": "assets_src/world_3d/tex_roof_tile_albedo_ao_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "1024x1024",
+      "sha256": "004d72e72770c19ff1dd640a043d1f616915076b42d7a15a83b67d88cda9205e",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 1024x1024 Song-Ming Curved Clay Roof Tiles Albedo + Cavity AO",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_roof_tile_norm_mask.png",
+      "source_path": "assets_src/world_3d/tex_roof_tile_norm_mask_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "1024x1024",
+      "sha256": "3b236b68f440b59a3339920a35dff2fa1ccfeffdbe6f473ed4a9ef9e487fcae4",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 1024x1024 Song-Ming Curved Clay Roof Tiles Tangent Normal + Roughness",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "project/assets/world_3d/tex_thatch_albedo_norm.png",
+      "source_path": "assets_src/world_3d/tex_thatch_albedo_norm_src.json",
+      "category": "world_3d_tex",
+      "dimensions": "512x512",
+      "sha256": "8ea2f318ac8e89da335978db45e4fa07aca36935df43ed8e8ee36530dafe3c17",
+      "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 Layered Reed Thatch & Bamboo Binding Poles Albedo + Height",
+      "generated_date": "2026-12-02",
+      "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
     }
   ]
 }

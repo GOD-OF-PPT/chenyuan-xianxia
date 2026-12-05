@@ -1,0 +1,19 @@
+{
+  "asset": "project/assets/models_3d/prop_gu_back_scabbard.glb",
+  "generator_tool": "Blender 4.0.2 Headless Python API (Catmull-Clark Subsurf L2 + Solidify + Bevel + 56-Ray BVH Contact AO + Custom Multi-Band UVs)",
+  "builder_scripts": [
+    "assets_src/models_3d/gu_changqing_master_blender.py",
+    "assets_src/models_3d/bmesh_craft_kit.py"
+  ],
+  "vertex_color_channels": {
+    "R": "56-ray golden-spiral hemisphere BVH ambient/contact occlusion",
+    "G": "Dihedral ridge curvature + anatomical wear zones",
+    "B": "Gravity-aligned Jiangnan rain dampness & hem dust gradient",
+    "A": "Garment panel skinning partition tag (0.20 apron, 0.40 left flap, 0.60 right flap, 0.80 pure leg, 1.00 default)"
+  },
+  "specification": "Gu Changqing Diagonal Back Scabbard (八棱乌木剑鞘、乌铜鲤口、剑璏挂扣与剑珌; Bevel + 56-ray BVH AO)",
+  "generated_date": "2026-12-02",
+  "byte_size": 104576,
+  "sha256": "cbc34de46c9765b98d1fa1c40b4a1545e4f3da9186047f85335013db96f701c4",
+  "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+}

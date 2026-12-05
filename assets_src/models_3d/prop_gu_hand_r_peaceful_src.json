@@ -1,0 +1,19 @@
+{
+  "asset": "project/assets/models_3d/prop_gu_hand_r_peaceful.glb",
+  "generator_tool": "Blender 4.0.2 Headless Python API (Catmull-Clark Subsurf L2 + Solidify + Bevel + 56-Ray BVH Contact AO + Custom Multi-Band UVs)",
+  "builder_scripts": [
+    "assets_src/models_3d/gu_changqing_master_blender.py",
+    "assets_src/models_3d/bmesh_craft_kit.py"
+  ],
+  "vertex_color_channels": {
+    "R": "56-ray golden-spiral hemisphere BVH ambient/contact occlusion",
+    "G": "Dihedral ridge curvature + anatomical wear zones",
+    "B": "Gravity-aligned Jiangnan rain dampness & hem dust gradient",
+    "A": "Garment panel skinning partition tag (0.20 apron, 0.40 left flap, 0.60 right flap, 0.80 pure leg, 1.00 default)"
+  },
+  "specification": "Gu Changqing Peaceful Relaxed Right Hand (解剖级掌弓、大鱼际、虎口连蹼与四指自然阶梯微曲垂掌; Subsurf L2 + 56-ray BVH AO)",
+  "generated_date": "2026-12-02",
+  "byte_size": 274168,
+  "sha256": "3bb942aef9a5e748d0613ba9225ae2b1734433e26c0e31dc23375f1974cfac08",
+  "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+}

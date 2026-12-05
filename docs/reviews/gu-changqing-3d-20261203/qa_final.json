@@ -1,0 +1,194 @@
+{
+  "file": "project/assets/models/characters/gu_changqing.glb",
+  "vertices": 56464,
+  "triangles": 94416,
+  "bones": 65,
+  "height_m": 1.78,
+  "max_weight_sum_error": 1.7881393432617188e-07,
+  "unweighted_vertices": 0,
+  "joint_index_range": [
+    0,
+    64
+  ],
+  "textures": [
+    {
+      "name": "e9c66bb7-269e-4ccc-8590-58ffd9918ee7_normal",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "e9c66bb7-269e-4ccc-8590-58ffd9918ee7_basecolor",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "e9c66bb7-269e-4ccc-8590-58ffd9918ee7_rm",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    }
+  ],
+  "animations": [
+    {
+      "name": "run",
+      "duration": 1.25,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 8.467,
+      "p99_edge_stretch": 1.785,
+      "endpoint_vertex_rms": 0.0,
+      "sampled_floor_min_m": 0.004,
+      "sampled_floor_max_m": 0.06877,
+      "largest_stretched_edge": {
+        "time": 0.75,
+        "rest_edge_m": 0.0007291143257737586,
+        "posed_edge_m": 0.006173473833945133,
+        "rest_center": [
+          -0.20656,
+          0.70467,
+          0.03124
+        ],
+        "bones": [
+          [
+            "mixamorig:RightUpLeg"
+          ],
+          [
+            "mixamorig:RightUpLeg"
+          ]
+        ]
+      },
+      "hip_translation_span": [
+        0.0,
+        0.029559999704360962,
+        0.0
+      ]
+    },
+    {
+      "name": "slash",
+      "duration": 6.5833,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 12.533,
+      "p99_edge_stretch": 2.375,
+      "endpoint_vertex_rms": 0.0,
+      "sampled_floor_min_m": 0.00368,
+      "sampled_floor_max_m": 0.004,
+      "largest_stretched_edge": {
+        "time": 1.9750000476837157,
+        "rest_edge_m": 0.0006717193022322662,
+        "posed_edge_m": 0.008418989933603724,
+        "rest_center": [
+          0.1882,
+          0.75233,
+          0.06623
+        ],
+        "bones": [
+          [
+            "mixamorig:LeftUpLeg"
+          ],
+          [
+            "mixamorig:LeftUpLeg"
+          ]
+        ]
+      },
+      "hip_translation_span": [
+        0.0,
+        0.047359999269247055,
+        0.0
+      ]
+    },
+    {
+      "name": "walk",
+      "duration": 2.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 4.961,
+      "p99_edge_stretch": 1.354,
+      "endpoint_vertex_rms": 0.00012,
+      "sampled_floor_min_m": 0.00074,
+      "sampled_floor_max_m": 0.00757,
+      "largest_stretched_edge": {
+        "time": 0.855555526415507,
+        "rest_edge_m": 0.0019965560956335484,
+        "posed_edge_m": 0.009903930134978844,
+        "rest_center": [
+          -0.00144,
+          1.03465,
+          0.13237
+        ],
+        "bones": [
+          [
+            "mixamorig:Spine",
+            "mixamorig:Spine1",
+            "mixamorig:Hips"
+          ],
+          [
+            "mixamorig:Spine",
+            "mixamorig:Spine1",
+            "mixamorig:Hips"
+          ]
+        ]
+      },
+      "hip_translation_span": [
+        0.0,
+        0.02167000062763691,
+        0.0
+      ]
+    },
+    {
+      "name": "idle",
+      "duration": 15.3333,
+      "channels": 195,
+      "sampled_frames": 31,
+      "max_edge_stretch": 4.21,
+      "p99_edge_stretch": 1.294,
+      "endpoint_vertex_rms": 0.00011,
+      "sampled_floor_min_m": 0.00396,
+      "sampled_floor_max_m": 0.004,
+      "largest_stretched_edge": {
+        "time": 8.177777608235678,
+        "rest_edge_m": 0.0007291143257737586,
+        "posed_edge_m": 0.003069485753253999,
+        "rest_center": [
+          -0.20656,
+          0.70467,
+          0.03124
+        ],
+        "bones": [
+          [
+            "mixamorig:RightUpLeg"
+          ],
+          [
+            "mixamorig:RightUpLeg"
+          ]
+        ]
+      },
+      "hip_translation_span": [
+        0.0,
+        0.011599999852478504,
+        0.0
+      ]
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Numerical checks detect invalid data and extreme deformation, not all visual intersections.",
+    "No cloth or ponytail physics bones in the exported Mixamo rig."
+  ],
+  "engine_validation": {
+    "engine": "Godot 4.6.1",
+    "renderer": "OpenGL Compatibility on Intel Iris Plus",
+    "import_error": 0,
+    "rendered_core_pose_frames": 16,
+    "numerical_pose_samples": 124,
+    "visual_review": "Front, back, both sides, open hands, idle/walk/run/slash poses inspected. No detached limbs or gross mesh explosions observed."
+  }
+}

@@ -270,54 +270,62 @@ static func spawn_archaic_cauldron(parent: Node3D, node_name: String, pos_3d: Ve
 		var st: SurfaceTool = SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3.ZERO, Vector3(0.0, 0.22, 0.0), 1.05, 0.96, 8, COL_STONE_SCULPT_DARK, COL_STONE_SCULPT)
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 0.22, 0.0), Vector3(0.0, 0.42, 0.0), 0.64, 0.58, 8, COL_STONE_SCULPT_DARK, Color(0.26, 0.16, 0.12, TAG_SCULPT))
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 0.36, 0.0), Vector3(0.0, 0.54, 0.0), 0.48, 0.32, 10, COL_EMBER_GLOW, Color(0.95, 0.68, 0.26, TAG_GLOW))
+		# 1) 双层倒角青石方炉台（严格对齐 Master A 炼丹茅棚下方形青石台与柴火炉膛！）
+		SongArchBuilder3D.add_upright_box(st, Vector3(0.0, 0.13, 0.0), Vector3(1.88, 0.26, 1.88), COL_STONE_SCULPT, 0.0, Vector2.ONE, 0.94, 0.56)
+		SongArchBuilder3D.add_upright_box(st, Vector3(0.0, 0.34, 0.0), Vector3(1.24, 0.20, 1.24), COL_STONE_SCULPT_DARK, 0.0, Vector2.ONE, 0.72, 0.60)
+		# 方形炉膛暗槽内壁
+		SongArchBuilder3D.add_upright_box(st, Vector3(0.0, 0.35, 0.48), Vector3(0.56, 0.16, 0.34), Color(0.10, 0.08, 0.07, TAG_SCULPT), 0.0, Vector2.ONE, 0.50, 0.45)
 
+		# 炉膛口交叉干柴 + 克制温润的暖橙炭火芯（绝不过曝成大白团）
+		for s_fire: Vector3 in [Vector3(0.18, 0.31, 0.56), Vector3(-0.16, 0.30, 0.54)]:
+			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, s_fire - Vector3(0.16, 0.03, 0.12), s_fire + Vector3(0.16, 0.04, 0.14), 0.038, 0.032, 6, COL_TIMBER_DARK, COL_TIMBER_WARM)
+		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 0.33, 0.34), Vector3(0.0, 0.50, 0.38), 0.26, 0.14, 9, Color(0.82, 0.34, 0.12, TAG_GLOW), Color(0.94, 0.54, 0.20, TAG_GLOW))
+
+		# 2) 三兽足稳立于方形青石炉台之上（温润赤褐紫铜/古陶包浆）
+		var copper_dark: Color = Color(0.36, 0.20, 0.13, TAG_BRONZE)
+		var copper_warm: Color = Color(0.54, 0.31, 0.19, TAG_BRONZE)
+		var copper_rim: Color = Color(0.64, 0.39, 0.24, TAG_BRONZE)
 		for li: int in range(3):
 			var la: float = float(li) * TAU / 3.0 + 0.52
-			var foot_p: Vector3 = Vector3(cos(la) * 0.58, 0.22, sin(la) * 0.58)
-			var knee_p: Vector3 = Vector3(cos(la) * 0.66, 0.56, sin(la) * 0.66)
-			var hip_p: Vector3 = Vector3(cos(la) * 0.48, 0.86, sin(la) * 0.48)
-			SongBotanyBuilder3D.add_bezier_branch_to_st(st, foot_p, knee_p, hip_p, 0.085, 0.15, 8, 4, COL_BRONZE_GILT, COL_BRONZE_BODY)
+			var foot_p: Vector3 = Vector3(cos(la) * 0.46, 0.42, sin(la) * 0.46)
+			var knee_p: Vector3 = Vector3(cos(la) * 0.54, 0.66, sin(la) * 0.54)
+			var hip_p: Vector3 = Vector3(cos(la) * 0.42, 0.90, sin(la) * 0.42)
+			SongBotanyBuilder3D.add_bezier_branch_to_st(st, foot_p, knee_p, hip_p, 0.075, 0.13, 8, 4, copper_dark, copper_warm)
 
+		# 3) 古朴厚重梨形赤铜丹炉（对齐 Master A 暖赤铜陶包浆！）
 		var prof: Array[Vector2] = [
-			Vector2(0.05, 0.68),
-			Vector2(0.46, 0.76),
-			Vector2(0.68, 0.98),
-			Vector2(0.72, 1.22),
-			Vector2(0.66, 1.42),
-			Vector2(0.52, 1.56),
-			Vector2(0.62, 1.66),
-			Vector2(0.56, 1.72),
-			Vector2(0.44, 1.92),
-			Vector2(0.22, 2.08),
-			Vector2(0.06, 2.18),
-			Vector2(0.11, 2.28),
-			Vector2(0.01, 2.38),
+			Vector2(0.06, 0.72),
+			Vector2(0.44, 0.80),
+			Vector2(0.62, 1.02),
+			Vector2(0.64, 1.24),
+			Vector2(0.56, 1.46),
+			Vector2(0.44, 1.66),
+			Vector2(0.48, 1.74),
+			Vector2(0.42, 1.82),
+			Vector2(0.36, 1.98),
+			Vector2(0.18, 2.10),
+			Vector2(0.08, 2.18),
 		]
 		var pcols: Array[Color] = [
-			COL_BRONZE_BODY,
-			COL_BRONZE_BODY,
-			COL_BRONZE_PATINA,
-			COL_BRONZE_GILT,
-			COL_BRONZE_BODY,
-			COL_BRONZE_PATINA,
-			COL_BRONZE_GILT,
-			COL_BRONZE_BODY,
-			COL_BRONZE_PATINA,
-			COL_BRONZE_BODY,
-			COL_BRONZE_GILT,
-			COL_BRONZE_GILT,
-			COL_BRONZE_GILT,
+			copper_dark.darkened(0.15),
+			Color(0.62, 0.34, 0.18, TAG_BRONZE),
+			copper_warm,
+			copper_warm,
+			copper_dark,
+			copper_dark,
+			copper_rim,
+			copper_dark,
+			copper_warm,
+			copper_rim,
+			copper_dark,
 		]
-		add_lathe_profile_to_st(st, Vector3.ZERO, prof, 18, pcols)
+		add_lathe_profile_to_st(st, Vector3.ZERO, prof, 20, pcols)
 
 		for sgn_e: float in [-1.0, 1.0]:
-			var e_b0: Vector3 = Vector3(sgn_e * 0.56, 1.62, -0.10)
-			var e_top: Vector3 = Vector3(sgn_e * 0.72, 1.98, 0.0)
-			var e_b1: Vector3 = Vector3(sgn_e * 0.56, 1.62, 0.10)
-			SongBotanyBuilder3D.add_bezier_branch_to_st(st, e_b0, e_top, e_b1, 0.055, 0.055, 7, 5, COL_BRONZE_GILT, COL_BRONZE_GILT)
+			var e_b0: Vector3 = Vector3(sgn_e * 0.52, 1.38, -0.09)
+			var e_top: Vector3 = Vector3(sgn_e * 0.68, 1.74, 0.0)
+			var e_b1: Vector3 = Vector3(sgn_e * 0.52, 1.38, 0.09)
+			SongBotanyBuilder3D.add_bezier_branch_to_st(st, e_b0, e_top, e_b1, 0.048, 0.048, 7, 5, copper_warm, copper_rim)
 		mesh_c = st.commit()
 		_prop_mesh_cache["archaic_cauldron"] = mesh_c
 
@@ -327,10 +335,11 @@ static func spawn_archaic_cauldron(parent: Node3D, node_name: String, pos_3d: Ve
 	mi.mesh = mesh_c
 	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
 	parent.add_child(mi)
+	SongArchBuilder3D.spawn_contact_shadow_skirt_node(mi, Vector2(1.90, 1.90), 0.46, Vector3.ZERO, 0.88)
 	return mi
 
 
-## ==================== 5. 古篆符文引灵石碑（仰覆莲座 + 宽扁沧桑石碑 + 碑首螭顶 + 嵌刻青玉符文） ====================
+## ==================== 5. 古篆符文引灵石碑（仰覆莲座 + 宽扁沧桑石碑 + 碑首螭顶 + 温润青玉嵌刻符文） ====================
 
 static func spawn_spirit_stele(parent: Node3D, node_name: String, pos_3d: Vector3, lit: bool = true) -> MeshInstance3D:
 	if DisplayServer.get_name() == "headless":
@@ -357,14 +366,14 @@ static func spawn_spirit_stele(parent: Node3D, node_name: String, pos_3d: Vector
 			0.44, 0.44, 10, COL_STONE_SCULPT, COL_STONE_SCULPT_DARK
 		)
 
-		var rune_c: Color = COL_JADE_GLOW if lit else Color(0.24, 0.36, 0.36, TAG_SCULPT)
+		var rune_c: Color = Color(0.42, 0.68, 0.58, TAG_GLOW) if lit else Color(0.24, 0.36, 0.36, TAG_SCULPT)
 		for sz_r: float in [-0.142, 0.142]:
-			SongArchBuilder3D.add_upright_box(st, Vector3(0.0, 1.52, sz_r), Vector3(0.05, 1.16, 0.02), rune_c)
+			SongArchBuilder3D.add_upright_box(st, Vector3(0.0, 1.52, sz_r), Vector3(0.042, 1.12, 0.02), rune_c)
 			for ri: int in range(4):
 				var ry: float = 1.06 + float(ri) * 0.28
-				var rw: float = 0.28 if (ri % 2 == 0) else 0.20
-				SongArchBuilder3D.add_upright_box(st, Vector3(0.0, ry, sz_r), Vector3(rw, 0.045, 0.02), rune_c)
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 1.98, sz_r - 0.01), Vector3(0.0, 1.98, sz_r + 0.01), 0.11, 0.11, 8, rune_c, rune_c)
+				var rw: float = 0.26 if (ri % 2 == 0) else 0.18
+				SongArchBuilder3D.add_upright_box(st, Vector3(0.0, ry, sz_r), Vector3(rw, 0.038, 0.02), rune_c)
+			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 1.98, sz_r - 0.01), Vector3(0.0, 1.98, sz_r + 0.01), 0.095, 0.095, 8, rune_c, rune_c)
 		mesh_s = st.commit()
 		_prop_mesh_cache[skey] = mesh_s
 
@@ -374,6 +383,7 @@ static func spawn_spirit_stele(parent: Node3D, node_name: String, pos_3d: Vector
 	mi.mesh = mesh_s
 	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
 	parent.add_child(mi)
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(mi, 1.18, 0.85, Vector3.ZERO)
 	return mi
 
 

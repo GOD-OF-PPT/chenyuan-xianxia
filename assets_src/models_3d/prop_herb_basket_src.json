@@ -1,0 +1,20 @@
+{
+  "asset": "project/assets/models_3d/prop_herb_basket.glb",
+  "generator_tool": "Blender 4.0.2 Headless Python API (bmesh + Solidify + Bevel + Catmull-Clark Subsurf + 40-Ray BVHTree Contact AO)",
+  "builder_scripts": [
+    "assets_src/models_3d/build_actor_cast_blender.py",
+    "assets_src/models_3d/bmesh_craft_kit.py",
+    "assets_src/models_3d/gu_head_hair_blender.py"
+  ],
+  "vertex_color_channels": {
+    "R": "40-ray golden-spiral hemisphere BVH ambient/contact occlusion",
+    "G": "Dihedral ridge curvature + anatomical wear zones",
+    "B": "Gravity-aligned Jiangnan rain dampness & hem dust gradient",
+    "A": "1.0"
+  },
+  "specification": "Woven Bamboo Medicinal Herb Basket (双层竹篾篮身、卷边提梁与灵草簇; Solidify+Bevel+40-ray BVH AO)",
+  "generated_date": "2026-12-02",
+  "byte_size": 176420,
+  "sha256": "33150b430d40f39bfb7ec40cc4e508d86bf025bc8d7ab040512cccab163d51d2",
+  "license": "Original Procedural 3D Sculpt & Physical AO Bake (CC0 / First-Party Commercial)"
+}

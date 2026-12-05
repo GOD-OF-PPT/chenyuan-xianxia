@@ -113,231 +113,231 @@ static func _draw_capsule_seg(
 				_blend_px(img, px, py, Color(col.r, col.g, col.b, col.a * cov))
 
 
-## ==================== 1. 古樟团簇枝叶透贴图 (192x192) ====================
+## ==================== 保覆盖率 Alpha Mipmap 加载器（AB-12 / TA-07） ====================
+## 读取离线 EDT 颜色外扩（RGB Color-Dilated）的 512×512 植物透贴，逐级重缩放 Mipmap Alpha 通道，
+## 确保镜头拉远或缩小时树叶、竹叶、柳丝覆盖率恒定，绝不断线、变稀或泛黑/白毛边！
+
+static func _load_coverage_preserving_foliage_tex(cache_key: String, res_path: String, alpha_ref: float = 0.38) -> Texture2D:
+	if is_headless():
+		return null
+	if _tex_cache.has(cache_key):
+		return _tex_cache[cache_key] as Texture2D
+	if not ResourceLoader.exists(res_path):
+		return null
+	var src_tex: Texture2D = load(res_path) as Texture2D
+	if src_tex == null:
+		return null
+	var img: Image = src_tex.get_image()
+	if img == null:
+		return null
+	if img.is_compressed():
+		img.decompress()
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+
+	var w0: int = img.get_width()
+	var h0: int = img.get_height()
+	var mip_cnt: int = img.get_mipmap_count()
+	var data: PackedByteArray = img.get_data()
+	var thresh_u8: int = int(round(alpha_ref * 255.0))
+
+	# 计算 Mip 0 基准覆盖率（采样步长 2 极速统计）
+	var m0_end: int = img.get_mipmap_offset(1) if mip_cnt >= 1 else data.size()
+	var pass0: int = 0
+	var tot0: int = 0
+	var idx0: int = 3
+	while idx0 < m0_end:
+		tot0 += 1
+		if data[idx0] >= thresh_u8:
+			pass0 += 1
+		idx0 += 8
+	var target_cov: float = float(pass0) / float(maxi(1, tot0))
+
+	# 逐级二分求解 Alpha 增益 k，使各级 Mipmap 在剪裁阈值处的叶片覆盖率与 Mip 0 一致
+	for m: int in range(1, mip_cnt + 1):
+		var off_s: int = img.get_mipmap_offset(m)
+		var off_e: int = img.get_mipmap_offset(m + 1) if m < mip_cnt else data.size()
+		var n_px: int = (off_e - off_s) >> 2
+		if n_px <= 0:
+			continue
+		var lo_k: float = 1.0
+		var hi_k: float = 2.65
+		for _it: int in range(7):
+			var mid_k: float = (lo_k + hi_k) * 0.5
+			var req_a: int = int(ceil(float(thresh_u8) / mid_k))
+			var hit: int = 0
+			var p_i: int = off_s + 3
+			while p_i < off_e:
+				if data[p_i] >= req_a:
+					hit += 1
+				p_i += 4
+			var cov_m: float = float(hit) / float(n_px)
+			if cov_m < target_cov:
+				lo_k = mid_k
+			else:
+				hi_k = mid_k
+		var best_k: float = (lo_k + hi_k) * 0.5
+		var w_i: int = off_s + 3
+		while w_i < off_e:
+			data[w_i] = mini(255, int(round(float(data[w_i]) * best_k)))
+			w_i += 4
+
+	var out_img: Image = Image.create_from_data(w0, h0, true, Image.FORMAT_RGBA8, data)
+	var out_tex: ImageTexture = ImageTexture.create_from_image(out_img)
+	_tex_cache[cache_key] = out_tex
+	return out_tex
+
+
+## ==================== 1. 古樟团簇枝叶透贴图 (512x512 保覆盖率 Mipmap) ====================
 
 static func get_camphor_foliage_tex() -> Texture2D:
-	if is_headless():
-		return null
-	if _tex_cache.has("camphor_foliage"):
-		return _tex_cache["camphor_foliage"] as Texture2D
-
-	var sz: int = 192
-	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGBA8)
-	img.fill(Color(0.0, 0.0, 0.0, 0.0))
-
-	# 1) 先铺设三团不对称青绿水墨内景底色柔云（彻底消除单张树叶黑框拼贴感，令相邻叶团浑然一体！）
-	var lobes: Array[Vector3] = [
-		Vector3(68.0, 108.0, 44.0),
-		Vector3(124.0, 104.0, 42.0),
-		Vector3(95.0, 74.0, 46.0),
-	]
-	for py: int in range(16, sz - 12):
-		for px: int in range(12, sz - 12):
-			var p: Vector2 = Vector2(float(px) + 0.5, float(py) + 0.5)
-			var d_min: float = 999.0
-			for lb: Vector3 in lobes:
-				var d_l: float = (p - Vector2(lb.x, lb.y)).length() / lb.z
-				d_min = minf(d_min, d_l)
-			if d_min < 0.96:
-				var cov: float = pow(clampf(1.0 - d_min, 0.0, 1.0), 0.72) * 0.92
-				var y_t: float = clampf(1.0 - float(py - 28) / 128.0, 0.0, 1.0)
-				var base_c: Color = Color(0.12, 0.23, 0.20).lerp(Color(0.22, 0.39, 0.32), y_t)
-				img.set_pixel(px, py, Color(base_c.r, base_c.g, base_c.b, cov))
-
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 60109
-
-	# 2) 三簇不对称斜出宋画樟树枝叶（破除菊花放射对称感！内层柔和无硬黑框，仅外缘保留清雅水墨叶尖）
-	for lobe_i: int in range(lobes.size()):
-		var lb_c: Vector2 = Vector2(lobes[lobe_i].x, lobes[lobe_i].y)
-		var main_ang: float = -2.35 if lobe_i == 0 else (-0.78 if lobe_i == 1 else -1.57)
-		for layer_i: int in range(2):
-			var cnt: int = 12 if layer_i == 0 else 10
-			var lit_c: Color = Color(0.19, 0.35, 0.29) if layer_i == 0 else Color(0.29, 0.49, 0.39)
-			var shd_c: Color = lit_c.darkened(0.20)
-			var soft_edge: Color = lit_c.darkened(0.36)
-			for li: int in range(cnt):
-				var spread: float = (float(li) / float(cnt - 1) - 0.5) * 2.55 + rng.randf_range(-0.22, 0.22)
-				var ang: float = main_ang + spread
-				var out_dir: Vector2 = Vector2(cos(ang), sin(ang))
-				var r_off: float = rng.randf_range(10.0, 28.0) - float(layer_i) * 4.0
-				var l_base: Vector2 = lb_c + out_dir * r_off + Vector2(rng.randf_range(-6.0, 6.0), rng.randf_range(-5.0, 5.0))
-				var llen: float = rng.randf_range(26.0, 38.0) - float(layer_i) * 3.0
-				var lhw: float = rng.randf_range(8.2, 11.4)
-				_draw_lance_leaf(img, l_base, out_dir, llen, lhw, lit_c, shd_c, soft_edge, rng.randf_range(-0.28, 0.28))
-
-	img.generate_mipmaps()
-	var tex: ImageTexture = ImageTexture.create_from_image(img)
-	_tex_cache["camphor_foliage"] = tex
-	return tex
+	return _load_coverage_preserving_foliage_tex("camphor_foliage_512", "res://assets/world_3d/tex_foliage_camphor_512.png", 0.38)
 
 
-## ==================== 2. 江南烟雨垂柳丝绦透贴图 (192x224) ====================
+## ==================== 2. 江南烟雨垂柳丝绦透贴图 (512x512 保覆盖率 Mipmap) ====================
 
 static func get_willow_frond_tex() -> Texture2D:
-	if is_headless():
-		return null
-	if _tex_cache.has("willow_frond"):
-		return _tex_cache["willow_frond"] as Texture2D
-
-	var img: Image = Image.create(192, 224, true, Image.FORMAT_RGBA8)
-	img.fill(Color(0.0, 0.0, 0.0, 0.0))
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 60217
-	var ink_edge: Color = Color(0.08, 0.15, 0.13, 1.0)
-
-	for si: int in range(9):
-		var sx0: float = 24.0 + float(si) * 18.0 + rng.randf_range(-4.0, 4.0)
-		var sway: float = sin(float(si) * 0.8 + 0.4) * 16.0 + 8.0
-		var strand_len: float = rng.randf_range(148.0, 198.0)
-		var prev_p: Vector2 = Vector2(sx0, 8.0)
-		for seg: int in range(1, 9):
-			var tf: float = float(seg) / 8.0
-			var cur_p: Vector2 = Vector2(sx0 + sway * tf * tf, 8.0 + strand_len * tf)
-			_draw_capsule_seg(img, prev_p, cur_p, lerpf(1.2, 0.55, tf), lerpf(1.1, 0.45, tf), Color(0.22, 0.34, 0.24, 0.92))
-			# 沿柳丝两侧对生细长柳叶
-			var side_sign: float = 1.0 if (seg % 2 == 0) else -1.0
-			var l_dir: Vector2 = Vector2(side_sign * 0.46 + 0.10, 0.88).normalized()
-			var lit_w: Color = Color(0.28, 0.50, 0.39) if (si % 2 == 0) else Color(0.34, 0.56, 0.43)
-			_draw_lance_leaf(img, prev_p, l_dir, rng.randf_range(19.0, 26.0), 3.4, lit_w, lit_w.darkened(0.22), ink_edge, side_sign * 0.22)
-			if seg < 7:
-				var l_dir2: Vector2 = Vector2(-side_sign * 0.40 + 0.08, 0.91).normalized()
-				_draw_lance_leaf(img, prev_p.lerp(cur_p, 0.52), l_dir2, rng.randf_range(17.0, 24.0), 3.1, lit_w.darkened(0.08), lit_w.darkened(0.26), ink_edge, -side_sign * 0.18)
-			prev_p = cur_p
-
-	img.generate_mipmaps()
-	var tex: ImageTexture = ImageTexture.create_from_image(img)
-	_tex_cache["willow_frond"] = tex
-	return tex
+	return _load_coverage_preserving_foliage_tex("willow_frond_512", "res://assets/world_3d/tex_foliage_willow_512.png", 0.36)
 
 
-## ==================== 3. 潇湘修竹个字叶簇透贴图 (192x192) ====================
+## ==================== 3. 潇湘修竹个字叶簇透贴图 (512x512 保覆盖率 Mipmap) ====================
 
 static func get_bamboo_sprig_tex() -> Texture2D:
-	if is_headless():
-		return null
-	if _tex_cache.has("bamboo_sprig"):
-		return _tex_cache["bamboo_sprig"] as Texture2D
-
-	var img: Image = Image.create(192, 192, true, Image.FORMAT_RGBA8)
-	img.fill(Color(0.0, 0.0, 0.0, 0.0))
-	var root_p: Vector2 = Vector2(96.0, 24.0)
-	var ink_edge: Color = Color(0.06, 0.13, 0.11, 1.0)
-
-	# 细竹小枝
-	_draw_capsule_seg(img, root_p, Vector2(92.0, 96.0), 1.6, 0.9, Color(0.20, 0.34, 0.26, 0.95))
-	_draw_capsule_seg(img, Vector2(94.0, 56.0), Vector2(54.0, 98.0), 1.2, 0.7, Color(0.20, 0.34, 0.26, 0.95))
-	_draw_capsule_seg(img, Vector2(93.0, 64.0), Vector2(138.0, 102.0), 1.2, 0.7, Color(0.20, 0.34, 0.26, 0.95))
-
-	# 经典宋画“介字/个字”三组修竹剑叶，叶尖劲峭下垂
-	var hubs: Array[Vector2] = [Vector2(56.0, 92.0), Vector2(136.0, 96.0), Vector2(92.0, 88.0)]
-	var angles_list: Array[Array] = [
-		[1.18, 1.56, 1.98, 2.34],
-		[0.82, 1.22, 1.62, 1.96],
-		[1.04, 1.38, 1.72, 2.08, 1.54],
-	]
-	for hi: int in range(hubs.size()):
-		var hub: Vector2 = hubs[hi]
-		var angs: Array = angles_list[hi]
-		for ai: int in range(angs.size()):
-			var a_rad: float = float(angs[ai])
-			var d: Vector2 = Vector2(cos(a_rad), sin(a_rad))
-			var lit_b: Color = Color(0.26, 0.48, 0.38) if (ai % 2 == 0) else Color(0.19, 0.38, 0.31)
-			var llen: float = 68.0 if ai == 1 or ai == 2 else 54.0
-			_draw_lance_leaf(img, hub, d, llen, 5.2, lit_b, lit_b.darkened(0.24), ink_edge, 0.16 if d.x >= 0.0 else -0.16)
-
-	img.generate_mipmaps()
-	var tex: ImageTexture = ImageTexture.create_from_image(img)
-	_tex_cache["bamboo_sprig"] = tex
-	return tex
+	return _load_coverage_preserving_foliage_tex("bamboo_sprig_512", "res://assets/world_3d/tex_foliage_bamboo_512.png", 0.38)
 
 
-## ==================== 4. 武侠人物五官神态 UV 贴图 (256x256) ====================
-## 头部椭球 UV 约定：UV.x = 0.5 为正面鼻梁中轴，UV.y = 0.0 头顶，UV.y = 0.50 眼轴，UV.y = 1.0 下颌底
+## ==================== 4. 武侠人物五官神态 UV 贴图 (512x512 超精工笔版) ====================
+## 头部骨相曲面 UV 约定：UV.x = 0.5 为正面鼻梁中轴，UV.y = 0.0 头顶，UV.y = 0.48 眼轴，UV.y = 1.0 下颌底
 
 static func get_wuxia_face_tex(profile_key: String, skin_base: Color, brow_style: String = "sword") -> Texture2D:
 	if is_headless():
 		return null
-	var ckey: String = "face_" + profile_key
+	var ckey: String = "face_v070_512_" + profile_key
 	if _tex_cache.has(ckey):
 		return _tex_cache[ckey] as Texture2D
 
-	var sz: int = 256
+	var sz: int = 512
 	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGBA8)
-	var warm_cheek: Color = skin_base.lerp(Color(0.86, 0.54, 0.48), 0.20)
-	var jaw_shade: Color = skin_base.darkened(0.11)
+	var warm_cheek: Color = skin_base.lerp(Color(0.88, 0.52, 0.46), 0.22)
+	var jaw_shade: Color = skin_base.darkened(0.10)
+	var s: float = float(sz) / 256.0
 
-	# 温润瓷肌底色（全图纯肤色无黑边，侧脸与下颌自然柔影，面颊微润气色）
+	# 温润羊脂白玉瓷肌底色 + 颧颊绯晕 + 眼窝与下颌柔影
 	for y: int in range(sz):
 		var v: float = float(y) / float(sz - 1)
 		for x: int in range(sz):
 			var u: float = float(x) / float(sz - 1)
 			var side_d: float = absf(u - 0.5) * 2.0
-			var c: Color = skin_base.lerp(jaw_shade, clampf(pow(side_d, 1.35) * 0.55 + maxf(0.0, v - 0.72) * 1.15, 0.0, 0.75))
-			var d_l_cheek: float = Vector2((u - 0.37) * 1.35, v - 0.57).length()
-			var d_r_cheek: float = Vector2((u - 0.63) * 1.35, v - 0.57).length()
-			var blush: float = clampf(1.0 - minf(d_l_cheek, d_r_cheek) / 0.13, 0.0, 1.0)
-			c = c.lerp(warm_cheek, blush * (0.52 if brow_style == "willow" else 0.22))
+			var c: Color = skin_base.lerp(jaw_shade, clampf(pow(side_d, 1.48) * 0.48 + maxf(0.0, v - 0.75) * 1.02, 0.0, 0.68))
+			var d_l_cheek: float = Vector2((u - 0.35) * 1.25, v - 0.58).length()
+			var d_r_cheek: float = Vector2((u - 0.65) * 1.25, v - 0.58).length()
+			var blush: float = clampf(1.0 - minf(d_l_cheek, d_r_cheek) / 0.14, 0.0, 1.0)
+			c = c.lerp(warm_cheek, blush * (0.54 if brow_style == "willow" else 0.20))
 			img.set_pixel(x, y, Color(c.r, c.g, c.b, 1.0))
 
-	var brow_col: Color = Color(0.10, 0.11, 0.13, 0.98)
+	var brow_col: Color = Color(0.08, 0.09, 0.11, 0.99)
 	if brow_style == "elder":
-		brow_col = Color(0.78, 0.77, 0.74, 0.98)
+		brow_col = Color(0.82, 0.81, 0.78, 0.99)
 
-	# 俊朗剑眉 / 婉约远山眉（比例舒展大气，远近视角皆神采奕奕）
-	var brow_tilt: float = -10.5 if brow_style == "sword" else (-3.5 if brow_style == "willow" else 2.5)
-	var brow_r_in: float = 3.5 if brow_style != "willow" else 2.2
-	var brow_r_out: float = 1.5 if brow_style != "willow" else 1.1
-	_draw_capsule_seg(img, Vector2(114.0, 99.0), Vector2(80.0, 99.0 + brow_tilt), brow_r_in, brow_r_out, brow_col)
-	_draw_capsule_seg(img, Vector2(142.0, 99.0), Vector2(176.0, 99.0 + brow_tilt), brow_r_in, brow_r_out, brow_col)
+	# 1) 宋画工笔分丝折锋剑眉（主墨骨 + 眉头 5 根斜立细毫 + 眉梢入鬓飞白锋尖，黄金上庭 y ≈ 110）
+	var brow_tilt: float = -12.5 if brow_style == "sword" else (-3.2 if brow_style == "willow" else 3.0)
+	var b_thick: float = (2.8 if brow_style != "willow" else 1.9) * s
+	for side_b: int in [-1, 1]:
+		var sb: float = float(side_b)
+		var bx0: float = (128.0 + sb * 13.5) * s
+		var bx1: float = (128.0 + sb * 35.5) * s
+		var bx2: float = (128.0 + sb * 56.5) * s
+		var by0: float = 112.5 * s
+		var by1: float = (108.5 + brow_tilt * 0.55) * s
+		var by2: float = (111.5 + brow_tilt) * s
+		_draw_capsule_seg(img, Vector2(bx0, by0), Vector2(bx1, by1), b_thick * 0.86, b_thick, brow_col)
+		_draw_capsule_seg(img, Vector2(bx1, by1), Vector2(bx2, by2), b_thick * 0.92, 0.55 * s, brow_col)
+		for hi: int in range(5):
+			var ht: float = float(hi) / 4.0
+			var hx: float = lerpf(bx0 - sb * 1.2 * s, bx0 + sb * 7.8 * s, ht)
+			var hy: float = lerpf(by0 + 1.6 * s, by0 + 0.3 * s, ht)
+			_draw_capsule_seg(img, Vector2(hx, hy), Vector2(hx + sb * 3.0 * s, hy - 3.8 * s), 0.55 * s, 0.22 * s, Color(brow_col.r, brow_col.g, brow_col.b, 0.82))
 
-	# 国风三渲二清隽双眸：饱满杏仁眼白 -> 琥珀青墨渐变虹膜 -> 深邃瞳仁 -> 星目双高光 -> 飞梢浓墨上眼线
-	for side: int in [-1, 1]:
-		var cx: float = 128.0 + float(side) * 26.0
-		var cy: float = 122.0
-		# 眼白底
-		_draw_capsule_seg(img, Vector2(cx - 10.5, cy + 0.8), Vector2(cx + 10.5, cy - 0.8), 6.2, 5.8, Color(0.95, 0.95, 0.94, 0.98))
-		# 虹膜外圈 + 下缘通透微光 + 纯黑瞳孔
-		var iris_outer: Color = Color(0.16, 0.22, 0.24, 0.99) if brow_style != "willow" else Color(0.20, 0.17, 0.15, 0.99)
-		var iris_glow: Color = Color(0.38, 0.56, 0.54, 0.95) if brow_style != "willow" else Color(0.46, 0.36, 0.28, 0.95)
-		_draw_capsule_seg(img, Vector2(cx, cy - 0.6), Vector2(cx, cy + 1.0), 6.0, 6.0, iris_outer)
-		_draw_capsule_seg(img, Vector2(cx - 1.5, cy + 2.4), Vector2(cx + 1.5, cy + 2.4), 2.8, 2.8, iris_glow)
-		_draw_capsule_seg(img, Vector2(cx, cy - 0.2), Vector2(cx, cy + 0.3), 3.1, 3.1, Color(0.05, 0.05, 0.07, 1.0))
-		# 左上主星光 + 右下副高光
-		_draw_capsule_seg(img, Vector2(cx - 2.2, cy - 2.4), Vector2(cx - 2.0, cy - 2.2), 1.9, 1.9, Color(0.99, 0.99, 1.0, 1.0))
-		_draw_capsule_seg(img, Vector2(cx + 2.2, cy + 2.0), Vector2(cx + 2.2, cy + 2.0), 1.0, 1.0, Color(0.94, 0.97, 0.98, 0.88))
-		# 工笔飞梢上眼线
-		var inner_x: float = cx - float(side) * 12.0
-		var outer_x: float = cx + float(side) * 14.2
-		_draw_capsule_seg(img, Vector2(inner_x, cy + 1.8), Vector2(cx, cy - 5.6), 1.6, 2.7, Color(0.06, 0.06, 0.08, 1.0))
-		_draw_capsule_seg(img, Vector2(cx, cy - 5.6), Vector2(outer_x, cy - 3.0), 2.7, 1.2, Color(0.06, 0.06, 0.08, 1.0))
-		# 下眼睑清淡卧蚕线
-		_draw_capsule_seg(img, Vector2(cx - 5.0, cy + 6.6), Vector2(cx + 5.5, cy + 6.0), 0.9, 0.8, jaw_shade.darkened(0.16))
-
-	# 秀挺鼻梁高光与微巧鼻尖影
-	_draw_capsule_seg(img, Vector2(128.0, 122.0), Vector2(128.0, 149.0), 1.5, 2.0, skin_base.lightened(0.11))
-	_draw_capsule_seg(img, Vector2(126.2, 152.5), Vector2(129.8, 152.5), 1.5, 1.5, jaw_shade.darkened(0.18))
-
-	# 角色专属神态气韵点缀：沈清禾眉心朱砂梅花花钿、耆老慈祥法令纹、竹林匪修刀疤、裴照金眸剑眉
+	# 2) 512px 宝玉级放射虹膜修长瑞凤双眸（眼轴黄金中位 cy = 138.5 * s，开阔有神！）
+	var iris_top: Color = Color(0.08, 0.15, 0.21, 1.0)
+	var iris_bot: Color = Color(0.38, 0.69, 0.67, 0.99)
 	if profile_key == "shen_qinghe":
-		var hd_c: Color = Color(0.76, 0.22, 0.20, 0.94)
-		_draw_capsule_seg(img, Vector2(128.0, 91.0), Vector2(128.0, 97.5), 2.1, 1.5, hd_c)
-		_draw_capsule_seg(img, Vector2(124.2, 94.0), Vector2(125.6, 95.0), 1.4, 1.2, hd_c)
-		_draw_capsule_seg(img, Vector2(131.8, 94.0), Vector2(130.4, 95.0), 1.4, 1.2, hd_c)
+		iris_top = Color(0.11, 0.20, 0.17, 1.0)
+		iris_bot = Color(0.38, 0.68, 0.54, 0.98)
+	elif profile_key == "pei_zhao":
+		iris_top = Color(0.24, 0.16, 0.09, 1.0)
+		iris_bot = Color(0.76, 0.56, 0.24, 0.98)
 	elif brow_style == "elder":
-		var wr_c: Color = jaw_shade.darkened(0.14)
-		_draw_capsule_seg(img, Vector2(109.0, 152.0), Vector2(103.0, 171.0), 1.0, 0.7, wr_c)
-		_draw_capsule_seg(img, Vector2(147.0, 152.0), Vector2(153.0, 171.0), 1.0, 0.7, wr_c)
-		_draw_capsule_seg(img, Vector2(82.0, 122.0), Vector2(74.0, 126.0), 0.9, 0.6, wr_c)
-		_draw_capsule_seg(img, Vector2(174.0, 122.0), Vector2(182.0, 126.0), 0.9, 0.6, wr_c)
-	elif profile_key == "bamboo_rogue" or profile_key == "enemy_rogue_cultivator":
-		_draw_capsule_seg(img, Vector2(148.0, 134.0), Vector2(166.0, 154.0), 1.2, 0.9, Color(0.58, 0.30, 0.28, 0.80))
+		iris_top = Color(0.18, 0.17, 0.16, 1.0)
+		iris_bot = Color(0.44, 0.42, 0.38, 0.96)
 
-	# 清雅唇线
-	var lip_col: Color = Color(0.76, 0.35, 0.34, 0.94) if brow_style == "willow" else Color(0.64, 0.43, 0.40, 0.86)
-	_draw_capsule_seg(img, Vector2(117.5, 170.0), Vector2(128.0, 168.8), 1.4, 2.1, lip_col)
-	_draw_capsule_seg(img, Vector2(128.0, 168.8), Vector2(138.5, 170.0), 2.1, 1.4, lip_col)
-	_draw_capsule_seg(img, Vector2(121.0, 172.2), Vector2(135.0, 172.2), 1.5, 1.5, lip_col.lightened(0.09))
+	for side: int in [-1, 1]:
+		var sd: float = float(side)
+		var cx: float = (128.0 + sd * 27.5) * s
+		var cy: float = 138.5 * s
+		# 双眼皮清秀深褶线
+		_draw_capsule_seg(img, Vector2(cx - sd * 11.2 * s, cy - 10.2 * s), Vector2(cx + sd * 13.8 * s, cy - 8.8 * s), 0.72 * s, 0.52 * s, jaw_shade.darkened(0.30))
+		# 澄澈修长眼白
+		_draw_capsule_seg(img, Vector2(cx - 13.0 * s, cy + 0.8 * s), Vector2(cx + 13.0 * s, cy - 0.8 * s), 8.8 * s, 8.2 * s, Color(0.96, 0.96, 0.95, 0.99))
+		_draw_capsule_seg(img, Vector2(cx - 11.5 * s, cy - 4.6 * s), Vector2(cx + 11.5 * s, cy - 5.0 * s), 3.2 * s, 3.0 * s, Color(0.83, 0.86, 0.89, 0.55))
+		# 虹膜角膜缘 + 主体 + 宝石月牙 + 14道放射虹膜晶丝
+		_draw_capsule_seg(img, Vector2(cx, cy - 0.6 * s), Vector2(cx, cy + 1.2 * s), 8.4 * s, 8.4 * s, iris_top.darkened(0.26))
+		_draw_capsule_seg(img, Vector2(cx, cy - 0.5 * s), Vector2(cx, cy + 1.2 * s), 7.5 * s, 7.5 * s, iris_top)
+		_draw_capsule_seg(img, Vector2(cx - 2.4 * s, cy + 3.1 * s), Vector2(cx + 2.4 * s, cy + 3.1 * s), 4.5 * s, 4.5 * s, iris_bot)
+		for ri: int in range(14):
+			var ra: float = float(ri) / 14.0 * TAU
+			var r_dir: Vector2 = Vector2(cos(ra), sin(ra))
+			var spk_c: Color = iris_bot.lightened(0.15) if sin(ra) > 0.0 else iris_top.lightened(0.18)
+			_draw_capsule_seg(img, Vector2(cx, cy + 0.3 * s) + r_dir * (3.6 * s), Vector2(cx, cy + 0.3 * s) + r_dir * (7.1 * s), 0.45 * s, 0.25 * s, Color(spk_c.r, spk_c.g, spk_c.b, 0.68))
+		# 深邃瞳仁 + 左上清亮主星光 + 右下反光点
+		_draw_capsule_seg(img, Vector2(cx, cy - 0.2 * s), Vector2(cx, cy + 0.4 * s), 3.7 * s, 3.7 * s, Color(0.03, 0.04, 0.06, 1.0))
+		_draw_capsule_seg(img, Vector2(cx - 3.1 * s, cy - 3.3 * s), Vector2(cx - 2.5 * s, cy - 2.7 * s), 2.5 * s, 2.2 * s, Color(1.0, 1.0, 1.0, 1.0))
+		_draw_capsule_seg(img, Vector2(cx + 3.2 * s, cy + 3.3 * s), Vector2(cx + 3.2 * s, cy + 3.3 * s), 1.35 * s, 1.35 * s, Color(0.92, 0.98, 1.0, 0.95))
+		# 泪阜点 + 浓墨飞梢上眼线 + 外眼角细睫 + 下睑卧蚕柔线
+		var inner_x: float = cx - sd * 14.6 * s
+		var outer_x: float = cx + sd * 18.2 * s
+		_draw_capsule_seg(img, Vector2(inner_x + sd * 1.5 * s, cy + 2.0 * s), Vector2(inner_x + sd * 2.4 * s, cy + 1.6 * s), 1.2 * s, 1.0 * s, Color(0.76, 0.44, 0.42, 0.78))
+		_draw_capsule_seg(img, Vector2(inner_x, cy + 2.4 * s), Vector2(cx, cy - 8.1 * s), 1.2 * s, 2.4 * s, Color(0.04, 0.05, 0.07, 1.0))
+		_draw_capsule_seg(img, Vector2(cx, cy - 8.1 * s), Vector2(outer_x, cy - 5.2 * s), 2.4 * s, 0.82 * s, Color(0.04, 0.05, 0.07, 1.0))
+		for li: int in range(3):
+			var lx0: float = cx + sd * (9.5 + float(li) * 2.9) * s
+			var ly0: float = cy - (6.4 - float(li) * 0.9) * s
+			_draw_capsule_seg(img, Vector2(lx0, ly0), Vector2(lx0 + sd * 3.6 * s, ly0 - 2.5 * s), 0.55 * s, 0.22 * s, Color(0.05, 0.05, 0.07, 0.92))
+		_draw_capsule_seg(img, Vector2(cx - 7.5 * s, cy + 8.9 * s), Vector2(cx + 8.0 * s, cy + 8.1 * s), 0.72 * s, 0.62 * s, jaw_shade.darkened(0.22))
+
+	# 3) 挺拔山根侧影、高直鼻梁亮泽、悬胆鼻珠底影与双侧鼻翼沟 (y = 135 .. 182 * s)
+	_draw_capsule_seg(img, Vector2(124.8 * s, 134.0 * s), Vector2(123.8 * s, 177.0 * s), 0.95 * s, 1.20 * s, jaw_shade.darkened(0.14))
+	_draw_capsule_seg(img, Vector2(128.0 * s, 136.5 * s), Vector2(128.0 * s, 178.5 * s), 1.50 * s, 2.05 * s, skin_base.lightened(0.13))
+	_draw_capsule_seg(img, Vector2(124.6 * s, 181.5 * s), Vector2(131.4 * s, 181.5 * s), 1.40 * s, 1.40 * s, jaw_shade.darkened(0.26))
+	_draw_capsule_seg(img, Vector2(121.2 * s, 179.0 * s), Vector2(123.0 * s, 181.5 * s), 0.75 * s, 0.85 * s, jaw_shade.darkened(0.22))
+	_draw_capsule_seg(img, Vector2(134.8 * s, 179.0 * s), Vector2(133.0 * s, 181.5 * s), 0.75 * s, 0.85 * s, jaw_shade.darkened(0.22))
+	_draw_capsule_seg(img, Vector2(128.0 * s, 185.0 * s), Vector2(128.0 * s, 198.5 * s), 0.95 * s, 1.15 * s, jaw_shade.darkened(0.09))
+
+	# 4) 角色专属气韵印记
+	if profile_key == "shen_qinghe":
+		var hd_c: Color = Color(0.78, 0.20, 0.18, 0.96)
+		_draw_capsule_seg(img, Vector2(128.0 * s, 98.5 * s), Vector2(128.0 * s, 106.0 * s), 2.3 * s, 1.5 * s, hd_c)
+		_draw_capsule_seg(img, Vector2(123.6 * s, 102.5 * s), Vector2(125.4 * s, 103.8 * s), 1.6 * s, 1.2 * s, hd_c)
+		_draw_capsule_seg(img, Vector2(132.4 * s, 102.5 * s), Vector2(130.6 * s, 103.8 * s), 1.6 * s, 1.2 * s, hd_c)
+	elif brow_style == "elder":
+		var wr_c: Color = jaw_shade.darkened(0.16)
+		_draw_capsule_seg(img, Vector2(108.0 * s, 178.0 * s), Vector2(102.0 * s, 204.0 * s), 1.0 * s, 0.7 * s, wr_c)
+		_draw_capsule_seg(img, Vector2(148.0 * s, 178.0 * s), Vector2(154.0 * s, 204.0 * s), 1.0 * s, 0.7 * s, wr_c)
+	elif profile_key == "bamboo_rogue" or profile_key == "enemy_rogue_cultivator":
+		_draw_capsule_seg(img, Vector2(147.0 * s, 152.0 * s), Vector2(167.0 * s, 176.0 * s), 1.3 * s, 0.9 * s, Color(0.60, 0.28, 0.26, 0.85))
+
+	# 5) 清隽少年薄双唇（黄金下庭 y = 207 .. 213 * s，距下巴尖恰留一指精致颏窝！）
+	var lip_col: Color = Color(0.78, 0.34, 0.33, 0.95) if brow_style == "willow" else Color(0.65, 0.43, 0.40, 0.88)
+	var seam_col: Color = lip_col.darkened(0.35)
+	_draw_capsule_seg(img, Vector2(115.0 * s, 209.5 * s), Vector2(124.8 * s, 206.8 * s), 1.0 * s, 1.75 * s, lip_col)
+	_draw_capsule_seg(img, Vector2(124.8 * s, 206.8 * s), Vector2(128.0 * s, 207.8 * s), 1.75 * s, 1.55 * s, lip_col)
+	_draw_capsule_seg(img, Vector2(128.0 * s, 207.8 * s), Vector2(131.2 * s, 206.8 * s), 1.55 * s, 1.75 * s, lip_col)
+	_draw_capsule_seg(img, Vector2(131.2 * s, 206.8 * s), Vector2(141.0 * s, 209.5 * s), 1.75 * s, 1.0 * s, lip_col)
+	_draw_capsule_seg(img, Vector2(114.6 * s, 210.0 * s), Vector2(128.0 * s, 210.4 * s), 0.55 * s, 0.75 * s, seam_col)
+	_draw_capsule_seg(img, Vector2(128.0 * s, 210.4 * s), Vector2(141.4 * s, 210.0 * s), 0.75 * s, 0.55 * s, seam_col)
+	_draw_capsule_seg(img, Vector2(119.5 * s, 212.5 * s), Vector2(136.5 * s, 212.5 * s), 1.75 * s, 1.75 * s, lip_col.lightened(0.08))
+	_draw_capsule_seg(img, Vector2(125.5 * s, 212.2 * s), Vector2(130.5 * s, 212.2 * s), 0.90 * s, 0.90 * s, Color(0.96, 0.86, 0.84, 0.55))
 
 	img.generate_mipmaps()
 	var tex: ImageTexture = ImageTexture.create_from_image(img)
@@ -500,4 +500,57 @@ static func get_ink_slash_tex() -> Texture2D:
 	var tex: ImageTexture = ImageTexture.create_from_image(img)
 	_tex_cache["ink_slash_brush"] = tex
 	return tex
+
+
+## ==================== 7. 宋明云鹤菱格提花织锦与微凹凸丝纹贴图 (256x256 无缝平铺) ====================
+## R = 祥云回纹提花亮丝权重, G = 斜纹丝绸经纬线, B/A = 切线空间微法线偏导 (dx, dy)
+
+static func get_silk_brocade_tex() -> Texture2D:
+	if is_headless():
+		return null
+	if _tex_cache.has("silk_brocade_v070"):
+		return _tex_cache["silk_brocade_v070"] as Texture2D
+
+	var sz: int = 256
+	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGBA8)
+	var h_map: PackedFloat32Array = PackedFloat32Array()
+	h_map.resize(sz * sz)
+
+	for y: int in range(sz):
+		var v: float = float(y) / float(sz)
+		for x: int in range(sz):
+			var u: float = float(x) / float(sz)
+			# 1) 宋锦锁子纹（八达晕斜菱格底纹）
+			var d1: float = absf(sin((u + v) * PI * 6.0))
+			var d2: float = absf(sin((u - v) * PI * 6.0))
+			var lattice: float = smoothstep(0.91, 0.99, d1) + smoothstep(0.91, 0.99, d2)
+			# 2) 菱格中心如意祥云涡卷团花
+			var cu: float = fposmod(u * 3.0 + (0.5 if int(floor(v * 3.0)) % 2 == 1 else 0.0), 1.0) - 0.5
+			var cv: float = fposmod(v * 3.0, 1.0) - 0.5
+			var r_c: float = sqrt(cu * cu + cv * cv)
+			var ang_c: float = atan2(cv, cu)
+			var cloud_ring: float = exp(-pow((r_c - 0.22 - 0.05 * cos(ang_c * 4.0)) * 22.0, 2.0))
+			var cloud_core: float = exp(-pow(r_c * 16.0, 2.0))
+			var motif: float = clampf(lattice * 0.42 + cloud_ring * 0.85 + cloud_core * 0.65, 0.0, 1.0)
+			# 3) 细密桑蚕丝斜纹经纬
+			var twill: float = 0.5 + 0.5 * sin((u * 96.0 + v * 48.0) * TAU)
+			h_map[y * sz + x] = motif * 0.75 + twill * 0.25
+			img.set_pixel(x, y, Color(motif, twill, 0.5, 0.5))
+
+	for y: int in range(sz):
+		var ym: int = (y - 1 + sz) % sz
+		var yp: int = (y + 1) % sz
+		for x: int in range(sz):
+			var xm: int = (x - 1 + sz) % sz
+			var xp: int = (x + 1) % sz
+			var dx: float = (h_map[y * sz + xp] - h_map[y * sz + xm]) * 0.5
+			var dy: float = (h_map[yp * sz + x] - h_map[ym * sz + x]) * 0.5
+			var c_prev: Color = img.get_pixel(x, y)
+			img.set_pixel(x, y, Color(c_prev.r, c_prev.g, clampf(0.5 + dx * 0.85, 0.0, 1.0), clampf(0.5 + dy * 0.85, 0.0, 1.0)))
+
+	img.generate_mipmaps()
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache["silk_brocade_v070"] = tex
+	return tex
+
 

@@ -21,6 +21,10 @@ const GALLERY_PLATES: Array[Array] = [
 
 
 func _ready() -> void:
+	if _should_launch_gu_showcase():
+		call_deferred("_enter_gu_showcase")
+		return
+
 	theme = UIThemeBuilder.get_global_theme()
 	InputRouter.set_mode(InputRouter.MODE_MODAL_MENU)
 	if ResourceLoader.exists("res://assets/ui/cursors/cursor_jade_pin.png"):
@@ -33,6 +37,21 @@ func _ready() -> void:
 	_build_visual_backdrop()
 	_build_left_calligraphy_menu()
 	_build_modals_and_gallery()
+
+
+func _should_launch_gu_showcase() -> bool:
+	for arg_s: String in OS.get_cmdline_user_args():
+		if arg_s == "--gu-viewer":
+			return true
+	if OS.has_feature("web"):
+		var q_v: Variant = JavaScriptBridge.eval("window.location.search || ''", true)
+		if str(q_v).contains("viewer=gu"):
+			return true
+	return false
+
+
+func _enter_gu_showcase() -> void:
+	get_tree().change_scene_to_file("res://src/presentation/ui/gu_character_showcase.tscn")
 
 
 func _build_visual_backdrop() -> void:

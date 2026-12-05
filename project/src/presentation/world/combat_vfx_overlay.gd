@@ -1614,12 +1614,12 @@ func _draw() -> void:
 func _draw_telegraph_circle(center: Vector2, radius: float, progress: float, interruptible: bool) -> void:
 	draw_set_transform(center, 0.0, Vector2(1.0, PERSPECTIVE_Y_RATIO))
 
-	# 1. 半透明朱砂基底与由内向外充盈进度盘
-	draw_circle(Vector2.ZERO, radius * 0.95, Color(0.68, 0.22, 0.17, 0.14))
+	# 1. 半透明矿物朱砂基底与由内向外充盈进度盘（克制饱和度，与石刻八卦阵盘自然叠印）
+	draw_circle(Vector2.ZERO, radius * 0.95, Color(0.58, 0.21, 0.17, 0.11))
 	if progress > 0.015:
 		var fill_r: float = radius * 0.94 * progress
-		draw_circle(Vector2.ZERO, fill_r, Color(0.76, 0.25, 0.19, 0.30))
-		draw_arc(Vector2.ZERO, fill_r, 0.0, TAU, 48, Color(0.96, 0.58, 0.36, 0.76), 2.4)
+		draw_circle(Vector2.ZERO, fill_r, Color(0.66, 0.24, 0.19, 0.22))
+		draw_arc(Vector2.ZERO, fill_r, 0.0, TAU, 56, Color(0.84, 0.58, 0.34, 0.68), 2.0, true)
 
 	# 2. 乾兑离震巽坎艮坤双环朱砂八卦贴图（贴合 master_b 2.27:1 透视椭圆）
 	var bagua_tex: Texture2D = _get_vfx_tex("vfx_bagua_telegraph.png")
@@ -1628,19 +1628,19 @@ func _draw_telegraph_circle(center: Vector2, radius: float, progress: float, int
 			bagua_tex,
 			Rect2(Vector2(-radius, -radius), Vector2(radius * 2.0, radius * 2.0)),
 			false,
-			Color(1.0, 1.0, 1.0, 0.92)
+			Color(0.92, 0.86, 0.80, 0.76)
 		)
 	else:
-		draw_arc(Vector2.ZERO, radius * 0.94, 0.0, TAU, 48, Color(0.86, 0.30, 0.22, 0.92), 3.0)
-		draw_arc(Vector2.ZERO, radius * 0.87, 0.0, TAU, 48, Color(0.86, 0.30, 0.22, 0.78), 2.0)
+		draw_arc(Vector2.ZERO, radius * 0.94, 0.0, TAU, 56, Color(0.74, 0.28, 0.21, 0.78), 2.4, true)
+		draw_arc(Vector2.ZERO, radius * 0.87, 0.0, TAU, 56, Color(0.74, 0.28, 0.21, 0.64), 1.6, true)
 
 	# 3. 无障碍双编码：可打断危招在外圈叠加琥珀金四象断法方位标，不可打断叠加暗红双镇角
-	var mark_col: Color = Color(0.94, 0.74, 0.36, 0.88) if interruptible else Color(0.76, 0.20, 0.18, 0.88)
+	var mark_col: Color = Color(0.86, 0.68, 0.34, 0.80) if interruptible else Color(0.68, 0.22, 0.18, 0.80)
 	for i: int in range(8 if interruptible else 4):
 		var ang: float = (TAU * float(i)) / float(8 if interruptible else 4)
 		var p_in: Vector2 = Vector2(cos(ang), sin(ang)) * (radius * 0.95)
 		var p_out: Vector2 = Vector2(cos(ang), sin(ang)) * (radius * 1.02)
-		draw_line(p_in, p_out, mark_col, 2.6)
+		draw_line(p_in, p_out, mark_col, 2.2, true)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

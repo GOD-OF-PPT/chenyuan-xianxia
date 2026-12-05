@@ -252,6 +252,10 @@ static func spawn_ravine_waterfall(parent: Node3D, top_pos_3d: Vector3, drop_h: 
 	wmat.set_shader_parameter("deep_col", Color(0.11, 0.28, 0.32, 1.0))
 	wmat.set_shader_parameter("shallow_col", Color(0.32, 0.56, 0.58, 1.0))
 	wmat.set_shader_parameter("foam_col", Color(0.76, 0.84, 0.82, 1.0))
+	if ResourceLoader.exists("res://assets/world_3d/tex_macro_weather_moss.png"):
+		wmat.set_shader_parameter("bottom_tex", load("res://assets/world_3d/tex_macro_weather_moss.png") as Texture2D)
+	if ResourceLoader.exists("res://assets/world_3d/tex_cloud_bamboo_gobo.png"):
+		wmat.set_shader_parameter("gobo_tex", load("res://assets/world_3d/tex_cloud_bamboo_gobo.png") as Texture2D)
 	w_mi.material_override = wmat
 	root.add_child(w_mi)
 	return root

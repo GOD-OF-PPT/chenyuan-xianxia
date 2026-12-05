@@ -1,0 +1,9 @@
+{
+  "asset": "project/assets/models_3d/tex_gu_face_norm_rough.png",
+  "generator_tool": "tools/build_gu_changqing_textures.py (2048^2 Multi-Band Weave/Trim/Twill/Leather/Hair-Strand + 2x Supersampled Anatomical Face/Brow/Lip-Line Normals & Gongbi Iris)",
+  "specification": "Gu Changqing 1024x1024 2x-supersampled tangent-space dermal pores, brow hairs, double-eyelid crease, vertical lip lines & roughness",
+  "dimensions": "1024x1024",
+  "generated_date": "2026-12-02",
+  "sha256": "c86154730b47717ce8ef0b3d90d5a75db490caa3f66fbec2a7dcbdabf12bd6a5",
+  "license": "Original Procedural Multi-Channel Texture Bake (CC0 / First-Party Commercial)"
+}

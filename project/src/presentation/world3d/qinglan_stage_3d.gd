@@ -17,6 +17,8 @@ var display_sprite: Sprite2D = null
 var world_root_3d: Node3D = null
 var world_env_node: WorldEnvironment = null
 var sun_light_3d: DirectionalLight3D = null
+var bounce_light_3d: DirectionalLight3D = null
+var gobo_tex_shared: Texture2D = null
 var camera_3d: Camera3D = null
 
 var zone_env_root: Node3D = null
@@ -92,9 +94,12 @@ func _init_3d_viewport() -> void:
 	sub_vp.size = Vector2i(1920, 1080)
 	sub_vp.own_world_3d = true
 	sub_vp.transparent_bg = false
-	sub_vp.msaa_3d = Viewport.MSAA_2X
+	sub_vp.msaa_3d = Viewport.MSAA_4X
 	sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if _headless_mode else SubViewport.UPDATE_ALWAYS
 	add_child(sub_vp)
+
+	if not _headless_mode and ResourceLoader.exists("res://assets/world_3d/tex_cloud_bamboo_gobo.png"):
+		gobo_tex_shared = load("res://assets/world_3d/tex_cloud_bamboo_gobo.png") as Texture2D
 
 	world_root_3d = Node3D.new()
 	world_root_3d.name = "WorldRoot3D"
@@ -102,27 +107,56 @@ func _init_3d_viewport() -> void:
 
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.15, 0.21, 0.22)
+	env.background_color = Color(0.75, 0.77, 0.71)
+	# 1) Filmic 色调映射与高阈值 (>1.0) 线性 HDR 微光（仅真实灯笼、丹炉火、灵碑与剑意触发，白墙绝不泛光糊死）
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.04
+	env.tonemap_white = 4.2
+	env.glow_enabled = true
+	env.glow_hdr_threshold = 1.16
+	env.glow_hdr_scale = 1.5
+	env.glow_intensity = 0.34
+	env.glow_bloom = 0.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	# 2) 严禁高环境光冲淡体积：压低冷青蓝天空半球补光，由主方向光主导全场明暗反差
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.60, 0.68, 0.70)
-	env.ambient_light_energy = 0.86
+	env.ambient_light_color = Color(0.45, 0.58, 0.68)
+	env.ambient_light_energy = 0.24
+	# 3) 同源空气透视：正交镜头距角色中心 32m，故 0~35.5m 前中景保持 100% 锐利零雾，仅远景与深谷叠入青岚积雾
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.28, 0.38, 0.40)
-	env.fog_density = 0.0065
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 35.5
+	env.fog_depth_end = 74.0
+	env.fog_light_color = Color(0.74, 0.77, 0.71)
+	env.fog_density = 0.52
 	world_env_node = WorldEnvironment.new()
 	world_env_node.environment = env
 	world_root_3d.add_child(world_env_node)
 
-	# 左上 45° 唯一主天光（从西北上方照向东南下方，投射真实右下软阴影，严格契合 20-art-bible.md）
+	# 左上 45° 暖色主天光（采用正交阴影集中 38m 视口全部分辨率，消除草地树影锯齿）
 	sun_light_3d = DirectionalLight3D.new()
 	sun_light_3d.name = "DirectionalSun3D"
 	world_root_3d.add_child(sun_light_3d)
 	sun_light_3d.position = Vector3(-20.0, 28.0, -18.0)
-	sun_light_3d.rotation_degrees = Vector3(-52.0, -138.0, 0.0)
-	sun_light_3d.light_color = Color(0.94, 0.95, 0.95)
-	sun_light_3d.light_energy = 1.22
+	sun_light_3d.rotation_degrees = Vector3(-49.0, -136.0, 0.0)
+	sun_light_3d.light_color = Color(1.0, 0.94, 0.83)
+	sun_light_3d.light_energy = 1.38
 	sun_light_3d.shadow_enabled = true
-	sun_light_3d.directional_shadow_max_distance = 65.0
+	sun_light_3d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun_light_3d.directional_shadow_max_distance = 38.0
+	sun_light_3d.shadow_blur = 1.45
+	sun_light_3d.shadow_opacity = 0.86
+	sun_light_3d.shadow_bias = 0.035
+	sun_light_3d.shadow_normal_bias = 1.15
+
+	# 自东南地面向檐下与暗面反弹的暖色二次漫反射辅光（Ground Bounce，建立冷天光 + 暖地光阴影色温层次）
+	bounce_light_3d = DirectionalLight3D.new()
+	bounce_light_3d.name = "GroundBounceLight3D"
+	world_root_3d.add_child(bounce_light_3d)
+	bounce_light_3d.rotation_degrees = Vector3(52.0, 44.0, 0.0)
+	bounce_light_3d.light_color = Color(0.80, 0.68, 0.52)
+	bounce_light_3d.light_energy = 0.25
+	bounce_light_3d.shadow_enabled = false
 
 	camera_3d = Camera3D.new()
 	camera_3d.name = "IsometricCamera3D"
@@ -293,13 +327,17 @@ func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> 
 
 	var env: Environment = world_env_node.environment
 	if zone_id == "tingyu_town":
-		env.background_color = Color(0.16, 0.23, 0.24)
-		env.ambient_light_color = Color(0.62, 0.70, 0.72)
-		env.ambient_light_energy = 0.88
-		env.fog_light_color = Color(0.30, 0.40, 0.42)
-		env.fog_density = 0.0052
-		sun_light_3d.light_color = Color(0.90, 0.94, 0.96)
-		sun_light_3d.light_energy = 1.20
+		env.background_color = Color(0.75, 0.77, 0.71)
+		env.ambient_light_color = Color(0.38, 0.54, 0.68)
+		env.ambient_light_energy = 0.22
+		env.fog_depth_begin = 35.0
+		env.fog_depth_end = 68.0
+		env.fog_light_color = Color(0.74, 0.77, 0.71)
+		env.fog_density = 0.56
+		sun_light_3d.light_color = Color(1.0, 0.93, 0.80)
+		sun_light_3d.light_energy = 1.32
+		bounce_light_3d.light_color = Color(0.80, 0.67, 0.50)
+		bounce_light_3d.light_energy = 0.22
 		if weather_particles_3d != null:
 			weather_particles_3d.emitting = true
 		if leaf_particles_3d != null:
@@ -307,13 +345,17 @@ func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> 
 		if not _headless_mode:
 			_build_tingyu_town_3d()
 	elif zone_id == "qinglan_pass":
-		env.background_color = Color(0.12, 0.19, 0.21)
-		env.ambient_light_color = Color(0.56, 0.66, 0.68)
-		env.ambient_light_energy = 0.84
-		env.fog_light_color = Color(0.25, 0.37, 0.39)
-		env.fog_density = 0.0075
-		sun_light_3d.light_color = Color(0.88, 0.93, 0.94)
-		sun_light_3d.light_energy = 1.16
+		env.background_color = Color(0.62, 0.70, 0.67)
+		env.ambient_light_color = Color(0.38, 0.53, 0.67)
+		env.ambient_light_energy = 0.21
+		env.fog_depth_begin = 34.0
+		env.fog_depth_end = 65.0
+		env.fog_light_color = Color(0.64, 0.72, 0.69)
+		env.fog_density = 0.66
+		sun_light_3d.light_color = Color(0.99, 0.92, 0.81)
+		sun_light_3d.light_energy = 1.28
+		bounce_light_3d.light_color = Color(0.72, 0.64, 0.50)
+		bounce_light_3d.light_energy = 0.20
 		if weather_particles_3d != null:
 			weather_particles_3d.emitting = true
 		if leaf_particles_3d != null:
@@ -321,14 +363,18 @@ func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> 
 		if not _headless_mode:
 			_build_qinglan_pass_3d()
 	else:
-		# cangmu_cave: subterranean cool jade/slate cavern, zero outdoor rain or bamboo leaves!
-		env.background_color = Color(0.06, 0.09, 0.11)
-		env.ambient_light_color = Color(0.40, 0.49, 0.52)
-		env.ambient_light_energy = 0.74
-		env.fog_light_color = Color(0.13, 0.21, 0.24)
-		env.fog_density = 0.0088
-		sun_light_3d.light_color = Color(0.66, 0.78, 0.82)
-		sun_light_3d.light_energy = 0.86
+		# cangmu_cave: moody subterranean cavern matching Master B (Luma P50 ~ 0.27, zero noon overexposure!)
+		env.background_color = Color(0.08, 0.10, 0.09)
+		env.ambient_light_color = Color(0.32, 0.44, 0.48)
+		env.ambient_light_energy = 0.17
+		env.fog_depth_begin = 35.0
+		env.fog_depth_end = 68.0
+		env.fog_light_color = Color(0.15, 0.19, 0.17)
+		env.fog_density = 0.62
+		sun_light_3d.light_color = Color(0.92, 0.86, 0.74)
+		sun_light_3d.light_energy = 0.68
+		bounce_light_3d.light_color = Color(0.62, 0.52, 0.39)
+		bounce_light_3d.light_energy = 0.16
 		if weather_particles_3d != null:
 			weather_particles_3d.emitting = false
 		if leaf_particles_3d != null:
@@ -349,10 +395,10 @@ func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> 
 		var orig_e: float = maxf(0.1, float(ld.get("base_energy", pl2d.energy)))
 		var is_cauldron_fire: bool = (_cur_zone_id == "tingyu_town" and pl2d.position.distance_to(Vector2(1405.0, 618.0)) < 145.0)
 		var is_cool_stele: bool = (pl2d.color.b > pl2d.color.r)
-		var base_e: float = orig_e * (3.15 if is_cauldron_fire else (2.15 if is_cool_stele else 1.45))
+		var base_e: float = orig_e * (2.35 if is_cauldron_fire else (1.45 if is_cool_stele else 0.78))
 		omni.light_energy = base_e
-		omni.omni_range = 8.6 if is_cauldron_fire else (5.6 if is_cool_stele else 4.4)
-		omni.omni_attenuation = 0.84 if is_cauldron_fire else 1.12
+		omni.omni_range = 7.2 if is_cauldron_fire else (4.8 if is_cool_stele else 3.1)
+		omni.omni_attenuation = 0.96 if is_cauldron_fire else 1.38
 		zone_env_root.add_child(omni)
 		synced_omni_lights.append({
 			"pl2d": pl2d,
@@ -378,9 +424,28 @@ func _build_organic_terrain_mesh(
 	terrain_mat.set_shader_parameter("stone_dark", stone_dark)
 	terrain_mat.set_shader_parameter("moss_col", moss_col)
 	terrain_mat.set_shader_parameter("wetness", wetness)
+	terrain_mat.set_shader_parameter("gobo_strength", 0.22 if _cur_zone_id == "cangmu_cave" else 1.0)
+	if gobo_tex_shared != null:
+		terrain_mat.set_shader_parameter("gobo_tex", gobo_tex_shared)
 
-	var nx: int = 64
-	var nz: int = 44
+	if not _headless_mode:
+		if ResourceLoader.exists("res://assets/world_3d/tex_bluestone_albedo_ao.png"):
+			terrain_mat.set_shader_parameter("slab_albedo_ao_tex", load("res://assets/world_3d/tex_bluestone_albedo_ao.png") as Texture2D)
+		if ResourceLoader.exists("res://assets/world_3d/tex_bluestone_norm_mask.png"):
+			terrain_mat.set_shader_parameter("slab_norm_mask_tex", load("res://assets/world_3d/tex_bluestone_norm_mask.png") as Texture2D)
+		if ResourceLoader.exists("res://assets/world_3d/tex_macro_weather_moss.png"):
+			terrain_mat.set_shader_parameter("macro_weather_tex", load("res://assets/world_3d/tex_macro_weather_moss.png") as Texture2D)
+
+	var yaolu_poly: PackedVector2Array = PackedVector2Array([
+		Vector2(922.0, 620.0),
+		Vector2(1245.0, 462.0),
+		Vector2(1736.0, 607.0),
+		Vector2(1336.0, 818.0),
+	])
+	var is_town: bool = (_cur_zone_id == "tingyu_town")
+
+	var nx: int = 96
+	var nz: int = 64
 	var grid_p: Array[PackedVector3Array] = []
 	var grid_c: Array[PackedColorArray] = []
 
@@ -405,8 +470,12 @@ func _build_organic_terrain_mesh(
 					min_road_d = d
 					road_half_w = hw
 
-			var road_weight: float = 1.0 - smoothstep(road_half_w * 0.68, road_half_w * 1.18, min_road_d)
-			var h_m: float = (1.0 - road_weight) * 0.06 * sin(px * 0.015) * cos(py * 0.018)
+			var road_weight: float = 1.0 - smoothstep(road_half_w * 0.72, road_half_w * 1.16, min_road_d)
+			var loam_weight: float = 0.0
+			if is_town and Geometry2D.is_point_in_polygon(pt2, yaolu_poly):
+				loam_weight = 1.0
+
+			var h_m: float = (1.0 - maxf(road_weight, loam_weight)) * 0.055 * sin(px * 0.013) * cos(py * 0.016)
 
 			# Canal / chasm depression
 			if py > water_cut_y_min:
@@ -422,7 +491,7 @@ func _build_organic_terrain_mesh(
 					road_weight = 0.0
 
 			row_p.append(pos_2d_to_3d(pt2, h_m))
-			row_c.append(Color(road_weight, 0.35 * (1.0 - road_weight), 0.0, 1.0))
+			row_c.append(Color(road_weight, 0.35 * (1.0 - road_weight), loam_weight, 1.0))
 		grid_p.append(row_p)
 		grid_c.append(row_c)
 
@@ -471,19 +540,24 @@ func _spawn_water_plane_3d(node_name: String, rect_2d: Rect2, water_y: float, de
 	wmat.shader = sh
 	wmat.set_shader_parameter("deep_col", deep_col)
 	wmat.set_shader_parameter("shallow_col", shallow_col)
+	if not _headless_mode:
+		if ResourceLoader.exists("res://assets/world_3d/tex_macro_weather_moss.png"):
+			wmat.set_shader_parameter("bottom_tex", load("res://assets/world_3d/tex_macro_weather_moss.png") as Texture2D)
+		if gobo_tex_shared != null:
+			wmat.set_shader_parameter("gobo_tex", gobo_tex_shared)
 	water_mat = wmat
 
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx: int = 28
-	var nz: int = 12
+	var nx: int = 36
+	var nz: int = 16
 	for iz: int in range(nz):
 		var tz0: float = float(iz) / float(nz)
 		var tz1: float = float(iz + 1) / float(nz)
 		var py0: float = rect_2d.position.y + tz0 * rect_2d.size.y
 		var py1: float = rect_2d.position.y + tz1 * rect_2d.size.y
-		var foam0: float = 1.0 - smoothstep(0.0, 0.22, minf(tz0, 1.0 - tz0))
-		var foam1: float = 1.0 - smoothstep(0.0, 0.22, minf(tz1, 1.0 - tz1))
+		var shore0: float = 1.0 - smoothstep(0.0, 0.34, minf(tz0, 1.0 - tz0))
+		var shore1: float = 1.0 - smoothstep(0.0, 0.34, minf(tz1, 1.0 - tz1))
 		for ix: int in range(nx):
 			var tx0: float = float(ix) / float(nx)
 			var tx1: float = float(ix + 1) / float(nx)
@@ -493,8 +567,8 @@ func _spawn_water_plane_3d(node_name: String, rect_2d: Rect2, water_y: float, de
 			var p10: Vector3 = pos_2d_to_3d(Vector2(px1, py0), water_y)
 			var p01: Vector3 = pos_2d_to_3d(Vector2(px0, py1), water_y)
 			var p11: Vector3 = pos_2d_to_3d(Vector2(px1, py1), water_y)
-			var c0: Color = Color(foam0, 0.0, 0.0, 1.0)
-			var c1: Color = Color(foam1, 0.0, 0.0, 1.0)
+			var c0: Color = Color(shore0, tz0, 0.0, 1.0)
+			var c1: Color = Color(shore1, tz1, 0.0, 1.0)
 			ProceduralMeshLib3D.emit_oriented_tri(st, p00, p10, p11, Vector2(tx0, tz0), Vector2(tx1, tz0), Vector2(tx1, tz1), Vector3.UP, Vector3.UP, Vector3.UP, c0, c0, c1)
 			ProceduralMeshLib3D.emit_oriented_tri(st, p00, p11, p01, Vector2(tx0, tz0), Vector2(tx1, tz1), Vector2(tx0, tz1), Vector3.UP, Vector3.UP, Vector3.UP, c0, c1, c1)
 
@@ -507,15 +581,13 @@ func _spawn_water_plane_3d(node_name: String, rect_2d: Rect2, water_y: float, de
 
 
 func _build_tingyu_town_3d() -> void:
-	# 1. Cut bluestone slab streets + Yaolu diamond plaza + SE alley + south canal depression (aligned 1:1 with QinglanWorld!)
+	# 1. Cut bluestone slab streets + Yaolu stone entry path & warm sandy-loam courtyard + south canal depression
 	var roads: Array[Array] = [
 		[Vector2(-80.0, 825.0), Vector2(960.0, 815.0), 114.0],
 		[Vector2(960.0, 815.0), Vector2(1336.0, 915.0), 98.0],
 		[Vector2(1336.0, 915.0), Vector2(2040.0, 665.0), 114.0],
 		[Vector2(2040.0, 665.0), Vector2(2460.0, 595.0), 116.0],
 		[Vector2(520.0, 680.0), Vector2(920.0, 800.0), 126.0],
-		[Vector2(1050.0, 610.0), Vector2(1620.0, 610.0), 168.0],
-		[Vector2(1145.0, 708.0), Vector2(1590.0, 622.0), 194.0],
 		[Vector2(220.0, 1020.0), Vector2(980.0, 1085.0), 106.0],
 		[Vector2(1340.0, 955.0), Vector2(1890.0, 1110.0), 88.0],
 	]
@@ -523,14 +595,14 @@ func _build_tingyu_town_3d() -> void:
 		roads,
 		1208.0,
 		Rect2(),
-		Color(0.36, 0.43, 0.45, 1.0),
-		Color(0.22, 0.28, 0.30, 1.0),
-		Color(0.18, 0.30, 0.24, 1.0),
-		0.78
+		Color(0.50, 0.52, 0.50, 1.0),
+		Color(0.31, 0.34, 0.35, 1.0),
+		Color(0.30, 0.38, 0.26, 1.0),
+		0.72
 	)
 
 	# 2. South Jiangnan Canal Water + Ashlar Embankment & Docks + Stone Arch Bridge + Moored Wupeng Boats!
-	_spawn_water_plane_3d("TingyuCanalWater3D", Rect2(-120.0, 1205.0, 2640.0, 320.0), -0.42, Color(0.08, 0.19, 0.23), Color(0.17, 0.34, 0.36))
+	_spawn_water_plane_3d("TingyuCanalWater3D", Rect2(-120.0, 1205.0, 2640.0, 320.0), -0.42, Color(0.08, 0.19, 0.23), Color(0.22, 0.36, 0.34))
 	var emb_x_min: float = pos_2d_to_3d(Vector2(-80.0, 1228.0)).x
 	var emb_x_max: float = pos_2d_to_3d(Vector2(2460.0, 1228.0)).x
 	var emb_z: float = pos_2d_to_3d(Vector2(0.0, 1228.0)).z
@@ -670,10 +742,10 @@ func _build_cangmu_cave_3d() -> void:
 		roads,
 		1550.0,
 		Rect2(),
-		Color(0.24, 0.30, 0.32, 1.0),
-		Color(0.13, 0.17, 0.20, 1.0),
-		Color(0.14, 0.25, 0.22, 1.0),
-		0.48
+		Color(0.42, 0.43, 0.36, 1.0),
+		Color(0.24, 0.26, 0.22, 1.0),
+		Color(0.25, 0.34, 0.22, 1.0),
+		0.42
 	)
 
 	# 1. Miasma / Spirit Pool in south cavern (1120, 1155)
@@ -756,6 +828,8 @@ func set_cave_pool_cleansed_3d(cleansed: bool) -> void:
 
 func ensure_actor_3d(actor_2d: Node2D, scale_mult: float = 1.0) -> ProceduralActor3D:
 	_init_3d_viewport()
+	if actor_2d.has_method("enable_3d_stage_mode"):
+		actor_2d.call("enable_3d_stage_mode", self)
 	var iid: int = actor_2d.get_instance_id()
 	var sp_id: String = str(actor_2d.get("sprite_id"))
 	var ac_id: String = str(actor_2d.get("actor_id"))
@@ -800,6 +874,31 @@ func sync_actor_state_3d(
 	var astate: String = str(actor_2d.get("_anim_state"))
 	var atimer: float = float(actor_2d.get("_anim_timer"))
 	var occ_a: float = float(actor_2d.get("occlusion_silhouette_alpha"))
+	if a3.sprite_id == "gu_changqing":
+		var has_gaze: bool = false
+		var best_d2: float = 18.0
+		var best_pos3: Vector3 = Vector3.ZERO
+		for other_k: Variant in actor_3d_map.keys():
+			var other_id: int = int(other_k)
+			if other_id == iid:
+				continue
+			var other_obj: Object = instance_from_id(other_id)
+			var other_a3: ProceduralActor3D = actor_3d_map[other_k] as ProceduralActor3D
+			if not (is_instance_valid(other_obj) and other_obj is Node2D and is_instance_valid(other_a3) and other_a3.visible):
+				continue
+			var on2d: Node2D = other_obj as Node2D
+			var is_tgt: bool = bool(on2d.get("is_targeted"))
+			var d2: float = a3.position.distance_squared_to(other_a3.position)
+			if is_tgt:
+				best_pos3 = other_a3.position + Vector3(0.0, 1.38, 0.0)
+				has_gaze = true
+				break
+			elif (not NotifyHub.combat_active) and d2 < best_d2 and d2 > 0.25:
+				best_d2 = d2
+				best_pos3 = other_a3.position + Vector3(0.0, 1.48, 0.0)
+				has_gaze = true
+		a3.set_gaze_target_world(best_pos3, has_gaze)
+
 	a3.step_pose_3d(
 		fdir,
 		astate,
@@ -849,16 +948,16 @@ func spawn_slash_arc_3d(origin_2d: Vector2, dir_2d: Vector2, stage_idx: int, ele
 		edge_c = Color(0.72, 0.52, 0.24, 1.0)
 		ink_c = Color(0.18, 0.12, 0.06, 1.0)
 
-	var radius: float = 2.40 if stage_idx == 1 else (2.82 if stage_idx == 2 else 3.30)
-	var sweep: float = 2.48 if stage_idx == 1 else (2.98 if stage_idx == 2 else 1.85)
-	var roll_tilt: float = -0.42 if stage_idx == 1 else (0.36 if stage_idx == 2 else 0.0)
+	var radius: float = 1.92 if stage_idx == 1 else (2.18 if stage_idx == 2 else 2.65)
+	var sweep: float = 2.28 if stage_idx == 1 else (2.68 if stage_idx == 2 else 1.75)
+	var roll_tilt: float = -0.38 if stage_idx == 1 else (0.32 if stage_idx == 2 else 0.0)
 	var has_echo: bool = (stage_idx >= 2 or element == "gold_assist")
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.mesh = CombatVfxBuilder3D.get_crescent_slash_mesh(radius, 1.24, sweep, has_echo)
+	mi.mesh = CombatVfxBuilder3D.get_crescent_slash_mesh(radius, 0.96, sweep, has_echo)
 	var smat: ShaderMaterial = CombatVfxBuilder3D.make_calligraphic_slash_material(core_c, edge_c, ink_c)
 	mi.material_override = smat
-	mi.position = pos_2d_to_3d(origin_2d, 1.05)
+	mi.position = pos_2d_to_3d(origin_2d, 1.02)
 	var yaw: float = atan2(dir_2d.x, dir_2d.y)
 	mi.rotation = Vector3(0.0, yaw, roll_tilt)
 	if stage_idx == 2:
@@ -987,6 +1086,7 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 	if combat_delta > 0.0:
 		_anim_clock += combat_delta
 		SongBotanyBuilder3D.step_wind_time(_anim_clock)
+		ProceduralMeshLib3D.step_arch_time(_anim_clock)
 		if terrain_mat != null:
 			terrain_mat.set_shader_parameter("anim_time", _anim_clock)
 		if water_mat != null:

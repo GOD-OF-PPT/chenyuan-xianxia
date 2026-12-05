@@ -15,24 +15,27 @@ const TAG_DOOR: float = 0.52
 const TAG_MASONRY: float = 0.45
 const TAG_BRONZE: float = 0.35
 const TAG_SCULPT: float = 0.25
+const TAG_CONTACT_SKIRT: float = 0.05
 
-const COL_PLASTER: Color = Color(0.76, 0.74, 0.69, TAG_PLASTER)
-const COL_STONE: Color = Color(0.35, 0.40, 0.42, TAG_MASONRY)
-const COL_STONE_DARK: Color = Color(0.24, 0.28, 0.30, TAG_MASONRY)
-const COL_STONE_SCULPT: Color = Color(0.36, 0.41, 0.43, TAG_SCULPT)
-const COL_TIMBER_DARK: Color = Color(0.24, 0.16, 0.11, TAG_TIMBER)
-const COL_TIMBER_WARM: Color = Color(0.36, 0.24, 0.16, TAG_TIMBER)
-const COL_TILE_DARK: Color = Color(0.17, 0.22, 0.26, TAG_ROOF_TILE)
-const COL_RIDGE: Color = Color(0.25, 0.30, 0.34, TAG_SCULPT)
-const COL_RIDGE_DARK: Color = Color(0.15, 0.19, 0.23, TAG_SCULPT)
-const COL_THATCH: Color = Color(0.54, 0.46, 0.31, TAG_THATCH)
-const COL_WINDOW: Color = Color(0.82, 0.68, 0.44, TAG_WINDOW)
-const COL_DOOR: Color = Color(0.32, 0.21, 0.14, TAG_DOOR)
-const COL_LANTERN_SILK: Color = Color(0.84, 0.32, 0.20, TAG_GLOW)
+const COL_PLASTER: Color = Color(1.00, 0.98, 0.94, TAG_PLASTER)
+const COL_STONE: Color = Color(0.42, 0.45, 0.46, TAG_MASONRY)
+const COL_STONE_DARK: Color = Color(0.29, 0.33, 0.34, TAG_MASONRY)
+const COL_STONE_SCULPT: Color = Color(0.44, 0.48, 0.49, TAG_SCULPT)
+const COL_TIMBER_DARK: Color = Color(0.28, 0.19, 0.13, TAG_TIMBER)
+const COL_TIMBER_WARM: Color = Color(0.42, 0.29, 0.19, TAG_TIMBER)
+const COL_TILE_DARK: Color = Color(0.22, 0.27, 0.31, TAG_ROOF_TILE)
+const COL_RIDGE: Color = Color(0.30, 0.34, 0.37, TAG_SCULPT)
+const COL_RIDGE_DARK: Color = Color(0.18, 0.22, 0.25, TAG_SCULPT)
+const COL_THATCH: Color = Color(0.94, 0.90, 0.82, TAG_THATCH)
+const COL_WINDOW: Color = Color(0.88, 0.74, 0.48, TAG_WINDOW)
+const COL_DOOR: Color = Color(0.42, 0.28, 0.18, TAG_DOOR)
+const COL_LANTERN_SILK: Color = Color(0.84, 0.34, 0.20, TAG_GLOW)
 const COL_GOLD_TRIM: Color = Color(0.74, 0.60, 0.30, TAG_BRONZE)
 
+static var _contact_mesh_cache: Dictionary = {}
 
-## 发射带正立 UV（左上 0,0 -> 右下 1,1）的有向四边面
+
+## 发射带正立 UV 与构件级局部腔体/檐下/接地 AO（UV2.x）的有向四边面
 static func add_upright_quad(
 	st: SurfaceTool,
 	tl: Vector3,
@@ -40,7 +43,9 @@ static func add_upright_quad(
 	br: Vector3,
 	bl: Vector3,
 	col: Color,
-	uv_scale: Vector2 = Vector2.ONE
+	uv_scale: Vector2 = Vector2.ONE,
+	top_ao: float = 1.0,
+	bot_ao: float = 1.0
 ) -> void:
 	var n: Vector3 = (bl - tl).cross(tr_p - tl).normalized()
 	if n.length_squared() < 0.0001:
@@ -49,40 +54,171 @@ static func add_upright_quad(
 	var u1: Vector2 = Vector2(uv_scale.x, 0.0)
 	var u2: Vector2 = Vector2(uv_scale.x, uv_scale.y)
 	var u3: Vector2 = Vector2(0.0, uv_scale.y)
-	ProceduralMeshLib3D.emit_oriented_tri(st, tl, tr_p, br, u0, u1, u2, n, n, n, col, col, col)
-	ProceduralMeshLib3D.emit_oriented_tri(st, tl, br, bl, u0, u2, u3, n, n, n, col, col, col)
+	ProceduralMeshLib3D.emit_oriented_tri(st, tl, tr_p, br, u0, u1, u2, n, n, n, col, col, col, Vector3(top_ao, top_ao, bot_ao))
+	ProceduralMeshLib3D.emit_oriented_tri(st, tl, br, bl, u0, u2, u3, n, n, n, col, col, col, Vector3(top_ao, bot_ao, bot_ao))
 
 
-## 发射所有侧面均保证 UV.y 从上到下（0->1）的正立长方体
+## 发射带真实顶部微倒角（Chamfered Bevel 捕捉边缘高光）与局部接触 AO 的正立长方体
 static func add_upright_box(
 	st: SurfaceTool,
 	center: Vector3,
 	size: Vector3,
 	col: Color,
 	rot_y: float = 0.0,
-	uv_scale: Vector2 = Vector2.ONE
+	uv_scale: Vector2 = Vector2.ONE,
+	top_ao: float = 1.0,
+	bot_ao: float = 0.66
 ) -> void:
 	var hx: float = size.x * 0.5
 	var hy: float = size.y * 0.5
 	var hz: float = size.z * 0.5
 	var b: Basis = Basis(Vector3.UP, rot_y)
-	# Top corners (y = +hy): nw(-x,-z), ne(+x,-z), se(+x,+z), sw(-x,+z)
-	var t_nw: Vector3 = center + b * Vector3(-hx, hy, -hz)
-	var t_ne: Vector3 = center + b * Vector3(hx, hy, -hz)
-	var t_se: Vector3 = center + b * Vector3(hx, hy, hz)
-	var t_sw: Vector3 = center + b * Vector3(-hx, hy, hz)
+	var bv: float = minf(0.026, minf(size.x, minf(size.y, size.z)) * 0.16)
+	var has_bevel: bool = (bv >= 0.005 and col.a < 0.90)
+
+	if not has_bevel:
+		var t_nw0: Vector3 = center + b * Vector3(-hx, hy, -hz)
+		var t_ne0: Vector3 = center + b * Vector3(hx, hy, -hz)
+		var t_se0: Vector3 = center + b * Vector3(hx, hy, hz)
+		var t_sw0: Vector3 = center + b * Vector3(-hx, hy, hz)
+		var b_nw0: Vector3 = center + b * Vector3(-hx, -hy, -hz)
+		var b_ne0: Vector3 = center + b * Vector3(hx, -hy, -hz)
+		var b_se0: Vector3 = center + b * Vector3(hx, -hy, hz)
+		var b_sw0: Vector3 = center + b * Vector3(-hx, -hy, hz)
+		add_upright_quad(st, t_sw0, t_se0, b_se0, b_sw0, col, uv_scale, top_ao, bot_ao)
+		add_upright_quad(st, t_ne0, t_nw0, b_nw0, b_ne0, col, uv_scale, top_ao, bot_ao)
+		add_upright_quad(st, t_nw0, t_sw0, b_sw0, b_nw0, col, uv_scale, top_ao, bot_ao)
+		add_upright_quad(st, t_se0, t_ne0, b_ne0, b_se0, col, uv_scale, top_ao, bot_ao)
+		add_upright_quad(st, t_nw0, t_ne0, t_se0, t_sw0, col, uv_scale, top_ao, top_ao)
+		add_upright_quad(st, b_sw0, b_se0, b_ne0, b_nw0, col, uv_scale, bot_ao, bot_ao)
+		return
+
+	var s_nw: Vector3 = center + b * Vector3(-hx, hy - bv, -hz)
+	var s_ne: Vector3 = center + b * Vector3(hx, hy - bv, -hz)
+	var s_se: Vector3 = center + b * Vector3(hx, hy - bv, hz)
+	var s_sw: Vector3 = center + b * Vector3(-hx, hy - bv, hz)
+
+	var c_nw: Vector3 = center + b * Vector3(-hx + bv, hy, -hz + bv)
+	var c_ne: Vector3 = center + b * Vector3(hx - bv, hy, -hz + bv)
+	var c_se: Vector3 = center + b * Vector3(hx - bv, hy, hz - bv)
+	var c_sw: Vector3 = center + b * Vector3(-hx + bv, hy, hz - bv)
+
 	var b_nw: Vector3 = center + b * Vector3(-hx, -hy, -hz)
 	var b_ne: Vector3 = center + b * Vector3(hx, -hy, -hz)
 	var b_se: Vector3 = center + b * Vector3(hx, -hy, hz)
 	var b_sw: Vector3 = center + b * Vector3(-hx, -hy, hz)
 
-	# Front (+Z), Back (-Z), Left (-X), Right (+X), Top (+Y), Bottom (-Y)
-	add_upright_quad(st, t_sw, t_se, b_se, b_sw, col, uv_scale)
-	add_upright_quad(st, t_ne, t_nw, b_nw, b_ne, col, uv_scale)
-	add_upright_quad(st, t_nw, t_sw, b_sw, b_nw, col, uv_scale)
-	add_upright_quad(st, t_se, t_ne, b_ne, b_se, col, uv_scale)
-	add_upright_quad(st, t_nw, t_ne, t_se, t_sw, col, uv_scale)
-	add_upright_quad(st, b_sw, b_se, b_ne, b_nw, col, uv_scale)
+	add_upright_quad(st, s_sw, s_se, b_se, b_sw, col, uv_scale, top_ao, bot_ao)
+	add_upright_quad(st, s_ne, s_nw, b_nw, b_ne, col, uv_scale, top_ao, bot_ao)
+	add_upright_quad(st, s_nw, s_sw, b_sw, b_nw, col, uv_scale, top_ao, bot_ao)
+	add_upright_quad(st, s_se, s_ne, b_ne, b_se, col, uv_scale, top_ao, bot_ao)
+
+	var bev_col: Color = Color(minf(0.96, col.r * 1.07), minf(0.96, col.g * 1.07), minf(0.96, col.b * 1.06), col.a)
+	var bev_uv: Vector2 = Vector2(uv_scale.x, 0.08)
+	add_upright_quad(st, c_sw, c_se, s_se, s_sw, bev_col, bev_uv, minf(1.0, top_ao * 1.05), top_ao)
+	add_upright_quad(st, c_ne, c_nw, s_nw, s_ne, bev_col, bev_uv, minf(1.0, top_ao * 1.05), top_ao)
+	add_upright_quad(st, c_nw, c_sw, s_sw, s_nw, bev_col, bev_uv, minf(1.0, top_ao * 1.05), top_ao)
+	add_upright_quad(st, c_se, c_ne, s_ne, s_se, bev_col, bev_uv, minf(1.0, top_ao * 1.05), top_ao)
+
+	add_upright_quad(st, c_nw, c_ne, c_se, c_sw, col, uv_scale, top_ao, top_ao)
+	add_upright_quad(st, b_sw, b_se, b_ne, b_nw, col, uv_scale, bot_ao, bot_ao)
+
+
+## 兼容占位（不再往不透明 SurfaceTool 内塞 Bayer 点阵）
+static func add_ground_contact_skirt(
+	_st: SurfaceTool,
+	_center_pos: Vector3,
+	_size_xz: Vector2,
+	_skirt_w: float = 0.38,
+	_rot_y: float = 0.0
+) -> void:
+	pass
+
+
+## 挂载丝滑连续 Alpha 接地接触暗影裙边节点（零噪点软遮蔽！）
+static func spawn_contact_shadow_skirt_node(
+	parent: Node3D,
+	size_xz: Vector2,
+	skirt_w: float = 0.42,
+	local_pos: Vector3 = Vector3.ZERO,
+	strength: float = 1.0
+) -> MeshInstance3D:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var skey: String = "skirt_%.2f_%.2f_%.2f_%.2f" % [size_xz.x, size_xz.y, skirt_w, strength]
+	var smesh: ArrayMesh = null
+	if _contact_mesh_cache.has(skey):
+		smesh = _contact_mesh_cache[skey] as ArrayMesh
+	else:
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var hx: float = size_xz.x * 0.5
+		var hz: float = size_xz.y * 0.5
+		var c_in: Color = Color(1.0, 1.0, 1.0, strength)
+		var c_out: Color = Color(1.0, 1.0, 1.0, 0.0)
+		var in_pts: Array[Vector3] = [
+			Vector3(-hx, 0.015, -hz),
+			Vector3(hx, 0.015, -hz),
+			Vector3(hx, 0.015, hz),
+			Vector3(-hx, 0.015, hz),
+		]
+		var out_pts: Array[Vector3] = [
+			Vector3(-hx - skirt_w, 0.012, -hz - skirt_w),
+			Vector3(hx + skirt_w, 0.012, -hz - skirt_w),
+			Vector3(hx + skirt_w, 0.012, hz + skirt_w),
+			Vector3(-hx - skirt_w, 0.012, hz + skirt_w),
+		]
+		var up_n: Vector3 = Vector3.UP
+		for i: int in range(4):
+			var ni: int = (i + 1) % 4
+			ProceduralMeshLib3D.emit_oriented_tri(st, in_pts[i], in_pts[ni], out_pts[ni], Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), up_n, up_n, up_n, c_in, c_in, c_out)
+			ProceduralMeshLib3D.emit_oriented_tri(st, in_pts[i], out_pts[ni], out_pts[i], Vector2(0.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), up_n, up_n, up_n, c_in, c_out, c_out)
+		smesh = st.commit()
+		_contact_mesh_cache[skey] = smesh
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "ContactShadowSkirt"
+	mi.position = local_pos
+	mi.mesh = smesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.material_override = ProceduralMeshLib3D.get_shared_contact_skirt_material()
+	parent.add_child(mi)
+	return mi
+
+
+## 挂载丝滑连续圆盘接触暗影节点（用于牌坊柱础、古树盘根、竹林根丛与角色双足接地！）
+static func spawn_contact_shadow_disc_node(
+	parent: Node3D,
+	radius: float = 0.55,
+	strength: float = 0.85,
+	local_pos: Vector3 = Vector3.ZERO
+) -> MeshInstance3D:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var dkey: String = "disc_%.2f_%.2f" % [radius, strength]
+	var dmesh: ArrayMesh = null
+	if _contact_mesh_cache.has(dkey):
+		dmesh = _contact_mesh_cache[dkey] as ArrayMesh
+	else:
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var c: Color = Color(1.0, 1.0, 1.0, strength)
+		var up_n: Vector3 = Vector3.UP
+		var p0: Vector3 = Vector3(-radius, 0.014, -radius)
+		var p1: Vector3 = Vector3(radius, 0.014, -radius)
+		var p2: Vector3 = Vector3(radius, 0.014, radius)
+		var p3: Vector3 = Vector3(-radius, 0.014, radius)
+		ProceduralMeshLib3D.emit_oriented_tri(st, p0, p1, p2, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), up_n, up_n, up_n, c, c, c)
+		ProceduralMeshLib3D.emit_oriented_tri(st, p0, p2, p3, Vector2(0.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), up_n, up_n, up_n, c, c, c)
+		dmesh = st.commit()
+		_contact_mesh_cache[dkey] = dmesh
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "ContactShadowDisc"
+	mi.position = local_pos
+	mi.mesh = dmesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.material_override = ProceduralMeshLib3D.get_shared_contact_disc_material()
+	parent.add_child(mi)
+	return mi
 
 
 ## 绘制八角红绸宫灯（黑漆木骨 + 透光红绸灯芯 + 金穗）
@@ -204,40 +340,55 @@ static func attach_calligraphy_plaque(
 	if tex == null:
 		return
 	var pkey: String = "%s_%.2f_%.2f" % [plaque_kind, size_xy.x, size_xy.y]
-	var mesh_p: ArrayMesh = null
+	var frame_mesh: ArrayMesh = null
+	var face_mesh: ArrayMesh = null
 	var mat_p: ShaderMaterial = null
 	if _plaque_cache.has(pkey):
 		var pd: Dictionary = _plaque_cache[pkey] as Dictionary
-		mesh_p = pd["mesh"] as ArrayMesh
+		frame_mesh = pd["frame"] as ArrayMesh
+		face_mesh = pd["face"] as ArrayMesh
 		mat_p = pd["mat"] as ShaderMaterial
 	else:
-		var st: SurfaceTool = SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var fst: SurfaceTool = SurfaceTool.new()
+		fst.begin(Mesh.PRIMITIVE_TRIANGLES)
+		add_upright_box(fst, Vector3(0.0, 0.0, -0.04), Vector3(size_xy.x + 0.10, size_xy.y + 0.08, 0.07), COL_TIMBER_DARK)
+		frame_mesh = fst.commit()
+
+		var qst: SurfaceTool = SurfaceTool.new()
+		qst.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var hw: float = size_xy.x * 0.5
 		var hh: float = size_xy.y * 0.5
-		add_upright_box(st, Vector3(0.0, 0.0, -0.04), Vector3(size_xy.x + 0.10, size_xy.y + 0.08, 0.07), COL_TIMBER_DARK)
 		add_upright_quad(
-			st,
-			Vector3(-hw, hh, 0.01),
-			Vector3(hw, hh, 0.01),
-			Vector3(hw, -hh, 0.01),
-			Vector3(-hw, -hh, 0.01),
-			Color(1.0, 1.0, 1.0, 1.0)
+			qst,
+			Vector3(-hw, hh, 0.008),
+			Vector3(hw, hh, 0.008),
+			Vector3(hw, -hh, 0.008),
+			Vector3(-hw, -hh, 0.008),
+			Color(1.0, 1.0, 1.0, 0.25)
 		)
-		mesh_p = st.commit()
+		face_mesh = qst.commit()
+
 		mat_p = ShaderMaterial.new()
 		mat_p.shader = load("res://src/presentation/shaders_3d/cel_ink_arch.gdshader") as Shader
 		mat_p.set_shader_parameter("use_albedo_tex", true)
 		mat_p.set_shader_parameter("albedo_tex", tex)
-		_plaque_cache[pkey] = {"mesh": mesh_p, "mat": mat_p}
+		_plaque_cache[pkey] = {"frame": frame_mesh, "face": face_mesh, "mat": mat_p}
 
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = "CalligraphyPlaque_" + plaque_kind
-	mi.position = local_pos
-	mi.rotation.y = rot_y
-	mi.mesh = mesh_p
-	mi.material_override = mat_p
-	parent.add_child(mi)
+	var holder: Node3D = Node3D.new()
+	holder.name = "CalligraphyPlaque_" + plaque_kind
+	holder.position = local_pos
+	holder.rotation.y = rot_y
+	parent.add_child(holder)
+
+	var f_mi: MeshInstance3D = MeshInstance3D.new()
+	f_mi.mesh = frame_mesh
+	f_mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
+	holder.add_child(f_mi)
+
+	var q_mi: MeshInstance3D = MeshInstance3D.new()
+	q_mi.mesh = face_mesh
+	q_mi.material_override = mat_p
+	holder.add_child(q_mi)
 
 
 ## ==================== 1. 宋明江南粉墙黛瓦民居 / 正堂 (20 构件全装) ====================
@@ -270,6 +421,7 @@ static func spawn_song_hall(
 	var wz: float = footprint.z
 	var plinth_h: float = 0.44
 	var door_h: float = minf(wy * 0.68, 2.02)
+	var step_w: float = minf(wx * 0.38, 2.05)
 	var cache_key: String = "%.2f_%.2f_%.2f_%.2f_%d" % [wx, wy, wz, roof_ridge_h, 1 if has_lanterns else 0]
 
 	var body_mesh: ArrayMesh = null
@@ -279,23 +431,21 @@ static func spawn_song_hall(
 		body_mesh = cached_d["body"] as ArrayMesh
 		roof_mesh = cached_d["roof"] as ArrayMesh
 	else:
-		# --- 墙体、台基、门窗与柱网网格 ---
 		var body_st: SurfaceTool = SurfaceTool.new()
 		body_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-		# 1) 须弥座双层青石台基 + 压面石线
-		add_upright_box(body_st, Vector3(0.0, plinth_h * 0.42, 0.0), Vector3(wx + 0.36, plinth_h * 0.84, wz + 0.36), COL_STONE_DARK)
-		add_upright_box(body_st, Vector3(0.0, plinth_h * 0.92, 0.0), Vector3(wx + 0.44, plinth_h * 0.18, wz + 0.44), COL_STONE)
+		# 1) 须弥座双层倒角青石台基
+		add_upright_box(body_st, Vector3(0.0, plinth_h * 0.42, 0.0), Vector3(wx + 0.36, plinth_h * 0.84, wz + 0.36), COL_STONE_DARK, 0.0, Vector2.ONE, 0.90, 0.52)
+		add_upright_box(body_st, Vector3(0.0, plinth_h * 0.92, 0.0), Vector3(wx + 0.44, plinth_h * 0.18, wz + 0.44), COL_STONE, 0.0, Vector2.ONE, 0.96, 0.72)
 
-		# 2) 正面三级踏道石阶 + 两侧垂带石与抱鼓石
-		var step_w: float = minf(wx * 0.38, 2.05)
+		# 2) 正面三级倒角踏道石阶 + 两侧垂带石与抱鼓石
 		for si: int in range(3):
 			var sh: float = plinth_h * float(3 - si) / 3.0
 			var sz_off: float = wz * 0.5 + 0.22 + float(si) * 0.24
-			add_upright_box(body_st, Vector3(0.0, sh * 0.5, sz_off), Vector3(step_w, sh, 0.26), COL_STONE)
+			add_upright_box(body_st, Vector3(0.0, sh * 0.5, sz_off), Vector3(step_w, sh, 0.26), COL_STONE, 0.0, Vector2.ONE, 0.90, 0.50)
 		for sgn_st: float in [-1.0, 1.0]:
 			var sx_d: float = sgn_st * (step_w * 0.5 + 0.10)
-			add_upright_box(body_st, Vector3(sx_d, plinth_h * 0.45, wz * 0.5 + 0.46), Vector3(0.16, plinth_h * 0.88, 0.76), COL_STONE_DARK)
+			add_upright_box(body_st, Vector3(sx_d, plinth_h * 0.45, wz * 0.5 + 0.46), Vector3(0.16, plinth_h * 0.88, 0.76), COL_STONE_DARK, 0.0, Vector2.ONE, 0.94, 0.52)
 			ProceduralMeshLib3D.add_tapered_cylinder_to_st(
 				body_st,
 				Vector3(sx_d - 0.07, plinth_h + 0.22, wz * 0.5 + 0.22),
@@ -303,13 +453,13 @@ static func spawn_song_hall(
 				0.20, 0.20, 10, COL_STONE, COL_STONE
 			)
 
-		# 3) 内退斑驳粉墙主体（带青砖墙裙 UV）
+		# 3) 内退斑驳粉墙主体（檐下温润深遮蔽 top_ao=0.56，台基接触遮蔽 bot_ao=0.68）
 		var wall_w: float = wx - 0.26
 		var wall_d: float = wz - 0.26
 		var wall_h: float = wy - 0.06
-		add_upright_box(body_st, Vector3(0.0, plinth_h + wall_h * 0.5, 0.0), Vector3(wall_w, wall_h, wall_d), COL_PLASTER)
+		add_upright_box(body_st, Vector3(0.0, plinth_h + wall_h * 0.5, 0.0), Vector3(wall_w, wall_h, wall_d), COL_PLASTER, 0.0, Vector2.ONE, 0.56, 0.68)
 
-		# 4) 左右两侧硬山山花三角墙 + 人字梁与瓜柱木骨
+		# 4) 左右两侧硬山山花三角墙
 		var gable_top_y: float = plinth_h + wy + roof_ridge_h * 0.86
 		var gable_eave_y: float = plinth_h + wall_h
 		for sgn_gx: float in [-1.0, 1.0]:
@@ -318,7 +468,7 @@ static func spawn_song_hall(
 			var p_top: Vector3 = Vector3(gx, gable_top_y, 0.0)
 			var p_l: Vector3 = Vector3(gx, gable_eave_y, -wall_d * 0.48)
 			var p_r: Vector3 = Vector3(gx, gable_eave_y, wall_d * 0.48)
-			ProceduralMeshLib3D.emit_oriented_tri(body_st, p_top, p_r, p_l, Vector2(0.5, 0.05), Vector2(1.0, 0.80), Vector2(0.0, 0.80), n_g, n_g, n_g, COL_PLASTER, COL_PLASTER, COL_PLASTER)
+			ProceduralMeshLib3D.emit_oriented_tri(body_st, p_top, p_r, p_l, Vector2(0.5, 0.05), Vector2(1.0, 0.80), Vector2(0.0, 0.80), n_g, n_g, n_g, COL_PLASTER, COL_PLASTER, COL_PLASTER, Vector3(0.54, 0.64, 0.64))
 			var gx_b: float = gx + sgn_gx * 0.05
 			ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(gx_b, gable_eave_y, 0.0), Vector3(gx_b, gable_top_y - 0.05, 0.0), 0.055, 0.05, 6, COL_TIMBER_DARK, COL_TIMBER_DARK)
 			ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(gx_b, gable_eave_y, -wall_d * 0.46), Vector3(gx_b, gable_top_y, 0.0), 0.055, 0.05, 6, COL_TIMBER_DARK, COL_TIMBER_DARK)
@@ -403,6 +553,9 @@ static func spawn_song_hall(
 		roof_mesh = roof_st.commit()
 		_hall_mesh_cache[cache_key] = {"body": body_mesh, "roof": roof_mesh}
 
+	spawn_contact_shadow_skirt_node(root, Vector2(wx + 0.42, wz + 0.42), 0.48)
+	spawn_contact_shadow_skirt_node(root, Vector2(step_w + 0.32, 0.78), 0.30, Vector3(0.0, 0.0, wz * 0.5 + 0.48), 0.85)
+
 	var body_mi: MeshInstance3D = MeshInstance3D.new()
 	body_mi.name = "HallBodyMesh"
 	body_mi.mesh = body_mesh
@@ -463,7 +616,7 @@ static func spawn_gatehouse_paifang(
 		for px: float in [-outer_x, -inner_x, inner_x, outer_x]:
 			var is_inner: bool = absf(px) < span_w * 0.35
 			var ph: float = main_h if is_inner else wing_h
-			add_upright_box(st, Vector3(px, 0.24, 0.0), Vector3(0.38, 0.48, 0.72), COL_STONE_SCULPT)
+			add_upright_box(st, Vector3(px, 0.24, 0.0), Vector3(0.38, 0.48, 0.72), COL_STONE_SCULPT, 0.0, Vector2.ONE, 0.90, 0.52)
 			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(px, 0.46, 0.0), Vector3(px, ph, 0.0), 0.12, 0.105, 10, COL_TIMBER_DARK, COL_TIMBER_WARM)
 			for sz_g: float in [-0.30, 0.30]:
 				ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(px - 0.06, 0.42, sz_g), Vector3(px + 0.06, 0.42, sz_g), 0.20, 0.20, 10, COL_STONE_SCULPT, COL_STONE_SCULPT)
@@ -490,6 +643,9 @@ static func spawn_gatehouse_paifang(
 		build_swept_tiled_roof_st(sub_st, (outer_x - inner_x) + 0.86, 1.38, wing_h - 0.04, 0.68, 0.24)
 		wing_roof_mesh = sub_st.commit()
 		_hall_mesh_cache[pkey] = {"body": body_mesh, "main_roof": main_roof_mesh, "wing_roof": wing_roof_mesh}
+
+	for px_c: float in [-outer_x, -inner_x, inner_x, outer_x]:
+		spawn_contact_shadow_disc_node(root, 0.62, 0.90, Vector3(px_c, 0.0, 0.0))
 
 	var body_mi: MeshInstance3D = MeshInstance3D.new()
 	body_mi.mesh = body_mesh
@@ -551,11 +707,9 @@ static func spawn_thatch_pavilion(
 		var st: SurfaceTool = SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-		# 青石台基与正面小踏步
-		add_upright_box(st, Vector3(0.0, plinth_h * 0.5, 0.0), Vector3(wx + 0.24, plinth_h, wz + 0.24), COL_STONE)
-		add_upright_box(st, Vector3(0.0, plinth_h * 0.28, wz * 0.5 + 0.22), Vector3(wx * 0.40, plinth_h * 0.56, 0.28), COL_STONE_DARK)
+		add_upright_box(st, Vector3(0.0, plinth_h * 0.5, 0.0), Vector3(wx + 0.24, plinth_h, wz + 0.24), COL_STONE, 0.0, Vector2.ONE, 0.92, 0.52)
+		add_upright_box(st, Vector3(0.0, plinth_h * 0.28, wz * 0.5 + 0.22), Vector3(wx * 0.40, plinth_h * 0.56, 0.28), COL_STONE_DARK, 0.0, Vector2.ONE, 0.90, 0.50)
 
-		# 四角立柱 + 柱础 + 额枋竹梁
 		for sx: float in [-1.0, 1.0]:
 			for sz: float in [-1.0, 1.0]:
 				var px: float = sx * (wx * 0.45)
@@ -563,12 +717,11 @@ static func spawn_thatch_pavilion(
 				ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(px, plinth_h, pz), Vector3(px, plinth_h + 0.14, pz), 0.14, 0.10, 8, COL_STONE_DARK, COL_STONE)
 				ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(px, plinth_h + 0.12, pz), Vector3(px, plinth_h + wy, pz), 0.09, 0.08, 10, COL_TIMBER_DARK, COL_TIMBER_WARM)
 
-		add_upright_box(st, Vector3(0.0, plinth_h + wy - 0.08, wz * 0.45), Vector3(wx, 0.14, 0.12), COL_TIMBER_DARK)
-		add_upright_box(st, Vector3(0.0, plinth_h + wy - 0.08, -wz * 0.45), Vector3(wx, 0.14, 0.12), COL_TIMBER_DARK)
-		add_upright_box(st, Vector3(-wx * 0.45, plinth_h + wy - 0.08, 0.0), Vector3(0.12, 0.14, wz), COL_TIMBER_DARK)
-		add_upright_box(st, Vector3(wx * 0.45, plinth_h + wy - 0.08, 0.0), Vector3(0.12, 0.14, wz), COL_TIMBER_DARK)
+		add_upright_box(st, Vector3(0.0, plinth_h + wy - 0.08, wz * 0.45), Vector3(wx, 0.14, 0.12), COL_TIMBER_DARK, 0.0, Vector2.ONE, 0.56, 0.80)
+		add_upright_box(st, Vector3(0.0, plinth_h + wy - 0.08, -wz * 0.45), Vector3(wx, 0.14, 0.12), COL_TIMBER_DARK, 0.0, Vector2.ONE, 0.56, 0.80)
+		add_upright_box(st, Vector3(-wx * 0.45, plinth_h + wy - 0.08, 0.0), Vector3(0.12, 0.14, wz), COL_TIMBER_DARK, 0.0, Vector2.ONE, 0.56, 0.80)
+		add_upright_box(st, Vector3(wx * 0.45, plinth_h + wy - 0.08, 0.0), Vector3(0.12, 0.14, wz), COL_TIMBER_DARK, 0.0, Vector2.ONE, 0.56, 0.80)
 
-		# 三面木构坐槛美人靠矮栏（留正面敞口出入）
 		if with_railings:
 			add_upright_box(st, Vector3(0.0, plinth_h + 0.52, -wz * 0.45), Vector3(wx * 0.90, 0.08, 0.12), COL_TIMBER_WARM)
 			add_upright_box(st, Vector3(0.0, plinth_h + 0.24, -wz * 0.45), Vector3(wx * 0.90, 0.18, 0.07), COL_TIMBER_DARK)
@@ -579,7 +732,6 @@ static func spawn_thatch_pavilion(
 		add_palace_lantern(st, Vector3(wx * 0.36, plinth_h + wy - 0.10, wz * 0.46), 0.82)
 		body_mesh = st.commit()
 
-		# 层叠芦苇茅草坡顶（带竹椽与竹压脊）
 		var rst: SurfaceTool = SurfaceTool.new()
 		rst.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var rhx: float = (wx + 0.85) * 0.5
@@ -593,17 +745,31 @@ static func spawn_thatch_pavilion(
 			for tv: int in range(4):
 				var v0: float = float(tv) / 4.0
 				var v1: float = float(tv + 1) / 4.0
-				var y0: float = lerpf(r_top_y, ey, pow(v0, 0.92)) + 0.04
+				var y0: float = lerpf(r_top_y, ey, pow(v0, 0.92)) + 0.045
 				var y1: float = lerpf(r_top_y, ey, pow(v1, 0.92))
 				var z0: float = side_z * v0 * rhz
-				var z1: float = side_z * v1 * (rhz + 0.04)
+				var z1: float = side_z * v1 * (rhz + 0.05)
+				var n_th: Vector3 = Vector3(0.0, 0.86, side_z * 0.50).normalized()
 				if side_z > 0.0:
-					add_upright_quad(rst, Vector3(-rhx, y0, z0), Vector3(rhx, y0, z0), Vector3(rhx, y1, z1), Vector3(-rhx, y1, z1), COL_THATCH, Vector2(1.0, 0.25))
+					var tl: Vector3 = Vector3(-rhx, y0, z0)
+					var tr_p: Vector3 = Vector3(rhx, y0, z0)
+					var br: Vector3 = Vector3(rhx, y1, z1)
+					var bl: Vector3 = Vector3(-rhx, y1, z1)
+					ProceduralMeshLib3D.emit_oriented_tri(rst, tl, tr_p, br, Vector2(0.0, v0), Vector2(1.0, v0), Vector2(1.0, v1), n_th, n_th, n_th, COL_THATCH, COL_THATCH, COL_THATCH, Vector3(0.96, 0.96, 0.82))
+					ProceduralMeshLib3D.emit_oriented_tri(rst, tl, br, bl, Vector2(0.0, v0), Vector2(1.0, v1), Vector2(0.0, v1), n_th, n_th, n_th, COL_THATCH, COL_THATCH, COL_THATCH, Vector3(0.96, 0.82, 0.82))
 				else:
-					add_upright_quad(rst, Vector3(rhx, y0, z0), Vector3(-rhx, y0, z0), Vector3(-rhx, y1, z1), Vector3(rhx, y1, z1), COL_THATCH, Vector2(1.0, 0.25))
-		ProceduralMeshLib3D.add_tapered_cylinder_to_st(rst, Vector3(-rhx - 0.06, r_top_y + 0.07, 0.0), Vector3(rhx + 0.06, r_top_y + 0.07, 0.0), 0.11, 0.11, 8, COL_TIMBER_DARK, COL_TIMBER_WARM)
+					var tl2: Vector3 = Vector3(rhx, y0, z0)
+					var tr2: Vector3 = Vector3(-rhx, y0, z0)
+					var br2: Vector3 = Vector3(-rhx, y1, z1)
+					var bl2: Vector3 = Vector3(rhx, y1, z1)
+					ProceduralMeshLib3D.emit_oriented_tri(rst, tl2, tr2, br2, Vector2(0.0, v0), Vector2(1.0, v0), Vector2(1.0, v1), n_th, n_th, n_th, COL_THATCH, COL_THATCH, COL_THATCH, Vector3(0.96, 0.96, 0.82))
+					ProceduralMeshLib3D.emit_oriented_tri(rst, tl2, br2, bl2, Vector2(0.0, v0), Vector2(1.0, v1), Vector2(0.0, v1), n_th, n_th, n_th, COL_THATCH, COL_THATCH, COL_THATCH, Vector3(0.96, 0.82, 0.82))
+			add_upright_box(rst, Vector3(0.0, ey - 0.03, side_z * (rhz + 0.02)), Vector3(rhx * 2.0, 0.09, 0.08), COL_THATCH.darkened(0.28), 0.0, Vector2.ONE, 0.72, 0.42)
+		ProceduralMeshLib3D.add_tapered_cylinder_to_st(rst, Vector3(-rhx - 0.06, r_top_y + 0.07, 0.0), Vector3(rhx + 0.06, r_top_y + 0.07, 0.0), 0.09, 0.09, 8, COL_TIMBER_DARK, COL_TIMBER_WARM)
 		roof_mesh = rst.commit()
 		_hall_mesh_cache[pv_key] = {"body": body_mesh, "roof": roof_mesh}
+
+	spawn_contact_shadow_skirt_node(root, Vector2(wx + 0.24, wz + 0.24), 0.42)
 
 	var body_mi: MeshInstance3D = MeshInstance3D.new()
 	body_mi.mesh = body_mesh
@@ -621,7 +787,7 @@ static func spawn_thatch_pavilion(
 	return {"root": root, "roof_mat": roof_mat}
 
 
-## ==================== 4. 江南粉墙黛瓦压顶院墙（含青石墙基与双坡瓦帽） ====================
+## ==================== 4. 江南粉墙黛瓦压顶院墙（含丝滑接地暗影裙边、倒角青石墙基、瓦帽檐下遮蔽） ====================
 
 static func spawn_courtyard_wall(
 	parent: Node3D,
@@ -648,23 +814,22 @@ static func spawn_courtyard_wall(
 		var st: SurfaceTool = SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-		# 1) 青石条石墙基
-		add_upright_box(st, Vector3(0.0, 0.19, 0.0), Vector3(length + 0.08, 0.38, 0.42), COL_STONE)
-		# 2) 斑驳粉墙墙身
-		add_upright_box(st, Vector3(0.0, 0.38 + (wall_h - 0.52) * 0.5, 0.0), Vector3(length, wall_h - 0.52, 0.32), COL_PLASTER)
-		# 园林花格漏窗点缀
+		# 1) 倒角青石条石墙基
+		add_upright_box(st, Vector3(0.0, 0.19, 0.0), Vector3(length + 0.08, 0.38, 0.42), COL_STONE, 0.0, Vector2.ONE, 0.90, 0.52)
+		# 2) 宣纸暖白粉墙墙身（瓦帽下沿压入檐下暗影 top_ao=0.56，墙根接青石基 bot_ao=0.68）
+		add_upright_box(st, Vector3(0.0, 0.38 + (wall_h - 0.52) * 0.5, 0.0), Vector3(length, wall_h - 0.52, 0.32), COL_PLASTER, 0.0, Vector2(maxf(1.0, length * 0.32), 0.80), 0.56, 0.68)
 		if with_lattice_opening and length >= 3.2:
 			var wy_c: float = 0.38 + (wall_h - 0.52) * 0.55
 			add_upright_box(st, Vector3(0.0, wy_c, 0.0), Vector3(1.18, 0.78, 0.36), COL_TIMBER_DARK)
 			add_upright_quad(st, Vector3(-0.52, wy_c + 0.32, 0.19), Vector3(0.52, wy_c + 0.32, 0.19), Vector3(0.52, wy_c - 0.32, 0.19), Vector3(-0.52, wy_c - 0.32, 0.19), COL_WINDOW)
 			add_upright_quad(st, Vector3(0.52, wy_c + 0.32, -0.19), Vector3(-0.52, wy_c + 0.32, -0.19), Vector3(-0.52, wy_c - 0.32, -0.19), Vector3(0.52, wy_c - 0.32, -0.19), COL_WINDOW)
 
-		# 3) 压墙木枋 + 双坡青黛小瓦帽 + 小瓦脊
+		# 3) 压墙木枋 + 双坡青黛小瓦帽 + 倒角小瓦脊
 		var cap_y: float = wall_h - 0.14
-		add_upright_box(st, Vector3(0.0, cap_y, 0.0), Vector3(length + 0.12, 0.08, 0.44), COL_TIMBER_DARK)
+		add_upright_box(st, Vector3(0.0, cap_y, 0.0), Vector3(length + 0.12, 0.08, 0.44), COL_TIMBER_DARK, 0.0, Vector2.ONE, 0.76, 0.46)
 		var half_l: float = length * 0.5 + 0.10
-		add_upright_quad(st, Vector3(-half_l, cap_y + 0.22, 0.0), Vector3(half_l, cap_y + 0.22, 0.0), Vector3(half_l, cap_y + 0.02, 0.28), Vector3(-half_l, cap_y + 0.02, 0.28), COL_TILE_DARK, Vector2(length * 0.4, 0.22))
-		add_upright_quad(st, Vector3(half_l, cap_y + 0.22, 0.0), Vector3(-half_l, cap_y + 0.22, 0.0), Vector3(-half_l, cap_y + 0.02, -0.28), Vector3(half_l, cap_y + 0.02, -0.28), COL_TILE_DARK, Vector2(length * 0.4, 0.22))
+		add_upright_quad(st, Vector3(-half_l, cap_y + 0.22, 0.0), Vector3(half_l, cap_y + 0.22, 0.0), Vector3(half_l, cap_y + 0.02, 0.28), Vector3(-half_l, cap_y + 0.02, 0.28), COL_TILE_DARK, Vector2(maxf(0.5, length * 0.22), 0.35), 0.96, 0.84)
+		add_upright_quad(st, Vector3(half_l, cap_y + 0.22, 0.0), Vector3(-half_l, cap_y + 0.22, 0.0), Vector3(-half_l, cap_y + 0.02, -0.28), Vector3(half_l, cap_y + 0.02, -0.28), COL_TILE_DARK, Vector2(maxf(0.5, length * 0.22), 0.35), 0.96, 0.84)
 		add_upright_box(st, Vector3(0.0, cap_y + 0.24, 0.0), Vector3(length + 0.22, 0.07, 0.11), COL_RIDGE)
 		wmesh = st.commit()
 		_hall_mesh_cache[wkey] = wmesh
@@ -675,4 +840,5 @@ static func spawn_courtyard_wall(
 	mi.mesh = wmesh
 	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
 	parent.add_child(mi)
+	spawn_contact_shadow_skirt_node(mi, Vector2(length + 0.10, 0.44), 0.36, Vector3.ZERO, 0.85)
 	return mi
