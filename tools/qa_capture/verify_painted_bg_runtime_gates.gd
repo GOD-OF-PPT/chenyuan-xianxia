@@ -526,10 +526,14 @@ func _run_gates() -> void:
 	var sub_vp: SubViewport = stage.get("sub_vp") as SubViewport
 	sub_vp.size = VIEW_SZ
 
-	var ok_world_pb: bool = bool(stage.call("setup_painted_backdrop_override", wb_cfg))
+	var has_prod_painted_cfg: bool = FileAccess.file_exists("res://data/painted_bg/tingyu_town.json")
 	var pb_world: PaintedBackdrop3D = stage.get("painted_backdrop") as PaintedBackdrop3D
+	var ok_world_pb: bool = (pb_world != null and pb_world.is_loaded)
+	if not has_prod_painted_cfg:
+		ok_world_pb = bool(stage.call("setup_painted_backdrop_override", wb_cfg))
+		pb_world = stage.get("painted_backdrop") as PaintedBackdrop3D
 	if not ok_world_pb or pb_world == null:
-		failures.append("Gate2: setup_painted_backdrop_override failed on QinglanWorld")
+		failures.append("Gate2: painted_backdrop setup failed on QinglanWorld")
 
 	var z_bounds := Rect2(0.0, 0.0, 2400.0, 1400.0)
 	var p_dict: Dictionary = ctrl.get("party_actors") as Dictionary
@@ -949,7 +953,8 @@ func _run_gates() -> void:
 	report["failures"] = failures
 	report["overall_pass"] = failures.is_empty()
 
-	var out_json_path: String = qa_dir + "/pr_c_runtime_gates.json"
+	var out_env: String = OS.get_environment("PAINTED_BG_GATES_OUT").strip_edges()
+	var out_json_path: String = (qa_dir + "/" + out_env) if out_env != "" else (qa_dir + "/pr_c_runtime_gates.json")
 	var jf: FileAccess = FileAccess.open(out_json_path, FileAccess.WRITE)
 	if jf != null:
 		jf.store_string(JSON.stringify(report, "  ") + "\n")

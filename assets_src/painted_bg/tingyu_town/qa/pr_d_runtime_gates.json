@@ -1,0 +1,193 @@
+{
+  "baseline_commit": "2613cc52",
+  "character_readability_and_local_light_gate": {
+    "local_light_mult_max": 1.24,
+    "local_light_mult_min": 0.7,
+    "pass": true,
+    "ungraded_whitebox_diagnostic": {
+      "ground_luma_255": 126.1,
+      "torso_luma_255": 89.6,
+      "torso_samples": 854,
+      "torso_to_ground_ratio": 0.711
+    },
+    "yaolu_courtyard_ref_value": {
+      "ground_luma_255": 118.6,
+      "torso_luma_255": 82.7,
+      "torso_samples": 854,
+      "torso_to_ground_ratio": 0.697
+    },
+    "yaolu_street_r1_painted_sample": {
+      "ground_luma_255": 128.6,
+      "torso_luma_255": 77.6,
+      "torso_samples": 854,
+      "torso_to_ground_ratio": 0.604
+    },
+    "yaolu_street_ref_value": {
+      "ground_luma_255": 132.5,
+      "torso_luma_255": 84.5,
+      "torso_samples": 854,
+      "torso_to_ground_ratio": 0.638
+    }
+  },
+  "failures": [],
+  "fallback_and_f9_toggle_gate": {
+    "after_first_f9_active": false,
+    "after_second_f9_active": true,
+    "f9_keybind_conflict_guard": "debug_painted_bg",
+    "notify_hub_slips": [
+      "调试对比：已切换为【旧版 3D 场景】",
+      "调试对比：已切换为【手绘背景合成】"
+    ],
+    "pass": true,
+    "qinglan_pass_crisis_popups": 0,
+    "qinglan_pass_painted_active": false
+  },
+  "gate_suite": "painted_bg_runtime_pr_c_v1",
+  "grounding_gate": {
+    "bridge_walk_sync_max_err_m": 0,
+    "gu_sole_min_y_m": 0.006,
+    "pass": true
+  },
+  "occlusion_5_checkpoints_gate": {
+    "checkpoints": [
+      {
+        "actor_pos_px": [
+          1097.8,
+          794.6
+        ],
+        "composite_silhouette_delta_255": 0,
+        "expect_occluded": false,
+        "full_mask_px": 179,
+        "id": "01_gatehouse_front",
+        "label": "门楼前",
+        "occluded_silhouette_mask_px": 0,
+        "pass": true,
+        "reached_waypoint": true,
+        "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/01_gatehouse_front.png",
+        "visible_mask_px": 179,
+        "visible_ratio": 1
+      },
+      {
+        "actor_pos_px": [
+          1149.1,
+          663.6
+        ],
+        "composite_silhouette_delta_255": 33.36,
+        "expect_occluded": true,
+        "full_mask_px": 178,
+        "id": "02_gatehouse_archway",
+        "label": "穿门洞",
+        "occluded_silhouette_mask_px": 149,
+        "pass": true,
+        "reached_waypoint": true,
+        "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/02_gatehouse_archway.png",
+        "visible_mask_px": 29,
+        "visible_ratio": 0.163
+      },
+      {
+        "actor_pos_px": [
+          1495.9,
+          559.8
+        ],
+        "composite_silhouette_delta_255": 29.39,
+        "expect_occluded": true,
+        "full_mask_px": 144,
+        "id": "03_courtyard_eaves",
+        "label": "院内檐下",
+        "occluded_silhouette_mask_px": 78,
+        "pass": true,
+        "reached_waypoint": true,
+        "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/03_courtyard_eaves.png",
+        "visible_mask_px": 66,
+        "visible_ratio": 0.458
+      },
+      {
+        "actor_pos_px": [
+          825.2,
+          512.7
+        ],
+        "composite_silhouette_delta_255": 39.09,
+        "expect_occluded": true,
+        "full_mask_px": 195,
+        "id": "04_behind_camphor",
+        "label": "古樟后",
+        "occluded_silhouette_mask_px": 180,
+        "pass": true,
+        "reached_waypoint": true,
+        "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/04_behind_camphor.png",
+        "visible_mask_px": 15,
+        "visible_ratio": 0.077
+      },
+      {
+        "actor_pos_px": [
+          1253.5,
+          841.6
+        ],
+        "composite_silhouette_delta_255": 0,
+        "expect_occluded": false,
+        "full_mask_px": 150,
+        "id": "05_courtyard_wall_front",
+        "label": "院墙前",
+        "occluded_silhouette_mask_px": 0,
+        "pass": true,
+        "reached_waypoint": true,
+        "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/05_courtyard_wall_front.png",
+        "visible_mask_px": 150,
+        "visible_ratio": 1
+      }
+    ],
+    "pass": true
+  },
+  "overall_pass": true,
+  "performance_frame_time_gate": {
+    "delta_pct": -48.88,
+    "legacy_mean_frame_ms": 1968,
+    "painted_mean_frame_ms": 1006.09,
+    "pass": true,
+    "samples_per_mode": 24,
+    "threshold_max_delta_pct": 10
+  },
+  "projection_math_gate": {
+    "cameras": {
+      "cam_east_bridge": {
+        "camera_center_px": [
+          1420,
+          840
+        ],
+        "edge_sample_count": 52881,
+        "max_abs_err_255": 14,
+        "mean_abs_err_255": 1.018,
+        "mean_edge_shift_px": 0.029,
+        "p99_abs_err_255": 11
+      },
+      "cam_west_street": {
+        "camera_center_px": [
+          960,
+          680
+        ],
+        "edge_sample_count": 55837,
+        "max_abs_err_255": 13,
+        "mean_abs_err_255": 1.048,
+        "mean_edge_shift_px": 0.03,
+        "p99_abs_err_255": 11
+      },
+      "cam_yaolu_entrance": {
+        "camera_center_px": [
+          1180,
+          700
+        ],
+        "edge_sample_count": 55124,
+        "max_abs_err_255": 13,
+        "mean_abs_err_255": 1.048,
+        "mean_edge_shift_px": 0.032,
+        "p99_abs_err_255": 11
+      }
+    },
+    "pass": true,
+    "threshold_edge_shift_px": 1,
+    "threshold_mean_err_255": 2,
+    "worst_edge_shift_px": 0.032,
+    "worst_mean_err_255": 1.048
+  },
+  "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)"
+}

@@ -1,0 +1,46 @@
+{
+  "order": 2,
+  "files": {
+    "reference_front.png": {
+      "bytes": 2604123,
+      "sha256": "2e4a99d16e378ad15bdfb9493e3ac492685d9d7266ae9495538ffbbe3535ed57"
+    },
+    "prop_yaolu_counter_source.glb": {
+      "bytes": 13583584,
+      "sha256": "32ff29e64a090bf673fe8eb18f550590e74295e6ea263f9b9b2e3f75aa6409ee",
+      "triangles": 75120,
+      "vertices": 45067,
+      "textures": [
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ],
+        [
+          4096,
+          4096
+        ]
+      ],
+      "materials": [
+        {
+          "base_color": true,
+          "metallic_roughness": true,
+          "normal": true
+        }
+      ],
+      "skins": [],
+      "animations": [],
+      "original_asset_metadata": {
+        "version": "2.0",
+        "generator": "Tripo"
+      }
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Structural checks require separate complete-object/part-count/support visual inspection. Runtime scale and LOD are not implemented."
+  ]
+}

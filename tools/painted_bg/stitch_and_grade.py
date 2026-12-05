@@ -65,18 +65,31 @@ def compute_tile_base_weight(h: int, w: int, low_detail_bonus: np.ndarray | None
     return base
 
 
+def harmonize_tile_lowfreq_to_base(tile_rgb: np.ndarray, base_crop_rgb: np.ndarray, strength: float = 0.72) -> np.ndarray:
+    """Anchor ultra-low-frequency (sigma=64px) Lab luminance & chroma to R1 base composition while preserving 100% 1:1 detail."""
+    t_lab = cv2.cvtColor(tile_rgb.astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+    b_lab = cv2.cvtColor(base_crop_rgb.astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+    t_low = cv2.GaussianBlur(t_lab, (0, 0), 64.0)
+    b_low = cv2.GaussianBlur(b_lab, (0, 0), 64.0)
+    adjusted = np.clip(t_lab + (b_low - t_low) * strength, 0.0, 255.0).astype(np.uint8)
+    return cv2.cvtColor(adjusted, cv2.COLOR_LAB2RGB).astype(np.float32)
+
+
 def stitch_multiband(
     tiles: list[dict[str, Any]],
     canvas_w: int = 2400,
     canvas_h: int = 1400,
-    levels: int = 5,
+    levels: int = 6,
     id_img_rgb: np.ndarray | None = None,
     terrain_rgb: list[int] | None = None,
+    legend_objects: list[dict[str, Any]] | None = None,
+    base_comp_rgb: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Multi-band Laplacian pyramid stitch across arbitrary overlapping tiles."""
+    """Multi-band Burt & Adelson Laplacian pyramid stitch with whitebox object-coherent seam routing."""
     n_tiles = len(tiles)
     full_imgs: list[np.ndarray] = []
     raw_weights: list[np.ndarray] = []
+    tile_arrays: list[np.ndarray] = []
 
     low_detail_map: np.ndarray | None = None
     if id_img_rgb is not None and terrain_rgb is not None:
@@ -85,20 +98,23 @@ def stitch_multiband(
             & (id_img_rgb[:, :, 1] == terrain_rgb[1])
             & (id_img_rgb[:, :, 2] == terrain_rgb[2])
         )
-        # Smoothly favor placing transition gradients over open ground/road rather than roof ridges
-        low_detail_map = cv2.GaussianBlur(np.where(is_ground, 1.35, 0.85).astype(np.float32), (31, 31), 8.0)
+        low_detail_map = cv2.GaussianBlur(np.where(is_ground, 1.25, 0.90).astype(np.float32), (41, 41), 10.0)
 
-    # Accumulate simple weighted fallback canvas to pad outside each tile's box cleanly
     accum_rgb = np.zeros((canvas_h, canvas_w, 3), dtype=np.float32)
     accum_w = np.zeros((canvas_h, canvas_w, 1), dtype=np.float32)
 
     for t in tiles:
         x, y, w, h = int(t["x"]), int(t["y"]), int(t["w"]), int(t["h"])
+        prio = float(t.get("priority", 1.0))
         arr = np.asarray(Image.open(t["path"]).convert("RGB"), dtype=np.float32)
         if arr.shape[0] != h or arr.shape[1] != w:
             raise ValueError(f"Tile {t['path']} size {arr.shape[1]}x{arr.shape[0]} != expected {w}x{h}")
+        if base_comp_rgb is not None:
+            arr = harmonize_tile_lowfreq_to_base(arr, base_comp_rgb[y : y + h, x : x + w])
+        tile_arrays.append(arr)
+
         bonus = low_detail_map[y : y + h, x : x + w] if low_detail_map is not None else None
-        tw = compute_tile_base_weight(h, w, bonus)
+        tw = compute_tile_base_weight(h, w, bonus) * prio
         w_canvas = np.zeros((canvas_h, canvas_w), dtype=np.float32)
         w_canvas[y : y + h, x : x + w] = tw
         raw_weights.append(w_canvas)
@@ -110,17 +126,53 @@ def stitch_multiband(
 
     for idx, t in enumerate(tiles):
         x, y, w, h = int(t["x"]), int(t["y"]), int(t["w"]), int(t["h"])
-        arr = np.asarray(Image.open(t["path"]).convert("RGB"), dtype=np.float32)
         padded = base_composite.copy()
-        padded[y : y + h, x : x + w] = arr
+        padded[y : y + h, x : x + w] = tile_arrays[idx]
         full_imgs.append(padded)
 
-    # Normalize weights across all tiles at every pixel so they sum strictly to 1.0
     w_stack = np.stack(raw_weights, axis=0)
-    w_sum = np.maximum(np.sum(w_stack, axis=0, keepdims=True), 1e-6)
-    norm_weights = w_stack / w_sum
+    winner_idx = np.argmax(w_stack, axis=0)
 
-    # Multi-band blend
+    # Object-coherent lock: assign every discrete building/pavilion/bridge/tree/bamboo/boat (+14px halo)
+    # to the single tile that best covers it so seams NEVER slice across a roof ridge or structure!
+    if id_img_rgb is not None and legend_objects:
+        id_i16 = id_img_rgb.astype(np.int16)
+        halo_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (29, 29))
+        for obj in legend_objects:
+            oid = obj.get("object_id", "")
+            cat = obj.get("category", "")
+            if oid == "terrain_ground" or cat in {"ground", "water"}:
+                continue
+            tgt = np.array(obj["id_rgb"], dtype=np.int16)[None, None, :]
+            omask = (np.max(np.abs(id_i16 - tgt), axis=2) <= 2).astype(np.uint8)
+            if int(omask.sum()) < 80:
+                continue
+            halo = cv2.dilate(omask, halo_k, iterations=1) > 0
+            ys_o, xs_o = np.where(halo)
+            ox0, oy0, ox1, oy1 = int(xs_o.min()), int(ys_o.min()), int(xs_o.max()), int(ys_o.max())
+            best_t = -1
+            best_score = -1.0
+            for idx, t in enumerate(tiles):
+                tx0, ty0 = int(t["x"]), int(t["y"])
+                tx1, ty1 = tx0 + int(t["w"]), ty0 + int(t["h"])
+                if tx0 <= ox0 + 4 and ty0 <= oy0 + 4 and tx1 >= ox1 - 4 and ty1 >= oy1 - 4:
+                    sc = float(np.mean(w_stack[idx][halo]))
+                    if sc > best_score:
+                        best_score = sc
+                        best_t = idx
+            if best_t >= 0:
+                winner_idx[halo] = best_t
+
+    sharp_masks = []
+    for idx in range(n_tiles):
+        m = (winner_idx == idx).astype(np.float32)
+        m_blur = cv2.GaussianBlur(m, (9, 9), 2.6)
+        m_blur = np.where(raw_weights[idx] > 0.0, m_blur, 0.0)
+        sharp_masks.append(m_blur)
+    s_stack = np.stack(sharp_masks, axis=0)
+    s_sum = np.maximum(np.sum(s_stack, axis=0, keepdims=True), 1e-6)
+    norm_weights = s_stack / s_sum
+
     blended_l_pyr: list[np.ndarray] | None = None
     for idx in range(n_tiles):
         l_pyr = build_laplacian_pyramid(full_imgs[idx], levels)
@@ -133,21 +185,57 @@ def stitch_multiband(
 
     if blended_l_pyr is None:
         raise RuntimeError("No tiles provided to stitch_multiband.")
-    out = reconstruct_from_laplacian(blended_l_pyr)
-    return np.clip(out, 0.0, 255.0).astype(np.uint8)
+    out = np.clip(reconstruct_from_laplacian(blended_l_pyr), 0.0, 255.0).astype(np.uint8)
+
+    # Unify horizontal low-frequency chroma/luma drift across open canal water (excluding boats/bridge)
+    # while keeping vertical shore-reflection depth gradients and 1:1 gongbi water ripples intact.
+    if id_img_rgb is not None and legend_objects:
+        id_i16 = id_img_rgb.astype(np.int16)
+        wmask = np.zeros((canvas_h, canvas_w), dtype=np.uint8)
+        for obj in legend_objects:
+            if obj.get("category") == "water":
+                tgt = np.array(obj["id_rgb"], dtype=np.int16)[None, None, :]
+                wmask |= np.where(np.max(np.abs(id_i16 - tgt), axis=2) <= 2, 255, 0).astype(np.uint8)
+        if int((wmask > 0).sum()) > 500:
+            # Erode slightly away from shore/boat/bridge edges so crisp silhouettes are untouched
+            w_inner = cv2.erode(wmask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)), iterations=1).astype(np.float32) / 255.0
+            w_soft = cv2.GaussianBlur(w_inner, (15, 15), 4.0)
+            lab = cv2.cvtColor(out, cv2.COLOR_RGB2LAB).astype(np.float32)
+            # Compute row-wise target median Lab across water pixels so left/center/right canal share one mineral jade palette
+            ys_w, _ = np.where(wmask > 0)
+            y0_w, y1_w = int(ys_w.min()), int(ys_w.max()) + 1
+            local_low = cv2.GaussianBlur(lab[y0_w:y1_w], (161, 31), 45.0)
+            row_tgt = np.zeros_like(local_low)
+            wm_sub = wmask[y0_w:y1_w] > 0
+            global_med = np.median(lab[wmask > 0], axis=0)
+            for ry in range(y1_w - y0_w):
+                row_px = lab[y0_w + ry][wm_sub[ry]]
+                med = np.median(row_px, axis=0) if len(row_px) >= 40 else global_med
+                row_tgt[ry, :, :] = med[None, :]
+            row_tgt = cv2.GaussianBlur(row_tgt, (1, 31), 7.0)
+            # Pull 65% of horizontal low-freq L drift and 85% of a/b hue drift toward row median
+            delta = row_tgt - local_low
+            delta[:, :, 0] *= 0.65
+            delta[:, :, 1] *= 0.85
+            delta[:, :, 2] *= 0.85
+            lab[y0_w:y1_w] = np.clip(lab[y0_w:y1_w] + delta * w_soft[y0_w:y1_w, :, None], 0.0, 255.0)
+            out = cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+    return out
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Multi-band tile stitcher + Song-Ming LUT color grader")
     ap.add_argument("--manifest", help="JSON manifest listing tiles [{path, x, y, w, h}] or single --single-image")
     ap.add_argument("--single-image", help="Grade a single 2400x1400 image without tile stitching")
+    ap.add_argument("--base-composition", default="", help="Optional 2400x1400 R1 composition for low-freq tone lock")
     ap.add_argument("--id-map", default="", help="Optional whitebox id.png for ground-aware seam weighting")
     ap.add_argument("--id-legend", default="", help="Optional whitebox id_legend.json")
     ap.add_argument("--master-out", required=True, help="Output path for ungraded backdrop_master.png")
     ap.add_argument("--graded-out", required=True, help="Output path for Song-Ming LUT graded backdrop.png")
     ap.add_argument("--warmth", type=float, default=1.0)
     ap.add_argument("--sat-scale", type=float, default=0.88)
-    ap.add_argument("--levels", type=int, default=5)
+    ap.add_argument("--levels", type=int, default=6)
     args = ap.parse_args()
 
     if args.single_image:
@@ -160,17 +248,29 @@ def main() -> int:
         tiles = spec["tiles"] if isinstance(spec, dict) else spec
         id_rgb = None
         terr_rgb = None
+        legend_objs = None
+        base_rgb = None
+        if args.base_composition and Path(args.base_composition).exists():
+            base_rgb = np.asarray(Image.open(args.base_composition).convert("RGB"))
         if args.id_map and Path(args.id_map).exists():
             id_rgb = np.asarray(Image.open(args.id_map).convert("RGB"))
         if args.id_legend and Path(args.id_legend).exists():
             with open(args.id_legend, "r", encoding="utf-8") as lf:
                 ldoc = json.load(lf)
-            for obj in ldoc.get("objects", []):
+            legend_objs = ldoc.get("objects", [])
+            for obj in legend_objs:
                 if obj.get("object_id") == "terrain_ground":
                     terr_rgb = obj.get("id_rgb")
                     break
         stitched_arr = stitch_multiband(
-            tiles, canvas_w=2400, canvas_h=1400, levels=args.levels, id_img_rgb=id_rgb, terrain_rgb=terr_rgb
+            tiles,
+            canvas_w=2400,
+            canvas_h=1400,
+            levels=args.levels,
+            id_img_rgb=id_rgb,
+            terrain_rgb=terr_rgb,
+            legend_objects=legend_objs,
+            base_comp_rgb=base_rgb,
         )
         master_im = Image.fromarray(stitched_arr, mode="RGB")
     else:

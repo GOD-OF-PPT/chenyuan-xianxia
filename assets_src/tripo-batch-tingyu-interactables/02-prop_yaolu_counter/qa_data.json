@@ -1,0 +1,68 @@
+{
+  "bytes": 13583584,
+  "sha256": "32ff29e64a090bf673fe8eb18f550590e74295e6ea263f9b9b2e3f75aa6409ee",
+  "triangles": 75120,
+  "vertices": 45067,
+  "textures": [
+    [
+      4096,
+      4096
+    ],
+    [
+      4096,
+      4096
+    ],
+    [
+      4096,
+      4096
+    ]
+  ],
+  "materials": [
+    {
+      "base_color": true,
+      "metallic_roughness": true,
+      "normal": true
+    }
+  ],
+  "skins": [],
+  "animations": [],
+  "face_cap": 80000,
+  "original_aigc": {},
+  "aigc_present": false,
+  "provider_asset_metadata": {
+    "version": "2.0",
+    "generator": "Tripo"
+  },
+  "source_unmodified": true,
+  "errors": [],
+  "provenance_observation": "Original Studio static GLB contains generator Tripo but no AIGC/ProduceID field. Original bytes are preserved; no metadata is fabricated. UI task identity and exact download filename/hash are recorded in the receipt.",
+  "geometry_observations": [
+    {
+      "local_bounds_min": [
+        -0.5,
+        0.0,
+        -0.16475114226341248
+      ],
+      "local_bounds_max": [
+        0.5,
+        0.6373250484466553,
+        0.16475114226341248
+      ],
+      "local_extent": [
+        1.0,
+        0.6373250484466553,
+        0.32950228452682495
+      ],
+      "nondegenerate_triangles": 75120,
+      "weld_tolerance": 1e-06,
+      "boundary_edges_after_position_weld": 0,
+      "nonmanifold_edges_after_position_weld": 0,
+      "lower_band_triangles": 10083,
+      "lower_band_downward_facing_triangles": 7477
+    }
+  ],
+  "limitations": [
+    "Source geometry is not altered. Boundary counts and lower-surface triangles supplement bottom-view inspection; they do not prove every cavity or accessory contact.",
+    "Target dimensions and runtime LODs are downstream handoff contracts, not applied to the original source."
+  ]
+}

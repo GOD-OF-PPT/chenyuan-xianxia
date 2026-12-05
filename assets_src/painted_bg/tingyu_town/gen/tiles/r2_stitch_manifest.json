@@ -1,0 +1,68 @@
+{
+  "zone_id": "tingyu_town",
+  "tiles": [
+    {
+      "tile_id": "tile_r0_c0",
+      "path": "assets_src/painted_bg/tingyu_town/gen/tiles/tile_r0_c0_v07.png",
+      "x": 0,
+      "y": 0,
+      "w": 1120,
+      "h": 840,
+      "priority": 1.05
+    },
+    {
+      "tile_id": "tile_r0_c1",
+      "path": "assets_src/painted_bg/tingyu_town/gen/tiles/tile_r0_c1_v01.png",
+      "x": 640,
+      "y": 0,
+      "w": 1120,
+      "h": 840,
+      "priority": 1.05
+    },
+    {
+      "tile_id": "tile_r0_c2",
+      "path": "assets_src/painted_bg/tingyu_town/gen/tiles/tile_r0_c2_v02.png",
+      "x": 1280,
+      "y": 0,
+      "w": 1120,
+      "h": 840,
+      "priority": 1.0
+    },
+    {
+      "tile_id": "tile_r1_c0",
+      "path": "assets_src/painted_bg/tingyu_town/gen/tiles/tile_r1_c0_v03.png",
+      "x": 0,
+      "y": 560,
+      "w": 1120,
+      "h": 840,
+      "priority": 1.05
+    },
+    {
+      "tile_id": "tile_r1_c1",
+      "path": "assets_src/painted_bg/tingyu_town/gen/tiles/tile_r1_c1_v03.png",
+      "x": 640,
+      "y": 560,
+      "w": 1120,
+      "h": 840,
+      "priority": 1.08
+    },
+    {
+      "tile_id": "tile_r1_c2",
+      "path": "assets_src/painted_bg/tingyu_town/gen/tiles/tile_r1_c2_v04.png",
+      "x": 1280,
+      "y": 560,
+      "w": 1120,
+      "h": 840,
+      "priority": 1.05
+    },
+    {
+      "tile_id": "tile_yaolu_hero",
+      "path": "assets_src/painted_bg/tingyu_town/gen/tiles/tile_yaolu_hero_v01.png",
+      "x": 620,
+      "y": 280,
+      "w": 1120,
+      "h": 840,
+      "priority": 1.25
+    }
+  ]
+}

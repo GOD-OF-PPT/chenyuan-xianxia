@@ -1,0 +1,150 @@
+{
+  "asset_id": "prop_spirit_herb_node",
+  "source_file": "prop_spirit_herb_node_source.glb",
+  "generated_date": "2026-12-05",
+  "tools": [
+    "Tripo Studio",
+    "GPT Image 2.5",
+    "H3.5 Preview"
+  ],
+  "mesh_settings": {
+    "ultra_geometry": true,
+    "face_limit": 60000,
+    "texture": "4K PBR",
+    "delight": true,
+    "rig": "none",
+    "animations": []
+  },
+  "tasks": {
+    "image_task_id": "0aef2359-4417-4016-a8db-5e08e1b7efec",
+    "model_task_id": "517dcacd-d886-418a-8433-e472dda5dfdc",
+    "export_task_id": null
+  },
+  "task_notes": null,
+  "reference_attempts": [],
+  "model_attempts": [],
+  "original_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of a Song-Ming Chinese painting inspired five-leaf celadon spirit herb cluster growing from a compact mossy bluestone rock base, on a plain neutral middle-grey studio background. Compact grounded botanical prop (0.76m wide, 0.52m tall): five thick, graceful jade-malachite green medicinal leaves with subtle pale-gold veins and a small central unopened herb bud emerging from a low weathered grey-green mossy garden rock (rock forms the closed flat bottom). Restrained traditional mineral malachite green and slate stone colors (strictly NO neon cyan or sci-fi glow), thick manifold leaf geometry suitable for 3D game mesh, 4K PBR texture, soft even studio lighting, no extra grass turf slab or circular stand.",
+  "actual_reference_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of a Song-Ming Chinese painting inspired five-leaf celadon spirit herb cluster growing from a compact mossy bluestone rock base, on a plain neutral middle-grey studio background. Compact grounded botanical prop (0.76m wide, 0.52m tall): five thick, graceful jade-malachite green medicinal leaves with subtle pale-gold veins and a small central unopened herb bud emerging from a low weathered grey-green mossy garden rock (rock forms the closed flat bottom). Restrained traditional mineral malachite green and slate stone colors (strictly NO neon cyan or sci-fi glow), thick manifold leaf geometry suitable for 3D game mesh, 4K PBR texture, soft even studio lighting, no extra grass turf slab or circular stand. EXACT COUNT: precisely FIVE large thick medicinal leaves total, each individually countable with a visible separate tip; arrange two toward left, two toward right, one toward rear, around ONE small tightly closed central bud. No tiny extra leaves, no sixth leaf, no open flower. All five leaves have thick volumetric rounded edges, connected stems growing directly into the compact mossy rock; the rock is the integral closed flat grounded bottom, not a separate display stand. Keep all tips, bud and entire rock inside the image with generous grey margins. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture.",
+  "actual_reference_edit_prompt": null,
+  "reference_edit_input_task": null,
+  "source_preservation": "Original Studio export bytes unchanged. No mesh/scale/orientation/material/texture edits; preserve all existing originalAI identifiers.",
+  "original_asset_metadata": {
+    "version": "2.0",
+    "generator": "Tripo"
+  },
+  "metadata_observation": "OriginalTripoexportnoAIGC/ProduceID;bytespreserved,noforgedfields.",
+  "target_dimensions_m_xyz": [
+    0.76,
+    0.52,
+    0.76
+  ],
+  "runtime_lod_budget": {
+    "LOD0": 2200,
+    "LOD1": 800
+  },
+  "runtime_status": "Source master only. Table dimensions/LOD budgets and game interaction wiring require a separate runtime derivative.",
+  "credits_actual": 70,
+  "quality_review": null,
+  "controller_acceptance": {
+    "sha256": "a28c4c74275ed267416fde9702e8072f26e402361c9ab0d0b8bf189230722e17",
+    "verified_at": "2026-12-05T12:40:59.428109+00:00",
+    "evidence": "qa_controller.json and per-item rendered/numerical QA in this directory",
+    "visual_review": "Controllerindependentlycounted5leaf-tips(front/top)andoneclosedcentralbud;side/backshowthickness/reverse-texture. Integral mossyrockflatclosedbase,noextraturf/displaybase,restrainedgreen.8views/0boundary/nonmanifold/onecomponent/3embedded4K/static;sourceexactoriginaldownload.",
+    "metadata_observation": "OriginalTripoexportnoAIGC/ProduceID;bytespreserved,noforgedfields.",
+    "scope": "Original4Kstaticmaster;targetdimension/LODs/runtimeintegrationseparate."
+  },
+  "license": "Tripo platform terms; see LICENSE.md",
+  "files": {
+    "prop_spirit_herb_node_source.glb": {
+      "bytes": 16947772,
+      "sha256": "a28c4c74275ed267416fde9702e8072f26e402361c9ab0d0b8bf189230722e17"
+    },
+    "qa_bottom.png": {
+      "bytes": 451646,
+      "sha256": "357abbaf5f6ff5fc98c59bab4b336b9137a21db911fa3db029f75ff2c4d415ad"
+    },
+    "qa_components.json": {
+      "bytes": 510,
+      "sha256": "09e164cc78c0ee491740aeed68d959f879f2eb866a3331539404614ffd3e47cd"
+    },
+    "qa_contact_sheet.jpg": {
+      "bytes": 113352,
+      "sha256": "639d33abe8b0bfb629bd038cb319ec75b55a1ea16fb84ca8ed8c252fc87c220b"
+    },
+    "qa_identity.json": {
+      "bytes": 640,
+      "sha256": "012666a637a7b0b8b5f4c4d5104e9f7d9678fa32fcd4740e3e61b07d4b4bd2b2"
+    },
+    "qa_leaf_count.json": {
+      "bytes": 1265,
+      "sha256": "0a8ebf3e086354432ba3b89723c1d7532954c8c06e810004418fb365747229df"
+    },
+    "qa_leaf_count_annotated.png": {
+      "bytes": 373354,
+      "sha256": "e9e0b0746abfbc060dcfaec4363a9ab0ef3232bc0f6f1f362b40a92b3fb0a994"
+    },
+    "qa_low_-1.png": {
+      "bytes": 383737,
+      "sha256": "78f1ef4ada3d77a6870456407f23b79b7292d991629c4c721479d697b9430d65"
+    },
+    "qa_low_1.png": {
+      "bytes": 411196,
+      "sha256": "37125d8c47b086094f64fd8d7a590ab2924b9b8c5368cec632b48b97f0ecd4e1"
+    },
+    "qa_numeric.json": {
+      "bytes": 1587,
+      "sha256": "ea280e18d7cd91b7b7fc7c123fddc055dcfda6569969606f8469a8d434367906"
+    },
+    "qa_rest_0.png": {
+      "bytes": 414263,
+      "sha256": "4fb41dafca411d3c4c1be159adb2cf6762305f90b06838375e839dbe64f8c98f"
+    },
+    "qa_rest_1.png": {
+      "bytes": 353100,
+      "sha256": "21589bd6cc16188f40b70b6555bdec62418527fcb463def122fb4f1aaa5347b4"
+    },
+    "qa_rest_2.png": {
+      "bytes": 381947,
+      "sha256": "d3ef0633a3157d66c7904a292a39ed40fec53b2dddef028297c695800df745be"
+    },
+    "qa_rest_3.png": {
+      "bytes": 355234,
+      "sha256": "d88ad811752c62d219d695c8b1987ccb69ef04b219ac0370361a629ca9502f8c"
+    },
+    "qa_support.json": {
+      "bytes": 647,
+      "sha256": "2082dced102e44853637897c5d24df36f0eaefd5ec5de41c39bc6a3fc46c12c1"
+    },
+    "qa_top.png": {
+      "bytes": 508574,
+      "sha256": "4eb0233ba8d2022d191660bb9197809d9fcceb70225ddfa1d3c1c259ee5c5343"
+    },
+    "reference_download.webp": {
+      "bytes": 1928970,
+      "sha256": "19c8e7b3086d692622e50f624d6b0c0ae525fcf871c87717fe7b0fc75ea1471c"
+    },
+    "reference_front.png": {
+      "bytes": 2354212,
+      "sha256": "4a18d8d361c84434acc2ad4f37376507fe2a5a06c845bd3290325dd89d4ab1de"
+    },
+    "prompts.json": {
+      "bytes": 3044,
+      "sha256": "e09f73a999324fc59a828ff73f6e6e31c545d7a14515e6bcc3ff56008d395069"
+    },
+    "LICENSE.md": {
+      "bytes": 810,
+      "sha256": "9129af01d44f94b115099338a0460f6b32504023c4e5e37016b3241b649dd44e"
+    },
+    "qa_controller.json": {
+      "bytes": 1032,
+      "sha256": "e74850df0608d091a61be1d53c09dd8e90f4fb13c8448e5fd96364e389db93f2"
+    },
+    "qa_controller_topology.json": {
+      "bytes": 849,
+      "sha256": "7714291aac83cc129f8c6a309ca645b931908bd1926ec18b07b01924b4665005"
+    }
+  },
+  "record_transformations": [
+    "QA path fields and processing README commands/links normalized for portable handoff; current processing hashes regenerated. SourceGLB bytes untouched."
+  ]
+}

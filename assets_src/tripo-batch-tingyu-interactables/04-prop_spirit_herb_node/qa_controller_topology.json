@@ -1,0 +1,29 @@
+{
+  "file": "prop_spirit_herb_node_source.glb",
+  "bounds_coordinate_space": "World after original scene transforms; unmodified source units",
+  "bounds_min": [
+    -0.5,
+    0.0,
+    -0.44802427291870117
+  ],
+  "bounds_max": [
+    0.5,
+    0.7285314202308655,
+    0.44802427291870117
+  ],
+  "size_xyz": [
+    1.0,
+    0.7285314202308655,
+    0.8960485458374023
+  ],
+  "position_weld_tolerance": 1e-06,
+  "triangles": 59258,
+  "boundary_edges": 0,
+  "nonmanifold_edges": 0,
+  "near_zero_area_triangles": 0,
+  "connected_components": 1,
+  "component_vertex_counts_descending": [
+    29017
+  ],
+  "interpretation": "Topology evidence supports rendered underside/part-contact assessment. Distinct touching props or decorative holes require visual review; not an automatic one-component requirement. Target game dimensions are not baked into source."
+}

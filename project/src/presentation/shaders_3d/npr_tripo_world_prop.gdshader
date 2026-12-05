@@ -23,6 +23,10 @@ uniform vec3 emissive_tint = vec3(0.0);
 uniform float emissive_strength : hint_range(0.0, 2.0) = 0.0;
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 uniform float alpha_mul : hint_range(0.0, 1.0) = 1.0;
+uniform bool painted_light_active = false;
+uniform vec3 painted_ambient_color = vec3(0.38, 0.54, 0.68);
+uniform vec3 painted_shadow_tint = vec3(0.42, 0.47, 0.52);
+uniform vec3 painted_local_light = vec3(1.0, 1.0, 1.0);
 
 varying vec3 v_local_pos;
 varying float v_ao;
@@ -122,33 +126,62 @@ void fragment() {
 
 void light() {
 	vec3 world_l = (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz;
+	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 N = normalize(NORMAL);
 	vec3 L = normalize(LIGHT);
 	vec3 V = normalize(VIEW);
 	vec3 H = normalize(L + V);
 
-	float ndotl = max(dot(N, L), 0.0);
+	float ndotl_raw = dot(N, L);
+	float ndotl = max(ndotl_raw, 0.0);
 	float ndoth = max(dot(N, H), 0.0);
 	vec3 phys_light = LIGHT_COLOR * (1.0 / PI);
 
 	if (LIGHT_IS_DIRECTIONAL) {
 		if (world_l.y > 0.0) {
-			float shd = mix(0.14, 1.0, ATTENUATION);
-			float wrap_d = clamp((dot(N, L) + 0.08) / 1.08, 0.0, 1.0) * shd;
-			DIFFUSE_LIGHT += phys_light * wrap_d * (1.0 - METALLIC * 0.82) * v_ao;
+			if (painted_light_active) {
+				vec3 shd_floor = clamp(painted_shadow_tint * 0.88, vec3(0.34), vec3(0.68));
+				vec3 eff_shd = mix(shd_floor, vec3(1.0), ATTENUATION);
+				float wrap_p = clamp((ndotl_raw + 0.36) / 1.36, 0.16, 1.0);
+				float hemi_up = clamp(world_n.y * 0.5 + 0.5, 0.0, 1.0);
+				vec3 sky_fill = mix(
+					clamp(painted_ambient_color * 0.58, vec3(0.20), vec3(0.38)),
+					clamp(painted_ambient_color * 0.82, vec3(0.28), vec3(0.50)),
+					hemi_up
+				);
+				float eff_ao = mix(0.45, 1.0, v_ao);
+				DIFFUSE_LIGHT += LIGHT_COLOR * ((0.44 * wrap_p * eff_shd + sky_fill * 0.34) * painted_local_light) * (1.0 - METALLIC * 0.78) * eff_ao;
+			} else {
+				float shd = mix(0.14, 1.0, ATTENUATION);
+				float wrap_d = clamp((ndotl_raw + 0.08) / 1.08, 0.0, 1.0) * shd;
+				DIFFUSE_LIGHT += phys_light * wrap_d * (1.0 - METALLIC * 0.82) * v_ao;
+			}
 
+			float shd_spec = mix(painted_light_active ? 0.24 : 0.14, 1.0, ATTENUATION);
 			float alpha_r = max(0.06, ROUGHNESS * ROUGHNESS);
 			float a2 = alpha_r * alpha_r;
 			float denom = (ndoth * ndoth * (a2 - 1.0) + 1.0);
 			float d_ggx = a2 / max(PI * denom * denom, 0.0001);
 			vec3 f0 = mix(vec3(0.08 * v_spec), ALBEDO, METALLIC);
 			vec3 f_s = f0 + (vec3(1.0) - f0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
-			SPECULAR_LIGHT += phys_light * min(d_ggx * f_s * 0.22, vec3(0.75)) * ndotl * shd;
+			SPECULAR_LIGHT += phys_light * min(d_ggx * f_s * 0.20, vec3(0.65)) * ndotl * shd_spec;
+		} else if (painted_light_active) {
+			float bounce_nl = 0.28 + 0.72 * clamp(ndotl_raw * 0.5 + 0.5, 0.0, 1.0);
+			DIFFUSE_LIGHT += LIGHT_COLOR * 0.18 * bounce_nl * painted_local_light * mix(0.55, 1.0, v_ao);
 		}
 	} else {
-		float att = ATTENUATION;
+		float att = ATTENUATION * (painted_light_active ? 0.26 : 1.0);
 		DIFFUSE_LIGHT += phys_light * ndotl * att * (1.0 - METALLIC * 0.80) * v_ao;
 		float spec_p = pow(ndoth, mix(24.0, 5.0, ROUGHNESS)) * (1.0 - ROUGHNESS * 0.72) * 0.16;
 		SPECULAR_LIGHT += phys_light * spec_p * ndotl * att;
+	}
+
+	if (painted_light_active) {
+		vec3 lit_est = ALBEDO * DIFFUSE_LIGHT;
+		float peak = max(lit_est.r, max(lit_est.g, lit_est.b));
+		if (peak > 0.44) {
+			float compressed = 0.44 + 0.28 * (1.0 - exp(-(peak - 0.44) * 2.5));
+			DIFFUSE_LIGHT *= (compressed / peak);
+		}
 	}
 }

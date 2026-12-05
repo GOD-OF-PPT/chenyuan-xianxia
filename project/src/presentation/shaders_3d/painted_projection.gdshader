@@ -23,6 +23,9 @@ uniform float mask_threshold : hint_range(0.05, 0.95) = 0.45;
 uniform bool enable_overlays = false;
 uniform float anim_time = 0.0;
 uniform float flicker_gain : hint_range(0.75, 1.35) = 1.0;
+uniform bool has_cauldron_fire = false;
+uniform vec2 cauldron_fire_px = vec2(1385.0, 642.0);
+uniform float cauldron_fire_ratio : hint_range(0.0, 1.5) = 1.0;
 uniform bool has_water_mask = false;
 uniform sampler2D water_mask_tex : filter_linear, repeat_disable;
 uniform bool has_flicker_mask = false;
@@ -33,7 +36,7 @@ uniform sampler2D sway_mask_tex : filter_linear, repeat_disable;
 varying vec3 v_world_pos;
 
 void vertex() {
-	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 0.0)).xyz + MODEL_MATRIX[3].xyz;
 }
 
 void fragment() {
@@ -84,6 +87,19 @@ void fragment() {
 
 	vec2 final_uv = clamp((sample_px - bg_origin_px) / max(bg_size_px, vec2(1.0)), vec2(0.0), vec2(1.0));
 	vec3 col = texture(backdrop_tex, final_uv).rgb;
+
+	if (has_cauldron_fire) {
+		vec2 df = map_px - cauldron_fire_px;
+		float hearth_w = exp(-dot(df, df) / (2.0 * 96.0 * 96.0));
+		if (hearth_w > 0.01) {
+			float fire_on = clamp(cauldron_fire_ratio, 0.0, 1.0);
+			vec3 unlit_hearth = col * mix(vec3(1.0), vec3(0.82, 0.84, 0.90), hearth_w);
+			col = mix(unlit_hearth, col, fire_on);
+			if (enable_overlays && cauldron_fire_ratio > 0.01) {
+				col += vec3(0.020, 0.012, 0.004) * hearth_w * cauldron_fire_ratio * flicker_gain;
+			}
+		}
+	}
 
 	if (enable_overlays) {
 		if (water_w > 0.08) {

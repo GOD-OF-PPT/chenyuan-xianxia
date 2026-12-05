@@ -1,0 +1,73 @@
+{
+  "file": "prop_spirit_herb_node_source.glb",
+  "bytes": 16947772,
+  "sha256": "a28c4c74275ed267416fde9702e8072f26e402361c9ab0d0b8bf189230722e17",
+  "vertices": 39603,
+  "triangles": 59258,
+  "triangle_limit": 60000,
+  "primitives": [
+    {
+      "vertices": 39603,
+      "triangles": 59258,
+      "bounds_min": [
+        -0.5,
+        0.0,
+        -0.44802427291870117
+      ],
+      "bounds_max": [
+        0.5,
+        0.7285314202308655,
+        0.44802427291870117
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "tingyu_B_prop_spirit_herb_node_source_basecolor.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "tingyu_B_prop_spirit_herb_node_source_rm.jpg",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "name": "tingyu_B_prop_spirit_herb_node_source_normal.png",
+      "dimensions": [
+        4096,
+        4096
+      ],
+      "mime_type": "image/png"
+    }
+  ],
+  "materials": [
+    {
+      "name": "tripo_material_36333fed-af74-4775-aa54-3bb912900847",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "bones": 0,
+  "animations": 0,
+  "errors": [],
+  "limitations": [
+    "Numerical checks do not establish visual correctness.",
+    "Original generated scale retained; gameplay scale, sockets, collision and LOD remain integration work."
+  ]
+}
