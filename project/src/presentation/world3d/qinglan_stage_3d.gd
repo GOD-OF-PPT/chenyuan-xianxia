@@ -51,6 +51,14 @@ var total_slashes_spawned: int = 0
 var total_assists_spawned: int = 0
 var total_afterimages_spawned: int = 0
 
+## 地形起伏与可走桥面/石阶三维高度图（TA-09 / C7）
+var _terrain_roads: Array[Array] = []
+var _terrain_water_cut_y_min: float = 1550.0
+var _terrain_chasm_rect_2d: Rect2 = Rect2()
+var _terrain_is_town: bool = false
+var _walkable_surfaces: Array[Dictionary] = []
+var _vp_resize_connected: bool = false
+
 
 func _ready() -> void:
 	_headless_mode = (DisplayServer.get_name() == "headless")
@@ -71,7 +79,9 @@ func _process(_delta: float) -> void:
 			var alive_ok: bool = true if n2d.get("alive") == null else (bool(n2d.get("alive")) or is_party or dissolving)
 			a3.visible = n2d.visible and (not standby) and alive_ok and n2d.modulate.a > 0.001
 			if a3.visible:
-				a3.position = pos_2d_to_3d(n2d.position, 0.0)
+				var vis_off: Vector2 = n2d.call("get_visual_root_offset_2d") as Vector2 if n2d.has_method("get_visual_root_offset_2d") else Vector2.ZERO
+				var eff_p2: Vector2 = n2d.position + vis_off
+				a3.position = pos_2d_to_3d(eff_p2, sample_ground_height(eff_p2))
 	var p_node: Node = get_parent()
 	if p_node != null:
 		var cam_v: Variant = p_node.get("_camera")
@@ -199,6 +209,22 @@ func _init_3d_viewport() -> void:
 	display_sprite.material = unshaded_mat
 	add_child(display_sprite)
 
+	if not _headless_mode and not _vp_resize_connected and get_viewport() != null:
+		get_viewport().size_changed.connect(_sync_subviewport_size)
+		_vp_resize_connected = true
+		_sync_subviewport_size()
+
+
+func _sync_subviewport_size() -> void:
+	if _headless_mode or sub_vp == null or get_viewport() == null:
+		return
+	var vp_sz: Vector2i = Vector2i(get_viewport().get_visible_rect().size)
+	if vp_sz.x < 320 or vp_sz.y < 180:
+		return
+	var target_sz: Vector2i = Vector2i(clampi(vp_sz.x, 960, 2560), clampi(vp_sz.y, 540, 1440))
+	if sub_vp.size != target_sz:
+		sub_vp.size = target_sz
+
 
 func _init_weather_particles() -> void:
 	if _headless_mode:
@@ -268,7 +294,8 @@ func sync_camera_2d(cam_center_2d: Vector2, cam_zoom: Vector2) -> void:
 		return
 	var z_val: float = maxf(0.25, cam_zoom.y)
 	camera_3d.size = (1080.0 * METERS_PER_PX) / z_val
-	var target_3d: Vector3 = pos_2d_to_3d(cam_center_2d, 0.0)
+	var eff_cam_2d: Vector2 = cam_center_2d.round() if (absf(cam_zoom.x - 1.0) < 0.001 and absf(cam_zoom.y - 1.0) < 0.001) else cam_center_2d
+	var target_3d: Vector3 = pos_2d_to_3d(eff_cam_2d, 0.0)
 	var cam_pos: Vector3 = target_3d + Vector3(0.0, CAM_DIST_M * SIN_PITCH, CAM_DIST_M * COS_PITCH)
 	if camera_3d.is_inside_tree():
 		camera_3d.look_at_from_position(cam_pos, target_3d, Vector3.UP)
@@ -277,8 +304,10 @@ func sync_camera_2d(cam_center_2d: Vector2, cam_zoom: Vector2) -> void:
 		camera_3d.rotation_degrees = Vector3(-PITCH_DEG, 0.0, 0.0)
 
 	if display_sprite != null:
-		display_sprite.position = cam_center_2d
-		display_sprite.scale = Vector2(1.0 / maxf(0.25, cam_zoom.x), 1.0 / z_val)
+		display_sprite.position = eff_cam_2d
+		var vp_w: float = float(sub_vp.size.x) if (sub_vp != null and sub_vp.size.x > 0) else 1920.0
+		var vp_h: float = float(sub_vp.size.y) if (sub_vp != null and sub_vp.size.y > 0) else 1080.0
+		display_sprite.scale = Vector2((1920.0 / vp_w) / maxf(0.25, cam_zoom.x), (1080.0 / vp_h) / z_val)
 
 	if weather_particles_3d != null:
 		weather_particles_3d.position = target_3d + Vector3(2.0, 9.5, -2.0)
@@ -297,6 +326,11 @@ func clear_all_3d_zone_content() -> void:
 	world_landmarks.clear()
 	roof_occluders.clear()
 	synced_omni_lights.clear()
+	_walkable_surfaces.clear()
+	_terrain_roads.clear()
+	_terrain_water_cut_y_min = 1550.0
+	_terrain_chasm_rect_2d = Rect2()
+	_terrain_is_town = false
 	for d: Dictionary in active_slashes:
 		if is_instance_valid(d.get("node", null)):
 			(d["node"] as Node).queue_free()
@@ -456,6 +490,10 @@ func _build_organic_terrain_mesh(
 		Vector2(1336.0, 818.0),
 	])
 	var is_town: bool = (_cur_zone_id == "tingyu_town")
+	_terrain_roads = road_segments.duplicate(true)
+	_terrain_water_cut_y_min = water_cut_y_min
+	_terrain_chasm_rect_2d = chasm_rect_2d
+	_terrain_is_town = is_town
 
 	var nx: int = 96
 	var nz: int = 64
@@ -547,6 +585,211 @@ func _build_organic_terrain_mesh(
 	return first_mi
 
 
+func sample_terrain_height(pt2: Vector2) -> float:
+	if _terrain_roads.is_empty():
+		return 0.0
+	var min_road_d: float = 9999.0
+	var road_half_w: float = 95.0
+	for seg: Array in _terrain_roads:
+		var a: Vector2 = seg[0] as Vector2
+		var b: Vector2 = seg[1] as Vector2
+		var hw: float = float(seg[2])
+		var ab: Vector2 = b - a
+		var t_proj: float = clampf((pt2 - a).dot(ab) / maxf(1.0, ab.length_squared()), 0.0, 1.0)
+		var d: float = pt2.distance_to(a + ab * t_proj)
+		if d - hw < min_road_d - road_half_w:
+			min_road_d = d
+			road_half_w = hw
+
+	var road_weight: float = 1.0 - smoothstep(road_half_w * 0.72, road_half_w * 1.16, min_road_d)
+	var loam_weight: float = 0.0
+	if _terrain_is_town:
+		var yaolu_poly: PackedVector2Array = PackedVector2Array([
+			Vector2(922.0, 620.0),
+			Vector2(1245.0, 462.0),
+			Vector2(1736.0, 607.0),
+			Vector2(1336.0, 818.0),
+		])
+		if Geometry2D.is_point_in_polygon(pt2, yaolu_poly):
+			loam_weight = 1.0
+
+	var h_m: float = (1.0 - maxf(road_weight, loam_weight)) * 0.055 * sin(pt2.x * 0.013) * cos(pt2.y * 0.016)
+	if pt2.y > _terrain_water_cut_y_min:
+		var depth_t: float = smoothstep(_terrain_water_cut_y_min, _terrain_water_cut_y_min + 55.0, pt2.y)
+		h_m -= depth_t * 1.35
+	if _terrain_chasm_rect_2d.size.x > 1.0 and _terrain_chasm_rect_2d.grow(40.0).has_point(pt2):
+		var dx_c: float = minf(pt2.x - _terrain_chasm_rect_2d.position.x, _terrain_chasm_rect_2d.end.x - pt2.x)
+		var dy_c: float = minf(pt2.y - _terrain_chasm_rect_2d.position.y, _terrain_chasm_rect_2d.end.y - pt2.y)
+		var edge_d: float = minf(dx_c, dy_c)
+		if edge_d > -20.0:
+			h_m -= smoothstep(-20.0, 65.0, edge_d) * 5.8
+	return h_m
+
+
+func _transform_relative_to_env(node: Node3D) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var cur: Node = node
+	while cur != null and cur != zone_env_root:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+func _register_walkable_surface(node3d: Node3D, cell_m: float = 0.08, corridor_center_x_m: float = 0.0, corridor_half_x_m: float = 0.0) -> void:
+	if node3d == null or not is_instance_valid(node3d):
+		return
+	var tris: Array[Vector3] = []
+	var min_x: float = 1e9
+	var max_x: float = -1e9
+	var min_z: float = 1e9
+	var max_z: float = -1e9
+	var stack: Array[Node] = [node3d]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			# Skip LOD1 duplicates when LOD0 is present (bake highest-resolution walkable surface)
+			if mi.mesh != null and not mi.name.contains("_LOD1") and not mi.name.contains("_LOD2"):
+				var xf: Transform3D = _transform_relative_to_env(mi)
+				for si: int in range(mi.mesh.get_surface_count()):
+					var arr: Array = mi.mesh.surface_get_arrays(si)
+					if arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null:
+						continue
+					var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX] as PackedVector3Array
+					var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] as PackedVector3Array if (arr.size() > Mesh.ARRAY_NORMAL and arr[Mesh.ARRAY_NORMAL] != null) else PackedVector3Array()
+					var has_n: bool = (norms.size() == verts.size())
+					var n_basis: Basis = xf.basis.orthonormalized()
+					var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX] as PackedInt32Array if (arr.size() > Mesh.ARRAY_INDEX and arr[Mesh.ARRAY_INDEX] != null) else PackedInt32Array()
+					var tri_cnt: int = (indices.size() / 3) if indices.size() > 0 else (verts.size() / 3)
+					for ti: int in range(tri_cnt):
+						var i0: int = indices[ti * 3] if indices.size() > 0 else ti * 3
+						var i1: int = indices[ti * 3 + 1] if indices.size() > 0 else ti * 3 + 1
+						var i2: int = indices[ti * 3 + 2] if indices.size() > 0 else ti * 3 + 2
+						var a: Vector3 = xf * verts[i0]
+						var b: Vector3 = xf * verts[i1]
+						var c: Vector3 = xf * verts[i2]
+						var up_y: float = (n_basis * ((norms[i0] + norms[i1] + norms[i2]) / 3.0)).normalized().y if has_n else (c - a).cross(b - a).normalized().y
+						if up_y < 0.35:
+							continue
+						if corridor_half_x_m > 0.01:
+							var cx_tri: float = (a.x + b.x + c.x) / 3.0
+							if absf(cx_tri - corridor_center_x_m) > corridor_half_x_m:
+								continue
+						tris.append(a)
+						tris.append(b)
+						tris.append(c)
+						min_x = minf(min_x, minf(a.x, minf(b.x, c.x)))
+						max_x = maxf(max_x, maxf(a.x, maxf(b.x, c.x)))
+						min_z = minf(min_z, minf(a.z, minf(b.z, c.z)))
+						max_z = maxf(max_z, maxf(a.z, maxf(b.z, c.z)))
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+
+	if tris.is_empty() or max_x <= min_x or max_z <= min_z:
+		return
+	var nx: int = clampi(int(ceil((max_x - min_x) / cell_m)) + 1, 2, 240)
+	var nz: int = clampi(int(ceil((max_z - min_z) / cell_m)) + 1, 2, 240)
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	heights.resize(nx * nz)
+	heights.fill(-1e6)
+
+	for ti: int in range(0, tris.size(), 3):
+		var a: Vector3 = tris[ti]
+		var b: Vector3 = tris[ti + 1]
+		var c: Vector3 = tris[ti + 2]
+		var t_min_x: float = minf(a.x, minf(b.x, c.x))
+		var t_max_x: float = maxf(a.x, maxf(b.x, c.x))
+		var t_min_z: float = minf(a.z, minf(b.z, c.z))
+		var t_max_z: float = maxf(a.z, maxf(b.z, c.z))
+		var ix0: int = clampi(int(floor((t_min_x - min_x) / cell_m)), 0, nx - 1)
+		var ix1: int = clampi(int(ceil((t_max_x - min_x) / cell_m)), 0, nx - 1)
+		var iz0: int = clampi(int(floor((t_min_z - min_z) / cell_m)), 0, nz - 1)
+		var iz1: int = clampi(int(ceil((t_max_z - min_z) / cell_m)), 0, nz - 1)
+		var v0x: float = c.x - a.x
+		var v0z: float = c.z - a.z
+		var v1x: float = b.x - a.x
+		var v1z: float = b.z - a.z
+		var d00: float = v0x * v0x + v0z * v0z
+		var d01: float = v0x * v1x + v0z * v1z
+		var d11: float = v1x * v1x + v1z * v1z
+		var denom: float = d00 * d11 - d01 * d01
+		if absf(denom) < 1e-9:
+			continue
+		for iz: int in range(iz0, iz1 + 1):
+			var wz: float = min_z + float(iz) * cell_m
+			var v2z: float = wz - a.z
+			for ix: int in range(ix0, ix1 + 1):
+				var wx: float = min_x + float(ix) * cell_m
+				var v2x: float = wx - a.x
+				var d20: float = v2x * v0x + v2z * v0z
+				var d21: float = v2x * v1x + v2z * v1z
+				var u: float = (d11 * d20 - d01 * d21) / denom
+				var v_b: float = (d00 * d21 - d01 * d20) / denom
+				if u >= -0.02 and v_b >= -0.02 and (u + v_b) <= 1.02:
+					var yh: float = a.y + u * (c.y - a.y) + v_b * (b.y - a.y)
+					var gi: int = iz * nx + ix
+					if yh > heights[gi]:
+						heights[gi] = yh
+
+	_walkable_surfaces.append({
+		"min_x": min_x,
+		"max_x": max_x,
+		"min_z": min_z,
+		"max_z": max_z,
+		"cell": cell_m,
+		"nx": nx,
+		"nz": nz,
+		"heights": heights,
+	})
+
+
+func sample_ground_height(p2: Vector2) -> float:
+	var h_base: float = sample_terrain_height(p2)
+	if _walkable_surfaces.is_empty():
+		return h_base
+	var p3_xz: Vector3 = pos_2d_to_3d(p2, 0.0)
+	var wx: float = p3_xz.x
+	var wz: float = p3_xz.z
+	var best_y: float = h_base
+	for surf: Dictionary in _walkable_surfaces:
+		var min_x: float = float(surf["min_x"])
+		var max_x: float = float(surf["max_x"])
+		var min_z: float = float(surf["min_z"])
+		var max_z: float = float(surf["max_z"])
+		if wx < min_x or wx > max_x or wz < min_z or wz > max_z:
+			continue
+		var cell: float = float(surf["cell"])
+		var nx: int = int(surf["nx"])
+		var nz: int = int(surf["nz"])
+		var heights: PackedFloat32Array = surf["heights"] as PackedFloat32Array
+		var fx: float = (wx - min_x) / cell
+		var fz: float = (wz - min_z) / cell
+		var ix0: int = clampi(int(floor(fx)), 0, nx - 1)
+		var iz0: int = clampi(int(floor(fz)), 0, nz - 1)
+		var ix1: int = mini(ix0 + 1, nx - 1)
+		var iz1: int = mini(iz0 + 1, nz - 1)
+		var tx: float = clampf(fx - float(ix0), 0.0, 1.0)
+		var tz: float = clampf(fz - float(iz0), 0.0, 1.0)
+		var h00: float = heights[iz0 * nx + ix0]
+		var h10: float = heights[iz0 * nx + ix1]
+		var h01: float = heights[iz1 * nx + ix0]
+		var h11: float = heights[iz1 * nx + ix1]
+		var wsum: float = 0.0
+		var ysum: float = 0.0
+		var ws: Array[float] = [(1.0 - tx) * (1.0 - tz), tx * (1.0 - tz), (1.0 - tx) * tz, tx * tz]
+		var hs: Array[float] = [h00, h10, h01, h11]
+		for k: int in range(4):
+			if hs[k] > -1e5:
+				ysum += hs[k] * ws[k]
+				wsum += ws[k]
+		if wsum > 0.05:
+			var y_surf: float = ysum / wsum
+			if y_surf > best_y:
+				best_y = y_surf
+	return best_y
+
+
 func _spawn_water_plane_3d(node_name: String, rect_2d: Rect2, water_y: float, deep_col: Color, shallow_col: Color) -> MeshInstance3D:
 	var sh: Shader = load("res://src/presentation/shaders_3d/ink_water_3d.gdshader") as Shader
 	var wmat: ShaderMaterial = ShaderMaterial.new()
@@ -632,9 +875,14 @@ func _build_tingyu_town_3d() -> void:
 		{"roof_cutaway_min_y": 99.0, "ground_ao_height": 0.35, "ground_ao_strength": 0.18}
 	)
 	if bool(br_d.get("ok", false)) and br_d.get("root") is TripoWorldAssetLoader3D:
-		world_landmarks.append(br_d["root"] as TripoWorldAssetLoader3D)
+		var br_node: TripoWorldAssetLoader3D = br_d["root"] as TripoWorldAssetLoader3D
+		world_landmarks.append(br_node)
+		_register_walkable_surface(br_node, 0.04, pos_2d_to_3d(Vector2(1165.0, 1265.0)).x, 1.15)
 	else:
 		SongPropsBuilder3D.spawn_stone_arch_bridge(zone_env_root, "TingyuStoneArchBridgeFallback", pos_2d_to_3d(Vector2(1165.0, 1265.0), -0.35))
+		var fb_br: Node3D = zone_env_root.get_node_or_null("TingyuStoneArchBridgeFallback") as Node3D
+		if fb_br != null:
+			_register_walkable_surface(fb_br, 0.04, pos_2d_to_3d(Vector2(1165.0, 1265.0)).x, 1.15)
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatWest", pos_2d_to_3d(Vector2(436.0, 1335.0), -0.42), rad_to_deg(0.14))
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatEast", pos_2d_to_3d(Vector2(1618.0, 1335.0), -0.42), rad_to_deg(-0.14))
 
@@ -764,6 +1012,8 @@ func _build_qinglan_pass_3d() -> void:
 	# 2. Cantilevered Mountain Timber Plank Bridges (青石桥台 + 挑梁托木 + 错色桥板 + 桥头风灯，1:1 aligned!)
 	SongMountainBuilder3D.spawn_mountain_plank_bridge(zone_env_root, "PassPlankBridgeWest", pos_2d_to_3d(Vector2(992.0, 790.0), 0.02), 4.5, 2.35, -0.32)
 	SongMountainBuilder3D.spawn_mountain_plank_bridge(zone_env_root, "PassPlankBridgeEast", pos_2d_to_3d(Vector2(1402.0, 652.0), 0.02), 4.3, 2.25, -0.30)
+	_register_walkable_surface(zone_env_root.get_node_or_null("PassPlankBridgeWest") as Node3D, 0.10)
+	_register_walkable_surface(zone_env_root.get_node_or_null("PassPlankBridgeEast") as Node3D, 0.10)
 
 	# 3. Dense Mountain Bamboo Sea (>= 12 clusters) + Ancient Camphor Tree at (520, 430) + Mossy Stone Lanterns
 	SongBotanyBuilder3D.spawn_camphor_or_willow_tree(zone_env_root, "PassBeastCamphorTree3D", pos_2d_to_3d(Vector2(520.0, 430.0)), 1.08, 250, false)
@@ -856,6 +1106,8 @@ func _build_cangmu_cave_3d() -> void:
 
 	SongCavernBuilder3D.spawn_carved_cavern_staircase(zone_env_root, "CaveMidStoneStairs", pos_2d_to_3d(Vector2(1078.0, 912.0)), 2.8, 3.2, 0.48, -0.62)
 	SongCavernBuilder3D.spawn_carved_cavern_staircase(zone_env_root, "CaveAltarStoneStairs", pos_2d_to_3d(Vector2(1485.0, 612.0)), 3.1, 3.6, 0.56, -0.52)
+	_register_walkable_surface(zone_env_root.get_node_or_null("CaveMidStoneStairs") as Node3D, 0.10)
+	_register_walkable_surface(zone_env_root.get_node_or_null("CaveAltarStoneStairs") as Node3D, 0.10)
 
 	# 3. Wolf King Octagonal Bagua & Broken-Pillar Sovereign Altar at (2025, 545) + Tripo #20 Spirit Steles + Bronze Beast Braziers + Crystal Stalagmites!
 	SongCavernBuilder3D.spawn_wolf_sovereign_altar(zone_env_root, pos_2d_to_3d(Vector2(2025.0, 545.0)))
@@ -985,7 +1237,9 @@ func sync_actor_state_3d(
 	a3.visible = actor_2d.visible and alpha_val > 0.001
 	if not a3.visible:
 		return
-	a3.position = pos_2d_to_3d(actor_2d.position, 0.0)
+	var vis_off: Vector2 = actor_2d.call("get_visual_root_offset_2d") as Vector2 if actor_2d.has_method("get_visual_root_offset_2d") else Vector2.ZERO
+	var eff_p2: Vector2 = actor_2d.position + vis_off
+	a3.position = pos_2d_to_3d(eff_p2, sample_ground_height(eff_p2))
 	a3.set_orbit_sword_count(orbit_swords)
 	var fdir_v: Variant = actor_2d.get("facing_dir")
 	var fdir: Vector2 = (fdir_v as Vector2) if (fdir_v is Vector2) else Vector2(1.0, 0.5)

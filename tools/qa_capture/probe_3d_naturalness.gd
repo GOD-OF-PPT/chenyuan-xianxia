@@ -39,21 +39,27 @@ func _collect_world_tris(root_node: Node3D) -> Array[Array]:
 				if verts.is_empty():
 					continue
 				var idxs: PackedInt32Array = arr[Mesh.ARRAY_INDEX] as PackedInt32Array
+				var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] as PackedVector3Array if (arr.size() > Mesh.ARRAY_NORMAL and arr[Mesh.ARRAY_NORMAL] != null) else PackedVector3Array()
+				var has_n: bool = (norms.size() == verts.size())
+				var n_basis: Basis = xf.basis.orthonormalized()
 				if idxs.is_empty():
 					for i: int in range(0, verts.size() - 2, 3):
 						var a: Vector3 = xf * verts[i]
 						var b: Vector3 = xf * verts[i + 1]
 						var c: Vector3 = xf * verts[i + 2]
-						var n: Vector3 = (b - a).cross(c - a)
-						if n.y > 0.0:
+						var up_y: float = (n_basis * ((norms[i] + norms[i + 1] + norms[i + 2]) / 3.0)).normalized().y if has_n else (c - a).cross(b - a).normalized().y
+						if up_y > 0.35:
 							out.append([a, b, c])
 				else:
 					for i: int in range(0, idxs.size() - 2, 3):
-						var a2: Vector3 = xf * verts[idxs[i]]
-						var b2: Vector3 = xf * verts[idxs[i + 1]]
-						var c2: Vector3 = xf * verts[idxs[i + 2]]
-						var n2: Vector3 = (b2 - a2).cross(c2 - a2)
-						if n2.y > 0.0:
+						var i0: int = idxs[i]
+						var i1: int = idxs[i + 1]
+						var i2: int = idxs[i + 2]
+						var a2: Vector3 = xf * verts[i0]
+						var b2: Vector3 = xf * verts[i1]
+						var c2: Vector3 = xf * verts[i2]
+						var up_y2: float = (n_basis * ((norms[i0] + norms[i1] + norms[i2]) / 3.0)).normalized().y if has_n else (c2 - a2).cross(b2 - a2).normalized().y
+						if up_y2 > 0.35:
 							out.append([a2, b2, c2])
 	return out
 
@@ -274,7 +280,6 @@ func _run_probe() -> void:
 
 		for f: int in range(72):
 			ctrl.call("step_world_and_combat", DT, z_bounds)
-			stage.call("sync_actor_state_3d", gu, DT, int(gu.get("combo_stage_visual")), 0.0, 1.0, 0)
 			var cur_root3: Vector3 = gu_a3.position
 			var cur_lf: Vector3 = _foot_world_pos(gu_rig, lf_bone)
 			var cur_rf: Vector3 = _foot_world_pos(gu_rig, rf_bone)
@@ -289,11 +294,11 @@ func _run_probe() -> void:
 					var yaw_err: float = rad_to_deg(absf(angle_difference(gu_a3.rotation.y, move_yaw)))
 					yaw_err_samples.append(yaw_err)
 
-					# Stance foot slip: track lowest planted foot/toe's world XZ motion relative to ground
+					# Stance foot slip: track lowest planted foot/toe during actual ground contact (<= 5.5cm, excluding running flight phase)
 					var lf_h: float = cur_lf.y - cur_root3.y
 					var rf_h: float = cur_rf.y - cur_root3.y
 					var stance: int = 0 if lf_h <= rf_h else 1
-					if stance == prev_stance and minf(lf_h, rf_h) <= 0.25:
+					if stance == prev_stance and minf(lf_h, rf_h) <= 0.055:
 						var fd: Vector3 = (cur_lf - prev_lf) if stance == 0 else (cur_rf - prev_rf)
 						var slip_v: float = Vector2(fd.x, fd.z).length() / DT
 						slip_samples.append(slip_v)
@@ -353,7 +358,6 @@ func _run_probe() -> void:
 	gu.set("move_waypoint", Vector2(1800.0, 700.0))
 	for _t1: int in range(25):
 		ctrl.call("step_world_and_combat", DT, z_bounds)
-		stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
 	var yaw_start: float = gu_a3.rotation.y
 	var prev_yaw: float = yaw_start
 	var peak_turn_dps: float = 0.0
@@ -361,7 +365,6 @@ func _run_probe() -> void:
 	gu.set("move_waypoint", Vector2(200.0, 700.0))
 	for ft: int in range(45):
 		ctrl.call("step_world_and_combat", DT, z_bounds)
-		stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
 		var dyaw: float = rad_to_deg(absf(angle_difference(prev_yaw, gu_a3.rotation.y)))
 		peak_turn_dps = maxf(peak_turn_dps, dyaw / DT)
 		if t_90pct < 0.0 and rad_to_deg(absf(angle_difference(yaw_start, gu_a3.rotation.y))) >= 162.0:
@@ -401,8 +404,6 @@ func _run_probe() -> void:
 		for _fc: int in range(78):
 			nh_n.set("combat_active", true)
 			ctrl.call("step_world_and_combat", DT, z_bounds)
-			nh_n.set("combat_active", true)
-			stage.call("sync_actor_state_3d", gu, DT, int(gu.get("combo_stage_visual")), 0.0, 1.0, 0)
 			if gu_rig != null and gu_rig.anim_player != null and gu_rig.anim_player.current_animation == target_clip:
 				var pos_t: float = gu_rig.anim_player.current_animation_position
 				max_u = maxf(max_u, pos_t / maxf(0.01, clip_len))
