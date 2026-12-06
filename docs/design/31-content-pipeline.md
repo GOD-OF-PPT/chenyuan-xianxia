@@ -83,13 +83,14 @@
 对应实施规格 [`../plans/painted-bg-spike.md`](../plans/painted-bg-spike.md)，离线工具统一放置于 `tools/painted_bg/`，源资产归档于 `assets_src/painted_bg/`，运行时资产与配表分别落入 `project/assets/painted_bg/<zone_id>/` 与 `project/data/painted_bg/<zone_id>.json`：
 
 1. **六件套离线工具职责**：
-   - `render_whitebox.gd`（Godot，`xvfb` + `--rendering-driver opengl3` + 隔离 `XDG_*` 目录）：按区域 ID 导出 `2400×1400` 的五张基准图——① 白模颜色图（按材质类别平涂 + 左上太阳光）；② 物体 ID 图及 `id_legend.json`；③ 16 位深度图；④ 边缘图（ID 与法线不连续处）；⑤ 旧版 3D 画面对照图。**角色、NPC、灵宠与交互物一律隐藏并在原位补齐干净地面**。
-   - `gen_backdrop.py`：读取白模颜色图、项目自有风格参考图（仅限 `assets_src/painted_bg/style_refs/` 或已登记自有资产，自动拦截任何外部未登记输入）与版本化提示词模板 `prompts_v*.md`，通过环境变量提供的 API 密钥调用 Gemini 图像生成，逐次追加记录 `gen_log.jsonl`（模型名、UTC 时间戳、提示词版本、输入文件 SHA-256、输出文件 SHA-256）。
-   - `stitch_and_grade.py`：对重叠度 `≥ 25%` 的分块细化稿（约 6 块，单块约 `900×800 px`，接缝优先置于路面/草地等低细节区）执行多频段拉普拉斯金字塔融合，套用 `tools/build_step2_assets.py::apply_song_ming_lut` 统一宋明矿物色温，直出原生 `2400×1400` 定稿（禁止二次缩放）。
+   - `render_whitebox.gd`（Godot，`xvfb` + `--rendering-driver opengl3` + 隔离 `XDG_*` 目录）：按区域 ID 导出 `2400×1400` 的五张基准图——① 白模颜色图（按材质类别平涂 + 左上太阳光，相邻民居须按屋顶/层数/披檐差异化且白天仅药庐与茶寮点灯）；② 物体 ID 图及 `id_legend.json`；③ 16 位深度图；④ 边缘图（ID 与法线不连续处）；⑤ 旧版 3D 画面对照图。**角色、NPC、灵宠与静止交互物一律隐藏并在原位补齐干净地面**。
+   - `gen_backdrop.py`：读取白模颜色图、项目自有风格参考图（仅限 `assets_src/painted_bg/style_refs/` 或已登记自有资产，自动拦截任何外部未登记输入）与版本化提示词模板 `prompts_v*.md`，支持整幅构图、重叠分块与**局部重绘补丁（inpaint）**，逐次追加记录 `gen_log.jsonl`（模型名、UTC 时间戳、提示词版本、输入文件 SHA-256、输出文件 SHA-256）。
+   - `stitch_and_grade.py`：对分块细化稿与局部重绘补丁（含静止交互物入画、民居差异化、东/北菜畦田埂与土地庙/石敢当、可见拱券石拱桥）执行多频段融合，叠加主街湿青石低透明度倒影与远景/边缘雨雾收边，套用 `tools/build_step2_assets.py::apply_song_ming_lut`（`sat_scale = 0.88`）统一宋明矿物色温，直出原生 `2400×1400` 定稿（禁止二次缩放）。
    - `check_alignment.py`：对比定稿、白模边缘图、ID 图与 2D 碰撞数据，统计关键遮挡物（屋檐、院墙、门楼、树冠）轮廓边缘距离（门禁：平均 `≤ 4 px`，最大 `≤ 12 px`）与可行走边界偏差（门禁：`≤ 6 px`），输出 JSON 报告与叠加诊断图。若同一分块重试 5 次以上仍不达标，立即停机报告审核人（未经审核人书面批准不得擅自启用本地 ControlNet 备选方案）。
-   - `extract_occluders.py`：以物体 ID 区域初始化并用 OpenCV GrabCut（BSD 许可，零外部权重）贴合手绘边缘，导出每件遮挡物的单通道/RGBA 蒙版 PNG 与地图像素空间基线折线 `baseline_px`。
-   - `build_review_page.py`：汇总生成 `painted-bg-review.html`（含新旧对比滑块、候选网格、对齐叠加图、动态回放与审核打分表），随 `gh-pages` 预览发布。
+   - `extract_occluders.py`：以物体 ID 区域初始化并用 OpenCV GrabCut（BSD 许可，零外部权重）贴合手绘边缘，导出每件遮挡物与静止交互物的高亮/遮挡蒙版 PNG 及地图像素空间基线折线 `baseline_px`。
+   - `build_review_page.py`：汇总生成 `painted-bg-review.html`（含新旧对比滑块、候选网格、对齐叠加图、R3 6 机位并排静帧、动态回放与当前阶段审核打分表），随 `gh-pages` 预览发布。
 2. **人工审核节点与入库合规**：
-   - 全流程严格执行 **R0（风格目标 3–5 张）→ R1（整镇构图稿 10–20 张与 `sun_dir` 确认）→ R2（分块融合定稿与局部重绘）→ R3（游戏内合成静帧）→ R4（动态实机录像）** 五道人工闸门，每一节点交付审核包后必须停下等待审核人结论并写入 `docs/reviews/painted-bg-spike/R*.md`。
-   - 入库 `project/assets/painted_bg/` 的定稿与蒙版采用无损导入、开启 Mipmap 与线性过滤，单区域 `.pck` 体积增量 `≤ 6 MB`，并 100% 在 `docs/asset-manifest.json` 登记生成模型、后处理脚本、提示词版本、修整说明、许可证与 SHA-256。
+   - 全流程严格执行 **R0（风格目标 3–5 张）→ R1（整镇构图稿 10–20 张与 `sun_dir` 确认）→ R2（分块融合定稿与局部重绘）→ R3（游戏内 6 机位合成静帧与画风融合门禁）→ R4（动态实机录像）** 五道人工闸门，每一节点交付审核包后必须停下等待审核人结论并写入 `docs/reviews/painted-bg-spike/R*.md`。
+   - PR #55 的 Tripo 交互物 `.glb` 仅保留在 `assets_src/` 作为局部重画结构参考，不进入运行时；入库 `project/assets/painted_bg/` 的定稿与蒙版采用无损导入、开启 Mipmap 与线性过滤，单区域 `.pck` 体积增量 `≤ 6 MB`，并 100% 在 `docs/asset-manifest.json` 登记生成模型、后处理脚本、提示词版本、修整说明、许可证与 SHA-256。
+
 
