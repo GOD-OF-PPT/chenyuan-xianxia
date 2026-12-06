@@ -307,6 +307,32 @@ func set_painted_zone_lighting(
 		cmat.set_shader_parameter("painted_ambient_color", Vector3(amb_col.r, amb_col.g, amb_col.b))
 		cmat.set_shader_parameter("painted_shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
 		cmat.set_shader_parameter("painted_target_sat", clampf(ref_sat, 0.14, 0.42))
+		var gtint := Vector3.ONE
+		var gblend: float = 0.0
+		match sprite_id:
+			"gu_changqing":
+				gtint = Vector3(0.75, 1.07, 1.32)
+				gblend = 0.86
+			"shen_qinghe":
+				gtint = Vector3(0.72, 1.17, 0.90)
+				gblend = 0.88
+			"pei_zhao":
+				gtint = Vector3(1.18, 1.00, 0.71)
+				gblend = 0.88
+			"npc_elder":
+				gtint = Vector3(1.10, 0.97, 0.82)
+				gblend = 0.82
+			"npc_peddler":
+				gtint = Vector3(0.95, 0.99, 1.03)
+				gblend = 0.86
+			"npc_steward_zhou":
+				gtint = Vector3(0.76, 0.97, 1.14)
+				gblend = 0.85
+			"enemy_rogue_cultivator":
+				gtint = Vector3(1.06, 0.99, 0.85)
+				gblend = 0.84
+		cmat.set_shader_parameter("painted_garment_tint", gtint)
+		cmat.set_shader_parameter("painted_garment_blend", gblend if active else 0.0)
 	if omat != null:
 		omat.set_shader_parameter("painted_light_active", active)
 
@@ -1331,6 +1357,10 @@ func step_pose_3d(
 	var hf_c: float = clampf(hit_flash_val, 0.0, 1.0)
 	var al_c: float = clampf(alpha_val, 0.0, 1.0)
 	var oc_c: float = clampf(occluded_val, 0.0, 1.0)
+	if _painted_light_active:
+		if al_c > 0.85:
+			al_c = 1.0
+		oc_c = 0.0
 	if actor_mat != null:
 		actor_mat.set_shader_parameter("hit_flash", hf_c)
 		actor_mat.set_shader_parameter("alpha_mul", al_c)
