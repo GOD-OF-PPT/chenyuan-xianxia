@@ -41,7 +41,7 @@
         "TingyuStoneArchBridge"
       ],
       "mask": "masks/stone_arch_bridge.png",
-      "mask_top_py": 1065,
+      "mask_top_py": 1064,
       "baseline_px": [
         [
           1088.5,
@@ -301,7 +301,7 @@
         "YaoluMainHall3D"
       ],
       "mask": "masks/yaolu_main_hall.png",
-      "mask_top_py": 129,
+      "mask_top_py": 146,
       "baseline_px": [
         [
           946.5,
@@ -541,7 +541,7 @@
         "TownBamboo_3"
       ],
       "mask": "masks/town_bamboo_3.png",
-      "mask_top_py": 139,
+      "mask_top_py": 146,
       "baseline_px": [
         [
           1621,
@@ -641,7 +641,7 @@
         "TownGardenRock1"
       ],
       "mask": "masks/town_garden_rock_1.png",
-      "mask_top_py": 1140,
+      "mask_top_py": 1141,
       "baseline_px": [
         [
           1132,

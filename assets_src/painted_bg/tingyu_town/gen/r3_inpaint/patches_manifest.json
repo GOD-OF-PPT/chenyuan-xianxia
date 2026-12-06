@@ -2,69 +2,102 @@
   "patches": [
     {
       "id": "r3_patch_a_nw_west",
-      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_a_nw_west.png",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_a_nw_west.png",
       "x": 0,
       "y": 50,
       "w": 800,
       "h": 800,
-      "mask_path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_a_nw_west.png",
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_a_nw_west.png",
       "feather_px": 35,
       "harmonize_strength": 0.48
     },
     {
       "id": "r3_patch_b_sw_canal",
-      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_b_sw_canal.png",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_b_sw_canal.png",
       "x": 0,
       "y": 680,
       "w": 1080,
       "h": 720,
-      "mask_path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_b_sw_canal.png",
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_b_sw_canal.png",
       "feather_px": 26,
       "harmonize_strength": 0.22
     },
     {
       "id": "r3_patch_c_bridge_v2",
-      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_c_bridge_v2.png",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_c_bridge_v2.png",
       "x": 990,
       "y": 1000,
       "w": 400,
       "h": 400,
-      "mask_path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_c_bridge.png",
-      "feather_px": 22,
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_c_bridge.png",
+      "feather_px": 12,
       "harmonize_strength": 0.2
     },
     {
       "id": "r3_patch_d_yaolu_int",
-      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_d_yaolu_int.png",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_d_yaolu_int.png",
       "x": 1000,
       "y": 450,
       "w": 720,
       "h": 480,
-      "mask_path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_d_yaolu_int.png",
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_d_yaolu_int.png",
       "feather_px": 11,
       "harmonize_strength": 0.08
     },
     {
       "id": "r3_patch_e_ne_shrine",
-      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_e_ne_shrine.png",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_e_ne_shrine.png",
       "x": 1440,
       "y": 0,
       "w": 960,
       "h": 960,
-      "mask_path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_e_ne_shrine.png",
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_e_ne_shrine.png",
       "feather_px": 35,
       "harmonize_strength": 0.56
     },
     {
       "id": "r3_patch_f_se_fields",
-      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_f_se_fields.png",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_f_se_fields.png",
       "x": 1440,
       "y": 680,
       "w": 960,
       "h": 720,
-      "mask_path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_f_se_fields.png",
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_f_se_fields.png",
       "feather_px": 24,
       "harmonize_strength": 0.22
+    },
+    {
+      "id": "r3_patch_g_tea_forecourt",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_g_tea_forecourt.png",
+      "x": 420,
+      "y": 480,
+      "w": 540,
+      "h": 360,
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_g_tea_forecourt.png",
+      "feather_px": 16,
+      "harmonize_strength": 0.36
+    },
+    {
+      "id": "r3_patch_h_north_ridge",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_h_north_ridge.png",
+      "x": 560,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_h_north_ridge.png",
+      "feather_px": 36,
+      "harmonize_strength": 0.86
+    },
+    {
+      "id": "r3_patch_i_west_curb_heal",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_i_west_curb_heal.png",
+      "x": 0,
+      "y": 680,
+      "w": 360,
+      "h": 240,
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_i_west_curb_heal.png",
+      "feather_px": 14,
+      "harmonize_strength": 0.08
     }
   ]
 }

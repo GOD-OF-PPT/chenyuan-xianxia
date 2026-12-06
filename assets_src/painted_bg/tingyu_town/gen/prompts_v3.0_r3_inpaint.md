@@ -21,3 +21,13 @@ Repaint Image 1 strictly preserving the exact 1:1 orthographic 35-degree isometr
 
 ## `v3.0_patch_f_se_fields` (`x=1440, y=680, w=960, h=720`, `4:3`)
 Repaint Image 1 strictly preserving the exact 1:1 orthographic 35-degree isometric positions of the south-east folk homestead, bamboo groves, garden rocks, canal embankment, moored boat, bluestone road at top-left, herb cluster on the left, and overturned wooden barrel in the left alley, in the Song-Ming gongbi mineral celadon-and-slate post-rain ink-wash style of Image 2. Requirements: (1) Paint the central-bottom Jiangnan hip-and-gable homestead (歇山顶民居) with dark grey clay tiles, whitewashed walls, attached timber firewood shed, low woven bamboo yard fence, and glazed earthenware water vat, with ZERO lit lanterns or glowing windows in daytime (also remove any orange window reflections in the canal water below it); (2) Break up the open grassy slope on the right with terraced vegetable plots (菜畦), earthen paddy bunds (田埂), a mossy carved ward stone (石敢当) beside the path, and soft post-rain mist near the right edge; (3) On the left near the rocks, paint the lush mineral-jade spirit herb leaf cluster (青木灵叶丛) and just below it the overturned dark wooden barrel spilling dark-olive herbal dregs onto a wet puddle (倾倒药渣木桶, natural dark mineral dregs, no neon purple). Fine dark grey-brown ink outlines, no people, no text.
+
+## `patch-g` · `r3_patch_g_tea_forecourt` (`x=420, y=480, w=540, h=360`, `3:2`)
+宋明青绿山水工笔线描设色风格的游戏场景局部补画（严格保持第一张输入图的全部建筑、茅草茶寮木柱台阶、右侧大樟树干树根、陶坛与下方青石主街的位置和轮廓100%不变！35度斜俯视正交投影，无透视灭点，左上45度柔和暖色天光，与第二张自有风格参考图笔法色温一致）：仅将画面中部茶寮台阶前到主街边缘之间那块模糊灰绿涂抹空地精修补画为清晰的宋明工笔雨后碎青石板前坪、青苔路缘条石、樟树根旁湿润苔藓鹅卵石与散落竹叶过渡带，笔触细腻清晰，严禁模糊涂抹，严禁出现任何人物、动物、文字、印章或边框。
+
+## `patch-h` · `r3_patch_h_north_ridge` (`x=560, y=0, w=1280, h=720`, `16:9`)
+宋明青绿山水工笔线描设色风格的游戏场景局部补画（严格保持第一张输入图中下方药庐重檐大殿、左侧古樟树与竹林、右侧翠竹的所有轮廓与位置100%完全不变！35度斜俯视正交投影，无透视灭点，左上45度柔和暖色天光，与第二张自有风格参考图笔法色温一致）：仅在画面最上方药庐殿后的空白平涂草地区域补充低对比度的江南后山药田梯田田埂、矮竹篱山径、湿苔山石与自然过渡的远景烟雨青岚薄雾收边，保持古雅矿物青绿与赭石色调，严禁出现任何人物、动物、文字、印章或边框。
+
+
+## `patch-i` · `r3_patch_i_west_curb_heal` (`x=0, y=680, w=360, h=240`, deterministic seam heal)
+Deterministic OpenCV/NumPy stone-course continuation from adjacent project-owned `backdrop_master_r2_base.png` (`x=244..499, y=746..896` & `x=540..715, y=733..757`) and `r3_patch_a_nw_west.png` (`x=0..172, y=630..674`), removing residual `entry_paifang` post shadow on the far-west bluestone curb (`x=0..232, y=718..886`).

@@ -144,11 +144,11 @@ func _run() -> void:
 			{
 				"id": "r3_02_yaolu_courtyard",
 				"cam": Vector2(1360.0, 600.0),
-				"gu": Vector2(1322.0, 632.0),
+				"gu": Vector2(1322.0, 636.0),
 				"gu_dir": Vector2(0.72, 0.48),
 				"shen": Vector2(1468.0, 646.0),
 				"shen_dir": Vector2(-0.70, 0.50),
-				"pei": Vector2(1192.0, 654.0),
+				"pei": Vector2(1262.0, 682.0),
 				"pei_dir": Vector2(0.68, -0.45),
 			},
 			{
@@ -184,11 +184,11 @@ func _run() -> void:
 			{
 				"id": "r3_06_east_fields",
 				"cam": Vector2(1440.0, 820.0),
-				"gu": Vector2(1568.0, 1042.0),
-				"gu_dir": Vector2(0.66, 0.54),
-				"shen": Vector2(1488.0, 962.0),
-				"shen_dir": Vector2(0.72, 0.45),
-				"pei": Vector2(1668.0, 892.0),
+				"gu": Vector2(1705.0, 815.0),
+				"gu_dir": Vector2(-0.62, 0.55),
+				"shen": Vector2(1632.0, 862.0),
+				"shen_dir": Vector2(0.68, 0.48),
+				"pei": Vector2(1785.0, 772.0),
 				"pei_dir": Vector2(-0.64, 0.52),
 			},
 		]
@@ -228,6 +228,8 @@ func _run() -> void:
 			if sid == "r3_01_yaolu_entrance":
 				# 2x closeup of all 3 party heroes (outlines, toon bands, LUT match, directional + contact shadows)
 				_save_2x_crop(painted_im, Rect2i(760, 490, 320, 220), r3_dir + "/r3_closeup_01_party_trio_2x.png")
+				# 1:1 native lossless PNG crop of left NPC + tea forecourt + party heroes (Section 10.2 B.2 & B.3 proof)
+				painted_im.get_region(Rect2i(500, 430, 620, 310)).save_png(r3_dir + "/r3_closeup_05_npc_and_party_1x.png")
 			elif sid == "r3_03_canal_bridge":
 				_save_2x_crop(painted_im, Rect2i(755, 680, 260, 400), r3_dir + "/r3_closeup_03_arch_bridge_2x.png")
 			elif sid == "r3_05_north_exit":

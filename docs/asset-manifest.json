@@ -3704,28 +3704,31 @@
       "source_path": "assets_src/painted_bg/tingyu_town/final_src/backdrop_master.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "514fbac34db7c0d22a923c191293a64bbe7d5d5af37c4d87311287cd2e9ea3b6",
+      "sha256": "84b49744d655b67dd922bfc774e452e8b2573f2d8a551313caa24942b3cf12e9",
       "creation_method": "Gemini Image Generation (generate_image) + tools/painted_bg/stitch_and_grade.py (R2 signed-off master + 6 R3.2 gongbi patches + wet reflections + Song-Ming LUT)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Original AI-Assisted Derivative (Zero Third-Party Game Inputs)",
       "source_file": "assets_src/painted_bg/tingyu_town/final_src/backdrop_master.png",
       "tool": "Gemini Image Generation (generate_image) + tools/painted_bg/stitch_and_grade.py",
       "prompt": "See assets_src/painted_bg/tingyu_town/gen/prompts_v2.0_r2_tiles.md and prompts_v3.0_r3_inpaint.md (R2 signed-off master + 6 localized R3.2 gongbi inpaint patches, zero third-party inputs)",
-      "manual_edits": "Multi-band Laplacian inpaint compositing (patches_manifest.json), post-rain wet bluestone eave/lantern reflection pass, perimeter mountain mist, and Song-Ming mineral LUT (sat_scale=0.88)."
+      "manual_edits": "Multi-band Laplacian inpaint compositing (patches_manifest.json), post-rain wet bluestone eave/lantern reflection pass, perimeter mountain mist, and Song-Ming mineral LUT (sat_scale=0.88).",
+      "bytes": 5609607,
+      "manual_postprocess": "R3.2 converged localized inpaint (patches A-I: NW 2-story folk house, SW canal houses, N-S stone arch bridge with arch ring & water reflection, Yaolu courtyard interactables, NE Earth Shrine + signpost + plots, SE fields + Shigandang, tea-pavilion forecourt gongbi flagstones, north terraced herb rows + bamboo trail, west bluestone curb continuation) + wet street reflections & Song-Ming LUT"
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/ancient_camphor_tree.png",
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "8b28e83e58a50529b739ff535ce556e2cdcea7faea80e070777a053475304939",
+      "sha256": "f5acaea70d5dfb99605a02ef6c23e6f8c57651f00a747dc1e4db3605095abf74",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 6524
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/canal_water.png",
@@ -3746,14 +3749,15 @@
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "f4c549355b5863166a2edb1eb452c95ec62359a1b6729bea8175837b39b373a5",
+      "sha256": "071178c6a3bc9f68a42fdb213ec603c89d368a434b5e0445018a02d3bc622fd2",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 5830
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/canopy.png",
@@ -3774,28 +3778,30 @@
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "f3abd3c4537f191188c95045d7dc29bf8f32a20a835e82d91245bbea8115a0e3",
+      "sha256": "458d9ae881ff6fda167414638c894066434fd7685c95215bc8b097cd605eb446",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 5401
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_nw_1.png",
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "9945b8ed315d41575735b3c67f4fd5b6338934f07bf8f4ee0fa1d6a04acd4419",
+      "sha256": "54797557f117f1616d6806e053f66205820ed35a6b910469ec7b959635dde569",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4767
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_se.png",
@@ -3816,14 +3822,15 @@
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "b38a3ddb7bf2963f5f957aadecf856e5baf311709726dadf757096cc4612f6fb",
+      "sha256": "80927b714c9e6883b2fb91ec225c3d2218c8b308614e4abdcd0addebb864c31f",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4339
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_sw_2.png",
@@ -3844,28 +3851,30 @@
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "2ab42cd6a881511726fbe6c76cd1ca88c235a28c9dd2fea9b0418417e2ed2790",
+      "sha256": "f4fe72852a32fa37fd6c53e43cc321c01bd799a3f33128eaafb3de4474a98ce1",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4328
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/folk_house_west_mid.png",
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "6ce5d7bfd1dba3208f70cda6277d2cfe66b0362c2f0ae98bba3cf09415b92ac6",
+      "sha256": "71e2b3edb651351fee68bd0f97d5463829334e37a9e7daeaa333cefb49d972d6",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4278
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/interact_herb_town_1.png",
@@ -4012,28 +4021,30 @@
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "4969816a54bcca35f7c8cb719b44bd19e2a5dcee4f4846501628dfc6c97b6750",
+      "sha256": "a02ba12535a5ada4cdddeaaa0e8cd1f55f4bf612ceffcc0c2dd0de07865424fb",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4093
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/tea_pavilion_3d.png",
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "b6ccddbc2c3a65696f304c84dc1b999a75375a44180d1f3da08c21c832420c5c",
+      "sha256": "6d95138967661e1818f3b6a54a5387fa965e0e4026069bad01b4345ffc4559c4",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4674
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_0.png",
@@ -4054,42 +4065,45 @@
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "fb4a5fb8bd963617c0a89b376264748014c0891266fbad2cefb9ea347064034c",
+      "sha256": "c3d220e1b4c915b64d2a0cee3a0ea121c8097ae032f37132cbb7a833fce6fb16",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4270
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_2.png",
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "1845ed47aaa9a462cae51caec93902432573b9a3ad8530d0a38d5b4ad45e3ce4",
+      "sha256": "ce04431f30acb27beea7612b621c3234973d6c7a33d35a59e48ecebb803254c3",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4943
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_3.png",
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "2c4f3770a76fea6dac881f544aa179d62858ab9ff17dc332a0281e3d36c25568",
+      "sha256": "aa7cc9a55a89abb801649fc83fd9223fd1ad3329b314ec68162ef76154f3c32d",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 5370
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/town_bamboo_4.png",
@@ -4138,28 +4152,30 @@
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "a69d8bdeedd24556f038d5c5d6e5dbe10548a1b04355dd03594b8c7917989cd7",
+      "sha256": "2729f64aabb4818bf840f885bcd185f142d3c5d737c74528532fbd77cfc3520f",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4949
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/town_garden_rock_1.png",
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "7efc3bc697eb0902b4690d81b5b590f15d24b33c6c989ff67493545e3eed2658",
+      "sha256": "040100c14bbd4c6af6e97528fcde277032a6afbab43cce731de985402407b53d",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 3646
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/town_garden_rock_2.png",
@@ -4208,14 +4224,15 @@
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "b9040709d0f1d044346215d0c5c46e6c7ca5cc0f10712126b7d0ef4c77d7fa91",
+      "sha256": "e3b3528128509d5b251cb6e3cf3c05331c824ee57c994705283e6e061bcae31a",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 4939
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_gatehouse.png",
@@ -4250,14 +4267,15 @@
       "source_path": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "category": "painted_bg_runtime",
       "dimensions": "2400x1400",
-      "sha256": "1f778f09b245288a66e437013a25cf6c1476ea4d0aff427f1809b0e9bd7a2375",
+      "sha256": "996359756a7a8d9329a12b11c14e76a18e9a491d613e4616263b102c14a72a11",
       "creation_method": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID + P0-2a interactable masks)",
       "generated_date": "2026-12-06",
       "license": "Proprietary / Project Procedural & Original Tooling Output",
       "source_file": "assets_src/painted_bg/tingyu_town/whitebox/id.png",
       "tool": "tools/painted_bg/extract_occluders.py (OpenCV GrabCut + Whitebox ID)",
       "prompt": "Deterministic mask extraction from whitebox/id.png and R3.2 backdrop.png (--include-painted-interactables)",
-      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation."
+      "manual_edits": "Automated GrabCut edge refinement, morphological anti-bleed clamp, and painted interactable rim/fill LUT generation.",
+      "bytes": 5679
     },
     {
       "path": "project/assets/painted_bg/tingyu_town/masks/yaolu_wall_0.png",
