@@ -203,6 +203,7 @@ func _run() -> void:
 
 	if mode == "r4" or mode == "both":
 		DirAccess.make_dir_recursive_absolute(r4_dir)
+		sub_vp.msaa_3d = Viewport.MSAA_DISABLED
 		pb.set_active_mode(true)
 		stage.call("_refresh_all_actors_painted_lighting")
 		gu.position = Vector2(1055.0, 825.0)
@@ -218,50 +219,50 @@ func _run() -> void:
 		var route: Array[Vector2] = [
 			Vector2(1136.0, 730.0),
 			Vector2(1240.0, 650.0),
-			Vector2(1495.0, 568.0),
+			Vector2(1495.0, 562.0),
 			Vector2(1240.0, 650.0),
 			Vector2(1136.0, 730.0),
-			Vector2(1065.0, 785.0),
-			Vector2(885.0, 695.0),
-			Vector2(725.0, 585.0),
-			Vector2(835.0, 505.0),
-			Vector2(725.0, 585.0),
-			Vector2(980.0, 790.0),
-			Vector2(1165.0, 960.0),
-			Vector2(1165.0, 1245.0),
+			Vector2(1065.0, 790.0),
+			Vector2(905.0, 705.0),
+			Vector2(745.0, 595.0),
+			Vector2(825.0, 512.0),
+			Vector2(745.0, 605.0),
+			Vector2(1060.0, 835.0),
+			Vector2(1165.0, 1020.0),
+			Vector2(1165.0, 1265.0),
 		]
 		var wp_idx: int = 0
 		var smooth_cam := Vector2(1180.0, 700.0)
-		var total_frames: int = 240 # 8.0 seconds @ 30 fps (24 fps/30 fps clean MP4)
+		var r4_dt: float = 1.0 / 15.0
+		var total_frames: int = 210 # 14.0 seconds @ 15 fps true 1.0x real-time gameplay speed
 		for fi: int in range(total_frames):
 			if wp_idx < route.size():
 				gu.set("has_move_waypoint", true)
 				gu.set("move_waypoint", route[wp_idx])
-				if gu.position.distance_to(route[wp_idx]) <= 18.0:
+				if gu.position.distance_to(route[wp_idx]) <= 34.0:
 					wp_idx += 1
 			else:
 				gu.set("has_move_waypoint", false)
 
-			# Step at 2x speed (2 substeps of 1/60s per captured frame = 30fps smooth real gameplay)
-			for _sub: int in range(2):
+			for _sub: int in range(4):
 				ctrl.call("step_world_and_combat", 1.0 / 60.0, z_bounds)
 			var tgt_cam := Vector2(
 				clampf(gu.position.x, 960.0, 1440.0),
 				clampf(gu.position.y, 540.0, 860.0)
 			)
-			smooth_cam = smooth_cam.lerp(tgt_cam, 0.14)
+			smooth_cam = smooth_cam.lerp(tgt_cam, 0.22)
 			if cam2d != null:
 				cam2d.position = smooth_cam
 				cam2d.reset_smoothing()
 			stage.call("sync_camera_2d", smooth_cam, Vector2.ONE)
 			for ac4: Node2D in [gu, shen, pei]:
 				if ac4 != null and ac4.visible:
-					stage.call("sync_actor_state_3d", ac4, DT, 1, 0.0, 1.0, 0)
-			stage.call("_process", DT)
-			stage.call("step_stage_3d", DT, DT, gu.position, true, false)
+					stage.call("sync_actor_state_3d", ac4, r4_dt, 1, 0.0, 1.0, 0)
+			stage.call("_process", r4_dt)
+			stage.call("step_stage_3d", r4_dt, r4_dt, gu.position, true, false)
 			await process_frame
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("%s/frame_%04d.png" % [r4_dir, fi])
+			root.get_texture().get_image().save_jpg("%s/frame_%04d.jpg" % [r4_dir, fi], 0.96)
 		print("[capture_painted_bg_r3_r4] Saved %d R4 1080p frames in: %s" % [total_frames, r4_dir])
 
 	world.free()

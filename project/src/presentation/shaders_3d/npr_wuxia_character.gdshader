@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, depth_draw_opaque;
+render_mode cull_disabled, depth_draw_opaque;
 
 // 子系统 5（AB-13 / TA-08 v0.8.2）：《尘缘问道》角色材质与器物精细度统一着色器（gl_compatibility）
 // 1. 物理光照能量守恒（LIGHT_COLOR / PI）+ 完整 4K ORM 环境光遮蔽（鼻翼、眼窝、领口与衣褶立体层次）；
@@ -94,7 +94,7 @@ void fragment() {
 	if (alpha_mul <= 0.001) {
 		discard;
 	}
-	if (alpha_mul < 0.99) {
+	if (alpha_mul < 0.92) {
 		vec2 p = floor(FRAGCOORD.xy);
 		float bayer = fract(dot(p, vec2(0.375, 0.125)) + p.x * p.y * 0.25);
 		if (alpha_mul <= bayer) {
@@ -140,6 +140,14 @@ void fragment() {
 		vec3 song_ink_teal = mix(vec3(luma), col, 0.78) * vec3(0.89, 0.94, 0.96);
 		col = mix(col, song_ink_teal, teal_cloth_mask * ink_celadon_grade);
 	}
+	// Under Linear tonemap (painted backdrop), lift dark garment midtone albedo (excluding hair/face) so AB-14 (>=0.60x ground)
+	// passes cleanly without flooding 3D shadow crevices or pale garments with milky ambient wash
+	if (painted_light_active) {
+		float dark_garment_w = (1.0 - smoothstep(0.14, 0.38, max_rgb)) * (1.0 - hair_mask) * (1.0 - face_mask);
+		if (dark_garment_w > 0.02) {
+			col = mix(col, pow(max(col, vec3(0.001)), vec3(0.64)) * 1.08, dark_garment_w * 0.90);
+		}
+	}
 	// 皮肤微调：适度压稳高明度过平区，强化自然骨相肤质对比
 	if (face_mask > 0.01) {
 		col = mix(col, pow(max(col, vec3(0.001)), vec3(1.05)) * vec3(0.98, 0.96, 0.95), face_mask * 0.45);
@@ -161,7 +169,7 @@ void fragment() {
 	tex_ao = mix(tex_ao, pow(tex_ao, 1.22), face_mask * 0.65);
 	metal = mix(metal, 0.0, clamp(face_mask + hair_mask + v_cloth_mask * 0.7, 0.0, 1.0));
 
-	vec3 n_geom = normalize(NORMAL);
+	vec3 n_geom = FRONT_FACING ? normalize(NORMAL) : -normalize(NORMAL);
 	if (v_cloth_mask > 0.12 && face_mask < 0.05) {
 		vec3 v_cam = (PROJECTION_MATRIX[3][3] > 0.5) ? vec3(0.0, 0.0, 1.0) : normalize(-VERTEX);
 		vec3 n_face_raw = cross(dFdx(VERTEX), dFdy(VERTEX));
@@ -226,35 +234,43 @@ void light() {
 	float ndotl = max(ndotl_raw, 0.0);
 	float ndoth = max(dot(N, H), 0.0);
 
-	// Energy parity: 0.62 matches legacy wet_bluestone_3d under Filmic; 1.14 compensates Linear tonemap mid-shadows on dark cloth (AB-14 >= 0.60x)
-	vec3 key_light = LIGHT_COLOR * (painted_light_active ? 1.14 : 0.62);
+	// Crisp 3D Tripo form contrast under both Filmic (0.62) and Linear painted backdrop (1.08)
+	vec3 key_light = LIGHT_COLOR * (painted_light_active ? 1.08 : 0.62);
 	vec3 spec_light = LIGHT_COLOR * (1.0 / PI);
 
 	if (LIGHT_IS_DIRECTIONAL) {
 		if (world_l.y > 0.0) {
-			vec3 shd_floor = painted_light_active ? clamp(painted_shadow_tint * 1.08, vec3(0.48), vec3(0.86)) : vec3(0.36);
+			vec3 shd_floor = painted_light_active ? clamp(painted_shadow_tint * 0.82, vec3(0.32), vec3(0.46)) : vec3(0.36);
 			vec3 body_shd = mix(shd_floor, vec3(1.0), ATTENUATION);
-			vec3 face_shd = mix(vec3(max(face_shadow_relief, 0.42)), vec3(1.0), ATTENUATION);
+			vec3 face_shd = mix(vec3(max(face_shadow_relief, 0.38)), vec3(1.0), ATTENUATION);
 			vec3 eff_shd = mix(body_shd, face_shd, v_face_mask);
 
 			float wrap_body = painted_light_active
-				? clamp((ndotl_raw + 0.72) / 1.72, 0.30, 1.0)
+				? clamp((ndotl_raw + 0.38) / 1.38, 0.12, 1.0)
 				: clamp((ndotl_raw + 0.24) / 1.24, 0.0, 1.0);
 			float wrap_face = painted_light_active
-				? clamp((ndotl_raw + 0.54) / 1.54, 0.26, 1.0)
+				? clamp((ndotl_raw + 0.30) / 1.30, 0.14, 1.0)
 				: clamp((ndotl_raw + 0.16) / 1.16, 0.0, 1.0);
 			vec3 diff_term = mix(wrap_body, wrap_face, v_face_mask * 0.45) * eff_shd;
-			// Soft character-only sky hemisphere fill (keeps vertical torsos luminous under overhead directional sun)
-			float hemi_up = clamp(world_n.y * 0.5 + 0.5, 0.0, 1.0);
-			vec3 sky_bot = painted_light_active ? clamp(painted_ambient_color * 1.14, vec3(0.44), vec3(0.68)) : vec3(0.20, 0.21, 0.22);
-			vec3 sky_top = painted_light_active ? clamp(painted_ambient_color * 1.44, vec3(0.56), vec3(0.84)) : vec3(0.30, 0.34, 0.37);
-			vec3 hemi_fill = mix(sky_bot, sky_top, hemi_up) * mix(0.94, 0.48, v_face_mask);
-			vec3 sss_terminator = vec3(0.036, 0.011, 0.007) * v_face_mask * exp(-pow((ndotl_raw + 0.03) * 4.2, 2.0)) * eff_shd;
-			float fresnel_rim = pow(1.0 - max(dot(N, V), 0.0), 2.8);
-			vec3 view_rim = mix(vec3(0.14, 0.16, 0.17), vec3(0.18, 0.20, 0.21), hemi_up) * fresnel_rim * (1.0 - v_face_mask * 0.65);
 
-			float eff_ao = mix(0.62, 1.0, v_ao);
-			DIFFUSE_LIGHT += (key_light * (diff_term * painted_local_light + sss_terminator) + LIGHT_COLOR * (hemi_fill * painted_local_light + view_rim)) * (1.0 - METALLIC * 0.72) * eff_ao;
+			float hemi_up = clamp(world_n.y * 0.5 + 0.5, 0.0, 1.0);
+			vec3 sky_bot = painted_light_active ? vec3(0.26, 0.29, 0.31) : vec3(0.20, 0.21, 0.22);
+			vec3 sky_top = painted_light_active ? vec3(0.38, 0.42, 0.45) : vec3(0.30, 0.34, 0.37);
+			vec3 hemi_fill = mix(sky_bot, sky_top, hemi_up) * mix(0.92, 0.48, v_face_mask);
+			vec3 sss_terminator = vec3(0.036, 0.011, 0.007) * v_face_mask * exp(-pow((ndotl_raw + 0.03) * 4.2, 2.0)) * eff_shd;
+			float ndotv = max(dot(N, V), 0.0);
+			float fresnel_rim = pow(1.0 - ndotv, 2.8);
+			vec3 view_rim = painted_light_active
+				? vec3(0.0)
+				: (mix(vec3(0.14, 0.16, 0.17), vec3(0.18, 0.20, 0.21), hemi_up) * fresnel_rim * (1.0 - v_face_mask * 0.65));
+
+			float eff_ao = painted_light_active ? mix(0.46, 1.0, v_ao) : mix(0.62, 1.0, v_ao);
+			// Confine Song-Ming ink contour strictly to the outer 1-2px grazing silhouette rim (pow 5.0)
+			float ink_contour = painted_light_active
+				? mix(1.0, 0.66, pow(1.0 - ndotv, 5.0) * (1.0 - v_face_mask * 0.60))
+				: 1.0;
+
+			DIFFUSE_LIGHT += (key_light * (diff_term * painted_local_light + sss_terminator) + LIGHT_COLOR * (hemi_fill * painted_local_light + view_rim)) * (1.0 - METALLIC * 0.72) * eff_ao * ink_contour;
 
 			float alpha_r = max(0.045, ROUGHNESS * ROUGHNESS);
 			float a2 = alpha_r * alpha_r;
@@ -280,22 +296,22 @@ void light() {
 			SPECULAR_LIGHT += spec_light * spec_brdf * eff_shd;
 		} else {
 			float bounce_nl = 0.35 + 0.65 * clamp(ndotl_raw * 0.5 + 0.5, 0.0, 1.0);
-			float bounce_gain = painted_light_active ? 0.52 : 0.38;
-			DIFFUSE_LIGHT += LIGHT_COLOR * bounce_gain * bounce_nl * painted_local_light * mix(0.68, 1.0, v_ao);
+			float bounce_gain = painted_light_active ? 0.34 : 0.38;
+			DIFFUSE_LIGHT += LIGHT_COLOR * bounce_gain * bounce_nl * painted_local_light * mix(0.55, 1.0, v_ao);
 		}
 	} else {
 		float falloff = ATTENUATION * (0.35 + 0.65 * ndotl);
 		float omni_gain = painted_light_active ? 0.16 : 0.42;
-		DIFFUSE_LIGHT += LIGHT_COLOR * omni_gain * falloff * mix(0.68, 1.0, v_ao) * (1.0 - METALLIC * 0.75);
+		DIFFUSE_LIGHT += LIGHT_COLOR * omni_gain * falloff * mix(0.55, 1.0, v_ao) * (1.0 - METALLIC * 0.75);
 	}
 
 	if (painted_light_active) {
-		// Smooth highlight shoulder roll-off under Linear tonemap: keeps dark robes (<0.42 linear) 100% untouched
-		// while preventing pale robes (Shen Qinghe, Pei Zhao, white-robed townsfolk) from clipping to flat white
+		// Smooth highlight shoulder roll-off under Linear tonemap: keeps dark robes untouched
+		// while preventing pale robes (Shen Qinghe, Pei Zhao, white-robed townsfolk) from clipping
 		vec3 lit_est = ALBEDO * DIFFUSE_LIGHT;
 		float peak = max(lit_est.r, max(lit_est.g, lit_est.b));
-		if (peak > 0.42) {
-			float compressed = 0.42 + 0.30 * (1.0 - exp(-(peak - 0.42) * 2.4));
+		if (peak > 0.46) {
+			float compressed = 0.46 + 0.28 * (1.0 - exp(-(peak - 0.46) * 2.4));
 			DIFFUSE_LIGHT *= (compressed / peak);
 		}
 	}

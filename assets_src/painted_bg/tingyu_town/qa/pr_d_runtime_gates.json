@@ -5,28 +5,28 @@
     "local_light_mult_min": 0.7,
     "pass": true,
     "ungraded_whitebox_diagnostic": {
-      "ground_luma_255": 126.1,
-      "torso_luma_255": 89.6,
+      "ground_luma_255": 125.8,
+      "torso_luma_255": 123.2,
       "torso_samples": 854,
-      "torso_to_ground_ratio": 0.711
+      "torso_to_ground_ratio": 0.979
     },
     "yaolu_courtyard_ref_value": {
-      "ground_luma_255": 118.6,
-      "torso_luma_255": 82.7,
+      "ground_luma_255": 120.1,
+      "torso_luma_255": 118.7,
       "torso_samples": 854,
-      "torso_to_ground_ratio": 0.697
+      "torso_to_ground_ratio": 0.988
     },
     "yaolu_street_r1_painted_sample": {
-      "ground_luma_255": 128.6,
-      "torso_luma_255": 77.6,
+      "ground_luma_255": 128.3,
+      "torso_luma_255": 108.3,
       "torso_samples": 854,
-      "torso_to_ground_ratio": 0.604
+      "torso_to_ground_ratio": 0.844
     },
     "yaolu_street_ref_value": {
-      "ground_luma_255": 132.5,
-      "torso_luma_255": 84.5,
+      "ground_luma_255": 132.2,
+      "torso_luma_255": 116.8,
       "torso_samples": 854,
-      "torso_to_ground_ratio": 0.638
+      "torso_to_ground_ratio": 0.883
     }
   },
   "failures": [],
@@ -72,7 +72,7 @@
           1149.1,
           663.6
         ],
-        "composite_silhouette_delta_255": 33.36,
+        "composite_silhouette_delta_255": 33.32,
         "expect_occluded": true,
         "full_mask_px": 178,
         "id": "02_gatehouse_archway",
@@ -89,7 +89,7 @@
           1495.9,
           559.8
         ],
-        "composite_silhouette_delta_255": 29.39,
+        "composite_silhouette_delta_255": 30.48,
         "expect_occluded": true,
         "full_mask_px": 144,
         "id": "03_courtyard_eaves",
@@ -106,7 +106,7 @@
           825.2,
           512.7
         ],
-        "composite_silhouette_delta_255": 39.09,
+        "composite_silhouette_delta_255": 39.34,
         "expect_occluded": true,
         "full_mask_px": 195,
         "id": "04_behind_camphor",
@@ -140,9 +140,9 @@
   },
   "overall_pass": true,
   "performance_frame_time_gate": {
-    "delta_pct": -48.88,
-    "legacy_mean_frame_ms": 1968,
-    "painted_mean_frame_ms": 1006.09,
+    "delta_pct": -38.79,
+    "legacy_mean_frame_ms": 2212.2,
+    "painted_mean_frame_ms": 1354.15,
     "pass": true,
     "samples_per_mode": 24,
     "threshold_max_delta_pct": 10

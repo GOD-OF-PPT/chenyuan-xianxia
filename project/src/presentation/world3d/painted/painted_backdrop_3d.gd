@@ -203,6 +203,8 @@ func _make_projection_material(mask_tex: Texture2D, overlay_tex_map: Dictionary)
 	mat.set_shader_parameter("backdrop_tex", _backdrop_tex)
 	mat.set_shader_parameter("bg_origin_px", _origin_px)
 	mat.set_shader_parameter("bg_size_px", _size_px)
+	mat.set_shader_parameter("shadow_tint", Vector3(_zone_shadow_tint.r, _zone_shadow_tint.g, _zone_shadow_tint.b))
+	mat.set_shader_parameter("receive_actor_shadows", mask_tex == null)
 	mat.set_shader_parameter("enable_overlays", overlays_enabled)
 	if mask_tex != null:
 		mat.set_shader_parameter("use_mask", true)

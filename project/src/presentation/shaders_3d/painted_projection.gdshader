@@ -1,11 +1,12 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_opaque, fog_disabled;
+render_mode cull_disabled, depth_draw_opaque, fog_disabled, ambient_light_disabled;
 
-// TA-10 / Painted Backdrop Spike (Spec 2.1 & 2.6):
-// Exact 1:1 map-pixel orthographic projection shader.
+// TA-10 / Painted Backdrop Spike (Spec 2.1, 2.4 & 2.6):
+// Exact 1:1 map-pixel orthographic projection shader with real 3D character/prop cast-shadow reception.
 // Maps any 3D world vertex `w` directly to 2D gameplay map pixels via QinglanStage3D.pos_3d_to_2d(w):
 //   map_px = vec2(w.x, w.z * SIN_PITCH - w.y * COS_PITCH) / METERS_PER_PX
-// Camera-position independent under fixed 35-degree orthographic projection (zoom == 1.0).
+// Outside 3D character/prop shadows (ATTENUATION == 1.0), DIFFUSE_LIGHT == vec3(1.0), producing bit-exact
+// unshaded backdrop colors; inside 3D character/prop shadows, tints ground smoothly with `shadow_tint`.
 
 const float METERS_PER_PX = 1.0 / 62.0;
 const float SIN_PITCH = 0.573576436;
@@ -14,6 +15,8 @@ const float COS_PITCH = 0.819152044;
 uniform sampler2D backdrop_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 bg_origin_px = vec2(0.0, 0.0);
 uniform vec2 bg_size_px = vec2(2400.0, 1400.0);
+uniform vec3 shadow_tint = vec3(0.42, 0.47, 0.52);
+uniform bool receive_actor_shadows = true;
 
 uniform bool use_mask = false;
 uniform sampler2D mask_tex : filter_linear, repeat_disable;
@@ -113,4 +116,19 @@ void fragment() {
 	}
 
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
+	ROUGHNESS = 1.0;
+	METALLIC = 0.0;
+	SPECULAR = 0.0;
+}
+
+void light() {
+	vec3 world_l = (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz;
+	if (LIGHT_IS_DIRECTIONAL && world_l.y > 0.0) {
+		vec3 shd_mul = vec3(1.0);
+		if (receive_actor_shadows) {
+			vec3 shd_col = clamp(shadow_tint * 1.48, vec3(0.56), vec3(0.74));
+			shd_mul = mix(shd_col, vec3(1.0), ATTENUATION);
+		}
+		DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, shd_mul);
+	}
 }
