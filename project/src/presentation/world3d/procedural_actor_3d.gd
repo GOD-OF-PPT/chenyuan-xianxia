@@ -314,10 +314,10 @@ func set_painted_zone_lighting(
 				gtint = Vector3(0.75, 1.07, 1.32)
 				gblend = 0.86
 			"shen_qinghe":
-				gtint = Vector3(0.72, 1.17, 0.90)
+				gtint = Vector3(0.65, 1.05, 0.81)
 				gblend = 0.88
 			"pei_zhao":
-				gtint = Vector3(1.18, 1.00, 0.71)
+				gtint = Vector3(1.08, 0.92, 0.65)
 				gblend = 0.88
 			"npc_elder":
 				gtint = Vector3(1.10, 0.97, 0.82)
