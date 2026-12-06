@@ -990,25 +990,51 @@ func _build_tingyu_town_3d() -> void:
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatWest", pos_2d_to_3d(Vector2(436.0, 1335.0), -0.42), rad_to_deg(0.14))
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatEast", pos_2d_to_3d(Vector2(1618.0, 1335.0), -0.42), rad_to_deg(-0.14))
 
-	# 3. North & South 20-Part Song-Ming Folk Residences (2.8x~3.4x character scale, glowing lattice windows & carved doors!)
-	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_NW1", pos_2d_to_3d(Vector2(204.0, 505.0)), Vector3(4.6, 2.75, 3.4), rad_to_deg(0.18), 1.48, false)
-	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_NW2", pos_2d_to_3d(Vector2(436.0, 485.0)), Vector3(4.9, 2.85, 3.5), rad_to_deg(0.14), 1.54, true)
-	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(226.0, 678.0)), Vector3(4.4, 2.65, 3.2), rad_to_deg(0.08), 1.42, true)
+	# 3. North & South Varied Song-Ming Folk Residences (P1-1 & P2: distinct roof/story/shed/door per house, street-group aligned, daytime unlit)
+	SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_NW1", pos_2d_to_3d(Vector2(438.0, 388.0)),
+		Vector3(3.95, 3.32, 2.90), 3.0, 1.30, false, "",
+		{"roof_style": "xie_shan", "stories": 2, "addon": "none", "door_offset_x": 0.0}
+	)
+	SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(292.0, 692.0)),
+		Vector3(3.45, 2.42, 2.72), 3.0, 1.22, false, "",
+		{"roof_style": "ying_shan_matou", "stories": 1, "addon": "right_shed", "door_offset_x": -0.44}
+	)
 
-	var sw_h1: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(258.0, 1138.0)), Vector3(4.6, 2.68, 3.3), rad_to_deg(-0.08), 1.45, true)
-	roof_occluders.append({"rect_2d": Rect2(110.0, 945.0, 300.0, 185.0), "mat": sw_h1["roof_mat"], "cur_alpha": 1.0})
-	var sw_h2: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW2", pos_2d_to_3d(Vector2(616.0, 1182.0)), Vector3(4.8, 2.74, 3.4), rad_to_deg(-0.10), 1.48, false)
-	roof_occluders.append({"rect_2d": Rect2(465.0, 990.0, 305.0, 185.0), "mat": sw_h2["roof_mat"], "cur_alpha": 1.0})
-	var sw_h3: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW3", pos_2d_to_3d(Vector2(958.0, 1228.0)), Vector3(4.6, 2.68, 3.3), rad_to_deg(-0.12), 1.44, true)
-	roof_occluders.append({"rect_2d": Rect2(810.0, 1035.0, 295.0, 185.0), "mat": sw_h3["roof_mat"], "cur_alpha": 1.0})
-	var se_h: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SE", pos_2d_to_3d(Vector2(1892.0, 1165.0)), Vector3(4.8, 2.72, 3.4), rad_to_deg(-0.22), 1.48, true)
-	roof_occluders.append({"rect_2d": Rect2(1740.0, 975.0, 305.0, 185.0), "mat": se_h["roof_mat"], "cur_alpha": 1.0})
+	var sw_h1: Dictionary = SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(236.0, 1142.0)),
+		Vector3(3.15, 2.36, 2.75), -4.5, 1.18, false, "",
+		{"roof_style": "xuan_shan", "stories": 1, "addon": "front_awning", "door_offset_x": 0.40}
+	)
+	roof_occluders.append({"rect_2d": Rect2(108.0, 955.0, 256.0, 180.0), "mat": sw_h1["roof_mat"], "cur_alpha": 1.0})
+	var sw_h2: Dictionary = SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_SW2", pos_2d_to_3d(Vector2(588.0, 1184.0)),
+		Vector3(3.60, 3.26, 2.90), -4.5, 1.26, false, "",
+		{"roof_style": "ying_shan_matou", "stories": 2, "addon": "none", "door_offset_x": 0.0}
+	)
+	roof_occluders.append({"rect_2d": Rect2(456.0, 995.0, 264.0, 180.0), "mat": sw_h2["roof_mat"], "cur_alpha": 1.0})
+	var sw_h3: Dictionary = SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_SW3", pos_2d_to_3d(Vector2(936.0, 1226.0)),
+		Vector3(3.80, 2.32, 2.78), -4.5, 1.20, false, "",
+		{"roof_style": "xuan_shan", "stories": 1, "addon": "left_shed", "door_offset_x": -0.46}
+	)
+	roof_occluders.append({"rect_2d": Rect2(808.0, 1038.0, 256.0, 180.0), "mat": sw_h3["roof_mat"], "cur_alpha": 1.0})
+	var se_h: Dictionary = SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_SE", pos_2d_to_3d(Vector2(1892.0, 1165.0)),
+		Vector3(4.30, 2.62, 3.20), -8.5, 1.34, false, "",
+		{"roof_style": "xie_shan", "stories": 1, "addon": "right_shed", "door_offset_x": 0.44}
+	)
+	roof_occluders.append({"rect_2d": Rect2(1745.0, 978.0, 295.0, 182.0), "mat": se_h["roof_mat"], "cur_alpha": 1.0})
 
-	# 4. Town Entry Paifang Archway & Lived-In Thatched Tea Pavilion (with tables, benches, teapot, wine jars & oiled umbrella!)
-	SongArchBuilder3D.spawn_gatehouse_paifang(zone_env_root, "TingyuEntryPaifang", pos_2d_to_3d(Vector2(218.0, 865.0)), 4.6, rad_to_deg(1.52), "")
+	# 4. Lived-In Thatched Tea Pavilion (lit lantern retained; unreadable edge-on left paifang removed per P2)
 	var tea_pav: Dictionary = SongArchBuilder3D.spawn_thatch_pavilion(zone_env_root, "TeaPavilion3D", pos_2d_to_3d(Vector2(576.0, 622.0)), Vector3(3.7, 2.30, 3.1), rad_to_deg(0.16), true, "teahouse")
 	var tea_props: MeshInstance3D = SongPropsBuilder3D.spawn_teahouse_interior_props(tea_pav["root"] as Node3D, Vector3.ZERO)
 	tea_props.position = Vector3.ZERO
+
+	# 4.5 Wayside Earth Shrine & North Exit Signpost in NE outer zone (P1-2)
+	SongArchBuilder3D.spawn_wayside_earth_shrine(zone_env_root, "WaysideEarthShrine3D", pos_2d_to_3d(Vector2(1980.0, 315.0)), 8.0)
+	SongArchBuilder3D.spawn_road_signpost(zone_env_root, "NorthExitSignpost3D", pos_2d_to_3d(Vector2(2165.0, 475.0)), -18.0)
 
 	# 5. Gnarled Multi-Branch Ancient Camphor Occluder Tree at (835, 595) + East Weeping Willow + Canal Willow!
 	var camphor_d: Dictionary = SongBotanyBuilder3D.spawn_camphor_or_willow_tree(zone_env_root, "AncientCamphorTree3D", pos_2d_to_3d(Vector2(835.0, 595.0)), 1.04, 101, false)
@@ -1074,11 +1100,12 @@ func _build_tingyu_town_3d() -> void:
 	else:
 		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGateFallback", pos_2d_to_3d(Vector2(1896.0, 756.0)), true)
 	var bpts: Array[Vector2] = [
-		Vector2(128.0, 545.0), Vector2(88.0, 1165.0), Vector2(935.0, 365.0), Vector2(1695.0, 420.0),
+		Vector2(148.0, 435.0), Vector2(48.0, 1132.0), Vector2(935.0, 365.0), Vector2(1695.0, 420.0),
 		Vector2(2152.0, 865.0), Vector2(2148.0, 1165.0), Vector2(1465.0, 1085.0), Vector2(765.0, 520.0),
 	]
 	for b_idx: int in range(bpts.size()):
-		SongBotanyBuilder3D.spawn_bamboo_grove(zone_env_root, "TownBamboo_%d" % b_idx, pos_2d_to_3d(bpts[b_idx]), 7, 100 + b_idx)
+		var stem_cnt: int = 5 if b_idx <= 1 else 7
+		SongBotanyBuilder3D.spawn_bamboo_grove(zone_env_root, "TownBamboo_%d" % b_idx, pos_2d_to_3d(bpts[b_idx]), stem_cnt, 100 + b_idx)
 	SongBotanyBuilder3D.spawn_garden_rockery(zone_env_root, "TownGardenRock1", pos_2d_to_3d(Vector2(1212.0, 1185.0)), 1.05, 401)
 	SongBotanyBuilder3D.spawn_garden_rockery(zone_env_root, "TownGardenRock2", pos_2d_to_3d(Vector2(1768.0, 626.0)), 1.0, 402)
 	SongBotanyBuilder3D.spawn_garden_rockery(zone_env_root, "TownGardenRock3", pos_2d_to_3d(Vector2(1612.0, 995.0)), 0.95, 403)

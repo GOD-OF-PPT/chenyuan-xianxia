@@ -64,6 +64,8 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
         sun_dir_default = json.dumps(ldoc.get("sun_dir_light_to_scene", [0.4557, -0.7547, 0.4719]))
 
     extra_notes = ""
+    r3_pairs_html = ""
+    is_r3_or_r4 = stage_label.strip().upper().startswith(("R3", "R4"))
     if spec_json and spec_json.exists():
         cfg = json.loads(spec_json.read_text(encoding="utf-8"))
         extra_notes = cfg.get("header_note", "")
@@ -86,6 +88,64 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
                 "facts": item.get("facts", ""),
                 "issues": item.get("issues", "无已识别结构穿帮"),
             })
+        r3_pairs = cfg.get("r3_pairs", [])
+        closeups = cfg.get("closeups", [])
+        if r3_pairs:
+            rows_html = ""
+            for pr in r3_pairs:
+                p_path = (REPO_ROOT / pr["painted_path"]).resolve()
+                p_url = stage_asset(p_path, assets_dir, p_path.name)
+                p_sha = sha256_file(p_path)[:16]
+                leg_html = ""
+                if pr.get("legacy_path"):
+                    l_path = (REPO_ROOT / pr["legacy_path"]).resolve()
+                    l_url = stage_asset(l_path, assets_dir, l_path.name)
+                    leg_html = f"""
+                    <div class="card">
+                      <img src="{l_url}" style="aspect-ratio:16/9;" alt="{pr['code']} Legacy" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>{pr['code']} · 旧版 3D 同机位对照</span><span class="badge warn">旧版 3D</span></div>
+                      </div>
+                    </div>"""
+                else:
+                    leg_html = f"""
+                    <div class="card" style="justify-content:center;align-items:center;padding:24px;color:var(--muted);">
+                      <div>{pr['code']} 为手绘遮挡剪影专项机位（旧版使用 55% 屋顶半透而非双视口剪影）</div>
+                    </div>"""
+                rows_html += f"""
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+                  {leg_html}
+                  <div class="card selected">
+                    <img src="{p_url}" style="aspect-ratio:16/9;" alt="{pr['code']} Painted" onclick="window.open(this.src,'_blank')" />
+                    <div class="card-body">
+                      <div class="card-title"><span>{pr['code']} · {pr['title']}</span><span class="badge">手绘合成 1080p</span></div>
+                      <div class="metrics">{pr.get('metrics', '')}</div>
+                      <div>{pr.get('notes', '')}</div>
+                      <div class="hash">SHA-256: {p_sha}…（点击图片查看 1920×1080 原图）</div>
+                    </div>
+                  </div>
+                </div>"""
+            cu_html = ""
+            if closeups:
+                cu_cards = ""
+                for cu in closeups:
+                    cu_p = (REPO_ROOT / cu["path"]).resolve()
+                    cu_url = stage_asset(cu_p, assets_dir, cu_p.name)
+                    cu_cards += f"""
+                    <div class="card">
+                      <img src="{cu_url}" style="aspect-ratio:auto;object-fit:contain;background:#0d0f0e;" alt="{cu['title']}" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>{cu['title']}</span><span class="badge">局部放大核验</span></div>
+                        <div>{cu.get('notes', '')}</div>
+                      </div>
+                    </div>"""
+                cu_html = f'<h2 style="margin-top:18px;">2× 局部放大核验（角色墨线 / 色带 / LUT / 正片叠底投影 & 静止交互物入画）</h2><div class="grid">{cu_cards}</div>'
+            r3_pairs_html = f"""
+    <section class="panel">
+      <h2>0. R3 游戏内 1080p 合成静帧并排核验（4 核心机位 + 2 边缘机位：左=旧版 3D，右=手绘背景+3D 角色合成）</h2>
+      {rows_html}
+      {cu_html}
+    </section>"""
     else:
         gen_dir = zone_src / "gen"
         for p in sorted(gen_dir.glob("composition_*.png")):
@@ -299,6 +359,8 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
       </div>
     </header>
 
+    {r3_pairs_html}
+
     <section class="panel">
       <h2>1. 整镇 2400×1400 前后对比滑块（支持切换对齐诊断图 & 1:1 药庐门口原尺寸滚动检视）</h2>
       <div class="controls">
@@ -333,14 +395,14 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
     </section>
 
     <section class="panel">
-      <h2>2. 候选网格（共 {len(candidates_data)} 张，点击图片载入上方对比器）</h2>
+      <h2>2. 底图候选网格（共 {len(candidates_data)} 张，点击图片载入上方对比器）</h2>
       <div id="candGrid" class="grid"></div>
       <h2 style="margin-top:20px;">输入风格参考（仅限项目自有资产）</h2>
       <div class="grid">{style_refs_html}</div>
     </section>
 
     <section class="panel">
-      <h2>3. {stage_label} 审核人选图、光向确认与 1–5 分打分表</h2>
+      <h2>3. {stage_label} 审核人 1–5 分打分与签收表</h2>
       <table>
         <thead>
           <tr><th style="width:44%;">评审问题</th><th style="width:16%;">分数 (1–5)</th><th>批注 / 圈改位置</th></tr>
@@ -348,18 +410,18 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
         <tbody>
           <tr><td>1. 第一眼，这像一款正经上架的游戏吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
           <tr><td>2. 和标题画面是同一种风格吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
-          <tr><td>3. 有没有一眼看出来“假”或“崩”的地方？（有就圈出来）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="圈出需在 R2 分块细化修正的区域" /></td></tr>
+          <tr><td>3. 有没有一眼看出来“假”或“崩”的地方？（有就圈出来）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填需局部修正的区域" /></td></tr>
           <tr><td>4. 能看清哪里能走、哪里是墙吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
-          <tr><td>5. 角色是否清楚，是否像站在场景里？（R3、R4 适用）</td><td><select class="score-sel"><option value="N/A">N/A</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="R3/R4 阶段填写" /></td></tr>
+          <tr><td>5. 角色是否清楚，是否像站在场景里？（R3、R4 适用）</td><td><select class="score-sel">{'<option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>' if is_r3_or_r4 else '<option value="N/A">N/A</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>'}</select></td><td><input type="text" class="note-inp" placeholder="评估墨线、色带、LUT与脚底投影融合度" /></td></tr>
           <tr><td>6. 和《永恒之柱》《极乐迪斯科》这类游戏相比，档次差距大吗？（只做人工对比）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
         </tbody>
       </table>
       <div class="controls" style="margin-top:14px;">
-        <label>选定构图稿：<select id="pickSelect">{pick_opts_html}<option value="需按意见重出">需按意见重出</option></select></label>
+        <label>{'阶段签收结论' if is_r3_or_r4 else '选定构图稿'}：<select id="pickSelect">{'<option value="R3 签收通过（前4项平均≥4），推进至 R4 动态录屏验收">R3 签收通过（前4项平均≥4），推进至 R4 动态录屏验收</option><option value="R3 暂不签收，需按批注继续局部调整">R3 暂不签收，需按批注继续局部调整</option>' if is_r3_or_r4 else pick_opts_html + '<option value="需按意见重出">需按意见重出</option>'}</select></label>
         <label>确认主光方向 <code>sun_dir</code>：
           <select id="sunSelect">
-            <option value="{sun_dir_default}（左上 45° 暖天光，阴影投向右下，与白模一致）">确认采用白模左上 45° 主光 {sun_dir_default}</option>
-            <option value="需按所选构图微调 sun_dir">需按所选构图微调 sun_dir</option>
+            <option value="{sun_dir_default}（左上 45° 暖天光，阴影投向右下，与白模一致）">已锁定左上 45° 主光 {sun_dir_default}</option>
+            <option value="需微调 sun_dir">需微调 sun_dir</option>
           </select>
         </label>
         <button id="copyMdBtn" type="button" class="active">生成并复制评审结论 Markdown</button>
