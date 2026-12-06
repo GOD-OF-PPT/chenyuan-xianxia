@@ -404,7 +404,8 @@ static func spawn_song_hall(
 	rot_y_deg: float,
 	roof_ridge_h: float = 1.55,
 	has_lanterns: bool = false,
-	plaque_kind: String = ""
+	plaque_kind: String = "",
+	variant: Dictionary = {}
 ) -> Dictionary:
 	var root: Node3D = Node3D.new()
 	root.name = node_name
@@ -419,10 +420,16 @@ static func spawn_song_hall(
 	var wx: float = footprint.x
 	var wy: float = footprint.y
 	var wz: float = footprint.z
+	var roof_style: String = str(variant.get("roof_style", "xuan_shan"))
+	var stories: int = clampi(int(variant.get("stories", 1)), 1, 2)
+	var addon: String = str(variant.get("addon", "none"))
+	var door_off_x: float = clampf(float(variant.get("door_offset_x", 0.0)), -wx * 0.24, wx * 0.24)
 	var plinth_h: float = 0.44
-	var door_h: float = minf(wy * 0.68, 2.02)
-	var step_w: float = minf(wx * 0.38, 2.05)
-	var cache_key: String = "%.2f_%.2f_%.2f_%.2f_%d" % [wx, wy, wz, roof_ridge_h, 1 if has_lanterns else 0]
+	var door_h: float = minf((wy * 0.48) if stories == 2 else (wy * 0.68), 2.02)
+	var step_w: float = minf(wx * 0.36, 1.95)
+	var cache_key: String = "%.2f_%.2f_%.2f_%.2f_%d_%s_%d_%s_%.2f" % [
+		wx, wy, wz, roof_ridge_h, 1 if has_lanterns else 0, roof_style, stories, addon, door_off_x
+	]
 
 	var body_mesh: ArrayMesh = null
 	var roof_mesh: ArrayMesh = null
@@ -438,13 +445,13 @@ static func spawn_song_hall(
 		add_upright_box(body_st, Vector3(0.0, plinth_h * 0.42, 0.0), Vector3(wx + 0.36, plinth_h * 0.84, wz + 0.36), COL_STONE_DARK, 0.0, Vector2.ONE, 0.90, 0.52)
 		add_upright_box(body_st, Vector3(0.0, plinth_h * 0.92, 0.0), Vector3(wx + 0.44, plinth_h * 0.18, wz + 0.44), COL_STONE, 0.0, Vector2.ONE, 0.96, 0.72)
 
-		# 2) 正面三级倒角踏道石阶 + 两侧垂带石与抱鼓石
+		# 2) 正面三级倒角踏道石阶 + 两侧垂带石与抱鼓石（跟随门位偏移）
 		for si: int in range(3):
 			var sh: float = plinth_h * float(3 - si) / 3.0
 			var sz_off: float = wz * 0.5 + 0.22 + float(si) * 0.24
-			add_upright_box(body_st, Vector3(0.0, sh * 0.5, sz_off), Vector3(step_w, sh, 0.26), COL_STONE, 0.0, Vector2.ONE, 0.90, 0.50)
+			add_upright_box(body_st, Vector3(door_off_x, sh * 0.5, sz_off), Vector3(step_w, sh, 0.26), COL_STONE, 0.0, Vector2.ONE, 0.90, 0.50)
 		for sgn_st: float in [-1.0, 1.0]:
-			var sx_d: float = sgn_st * (step_w * 0.5 + 0.10)
+			var sx_d: float = door_off_x + sgn_st * (step_w * 0.5 + 0.10)
 			add_upright_box(body_st, Vector3(sx_d, plinth_h * 0.45, wz * 0.5 + 0.46), Vector3(0.16, plinth_h * 0.88, 0.76), COL_STONE_DARK, 0.0, Vector2.ONE, 0.94, 0.52)
 			ProceduralMeshLib3D.add_tapered_cylinder_to_st(
 				body_st,
@@ -453,13 +460,13 @@ static func spawn_song_hall(
 				0.20, 0.20, 10, COL_STONE, COL_STONE
 			)
 
-		# 3) 内退斑驳粉墙主体（檐下温润深遮蔽 top_ao=0.56，台基接触遮蔽 bot_ao=0.68）
+		# 3) 内退斑驳粉墙主体
 		var wall_w: float = wx - 0.26
 		var wall_d: float = wz - 0.26
 		var wall_h: float = wy - 0.06
 		add_upright_box(body_st, Vector3(0.0, plinth_h + wall_h * 0.5, 0.0), Vector3(wall_w, wall_h, wall_d), COL_PLASTER, 0.0, Vector2.ONE, 0.56, 0.68)
 
-		# 4) 左右两侧硬山山花三角墙
+		# 4) 山墙制式：硬山徽派三叠马头墙 vs 悬山/歇山山花三角墙
 		var gable_top_y: float = plinth_h + wy + roof_ridge_h * 0.86
 		var gable_eave_y: float = plinth_h + wall_h
 		for sgn_gx: float in [-1.0, 1.0]:
@@ -469,13 +476,23 @@ static func spawn_song_hall(
 			var p_l: Vector3 = Vector3(gx, gable_eave_y, -wall_d * 0.48)
 			var p_r: Vector3 = Vector3(gx, gable_eave_y, wall_d * 0.48)
 			ProceduralMeshLib3D.emit_oriented_tri(body_st, p_top, p_r, p_l, Vector2(0.5, 0.05), Vector2(1.0, 0.80), Vector2(0.0, 0.80), n_g, n_g, n_g, COL_PLASTER, COL_PLASTER, COL_PLASTER, Vector3(0.54, 0.64, 0.64))
-			var gx_b: float = gx + sgn_gx * 0.05
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(gx_b, gable_eave_y, 0.0), Vector3(gx_b, gable_top_y - 0.05, 0.0), 0.055, 0.05, 6, COL_TIMBER_DARK, COL_TIMBER_DARK)
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(gx_b, gable_eave_y, -wall_d * 0.46), Vector3(gx_b, gable_top_y, 0.0), 0.055, 0.05, 6, COL_TIMBER_DARK, COL_TIMBER_DARK)
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(gx_b, gable_eave_y, wall_d * 0.46), Vector3(gx_b, gable_top_y, 0.0), 0.055, 0.05, 6, COL_TIMBER_DARK, COL_TIMBER_DARK)
+			if roof_style == "ying_shan_matou":
+				# 徽派三叠阶梯粉墙黛瓦马头墙（明显高于主脊端头，轮廓一眼区分！）
+				var mt_x: float = sgn_gx * (wx * 0.5 + 0.06)
+				for tier_i: int in range(3):
+					var z_span: float = (wz + 0.24) * (1.0 - float(tier_i) * 0.28)
+					var tier_top: float = gable_eave_y + 0.42 + float(tier_i) * 0.46
+					var tier_h: float = tier_top - plinth_h
+					add_upright_box(body_st, Vector3(mt_x, plinth_h + tier_h * 0.5, 0.0), Vector3(0.20, tier_h, z_span), COL_PLASTER, 0.0, Vector2.ONE, 0.88, 0.66)
+					add_upright_box(body_st, Vector3(mt_x, tier_top + 0.06, 0.0), Vector3(0.28, 0.12, z_span + 0.16), COL_TILE_DARK, 0.0, Vector2.ONE, 0.95, 0.80)
+			else:
+				var gx_b: float = gx + sgn_gx * 0.05
+				ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(gx_b, gable_eave_y, 0.0), Vector3(gx_b, gable_top_y - 0.05, 0.0), 0.055, 0.05, 6, COL_TIMBER_DARK, COL_TIMBER_DARK)
+				ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(gx_b, gable_eave_y, -wall_d * 0.46), Vector3(gx_b, gable_top_y, 0.0), 0.055, 0.05, 6, COL_TIMBER_DARK, COL_TIMBER_DARK)
+				ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(gx_b, gable_eave_y, wall_d * 0.46), Vector3(gx_b, gable_top_y, 0.0), 0.055, 0.05, 6, COL_TIMBER_DARK, COL_TIMBER_DARK)
 
-		# 5) 四隅与明间圆润杉木檐柱 + 鼓镜柱础 + 阑额横梁 + 镂空雀替
-		var col_xs: Array[float] = [-wx * 0.48, -step_w * 0.52, step_w * 0.52, wx * 0.48]
+		# 5) 檐柱 + 二层阁楼美人靠栏杆（若 stories == 2）
+		var col_xs: Array[float] = [-wx * 0.48, door_off_x - step_w * 0.52, door_off_x + step_w * 0.52, wx * 0.48]
 		for cx: float in col_xs:
 			for cz_s: float in [-1.0, 1.0]:
 				if absf(cx) < wx * 0.40 and cz_s < 0.0:
@@ -483,45 +500,65 @@ static func spawn_song_hall(
 				var cz: float = cz_s * wz * 0.48
 				ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(cx, plinth_h, cz), Vector3(cx, plinth_h + 0.15, cz), 0.15, 0.11, 10, COL_STONE_DARK, COL_STONE)
 				ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(cx, plinth_h + 0.14, cz), Vector3(cx, plinth_h + wy, cz), 0.095, 0.088, 10, COL_TIMBER_DARK, COL_TIMBER_WARM)
-				if cz_s > 0.0:
-					var qt_dir: float = -1.0 if cx > 0.0 else 1.0
-					add_upright_box(body_st, Vector3(cx + qt_dir * 0.18, plinth_h + wy - 0.22, cz), Vector3(0.28, 0.12, 0.09), COL_TIMBER_WARM)
 
 		add_upright_box(body_st, Vector3(0.0, plinth_h + wy - 0.10, wz * 0.48), Vector3(wx, 0.16, 0.14), COL_TIMBER_DARK)
 		add_upright_box(body_st, Vector3(0.0, plinth_h + wy - 0.10, -wz * 0.48), Vector3(wx, 0.16, 0.14), COL_TIMBER_DARK)
 		add_upright_box(body_st, Vector3(-wx * 0.48, plinth_h + wy - 0.10, 0.0), Vector3(0.14, 0.16, wz), COL_TIMBER_DARK)
 		add_upright_box(body_st, Vector3(wx * 0.48, plinth_h + wy - 0.10, 0.0), Vector3(0.14, 0.16, wz), COL_TIMBER_DARK)
 
-		# 6) 明间双扇雕花格扇门
-		var door_w: float = minf(step_w * 0.84, 1.56)
+		if stories == 2:
+			var waist_y: float = plinth_h + wy * 0.52
+			var bal_z: float = wz * 0.5 + 0.34
+			add_upright_box(body_st, Vector3(0.0, waist_y, wz * 0.5 + 0.18), Vector3(wx + 0.30, 0.14, 0.44), COL_TIMBER_DARK)
+			add_upright_box(body_st, Vector3(0.0, waist_y + 0.48, bal_z), Vector3(wx + 0.16, 0.09, 0.09), COL_TIMBER_WARM)
+			for bi_p: int in range(7):
+				var bx_p: float = lerpf(-wx * 0.46, wx * 0.46, float(bi_p) / 6.0)
+				ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(bx_p, waist_y + 0.06, bal_z), Vector3(bx_p, waist_y + 0.48, bal_z), 0.04, 0.04, 6, COL_TIMBER_DARK, COL_TIMBER_WARM)
+			for ux_s: float in [-0.30, 0.0, 0.30]:
+				var uwx: float = ux_s * wx
+				var uwy: float = plinth_h + wy * 0.76
+				add_upright_box(body_st, Vector3(uwx, uwy, wall_d * 0.5 + 0.03), Vector3(0.76, 0.78, 0.08), COL_TIMBER_DARK)
+				add_upright_quad(
+					body_st,
+					Vector3(uwx - 0.32, uwy + 0.34, wall_d * 0.5 + 0.052),
+					Vector3(uwx + 0.32, uwy + 0.34, wall_d * 0.5 + 0.052),
+					Vector3(uwx + 0.32, uwy - 0.34, wall_d * 0.5 + 0.052),
+					Vector3(uwx - 0.32, uwy - 0.34, wall_d * 0.5 + 0.052),
+					COL_WINDOW
+				)
+
+		# 6) 雕花格扇门（支持左/中/右偏移）+ 不对称花窗
+		var door_w: float = minf(step_w * 0.84, 1.50)
 		var door_z: float = wall_d * 0.5 + 0.025
-		add_upright_box(body_st, Vector3(0.0, plinth_h + door_h * 0.5, door_z), Vector3(door_w + 0.18, door_h + 0.12, 0.09), COL_TIMBER_DARK)
-		add_upright_box(body_st, Vector3(0.0, plinth_h + 0.10, door_z + 0.04), Vector3(door_w + 0.16, 0.18, 0.12), COL_TIMBER_WARM)
+		add_upright_box(body_st, Vector3(door_off_x, plinth_h + door_h * 0.5, door_z), Vector3(door_w + 0.18, door_h + 0.12, 0.09), COL_TIMBER_DARK)
+		add_upright_box(body_st, Vector3(door_off_x, plinth_h + 0.10, door_z + 0.04), Vector3(door_w + 0.16, 0.18, 0.12), COL_TIMBER_WARM)
 		add_upright_quad(
 			body_st,
-			Vector3(-door_w * 0.5, plinth_h + door_h, door_z + 0.055),
-			Vector3(door_w * 0.5, plinth_h + door_h, door_z + 0.055),
-			Vector3(door_w * 0.5, plinth_h + 0.18, door_z + 0.055),
-			Vector3(-door_w * 0.5, plinth_h + 0.18, door_z + 0.055),
+			Vector3(door_off_x - door_w * 0.5, plinth_h + door_h, door_z + 0.055),
+			Vector3(door_off_x + door_w * 0.5, plinth_h + door_h, door_z + 0.055),
+			Vector3(door_off_x + door_w * 0.5, plinth_h + 0.18, door_z + 0.055),
+			Vector3(door_off_x - door_w * 0.5, plinth_h + 0.18, door_z + 0.055),
 			COL_DOOR
 		)
-		for mz_s: float in [-0.26, 0.26]:
-			ProceduralMeshLib3D.add_tapered_cylinder_to_st(
+		if absf(door_off_x) > 0.18:
+			var win_cx: float = -signf(door_off_x) * (wx * 0.24)
+			var win_yc2: float = plinth_h + door_h * 0.58
+			add_upright_box(body_st, Vector3(win_cx, win_yc2, door_z), Vector3(0.92, 0.88, 0.08), COL_TIMBER_DARK)
+			add_upright_quad(
 				body_st,
-				Vector3(mz_s * door_w, plinth_h + door_h + 0.04, door_z),
-				Vector3(mz_s * door_w, plinth_h + door_h + 0.04, door_z + 0.14),
-				0.052, 0.042, 6, COL_TIMBER_WARM, COL_TIMBER_DARK
+				Vector3(win_cx - 0.40, win_yc2 + 0.38, door_z + 0.048),
+				Vector3(win_cx + 0.40, win_yc2 + 0.38, door_z + 0.048),
+				Vector3(win_cx + 0.40, win_yc2 - 0.38, door_z + 0.048),
+				Vector3(win_cx - 0.40, win_yc2 - 0.38, door_z + 0.048),
+				COL_WINDOW
 			)
-
-		# 7) 次间步步锦透光支摘花窗
-		if wx >= 4.4:
+		elif wx >= 4.2:
 			var win_w: float = clampf((wx - step_w - 1.25) * 0.38, 0.78, 1.32)
 			var win_h: float = minf(wy * 0.44, 1.24)
 			var win_yc: float = plinth_h + wy * 0.52
 			for wx_s: float in [-1.0, 1.0]:
 				var wcx: float = wx_s * (step_w * 0.5 + (wx * 0.48 - step_w * 0.5) * 0.52)
 				add_upright_box(body_st, Vector3(wcx, win_yc, door_z), Vector3(win_w + 0.12, win_h + 0.12, 0.08), COL_TIMBER_DARK)
-				add_upright_box(body_st, Vector3(wcx, win_yc - win_h * 0.5 - 0.06, door_z + 0.06), Vector3(win_w + 0.22, 0.09, 0.16), COL_STONE_SCULPT)
 				add_upright_quad(
 					body_st,
 					Vector3(wcx - win_w * 0.5, win_yc + win_h * 0.5, door_z + 0.048),
@@ -530,31 +567,64 @@ static func spawn_song_hall(
 					Vector3(wcx - win_w * 0.5, win_yc - win_h * 0.5, door_z + 0.048),
 					COL_WINDOW
 				)
-				add_upright_box(body_st, Vector3(wcx, win_yc + win_h * 0.5 + 0.11, door_z + 0.12), Vector3(win_w + 0.28, 0.06, 0.26), COL_RIDGE_DARK)
 
-		for side_sx: float in [-1.0, 1.0]:
-			var sw_x: float = side_sx * (wall_w * 0.5 + 0.03)
-			var sw_yc: float = plinth_h + wy * 0.54
-			add_upright_box(body_st, Vector3(sw_x, sw_yc, 0.0), Vector3(0.08, 0.96, 0.96), COL_TIMBER_DARK)
-			if side_sx > 0.0:
-				add_upright_quad(body_st, Vector3(sw_x + 0.045, sw_yc + 0.42, 0.42), Vector3(sw_x + 0.045, sw_yc + 0.42, -0.42), Vector3(sw_x + 0.045, sw_yc - 0.42, -0.42), Vector3(sw_x + 0.045, sw_yc - 0.42, 0.42), COL_WINDOW)
+		# 7) 附加前廊竹棚或左右偏厦柴棚（addon）
+		if addon == "front_awning":
+			var aw_y0: float = plinth_h + door_h + 0.18
+			var aw_y1: float = aw_y0 - 0.42
+			var aw_z0: float = wz * 0.5 + 0.05
+			var aw_z1: float = wz * 0.5 + 1.08
+			var aw_hw: float = wx * 0.44
+			add_upright_quad(
+				body_st,
+				Vector3(-aw_hw, aw_y0, aw_z0),
+				Vector3(aw_hw, aw_y0, aw_z0),
+				Vector3(aw_hw, aw_y1, aw_z1),
+				Vector3(-aw_hw, aw_y1, aw_z1),
+				COL_THATCH
+			)
+			for ap_s: float in [-1.0, 1.0]:
+				ProceduralMeshLib3D.add_tapered_cylinder_to_st(body_st, Vector3(ap_s * (aw_hw - 0.08), 0.0, aw_z1 - 0.06), Vector3(ap_s * (aw_hw - 0.08), aw_y1, aw_z1 - 0.06), 0.065, 0.058, 8, COL_TIMBER_DARK, COL_TIMBER_WARM)
+		elif addon == "left_shed" or addon == "right_shed":
+			var sh_s: float = -1.0 if addon == "left_shed" else 1.0
+			var sh_w: float = 1.18
+			var sh_cx: float = sh_s * (wx * 0.5 + sh_w * 0.48)
+			var sh_d: float = wz * 0.76
+			var sh_h: float = plinth_h + wy * 0.62
+			add_upright_box(body_st, Vector3(sh_cx, sh_h * 0.45, 0.0), Vector3(sh_w, sh_h * 0.90, sh_d), COL_TIMBER_WARM, 0.0, Vector2.ONE, 0.72, 0.55)
+			var r_in_x: float = sh_s * (wx * 0.48)
+			var r_out_x: float = sh_s * (wx * 0.5 + sh_w + 0.16)
+			var r_y_in: float = sh_h + 0.34
+			var r_y_out: float = sh_h - 0.12
+			if sh_s > 0.0:
+				add_upright_quad(body_st, Vector3(r_in_x, r_y_in, sh_d * 0.56), Vector3(r_out_x, r_y_out, sh_d * 0.56), Vector3(r_out_x, r_y_out, -sh_d * 0.56), Vector3(r_in_x, r_y_in, -sh_d * 0.56), COL_TILE_DARK)
 			else:
-				add_upright_quad(body_st, Vector3(sw_x - 0.045, sw_yc + 0.42, -0.42), Vector3(sw_x - 0.045, sw_yc + 0.42, 0.42), Vector3(sw_x - 0.045, sw_yc - 0.42, 0.42), Vector3(sw_x - 0.045, sw_yc - 0.42, -0.42), COL_WINDOW)
+				add_upright_quad(body_st, Vector3(r_out_x, r_y_out, sh_d * 0.56), Vector3(r_in_x, r_y_in, sh_d * 0.56), Vector3(r_in_x, r_y_in, -sh_d * 0.56), Vector3(r_out_x, r_y_out, -sh_d * 0.56), COL_TILE_DARK)
 
 		if has_lanterns:
 			for lx_s: float in [-1.0, 1.0]:
-				add_palace_lantern(body_st, Vector3(lx_s * (step_w * 0.58), plinth_h + wy - 0.08, wz * 0.5 + 0.34), 0.95)
+				add_palace_lantern(body_st, Vector3(door_off_x + lx_s * (step_w * 0.58), plinth_h + wy - 0.08, wz * 0.5 + 0.34), 0.95)
 
 		body_mesh = body_st.commit()
 
 		var roof_st: SurfaceTool = SurfaceTool.new()
 		roof_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		build_swept_tiled_roof_st(roof_st, wx + 0.92, wz + 0.96, plinth_h + wy - 0.08, roof_ridge_h, 0.34)
+		if roof_style == "ying_shan_matou":
+			# 硬山屋面不悬挑出马头墙外侧
+			build_swept_tiled_roof_st(roof_st, wx - 0.04, wz + 0.76, plinth_h + wy - 0.08, roof_ridge_h * 0.92, 0.14)
+		elif roof_style == "xie_shan":
+			# 歇山顶：收短上层主脊 + 四向攒尖披水下檐裙坡
+			build_swept_tiled_roof_st(roof_st, wx * 0.68, wz * 0.74, plinth_h + wy + 0.36, roof_ridge_h * 0.78, 0.36)
+			build_swept_tiled_roof_st(roof_st, wx + 1.08, wz + 1.06, plinth_h + wy - 0.12, 0.58, 0.28)
+		else:
+			build_swept_tiled_roof_st(roof_st, wx + 0.92, wz + 0.96, plinth_h + wy - 0.08, roof_ridge_h, 0.34)
+		if stories == 2:
+			build_swept_tiled_roof_st(roof_st, wx + 0.78, wz + 0.92, plinth_h + wy * 0.50, 0.36, 0.18)
 		roof_mesh = roof_st.commit()
 		_hall_mesh_cache[cache_key] = {"body": body_mesh, "roof": roof_mesh}
 
 	spawn_contact_shadow_skirt_node(root, Vector2(wx + 0.42, wz + 0.42), 0.48)
-	spawn_contact_shadow_skirt_node(root, Vector2(step_w + 0.32, 0.78), 0.30, Vector3(0.0, 0.0, wz * 0.5 + 0.48), 0.85)
+	spawn_contact_shadow_skirt_node(root, Vector2(step_w + 0.32, 0.78), 0.30, Vector3(door_off_x, 0.0, wz * 0.5 + 0.48), 0.85)
 
 	var body_mi: MeshInstance3D = MeshInstance3D.new()
 	body_mi.name = "HallBodyMesh"
@@ -569,9 +639,57 @@ static func spawn_song_hall(
 	root.add_child(roof_mi)
 
 	if plaque_kind != "":
-		attach_calligraphy_plaque(root, Vector3(0.0, plinth_h + door_h + 0.34, wz * 0.5 + 0.06), Vector2(1.48, 0.44), 0.0, plaque_kind)
+		attach_calligraphy_plaque(root, Vector3(door_off_x, plinth_h + door_h + 0.34, wz * 0.5 + 0.06), Vector2(1.48, 0.44), 0.0, plaque_kind)
 
 	return {"root": root, "roof_mat": roof_mat}
+
+
+## 乡野青石小土地庙与北出指路木牌（P1-2 外围边缘布景地标）
+static func spawn_wayside_earth_shrine(parent: Node3D, node_name: String, pos_3d: Vector3, rot_y_deg: float = 8.0) -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = node_name
+	root.position = pos_3d
+	root.rotation_degrees.y = rot_y_deg
+	parent.add_child(root)
+	if DisplayServer.get_name() == "headless":
+		return root
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	add_upright_box(st, Vector3(0.0, 0.18, 0.0), Vector3(1.85, 0.36, 1.55), COL_STONE_DARK)
+	add_upright_box(st, Vector3(0.0, 0.92, -0.08), Vector3(1.28, 1.16, 1.06), COL_STONE)
+	add_upright_box(st, Vector3(0.0, 0.82, 0.46), Vector3(0.56, 0.76, 0.08), COL_TIMBER_DARK)
+	add_upright_box(st, Vector3(0.0, 0.48, 0.64), Vector3(0.86, 0.24, 0.34), COL_STONE_SCULPT)
+	build_swept_tiled_roof_st(st, 1.92, 1.62, 1.46, 0.68, 0.24)
+	var mi := MeshInstance3D.new()
+	mi.name = "EarthShrineMesh"
+	mi.mesh = st.commit()
+	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
+	root.add_child(mi)
+	spawn_contact_shadow_disc_node(root, 1.15, 0.72, Vector3.ZERO)
+	return root
+
+
+static func spawn_road_signpost(parent: Node3D, node_name: String, pos_3d: Vector3, rot_y_deg: float = -18.0) -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = node_name
+	root.position = pos_3d
+	root.rotation_degrees.y = rot_y_deg
+	parent.add_child(root)
+	if DisplayServer.get_name() == "headless":
+		return root
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	add_upright_box(st, Vector3(0.0, 0.16, 0.0), Vector3(0.62, 0.32, 0.56), COL_STONE_DARK)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 0.28, 0.0), Vector3(0.0, 2.08, 0.0), 0.085, 0.072, 8, COL_TIMBER_DARK, COL_TIMBER_WARM)
+	add_upright_box(st, Vector3(0.36, 1.78, 0.0), Vector3(0.92, 0.28, 0.09), COL_TIMBER_WARM)
+	add_upright_box(st, Vector3(0.0, 2.12, 0.0), Vector3(0.34, 0.10, 0.34), COL_TILE_DARK)
+	var mi := MeshInstance3D.new()
+	mi.name = "RoadSignpostMesh"
+	mi.mesh = st.commit()
+	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
+	root.add_child(mi)
+	spawn_contact_shadow_disc_node(root, 0.52, 0.68, Vector3.ZERO)
+	return root
 
 
 ## ==================== 2. 一间三楼飞檐木构牌坊 / 药庐门楼 ====================
