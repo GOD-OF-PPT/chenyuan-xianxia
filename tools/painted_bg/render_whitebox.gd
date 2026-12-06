@@ -460,16 +460,20 @@ func _classify_top_node(top_nm: String, wall_counter: int) -> Dictionary:
 		return {"object_id": "yaolu_main_hall", "category": "building", "proxy": "card", "is_occluder": true}
 	elif top_nm.begins_with("FolkHouse_"):
 		return {"object_id": oid, "category": "building", "proxy": "card", "is_occluder": true}
+	elif top_nm.begins_with("WaysideEarthShrine"):
+		return {"object_id": "wayside_earth_shrine", "category": "building", "proxy": "card", "is_occluder": true}
+	elif top_nm.begins_with("NorthExitSignpost"):
+		return {"object_id": "north_exit_signpost", "category": "prop", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.contains("Pavilion"):
-		return {"object_id": oid, "category": "pavilion", "proxy": "card", "is_occluder": true}
+		return {"object_id": oid, "category": "pavilion", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.contains("Tree"):
 		return {"object_id": oid.replace("_3d", ""), "category": "tree", "proxy": "card", "is_occluder": true}
 	elif top_nm.begins_with("TownBamboo_"):
 		return {"object_id": oid, "category": "bamboo", "proxy": "card", "is_occluder": true}
 	elif top_nm.begins_with("TownGardenRock"):
-		return {"object_id": oid, "category": "rockery", "proxy": "card", "is_occluder": true}
+		return {"object_id": oid, "category": "rockery", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.begins_with("YaoluHerbDryingRack"):
-		return {"object_id": "yaolu_herb_rack", "category": "prop", "proxy": "card", "is_occluder": true}
+		return {"object_id": "yaolu_herb_rack", "category": "prop", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.contains("Wall") or top_nm.begins_with("@MeshInstance3D") or top_nm.begins_with("MeshInstance3D"):
 		return {"object_id": "yaolu_wall_%d" % wall_counter, "category": "wall", "proxy": "mesh", "is_occluder": true}
 	return {"object_id": oid, "category": category, "proxy": proxy, "is_occluder": is_occ}

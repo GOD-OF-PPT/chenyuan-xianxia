@@ -152,6 +152,7 @@ const COL_BLADE_JADE: Color = Color(0.46, 0.74, 0.71, 0.98)
 
 static var _human_mesh_cache: Dictionary = {}
 static var _beast_mesh_cache: Dictionary = {}
+static var _sun_shadow_shader: Shader = null
 
 var sprite_id: String = "gu_changqing"
 var is_humanoid: bool = true
@@ -183,6 +184,11 @@ var _orbit_sword_nodes: Array[Node3D] = []
 var _orbit_count: int = 0
 var _contact_shadow_discs: Array[MeshInstance3D] = []
 var _contact_shadow_mat: ShaderMaterial = null
+var _sun_shadow_decal_root: Node3D = null
+var _sun_shadow_decal_mesh: MeshInstance3D = null
+var _sun_shadow_decal_mat: ShaderMaterial = null
+var _painted_light_active: bool = false
+var _painted_sun_yaw: float = 0.7679
 
 var _cur_yaw: float = 0.0
 var _target_yaw: float = 0.0
@@ -195,6 +201,8 @@ var _standing_height_m: float = 1.76
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		if _sun_shadow_decal_mesh != null and is_instance_valid(_sun_shadow_decal_mesh):
+			_sun_shadow_decal_mesh.material_override = null
 		for cmi: MeshInstance3D in _contact_shadow_discs:
 			if is_instance_valid(cmi):
 				cmi.material_override = null
@@ -218,6 +226,50 @@ func _spawn_actor_contact_disc(radius: float, strength: float, local_pos: Vector
 	_contact_shadow_discs.append(cmi)
 
 
+func _spawn_actor_sun_shadow_decal(half_w: float, z_back: float, z_fwd: float) -> void:
+	if _sun_shadow_shader == null:
+		_sun_shadow_shader = load("res://src/presentation/shaders_3d/actor_directional_shadow_mul.gdshader") as Shader
+	if _sun_shadow_shader == null:
+		return
+	_sun_shadow_decal_root = Node3D.new()
+	_sun_shadow_decal_root.name = "ActorSunShadowDecalRoot3D"
+	_sun_shadow_decal_root.visible = _painted_light_active
+	add_child(_sun_shadow_decal_root)
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y_h: float = 0.012
+	var p0 := Vector3(-half_w, y_h, z_back)
+	var p1 := Vector3(half_w, y_h, z_back)
+	var p2 := Vector3(half_w, y_h, z_fwd)
+	var p3 := Vector3(-half_w, y_h, z_fwd)
+	st.set_normal(Vector3.UP)
+	st.set_uv(Vector2(0.0, 0.0))
+	st.add_vertex(p0)
+	st.set_uv(Vector2(1.0, 0.0))
+	st.add_vertex(p1)
+	st.set_uv(Vector2(1.0, 1.0))
+	st.add_vertex(p2)
+	st.set_uv(Vector2(0.0, 0.0))
+	st.add_vertex(p0)
+	st.set_uv(Vector2(1.0, 1.0))
+	st.add_vertex(p2)
+	st.set_uv(Vector2(0.0, 1.0))
+	st.add_vertex(p3)
+
+	_sun_shadow_decal_mat = ShaderMaterial.new()
+	_sun_shadow_decal_mat.shader = _sun_shadow_shader
+	_sun_shadow_decal_mat.set_shader_parameter("shadow_opacity", 0.44)
+
+	_sun_shadow_decal_mesh = MeshInstance3D.new()
+	_sun_shadow_decal_mesh.name = "ActorSunShadowDecal3D"
+	_sun_shadow_decal_mesh.mesh = st.commit()
+	_sun_shadow_decal_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sun_shadow_decal_mesh.layers = 1
+	_sun_shadow_decal_mesh.material_override = _sun_shadow_decal_mat
+	_sun_shadow_decal_root.add_child(_sun_shadow_decal_mesh)
+
+
 func set_gaze_target_world(world_pos: Vector3, enabled: bool = true) -> void:
 	if tripo_rig != null and is_instance_valid(tripo_rig):
 		tripo_rig.has_gaze_target = enabled
@@ -231,25 +283,54 @@ func set_painted_local_light(mult: Vector3) -> void:
 		quad_rig.character_mat.set_shader_parameter("painted_local_light", mult)
 
 
-func set_painted_zone_lighting(active: bool, amb_col: Color, shd_tint: Color) -> void:
+func set_painted_zone_lighting(
+	active: bool,
+	amb_col: Color,
+	shd_tint: Color,
+	sun_dir: Vector3 = Vector3(0.4557, -0.7547, 0.4719),
+	ref_sat: float = 0.24
+) -> void:
+	_painted_light_active = active
+	if absf(sun_dir.x) > 0.001 or absf(sun_dir.z) > 0.001:
+		_painted_sun_yaw = atan2(sun_dir.x, sun_dir.z)
+
 	var cmat: ShaderMaterial = null
+	var omat: ShaderMaterial = null
 	if tripo_rig != null and is_instance_valid(tripo_rig):
 		cmat = tripo_rig.character_mat
+		omat = tripo_rig.outline_mat
 	elif quad_rig != null and is_instance_valid(quad_rig):
 		cmat = quad_rig.character_mat
+		omat = quad_rig.outline_mat
 	if cmat != null:
 		cmat.set_shader_parameter("painted_light_active", active)
 		cmat.set_shader_parameter("painted_ambient_color", Vector3(amb_col.r, amb_col.g, amb_col.b))
 		cmat.set_shader_parameter("painted_shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
+		cmat.set_shader_parameter("painted_target_sat", clampf(ref_sat, 0.14, 0.42))
+	if omat != null:
+		omat.set_shader_parameter("painted_light_active", active)
+
 	if _contact_shadow_mat != null:
 		if active:
-			_contact_shadow_mat.set_shader_parameter("shadow_color", Color(shd_tint.r * 0.16, shd_tint.g * 0.18, shd_tint.b * 0.20, 0.44))
+			_contact_shadow_mat.set_shader_parameter("shadow_color", Color(shd_tint.r * 0.18, shd_tint.g * 0.20, shd_tint.b * 0.23, 0.50))
 		else:
 			_contact_shadow_mat.set_shader_parameter("shadow_color", Color(0.05, 0.08, 0.10, 0.46))
+
+	if _sun_shadow_decal_mat != null:
+		_sun_shadow_decal_mat.set_shader_parameter("shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
+		_sun_shadow_decal_mat.set_shader_parameter("shadow_opacity", 0.44)
+	if _sun_shadow_decal_root != null and is_instance_valid(_sun_shadow_decal_root):
+		_sun_shadow_decal_root.visible = active
+		_sun_shadow_decal_root.rotation.y = _painted_sun_yaw - rotation.y
 
 
 func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	sprite_id = p_sprite_id
+	if _sun_shadow_decal_mesh != null and is_instance_valid(_sun_shadow_decal_mesh):
+		_sun_shadow_decal_mesh.material_override = null
+	_sun_shadow_decal_root = null
+	_sun_shadow_decal_mesh = null
+	_sun_shadow_decal_mat = null
 	for cmi_old: MeshInstance3D in _contact_shadow_discs:
 		if is_instance_valid(cmi_old):
 			cmi_old.material_override = null
@@ -302,8 +383,9 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 			chest_vfx_marker = trig.chest_vfx_marker
 			weapon_mesh_node = trig.weapon_mesh_node
 			sheathed_hilt_node = trig.sheathed_hilt_node
-			var disc_r: float = 0.58 if is_golem_unit else 0.48
-			_spawn_actor_contact_disc(disc_r, 0.82, Vector3.ZERO)
+			var disc_r: float = 0.58 if is_golem_unit else 0.50
+			_spawn_actor_contact_disc(disc_r, 0.88, Vector3.ZERO)
+			_spawn_actor_sun_shadow_decal(0.42 if is_golem_unit else 0.34, -0.10, 1.18)
 			var hum_scale: float = p_scale_mult * (1.22 if p_sprite_id == "gu_changqing" else 1.20)
 			scale = Vector3.ONE * hum_scale
 			_standing_height_m = trig.standing_height_m * hum_scale
@@ -322,7 +404,8 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 			weapon_tip_marker = qrig.weapon_tip_marker
 			chest_vfx_marker = qrig.chest_vfx_marker
 			var q_disc_r: float = 1.42 if is_boss_unit else 0.54
-			_spawn_actor_contact_disc(q_disc_r, 0.86 if is_boss_unit else 0.78, Vector3.ZERO)
+			_spawn_actor_contact_disc(q_disc_r, 0.88 if is_boss_unit else 0.84, Vector3.ZERO)
+			_spawn_actor_sun_shadow_decal(0.85 if is_boss_unit else 0.42, -0.18, 1.14)
 			var q_scale: float = p_scale_mult * (1.06 if is_boss_unit else 1.12)
 			scale = Vector3.ONE * q_scale
 			_standing_height_m = qrig.standing_height_m * q_scale
@@ -348,8 +431,10 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 
 	if is_humanoid:
 		_build_humanoid_rig(p_sprite_id, p_scale_mult)
+		_spawn_actor_sun_shadow_decal(0.34, -0.10, 1.18)
 	else:
 		_build_beast_rig(p_sprite_id, p_scale_mult)
+		_spawn_actor_sun_shadow_decal(0.42, -0.18, 1.14)
 
 
 func _build_humanoid_rig(p_id: String, p_scale_mult: float) -> void:
@@ -1266,6 +1351,11 @@ func step_pose_3d(
 	for cmi: MeshInstance3D in _contact_shadow_discs:
 		if is_instance_valid(cmi):
 			cmi.visible = (al_c > 0.001)
+	if _sun_shadow_decal_mat != null:
+		_sun_shadow_decal_mat.set_shader_parameter("alpha_mul", al_c)
+	if _sun_shadow_decal_root != null and is_instance_valid(_sun_shadow_decal_root):
+		_sun_shadow_decal_root.visible = _painted_light_active and (al_c > 0.001)
+		_sun_shadow_decal_root.rotation.y = _painted_sun_yaw - rotation.y
 
 	# Orbiting spirit swords behind Gu Changqing (strictly frozen when combat_delta == 0)
 	if _orbit_swords_root != null and not _orbit_sword_nodes.is_empty():

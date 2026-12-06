@@ -1,12 +1,11 @@
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque, fog_disabled, ambient_light_disabled;
+render_mode unshaded, cull_disabled, depth_draw_opaque, fog_disabled;
 
-// TA-10 / Painted Backdrop Spike (Spec 2.1, 2.4 & 2.6):
-// Exact 1:1 map-pixel orthographic projection shader with real 3D character/prop cast-shadow reception.
-// Maps any 3D world vertex `w` directly to 2D gameplay map pixels via QinglanStage3D.pos_3d_to_2d(w):
-//   map_px = vec2(w.x, w.z * SIN_PITCH - w.y * COS_PITCH) / METERS_PER_PX
-// Outside 3D character/prop shadows (ATTENUATION == 1.0), DIFFUSE_LIGHT == vec3(1.0), producing bit-exact
-// unshaded backdrop colors; inside 3D character/prop shadows, tints ground smoothly with `shadow_tint`.
+// TA-10 / Painted Backdrop Spike (Spec 2.1, 2.6 & 2.7 / R3.1):
+// Pure unshaded 1:1 map-pixel orthographic projection shader (shadow reception cancelled per R3.1 P0-1.4
+// in favor of gl_compatibility blend_mul elliptical actor decals).
+// Supports dynamic water/flicker/sway overlays, cauldron hearth PointLight2D sync, and P0-2a painted
+// static interactable hover/proximity/Alt rim-glow highlight via `interact_lut_tex`.
 
 const float METERS_PER_PX = 1.0 / 62.0;
 const float SIN_PITCH = 0.573576436;
@@ -15,8 +14,6 @@ const float COS_PITCH = 0.819152044;
 uniform sampler2D backdrop_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 bg_origin_px = vec2(0.0, 0.0);
 uniform vec2 bg_size_px = vec2(2400.0, 1400.0);
-uniform vec3 shadow_tint = vec3(0.42, 0.47, 0.52);
-uniform bool receive_actor_shadows = true;
 
 uniform bool use_mask = false;
 uniform sampler2D mask_tex : filter_linear, repeat_disable;
@@ -36,10 +33,28 @@ uniform sampler2D flicker_mask_tex : filter_linear, repeat_disable;
 uniform bool has_sway_mask = false;
 uniform sampler2D sway_mask_tex : filter_linear, repeat_disable;
 
+// P0-2a Painted static interactable mask highlight (R=idx*32, G=rim ring, B=soft fill)
+uniform bool has_interact_lut = false;
+uniform sampler2D interact_lut_tex : filter_nearest, repeat_disable;
+uniform vec4 interact_w_1_4 = vec4(0.0);
+uniform vec4 interact_w_5_8 = vec4(0.0);
+
 varying vec3 v_world_pos;
 
+float lookup_interact_weight(int idx) {
+	if (idx == 1) return interact_w_1_4.x;
+	if (idx == 2) return interact_w_1_4.y;
+	if (idx == 3) return interact_w_1_4.z;
+	if (idx == 4) return interact_w_1_4.w;
+	if (idx == 5) return interact_w_5_8.x;
+	if (idx == 6) return interact_w_5_8.y;
+	if (idx == 7) return interact_w_5_8.z;
+	if (idx == 8) return interact_w_5_8.w;
+	return 0.0;
+}
+
 void vertex() {
-	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 0.0)).xyz + MODEL_MATRIX[3].xyz;
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
@@ -65,7 +80,6 @@ void fragment() {
 		if (has_water_mask) {
 			water_w = texture(water_mask_tex, base_uv).r;
 			if (water_w > 0.02) {
-				// Strictly <= 3.0 px displacement, attenuated near mask boundary to prevent seam bleed
 				float edge_guard = smoothstep(0.02, 0.35, water_w);
 				float wx = sin(anim_time * 1.85 + map_px.y * 0.075 + map_px.x * 0.022) * 2.4;
 				float wy = cos(anim_time * 1.45 + map_px.x * 0.055 - map_px.y * 0.035) * 1.5;
@@ -75,7 +89,6 @@ void fragment() {
 		if (has_sway_mask) {
 			float sway_w = texture(sway_mask_tex, base_uv).r;
 			if (sway_w > 0.02) {
-				// Strictly <= 2.0 px displacement, spatially phase-staggered per tree cluster
 				float tree_phase = floor(map_px.x / 220.0) * 1.73 + floor(map_px.y / 220.0) * 2.41;
 				float edge_guard_s = smoothstep(0.02, 0.32, sway_w);
 				float sx = sin(anim_time * 1.35 + tree_phase + map_px.y * 0.018) * 1.75;
@@ -96,10 +109,10 @@ void fragment() {
 		float hearth_w = exp(-dot(df, df) / (2.0 * 96.0 * 96.0));
 		if (hearth_w > 0.01) {
 			float fire_on = clamp(cauldron_fire_ratio, 0.0, 1.0);
-			vec3 unlit_hearth = col * mix(vec3(1.0), vec3(0.82, 0.84, 0.90), hearth_w);
+			vec3 unlit_hearth = col * mix(vec3(1.0), vec3(0.76, 0.79, 0.86), hearth_w);
 			col = mix(unlit_hearth, col, fire_on);
 			if (enable_overlays && cauldron_fire_ratio > 0.01) {
-				col += vec3(0.020, 0.012, 0.004) * hearth_w * cauldron_fire_ratio * flicker_gain;
+				col += vec3(0.022, 0.013, 0.004) * hearth_w * cauldron_fire_ratio * flicker_gain;
 			}
 		}
 	}
@@ -115,20 +128,19 @@ void fragment() {
 		}
 	}
 
-	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
-	ROUGHNESS = 1.0;
-	METALLIC = 0.0;
-	SPECULAR = 0.0;
-}
-
-void light() {
-	vec3 world_l = (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz;
-	if (LIGHT_IS_DIRECTIONAL && world_l.y > 0.0) {
-		vec3 shd_mul = vec3(1.0);
-		if (receive_actor_shadows) {
-			vec3 shd_col = clamp(shadow_tint * 1.48, vec3(0.56), vec3(0.74));
-			shd_mul = mix(shd_col, vec3(1.0), ATTENUATION);
+	if (has_interact_lut) {
+		vec3 ilut = texture(interact_lut_tex, base_uv).rgb;
+		int i_idx = int(round((ilut.r * 255.0) / 32.0));
+		if (i_idx >= 1 && i_idx <= 8) {
+			float w_hl = lookup_interact_weight(i_idx);
+			if (w_hl > 0.01) {
+				float pulse = enable_overlays ? (0.90 + 0.10 * sin(anim_time * 3.4)) : 1.0;
+				vec3 rim_gold = vec3(0.92, 0.78, 0.44);
+				col = mix(col, rim_gold, clamp(ilut.g * w_hl * pulse * 0.76, 0.0, 0.82));
+				col += rim_gold * (ilut.b * w_hl * pulse * 0.08);
+			}
 		}
-		DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, shd_mul);
 	}
+
+	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
 }

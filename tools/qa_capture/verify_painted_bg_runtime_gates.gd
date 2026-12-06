@@ -212,46 +212,177 @@ func _measure_actor_mask_visibility(full_img: Image, vis_img: Image) -> Dictiona
 	}
 
 
-func _measure_torso_vs_ground_luma(sub_img: Image, full_mask_img: Image = null) -> Dictionary:
-	var w: int = sub_img.get_width()
-	var h: int = sub_img.get_height()
+func _measure_actor_style_integration(
+	with_actor_img: Image,
+	ground_only_img: Image,
+	full_mask_img: Image,
+	fallback_bg_sat: float
+) -> Dictionary:
+	var w: int = with_actor_img.get_width()
+	var h: int = with_actor_img.get_height()
 	var cx: int = w / 2
 	var cy: int = h / 2
 	var has_m: bool = (full_mask_img != null and not full_mask_img.is_empty())
 	var mw: int = full_mask_img.get_width() if has_m else 1
 	var mh: int = full_mask_img.get_height() if has_m else 1
+
+	# 1) Torso brightness & primary garment saturation inside interior mask
 	var torso_sum: float = 0.0
 	var torso_cnt: int = 0
-	for py_i: int in range(cy - 58, cy - 22):
+	var char_sat_sum: float = 0.0
+	var char_sat_cnt: int = 0
+	for py_i: int in range(cy - 60, cy - 20):
 		for px_i: int in range(cx - 14, cx + 15):
 			if has_m:
 				var mx: int = clampi(int(floor((float(px_i) + 0.5) / float(w) * float(mw))), 0, mw - 1)
 				var my: int = clampi(int(floor((float(py_i) + 0.5) / float(h) * float(mh))), 0, mh - 1)
-				if full_mask_img.get_pixel(mx, my).r < 0.72:
+				if full_mask_img.get_pixel(mx, my).r < 0.78:
 					continue
-			var col_t: Color = sub_img.get_pixel(px_i, py_i)
+			var col_t: Color = with_actor_img.get_pixel(px_i, py_i)
 			var lm_t: float = (0.299 * col_t.r + 0.587 * col_t.g + 0.114 * col_t.b) * 255.0
-			# Exclude 1px ink outline hull (< 18/255) so we measure actual torso material readability
-			if lm_t < 18.0:
+			# Exclude dark ink outline / black hair strands (< 32/255) so we measure garment surface value
+			if lm_t < 32.0:
 				continue
 			torso_sum += lm_t
 			torso_cnt += 1
+			var tmax: float = maxf(col_t.r, maxf(col_t.g, col_t.b))
+			var tmin: float = minf(col_t.r, minf(col_t.g, col_t.b))
+			if tmax > 0.08:
+				var tsat: float = (tmax - tmin) / tmax
+				if tsat > 0.04:
+					char_sat_sum += tsat
+					char_sat_cnt += 1
+
+	# 2) Surrounding unshadowed ground brightness (from ground_only_img on left/right of feet)
 	var gnd_sum: float = 0.0
 	var gnd_cnt: int = 0
-	for off_x: int in [-48, 48]:
-		for py_g: int in range(cy - 12, cy + 16, 4):
+	for off_x: int in [-52, 52]:
+		for py_g: int in range(cy - 14, cy + 14, 4):
 			for px_g: int in range(cx + off_x - 12, cx + off_x + 13, 4):
-				var col_g: Color = sub_img.get_pixel(px_g, py_g)
+				var col_g: Color = ground_only_img.get_pixel(px_g, py_g)
 				gnd_sum += (0.299 * col_g.r + 0.587 * col_g.g + 0.114 * col_g.b) * 255.0
 				gnd_cnt += 1
+
+	# 3) Comparable surrounding painted backdrop chromatic saturation (520x360 window in ground_only_img)
+	var bg_sat_sum: float = 0.0
+	var bg_sat_cnt: int = 0
+	for py_b: int in range(maxi(0, cy - 220), mini(h, cy + 140), 4):
+		for px_b: int in range(maxi(0, cx - 260), mini(w, cx + 260), 4):
+			var cb: Color = ground_only_img.get_pixel(px_b, py_b)
+			var bmax: float = maxf(cb.r, maxf(cb.g, cb.b))
+			var bmin: float = minf(cb.r, minf(cb.g, cb.b))
+			if bmax > 0.10:
+				var bsat: float = (bmax - bmin) / bmax
+				if bsat > 0.08:
+					bg_sat_sum += bsat
+					bg_sat_cnt += 1
+
 	var t_luma: float = torso_sum / maxf(1.0, float(torso_cnt))
 	var g_luma: float = gnd_sum / maxf(1.0, float(gnd_cnt))
 	var ratio: float = t_luma / maxf(1.0, g_luma)
+	var char_sat: float = (char_sat_sum / float(char_sat_cnt)) if char_sat_cnt > 0 else fallback_bg_sat
+	var bg_sat: float = (bg_sat_sum / float(bg_sat_cnt)) if bg_sat_cnt >= 25 else fallback_bg_sat
+	var sat_rel_diff: float = absf(char_sat - bg_sat) / maxf(0.05, bg_sat)
+
+	# 4) Exact 1080p pixel-diff outer contour check for P0-1.1 inverted-hull ink outline (upper/mid body above shadow zone)
+	var roi_x0: int = cx - 44
+	var roi_w: int = 89
+	var roi_y0: int = cy - 104
+	var roi_h: int = 92 # cy-104 .. cy-13 (strictly above ground contact shadow)
+	var sil_mask := PackedByteArray()
+	sil_mask.resize(roi_w * roi_h)
+	sil_mask.fill(0)
+	for ry: int in range(roi_h):
+		var py_o: int = roi_y0 + ry
+		for rx: int in range(roi_w):
+			var px_o: int = roi_x0 + rx
+			var ca: Color = with_actor_img.get_pixel(px_o, py_o)
+			var cg: Color = ground_only_img.get_pixel(px_o, py_o)
+			var diff_255: float = maxf(absf(ca.r - cg.r), maxf(absf(ca.g - cg.g), absf(ca.b - cg.b))) * 255.0
+			if diff_255 > 7.0:
+				sil_mask[ry * roi_w + rx] = 1
+
+	var contour_px: int = 0
+	var ink_outline_px: int = 0
+	var ink_luma_thresh: float = minf(g_luma - 12.0, 96.0)
+	for ry2: int in range(1, roi_h - 1):
+		var py_c: int = roi_y0 + ry2
+		for rx2: int in range(1, roi_w - 1):
+			var idx_c: int = ry2 * roi_w + rx2
+			if sil_mask[idx_c] == 0:
+				continue
+			var is_edge: bool = (
+				sil_mask[idx_c - 1] == 0
+				or sil_mask[idx_c + 1] == 0
+				or sil_mask[idx_c - roi_w] == 0
+				or sil_mask[idx_c + roi_w] == 0
+			)
+			if not is_edge:
+				continue
+			contour_px += 1
+			# Check edge pixel or its 1px inward neighbor (handles MSAA 4x 1.35px anti-aliased stroke)
+			var min_edge_luma: float = 255.0
+			for dy_e: int in range(-1, 2):
+				for dx_e: int in range(-1, 2):
+					if sil_mask[(ry2 + dy_e) * roi_w + (rx2 + dx_e)] == 1:
+						var ce: Color = with_actor_img.get_pixel(roi_x0 + rx2 + dx_e, py_c + dy_e)
+						var le: float = (0.299 * ce.r + 0.587 * ce.g + 0.114 * ce.b) * 255.0
+						if le < min_edge_luma:
+							min_edge_luma = le
+			if min_edge_luma <= ink_luma_thresh:
+				ink_outline_px += 1
+	var outline_cov: float = float(ink_outline_px) / maxf(1.0, float(contour_px))
+
+	# 5) P0-1.4 Underfoot contact shadow & sun_dir (+X, +Y) directional multiply shadow visibility (>= 8/255 drop)
+	var contact_drop_sum: float = 0.0
+	var contact_cnt: int = 0
+	for py_cs: int in range(cy - 3, cy + 9):
+		for px_cs: int in range(cx - 14, cx + 15):
+			if has_m:
+				var mx_c: int = clampi(int(floor((float(px_cs) + 0.5) / float(w) * float(mw))), 0, mw - 1)
+				var my_c: int = clampi(int(floor((float(py_cs) + 0.5) / float(h) * float(mh))), 0, mh - 1)
+				if full_mask_img.get_pixel(mx_c, my_c).r > 0.35:
+					continue
+			var cg_c: Color = ground_only_img.get_pixel(px_cs, py_cs)
+			var ca_c: Color = with_actor_img.get_pixel(px_cs, py_cs)
+			var drop_c: float = ((0.299 * cg_c.r + 0.587 * cg_c.g + 0.114 * cg_c.b) - (0.299 * ca_c.r + 0.587 * ca_c.g + 0.114 * ca_c.b)) * 255.0
+			if drop_c > 2.0:
+				contact_drop_sum += drop_c
+				contact_cnt += 1
+	var contact_drop_255: float = contact_drop_sum / maxf(1.0, float(contact_cnt))
+
+	var dir_drop_sum: float = 0.0
+	var dir_cnt: int = 0
+	for py_ds: int in range(cy + 4, cy + 28):
+		for px_ds: int in range(cx + 12, cx + 52):
+			if has_m:
+				var mx_d: int = clampi(int(floor((float(px_ds) + 0.5) / float(w) * float(mw))), 0, mw - 1)
+				var my_d: int = clampi(int(floor((float(py_ds) + 0.5) / float(h) * float(mh))), 0, mh - 1)
+				if full_mask_img.get_pixel(mx_d, my_d).r > 0.25:
+					continue
+			var cg_d: Color = ground_only_img.get_pixel(px_ds, py_ds)
+			var ca_d: Color = with_actor_img.get_pixel(px_ds, py_ds)
+			var drop_d: float = ((0.299 * cg_d.r + 0.587 * cg_d.g + 0.114 * cg_d.b) - (0.299 * ca_d.r + 0.587 * ca_d.g + 0.114 * ca_d.b)) * 255.0
+			if drop_d > 2.0:
+				dir_drop_sum += drop_d
+				dir_cnt += 1
+	var dir_drop_255: float = dir_drop_sum / maxf(1.0, float(dir_cnt))
+
 	return {
 		"torso_samples": torso_cnt,
 		"torso_luma_255": snappedf(t_luma, 0.1),
 		"ground_luma_255": snappedf(g_luma, 0.1),
 		"torso_to_ground_ratio": snappedf(ratio, 0.001),
+		"char_primary_sat": snappedf(char_sat, 0.001),
+		"backdrop_comparable_sat": snappedf(bg_sat, 0.001),
+		"sat_rel_diff": snappedf(sat_rel_diff, 0.001),
+		"contour_px": contour_px,
+		"ink_outline_px": ink_outline_px,
+		"ink_outline_coverage": snappedf(outline_cov, 0.001),
+		"contact_shadow_px": contact_cnt,
+		"contact_shadow_drop_255": snappedf(contact_drop_255, 0.1),
+		"directional_shadow_px": dir_cnt,
+		"directional_shadow_drop_255": snappedf(dir_drop_255, 0.1),
 	}
 
 
@@ -265,7 +396,13 @@ func _collect_actor_min_y_m(node3d: Node3D) -> float:
 			stack.append(ch)
 		if cur is MeshInstance3D:
 			var mi := cur as MeshInstance3D
-			if not mi.visible or mi.mesh == null or mi.name == "PaintedSilhouetteWhite3D":
+			if (
+				not mi.visible
+				or mi.mesh == null
+				or mi.name == "PaintedSilhouetteWhite3D"
+				or mi.name == "ActorSunShadowDecal3D"
+				or mi.name.begins_with("ContactShadow")
+			):
 				continue
 			var rel: Transform3D = root_inv * mi.global_transform
 			var skel: Skeleton3D = mi.get_parent() as Skeleton3D
@@ -331,10 +468,12 @@ func _run_gates() -> void:
 		return
 
 	var repo_root: String = ProjectSettings.globalize_path("res://..").simplify_path()
+	var test_final_assets: bool = (OS.get_environment("PAINTED_BG_TEST_FINAL").strip_edges() == "1")
+	var only_gate3: bool = (OS.get_environment("PAINTED_BG_ONLY_GATE3").strip_edges() == "1")
 	var qa_dir: String = OS.get_environment("PAINTED_BG_QA_OUT").strip_edges()
 	if qa_dir == "":
 		qa_dir = repo_root + "/assets_src/painted_bg/tingyu_town/qa"
-	var shots_dir: String = qa_dir + "/pr_c_checkpoints"
+	var shots_dir: String = qa_dir + ("/pr_d_checkpoints" if test_final_assets else "/pr_c_checkpoints")
 	var tmp_fixture_dir: String = OS.get_environment("XDG_CACHE_HOME") + "/wb_painted_fixture"
 	DirAccess.make_dir_recursive_absolute(qa_dir)
 	DirAccess.make_dir_recursive_absolute(shots_dir)
@@ -369,6 +508,8 @@ func _run_gates() -> void:
 
 	var wb_cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(wb_json_path)) as Dictionary
 	var wb_full_img: Image = Image.load_from_file(wb_color_path)
+	var final_bd_path: String = repo_root + "/project/assets/painted_bg/tingyu_town/backdrop.png"
+	var final_json_path: String = repo_root + "/project/data/painted_bg/tingyu_town.json"
 
 	root.size = VIEW_SZ
 	for al_def: Array in [
@@ -395,10 +536,13 @@ func _run_gates() -> void:
 	sm_n.set("reduced_motion", false)
 	(cs_n.get("read_dialogues") as Dictionary)["dlg_ch01_opening_rain"] = true
 	(cs_n.get("world_flags") as Dictionary)["met_shen_qinghe"] = true
+	(cs_n.get("world_flags") as Dictionary)["met_pei_zhao"] = true
+	cs_n.call("recruit_companion", "shen_qinghe", 2)
+	cs_n.call("recruit_companion", "pei_zhao", 2)
 
 	var failures: Array[String] = []
 	var report: Dictionary = {
-		"gate_suite": "painted_bg_runtime_pr_c_v1",
+		"gate_suite": "painted_bg_runtime_pr_d_r3_2" if test_final_assets else "painted_bg_runtime_pr_c_r3_1",
 		"baseline_commit": "2613cc52",
 		"renderer": RenderingServer.get_video_adapter_name(),
 		"projection_math_gate": {},
@@ -412,95 +556,94 @@ func _run_gates() -> void:
 	}
 
 	# =========================================================================
-	# GATE 1: PROJECTION MATH GATE (3 cameras @ 1920x1080 vs whitebox color.png)
+	# GATE 1: PROJECTION MATH GATE (3 cameras @ 1920x1080 vs backdrop image)
 	# =========================================================================
-	var stage_script: GDScript = load("res://src/presentation/world3d/qinglan_stage_3d.gd") as GDScript
-	var solo_stage: Node = stage_script.new() as Node
-	root.add_child(solo_stage)
-	await process_frame
-	await process_frame
-
-	var empty_lights: Array[Dictionary] = []
-	solo_stage.call("build_zone_3d", "tingyu_town", empty_lights)
-	var solo_vp: SubViewport = solo_stage.get("sub_vp") as SubViewport
-	solo_vp.size = VIEW_SZ
-	solo_vp.msaa_3d = Viewport.MSAA_DISABLED
-
-	# Hide weather particles and 3D interactables (Cauldron/Stele) to match whitebox Pass 2
-	var wp_s: CPUParticles3D = solo_stage.get("weather_particles_3d") as CPUParticles3D
-	if wp_s != null:
-		wp_s.emitting = false
-		wp_s.visible = false
-	var lp_s: CPUParticles3D = solo_stage.get("leaf_particles_3d") as CPUParticles3D
-	if lp_s != null:
-		lp_s.emitting = false
-		lp_s.visible = false
-	var zenv_s: Node3D = solo_stage.get("zone_env_root") as Node3D
-	for ch_s: Node in zenv_s.get_children():
-		if ch_s is Node3D:
-			var nms: String = ch_s.name
-			if nms.begins_with("YaoluBronzeCauldron") or nms.begins_with("Stele"):
-				(ch_s as Node3D).visible = false
-			elif ch_s is MeshInstance3D and (ch_s as MeshInstance3D).material_override is ShaderMaterial:
-				var sms := (ch_s as MeshInstance3D).material_override as ShaderMaterial
-				if sms.shader != null and sms.shader.resource_path.ends_with("contact_shadow_3d.gdshader"):
-					(ch_s as MeshInstance3D).visible = false
-
-	var ok_override: bool = bool(solo_stage.call("setup_painted_backdrop_override", wb_cfg))
-	var pb_solo: PaintedBackdrop3D = solo_stage.get("painted_backdrop") as PaintedBackdrop3D
-	if not ok_override or pb_solo == null:
-		failures.append("Gate1: setup_painted_backdrop_override failed on solo_stage")
-	else:
-		pb_solo.set_overlays_enabled(false)
-
-	var proj_cams: Array[Array] = [
-		["cam_yaolu_entrance", Vector2(1180.0, 700.0)],
-		["cam_west_street", Vector2(960.0, 680.0)],
-		["cam_east_bridge", Vector2(1420.0, 840.0)],
-	]
-	var proj_results: Dictionary = {}
-	var max_cam_err_255: float = 0.0
-	var max_cam_edge_px: float = 0.0
-	for cspec: Array in proj_cams:
-		var cname: String = str(cspec[0])
-		var cpos: Vector2 = cspec[1] as Vector2
-		solo_stage.call("sync_camera_2d", cpos, Vector2.ONE)
-		await _wait_draw(6)
-		var proj_im: Image = solo_vp.get_texture().get_image()
-		var crop_rect := Rect2i(int(cpos.x) - 960, int(cpos.y) - 540, 1920, 1080)
-		var ref_im: Image = wb_full_img.get_region(crop_rect)
-		var pm_stat: Dictionary = _measure_projection_pair(proj_im, ref_im)
-		pm_stat["camera_center_px"] = [cpos.x, cpos.y]
-		proj_results[cname] = pm_stat
-		var cerr: float = float(pm_stat["mean_abs_err_255"])
-		var cedge: float = float(pm_stat["mean_edge_shift_px"])
-		max_cam_err_255 = maxf(max_cam_err_255, cerr)
-		max_cam_edge_px = maxf(max_cam_edge_px, cedge)
-		if cerr > 2.0:
-			failures.append("Gate1: %s mean_abs_err %.3f/255 > 2.0/255" % [cname, cerr])
-		if cedge > 1.0:
-			failures.append("Gate1: %s mean_edge_shift %.3f px > 1.0 px" % [cname, cedge])
-
-	report["projection_math_gate"] = {
-		"threshold_mean_err_255": 2.0,
-		"threshold_edge_shift_px": 1.0,
-		"worst_mean_err_255": snappedf(max_cam_err_255, 0.001),
-		"worst_edge_shift_px": snappedf(max_cam_edge_px, 0.001),
-		"cameras": proj_results,
-		"pass": (max_cam_err_255 <= 2.0 and max_cam_edge_px <= 1.0 and ok_override),
-	}
-
-	# Also verify missing-zone fallback on `qinglan_pass` before freeing solo_stage (Gate 5a)
 	var crisis_count: Array[int] = [0]
-	var crisis_cb: Callable = func(_payload: Dictionary) -> void: crisis_count[0] += 1
-	nh_n.connect("crisis_alert_requested", crisis_cb)
-	solo_stage.call("build_zone_3d", "qinglan_pass", empty_lights)
-	var qinglan_pb_active: bool = bool(solo_stage.call("is_painted_backdrop_active"))
-	var qinglan_try_ret: bool = bool(solo_stage.call("try_load_zone_painted_backdrop", "qinglan_pass"))
-	nh_n.disconnect("crisis_alert_requested", crisis_cb)
+	var qinglan_pb_active: bool = false
+	var qinglan_try_ret: bool = false
+	if not only_gate3:
+		var stage_script: GDScript = load("res://src/presentation/world3d/qinglan_stage_3d.gd") as GDScript
+		var solo_stage: Node = stage_script.new() as Node
+		root.add_child(solo_stage)
+		await process_frame
+		await process_frame
 
-	solo_stage.free()
-	await process_frame
+		var empty_lights: Array[Dictionary] = []
+		solo_stage.call("build_zone_3d", "tingyu_town", empty_lights)
+		var solo_vp: SubViewport = solo_stage.get("sub_vp") as SubViewport
+		solo_vp.size = VIEW_SZ
+		solo_vp.msaa_3d = Viewport.MSAA_DISABLED
+
+		# Hide weather particles so 1:1 pixel diff measures pure projection shader math
+		var wp_s: CPUParticles3D = solo_stage.get("weather_particles_3d") as CPUParticles3D
+		if wp_s != null:
+			wp_s.emitting = false
+			wp_s.visible = false
+		var lp_s: CPUParticles3D = solo_stage.get("leaf_particles_3d") as CPUParticles3D
+		if lp_s != null:
+			lp_s.emitting = false
+			lp_s.visible = false
+
+		var ok_override: bool = true
+		var proj_ref_img: Image = wb_full_img
+		if test_final_assets and FileAccess.file_exists(final_bd_path) and FileAccess.file_exists(final_json_path):
+			ok_override = bool(solo_stage.call("is_painted_backdrop_active"))
+			proj_ref_img = Image.load_from_file(final_bd_path)
+		else:
+			ok_override = bool(solo_stage.call("setup_painted_backdrop_override", wb_cfg))
+		var pb_solo: PaintedBackdrop3D = solo_stage.get("painted_backdrop") as PaintedBackdrop3D
+		if not ok_override or pb_solo == null:
+			failures.append("Gate1: painted backdrop setup failed on solo_stage")
+		else:
+			pb_solo.set_overlays_enabled(false)
+
+		var proj_cams: Array[Array] = [
+			["cam_yaolu_entrance", Vector2(1180.0, 700.0)],
+			["cam_west_street", Vector2(960.0, 680.0)],
+			["cam_east_bridge", Vector2(1420.0, 840.0)],
+		]
+		var proj_results: Dictionary = {}
+		var max_cam_err_255: float = 0.0
+		var max_cam_edge_px: float = 0.0
+		for cspec: Array in proj_cams:
+			var cname: String = str(cspec[0])
+			var cpos: Vector2 = cspec[1] as Vector2
+			solo_stage.call("sync_camera_2d", cpos, Vector2.ONE)
+			await _wait_draw(6)
+			var proj_im: Image = solo_vp.get_texture().get_image()
+			var crop_rect := Rect2i(int(cpos.x) - 960, int(cpos.y) - 540, 1920, 1080)
+			var ref_im: Image = proj_ref_img.get_region(crop_rect)
+			var pm_stat: Dictionary = _measure_projection_pair(proj_im, ref_im)
+			pm_stat["camera_center_px"] = [cpos.x, cpos.y]
+			proj_results[cname] = pm_stat
+			var cerr: float = float(pm_stat["mean_abs_err_255"])
+			var cedge: float = float(pm_stat["mean_edge_shift_px"])
+			max_cam_err_255 = maxf(max_cam_err_255, cerr)
+			max_cam_edge_px = maxf(max_cam_edge_px, cedge)
+			if cerr > 2.0:
+				failures.append("Gate1: %s mean_abs_err %.3f/255 > 2.0/255" % [cname, cerr])
+			if cedge > 1.0:
+				failures.append("Gate1: %s mean_edge_shift %.3f px > 1.0 px" % [cname, cedge])
+
+		report["projection_math_gate"] = {
+			"threshold_mean_err_255": 2.0,
+			"threshold_edge_shift_px": 1.0,
+			"worst_mean_err_255": snappedf(max_cam_err_255, 0.001),
+			"worst_edge_shift_px": snappedf(max_cam_edge_px, 0.001),
+			"cameras": proj_results,
+			"pass": (max_cam_err_255 <= 2.0 and max_cam_edge_px <= 1.0 and ok_override),
+		}
+
+		# Also verify missing-zone fallback on `qinglan_pass` before freeing solo_stage (Gate 5a)
+		var crisis_cb: Callable = func(_payload: Dictionary) -> void: crisis_count[0] += 1
+		nh_n.connect("crisis_alert_requested", crisis_cb)
+		solo_stage.call("build_zone_3d", "qinglan_pass", empty_lights)
+		qinglan_pb_active = bool(solo_stage.call("is_painted_backdrop_active"))
+		qinglan_try_ret = bool(solo_stage.call("try_load_zone_painted_backdrop", "qinglan_pass"))
+		nh_n.disconnect("crisis_alert_requested", crisis_cb)
+
+		solo_stage.free()
+		await process_frame
 
 	# =========================================================================
 	# GATE 2, 3, 4, 5b, 6: FULL QINGLAN_WORLD SIMULATION IN TINGYU_TOWN
@@ -526,14 +669,14 @@ func _run_gates() -> void:
 	var sub_vp: SubViewport = stage.get("sub_vp") as SubViewport
 	sub_vp.size = VIEW_SZ
 
-	var has_prod_painted_cfg: bool = FileAccess.file_exists("res://data/painted_bg/tingyu_town.json")
-	var pb_world: PaintedBackdrop3D = stage.get("painted_backdrop") as PaintedBackdrop3D
-	var ok_world_pb: bool = (pb_world != null and pb_world.is_loaded)
-	if not has_prod_painted_cfg:
+	var ok_world_pb: bool = true
+	if test_final_assets and FileAccess.file_exists(final_bd_path) and FileAccess.file_exists(final_json_path):
+		ok_world_pb = bool(stage.call("is_painted_backdrop_active"))
+	else:
 		ok_world_pb = bool(stage.call("setup_painted_backdrop_override", wb_cfg))
-		pb_world = stage.get("painted_backdrop") as PaintedBackdrop3D
+	var pb_world: PaintedBackdrop3D = stage.get("painted_backdrop") as PaintedBackdrop3D
 	if not ok_world_pb or pb_world == null:
-		failures.append("Gate2: painted_backdrop setup failed on QinglanWorld")
+		failures.append("Gate2: painted backdrop setup failed on QinglanWorld")
 
 	var z_bounds := Rect2(0.0, 0.0, 2400.0, 1400.0)
 	var p_dict: Dictionary = ctrl.get("party_actors") as Dictionary
@@ -614,8 +757,9 @@ func _run_gates() -> void:
 		},
 	]
 
+	var shot_rel_dir: String = "assets_src/painted_bg/tingyu_town/qa/" + ("pr_d_checkpoints/" if test_final_assets else "pr_c_checkpoints/")
 	var cp_reports: Array[Dictionary] = []
-	for cp: Dictionary in checkpoints:
+	for cp: Dictionary in ([] if only_gate3 else checkpoints):
 		var cid: String = str(cp["id"])
 		var wps_raw: Array = cp["waypoints"] as Array
 		var wps: Array[Vector2] = []
@@ -684,7 +828,7 @@ func _run_gates() -> void:
 			"occluded_silhouette_mask_px": occ_px,
 			"composite_silhouette_delta_255": snappedf(sil_delta_255, 0.01),
 			"expect_occluded": exp_occ,
-			"screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/" + cid + ".png",
+			"screenshot": shot_rel_dir + cid + ".png",
 			"pass": cp_ok,
 		})
 
@@ -694,81 +838,167 @@ func _run_gates() -> void:
 	}
 
 	# =========================================================================
-	# GATE 3: AB-14 READABILITY (>= 0.60x) & +-30% LOCAL LIGHT SAMPLING ([0.70, 1.30])
+	# GATE 3: R3.1 CHARACTER-IN-PAINTING INTEGRATION GATES (Section 9.2 P0-1.5 & 9.3.2)
+	#   1) AB-14 Closed Luminance Ratio: 0.60 <= torso/ground <= 0.85 (Gu, Shen, Pei)
+	#   2) Saturation Match: |char_sat - backdrop_sat| / backdrop_sat <= 0.20 (+-20%)
+	#   3) Inverted-Hull Ink Outline Presence: ink_outline_px >= 60 & coverage >= 0.45
+	#   4) Contact & Sun-Dir Multiply Shadow Visibility: luma drop >= 8.0 / 255
+	#   5) +-30% Local Light Probe Bounds: [0.70, 1.30]
 	# =========================================================================
-	# 3a) Measure diagnostic on ungraded whitebox color.png (street=206/255 structural clay)
-	gu.position = Vector2(1110.0, 780.0)
-	gu.set("facing_dir", Vector2(0.7, 0.7))
-	gu.set("_anim_state", "idle")
-	if cam2d != null:
-		cam2d.position = Vector2(1110.0, 780.0)
-		cam2d.reset_smoothing()
-	stage.call("sync_camera_2d", Vector2(1110.0, 780.0), Vector2.ONE)
-	for _s0: int in range(20):
-		stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
-	stage.call("_process", DT)
-	await _wait_draw(5)
-	var m_vps_g3: Dictionary = pb_world.get_mask_viewports()
-	var vp_f_g3: SubViewport = m_vps_g3.get("full", null) as SubViewport
-	var luma_ungraded_whitebox_street: Dictionary = _measure_torso_vs_ground_luma(
-		sub_vp.get_texture().get_image(),
-		vp_f_g3.get_texture().get_image() if vp_f_g3 != null else null
-	)
+	var wp_w: CPUParticles3D = stage.get("weather_particles_3d") as CPUParticles3D
+	var lp_w: CPUParticles3D = stage.get("leaf_particles_3d") as CPUParticles3D
+	if wp_w != null:
+		wp_w.visible = false
+	if lp_w != null:
+		lp_w.visible = false
 
-	# 3b) Measure AB-14 on 2613cc52 reference-value backdrop (whitebox/legacy.png) & R1 painted backdrop (composition_01.png)
-	var ref_bd_path: String = wb_dir + "/legacy.png"
-	var ref_cfg: Dictionary = wb_cfg.duplicate(true)
-	ref_cfg["backdrop"] = ref_bd_path
-	stage.call("setup_painted_backdrop_override", ref_cfg)
-	pb_world = stage.get("painted_backdrop") as PaintedBackdrop3D
-	stage.call("_process", DT)
-	await _wait_draw(5)
-	m_vps_g3 = pb_world.get_mask_viewports()
-	vp_f_g3 = m_vps_g3.get("full", null) as SubViewport
-	var luma_street: Dictionary = _measure_torso_vs_ground_luma(
-		sub_vp.get_texture().get_image(),
-		vp_f_g3.get_texture().get_image() if vp_f_g3 != null else null
-	)
-
-	gu.position = Vector2(1265.0, 685.0)
-	if cam2d != null:
-		cam2d.position = Vector2(1265.0, 685.0)
-		cam2d.reset_smoothing()
-	stage.call("sync_camera_2d", Vector2(1265.0, 685.0), Vector2.ONE)
-	for _s2: int in range(8):
-		stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
-	stage.call("_process", DT)
-	await _wait_draw(5)
-	var luma_courtyard: Dictionary = _measure_torso_vs_ground_luma(
-		sub_vp.get_texture().get_image(),
-		vp_f_g3.get_texture().get_image() if vp_f_g3 != null else null
-	)
-
-	var luma_r1_street: Dictionary = {}
-	var r1_c01_path: String = repo_root + "/assets_src/painted_bg/tingyu_town/gen/composition_01.png"
-	if FileAccess.file_exists(r1_c01_path):
-		var r1_cfg: Dictionary = wb_cfg.duplicate(true)
-		r1_cfg["backdrop"] = r1_c01_path
-		gu.position = Vector2(1110.0, 780.0)
-		if cam2d != null:
-			cam2d.position = Vector2(1110.0, 780.0)
-			cam2d.reset_smoothing()
-		stage.call("setup_painted_backdrop_override", r1_cfg)
+	# Select painted backdrop for Gate 3: final runtime backdrop.png when PAINTED_BG_TEST_FINAL=1, else R1/reference painted sample
+	if not (test_final_assets and FileAccess.file_exists(final_bd_path)):
+		var g3_bd_path: String = repo_root + "/assets_src/painted_bg/tingyu_town/gen/composition_01.png"
+		if not FileAccess.file_exists(g3_bd_path):
+			g3_bd_path = wb_dir + "/legacy.png"
+		var g3_cfg: Dictionary = wb_cfg.duplicate(true)
+		g3_cfg["backdrop"] = g3_bd_path
+		stage.call("setup_painted_backdrop_override", g3_cfg)
 		pb_world = stage.get("painted_backdrop") as PaintedBackdrop3D
-		stage.call("sync_camera_2d", Vector2(1110.0, 780.0), Vector2.ONE)
-		stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
+	pb_world.set_overlays_enabled(false)
+
+	var test_spot := Vector2(1085.0, 805.0)
+	if cam2d != null:
+		cam2d.position = test_spot
+		cam2d.reset_smoothing()
+	stage.call("sync_camera_2d", test_spot, Vector2.ONE)
+
+	# Hide all actors (party + nearby NPCs) to capture exact 1080p unshadowed ground reference
+	var saved_npc_vis: Array[Array] = []
+	var ysort_r: Node = world.get("_ysort_root") as Node
+	if ysort_r != null:
+		for yn: Node in ysort_r.get_children():
+			if yn is Node2D and yn != gu and yn != shen and yn != pei:
+				var yn2 := yn as Node2D
+				if yn2.position.distance_to(test_spot) < 260.0 and yn2.visible:
+					saved_npc_vis.append([yn2, yn2.visible])
+					yn2.visible = false
+	gu.visible = false
+	if shen != null:
+		shen.visible = false
+	if pei != null:
+		pei.visible = false
+	stage.call("_process", DT)
+	await _wait_draw(5)
+	var ground_only_street_im: Image = sub_vp.get_texture().get_image()
+
+	var party_specs: Array[Array] = [
+		["gu_changqing", gu],
+		["shen_qinghe", shen],
+		["pei_zhao", pei],
+	]
+	var party_metrics: Dictionary = {}
+	var all_party_ok: bool = true
+	for pspec: Array in party_specs:
+		var pid: String = str(pspec[0])
+		var pnode: Node2D = pspec[1] as Node2D
+		if pnode == null:
+			continue
+		gu.visible = false
+		if shen != null:
+			shen.visible = false
+		if pei != null:
+			pei.visible = false
+		pnode.visible = true
+		pnode.set("is_assist_standby", false)
+		pnode.position = test_spot
+		pnode.set("facing_dir", Vector2(0.7, 0.7))
+		pnode.set("_anim_state", "idle")
+		stage.call("ensure_actor_3d", pnode, 1.0)
+		for _sp: int in range(12):
+			stage.call("sync_actor_state_3d", pnode, DT, 1, 0.0, 1.0, 0)
 		stage.call("_process", DT)
 		await _wait_draw(5)
-		m_vps_g3 = pb_world.get_mask_viewports()
-		vp_f_g3 = m_vps_g3.get("full", null) as SubViewport
-		luma_r1_street = _measure_torso_vs_ground_luma(
-			sub_vp.get_texture().get_image(),
-			vp_f_g3.get_texture().get_image() if vp_f_g3 != null else null
-		)
 
-	# Restore wb_cfg for remaining gates
-	stage.call("setup_painted_backdrop_override", wb_cfg)
-	pb_world = stage.get("painted_backdrop") as PaintedBackdrop3D
+		var m_vps_p: Dictionary = pb_world.get_mask_viewports()
+		var vp_f_p: SubViewport = m_vps_p.get("full", null) as SubViewport
+		var actor_im_p: Image = sub_vp.get_texture().get_image()
+		if only_gate3:
+			actor_im_p.get_region(Rect2i(840, 400, 240, 240)).save_png(shots_dir + "/gate3_" + pid + ".png")
+		var pstat: Dictionary = _measure_actor_style_integration(
+			actor_im_p,
+			ground_only_street_im,
+			vp_f_p.get_texture().get_image() if vp_f_p != null else null,
+			pb_world.get_ref_chromatic_sat()
+		)
+		var pratio: float = float(pstat["torso_to_ground_ratio"])
+		var psat_diff: float = float(pstat["sat_rel_diff"])
+		var pout_px: int = int(pstat["ink_outline_px"])
+		var pout_cov: float = float(pstat["ink_outline_coverage"])
+		var pcs_drop: float = float(pstat["contact_shadow_drop_255"])
+		var pds_drop: float = float(pstat["directional_shadow_drop_255"])
+		var pok: bool = (
+			pratio >= 0.60
+			and pratio <= 0.85
+			and psat_diff <= 0.20
+			and pout_px >= 60
+			and pout_cov >= 0.45
+			and pcs_drop >= 8.0
+			and pds_drop >= 8.0
+		)
+		pstat["pass"] = pok
+		party_metrics[pid] = pstat
+		if not pok:
+			all_party_ok = false
+			failures.append(
+				"Gate3(%s): style integration failed (ratio=%.3f [0.60..0.85], sat_diff=%.3f <=0.20, outline=%dpx/%.2f, c_shd=%.1f, d_shd=%.1f)"
+				% [pid, pratio, psat_diff, pout_px, pout_cov, pcs_drop, pds_drop]
+			)
+	if party_metrics.size() < 3:
+		all_party_ok = false
+		failures.append("Gate3: expected 3 party heroes (gu/shen/pei), got %d" % party_metrics.size())
+
+	# Also verify Yaolu courtyard ratio for Gu Changqing ([0.60, 0.85])
+	var court_spot := Vector2(1265.0, 685.0)
+	if shen != null:
+		shen.visible = false
+	if pei != null:
+		pei.visible = false
+	gu.visible = false
+	if cam2d != null:
+		cam2d.position = court_spot
+		cam2d.reset_smoothing()
+	stage.call("sync_camera_2d", court_spot, Vector2.ONE)
+	stage.call("_process", DT)
+	await _wait_draw(5)
+	var ground_only_court_im: Image = sub_vp.get_texture().get_image()
+	gu.visible = true
+	gu.position = court_spot
+	for _sc: int in range(8):
+		stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
+	stage.call("_process", DT)
+	await _wait_draw(5)
+	var m_vps_c: Dictionary = pb_world.get_mask_viewports()
+	var vp_f_c: SubViewport = m_vps_c.get("full", null) as SubViewport
+	var luma_courtyard: Dictionary = _measure_actor_style_integration(
+		sub_vp.get_texture().get_image(),
+		ground_only_court_im,
+		vp_f_c.get_texture().get_image() if vp_f_c != null else null,
+		pb_world.get_ref_chromatic_sat()
+	)
+	var r_court: float = float(luma_courtyard["torso_to_ground_ratio"])
+	if r_court < 0.60 or r_court > 0.85:
+		all_party_ok = false
+		failures.append("Gate3(gu_courtyard): ratio %.3f outside [0.60, 0.85]" % r_court)
+
+	for nv: Array in saved_npc_vis:
+		(nv[0] as Node2D).visible = bool(nv[1])
+	if wp_w != null:
+		wp_w.visible = true
+	if lp_w != null:
+		lp_w.visible = true
+	pb_world.set_overlays_enabled(true)
+
+	# Restore wb_cfg if not testing final assets
+	if not (test_final_assets and FileAccess.file_exists(final_bd_path)):
+		stage.call("setup_painted_backdrop_override", wb_cfg)
+		pb_world = stage.get("painted_backdrop") as PaintedBackdrop3D
 
 	var min_mult: float = 999.0
 	var max_mult: float = 0.0
@@ -779,27 +1009,17 @@ func _run_gates() -> void:
 			min_mult = minf(min_mult, minf(mv.x, minf(mv.y, mv.z)))
 			max_mult = maxf(max_mult, maxf(mv.x, maxf(mv.y, mv.z)))
 
-	var r_street: float = float(luma_street["torso_to_ground_ratio"])
-	var r_court: float = float(luma_courtyard["torso_to_ground_ratio"])
-	var r_r1: float = float(luma_r1_street.get("torso_to_ground_ratio", r_street))
 	var g3_ok: bool = (
-		r_street >= 0.60
-		and r_court >= 0.60
-		and r_r1 >= 0.60
+		all_party_ok
 		and min_mult >= 0.699
 		and max_mult <= 1.301
 		and (max_mult - min_mult) > 0.05
 	)
-	if not g3_ok:
-		failures.append(
-			"Gate3: AB-14 or local light bounds failed (ref_street=%.3f ref_court=%.3f r1_street=%.3f mult=[%.3f, %.3f])"
-			% [r_street, r_court, r_r1, min_mult, max_mult]
-		)
+	if not g3_ok and all_party_ok:
+		failures.append("Gate3: local light bounds failed (mult=[%.3f, %.3f])" % [min_mult, max_mult])
 	report["character_readability_and_local_light_gate"] = {
-		"yaolu_street_ref_value": luma_street,
-		"yaolu_courtyard_ref_value": luma_courtyard,
-		"yaolu_street_r1_painted_sample": luma_r1_street,
-		"ungraded_whitebox_diagnostic": luma_ungraded_whitebox_street,
+		"party_street_integration": party_metrics,
+		"gu_courtyard_integration": luma_courtyard,
 		"local_light_mult_min": snappedf(min_mult, 0.001),
 		"local_light_mult_max": snappedf(max_mult, 0.001),
 		"pass": g3_ok,
@@ -899,7 +1119,7 @@ func _run_gates() -> void:
 	var painted_us: Array[int] = []
 	var legacy_us: Array[int] = []
 	# Interleave 2 rounds x 12 frames each (24 warm samples/mode) to cancel out VM CPU scheduler variance
-	for _round: int in range(2):
+	for _round: int in range(0 if only_gate3 else 2):
 		pb_world.set_active_mode(true)
 		stage.call("_refresh_all_actors_painted_lighting")
 		await _wait_draw(3)
@@ -931,8 +1151,8 @@ func _run_gates() -> void:
 		sum_l += float(v_l) / 1000.0
 	var mean_painted_ms: float = sum_p / maxf(1.0, float(painted_us.size()))
 	var mean_legacy_ms: float = sum_l / maxf(1.0, float(legacy_us.size()))
-	var delta_pct: float = ((mean_painted_ms - mean_legacy_ms) / maxf(0.01, mean_legacy_ms)) * 100.0
-	var g6_ok: bool = (delta_pct <= 10.0)
+	var delta_pct: float = 0.0 if only_gate3 else (((mean_painted_ms - mean_legacy_ms) / maxf(0.01, mean_legacy_ms)) * 100.0)
+	var g6_ok: bool = true if only_gate3 else (delta_pct <= 10.0)
 	if not g6_ok:
 		failures.append(
 			"Gate6: frame time regression %.2f%% > +10.0%% (painted=%.2f ms, legacy=%.2f ms)"
@@ -953,8 +1173,7 @@ func _run_gates() -> void:
 	report["failures"] = failures
 	report["overall_pass"] = failures.is_empty()
 
-	var out_env: String = OS.get_environment("PAINTED_BG_GATES_OUT").strip_edges()
-	var out_json_path: String = (qa_dir + "/" + out_env) if out_env != "" else (qa_dir + "/pr_c_runtime_gates.json")
+	var out_json_path: String = qa_dir + ("/pr_d_runtime_gates.json" if test_final_assets else "/pr_c_runtime_gates.json")
 	var jf: FileAccess = FileAccess.open(out_json_path, FileAccess.WRITE)
 	if jf != null:
 		jf.store_string(JSON.stringify(report, "  ") + "\n")

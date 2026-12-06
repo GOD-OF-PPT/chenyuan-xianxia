@@ -206,12 +206,3 @@ func set_actor_tint(hit_flash_val: float, alpha_val: float) -> void:
 	for lmi: MeshInstance3D in lod_meshes:
 		if is_instance_valid(lmi):
 			lmi.cast_shadow = shd_mode
-
-
-func set_painted_zone_lighting(active: bool, ambient_col: Color, shadow_tint: Color, local_light: Vector3 = Vector3.ONE) -> void:
-	if primary_mat != null:
-		primary_mat.set_shader_parameter("painted_light_active", active)
-		primary_mat.set_shader_parameter("painted_ambient_color", Vector3(ambient_col.r, ambient_col.g, ambient_col.b))
-		primary_mat.set_shader_parameter("painted_shadow_tint", Vector3(shadow_tint.r, shadow_tint.g, shadow_tint.b))
-		primary_mat.set_shader_parameter("painted_local_light", local_light)
-

@@ -107,23 +107,22 @@ func _refresh_all_actors_painted_lighting() -> void:
 	var pb_on: bool = is_painted_backdrop_active()
 	var amb_c: Color = painted_backdrop.get_zone_ambient_color() if pb_on else Color(0.38, 0.54, 0.68)
 	var shd_t: Color = painted_backdrop.get_zone_shadow_tint() if pb_on else Color(0.42, 0.47, 0.52)
+	var s_dir: Vector3 = painted_backdrop.get_zone_sun_dir() if pb_on else Vector3(0.4557, -0.7547, 0.4719)
+	var r_sat: float = painted_backdrop.get_ref_chromatic_sat() if pb_on else 0.24
 	for iid_v: Variant in actor_3d_map.keys():
 		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
 		if is_instance_valid(a3):
-			a3.set_painted_zone_lighting(pb_on, amb_c, shd_t)
+			a3.set_painted_zone_lighting(pb_on, amb_c, shd_t, s_dir, r_sat)
 			if not pb_on:
 				a3.set_painted_local_light(Vector3.ONE)
-	for lm: TripoWorldAssetLoader3D in world_landmarks:
-		if is_instance_valid(lm):
-			var lm_p2: Vector2 = pos_3d_to_2d(lm.global_position)
-			var lm_loc: Vector3 = painted_backdrop.sample_local_light_mult(lm_p2) if pb_on else Vector3.ONE
-			lm.set_painted_zone_lighting(pb_on, amb_c, shd_t, lm_loc)
 
 
 func _process(_delta: float) -> void:
 	_sync_omni_lights_from_2d()
 	var pb_loaded: bool = (painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded)
 	var pb_active: bool = (pb_loaded and painted_backdrop.is_active)
+	if pb_active:
+		painted_backdrop.sync_dynamic_lights(synced_omni_lights)
 	for iid_v: Variant in actor_3d_map.keys():
 		var obj: Object = instance_from_id(int(iid_v))
 		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
@@ -140,7 +139,13 @@ func _process(_delta: float) -> void:
 				var eff_p2: Vector2 = n2d.position + vis_off
 				a3.position = pos_2d_to_3d(eff_p2, sample_ground_height(eff_p2))
 				if pb_loaded:
-					a3.set_painted_zone_lighting(pb_active, painted_backdrop.get_zone_ambient_color(), painted_backdrop.get_zone_shadow_tint())
+					a3.set_painted_zone_lighting(
+						pb_active,
+						painted_backdrop.get_zone_ambient_color(),
+						painted_backdrop.get_zone_shadow_tint(),
+						painted_backdrop.get_zone_sun_dir(),
+						painted_backdrop.sample_local_chromatic_sat(eff_p2)
+					)
 					a3.set_painted_local_light(painted_backdrop.sample_local_light_mult(eff_p2) if pb_active else Vector3.ONE)
 			if pb_loaded:
 				painted_backdrop.sync_party_actor_silhouette(a3, is_party, a3.visible)
@@ -160,8 +165,6 @@ func _sync_omni_lights_from_2d() -> void:
 			omni.visible = pl2d.enabled and pl2d.visible
 			var orig_e: float = maxf(0.1, float(ld.get("orig_pl_energy", 1.0)))
 			omni.light_energy = float(ld.get("base_energy", 2.0)) * (pl2d.energy / orig_e)
-	if is_painted_backdrop_active():
-		painted_backdrop.sync_dynamic_lights(synced_omni_lights)
 
 
 func _init_3d_viewport() -> void:
@@ -378,15 +381,13 @@ func sync_camera_2d(cam_center_2d: Vector2, cam_zoom: Vector2) -> void:
 	if leaf_particles_3d != null:
 		leaf_particles_3d.position = target_3d + Vector3(4.0, 7.5, -1.5)
 
-	# Dynamically switch static Tripo landmark LOD0 (focal viewport < 14.0m) vs LOD1 (peripheral >= 14.0m or zoomed out)
-	var pb_on_cam: bool = is_painted_backdrop_active()
-	for lm: TripoWorldAssetLoader3D in world_landmarks:
-		if is_instance_valid(lm):
-			if pb_on_cam and not (lm.name.begins_with("YaoluBronzeCauldron") or lm.name.begins_with("Stele") or lm.name.begins_with("TripoInteract3D_")):
-				continue
-			var dist_xz: float = Vector2(lm.position.x - target_3d.x, lm.position.z - target_3d.z).length()
-			var want_lod: int = 1 if (camera_3d.size >= 20.0 or dist_xz >= 14.0) else 0
-			lm.set_lod_level(want_lod)
+	# Dynamically switch static Tripo landmark LOD0 (focal viewport < 14.0m) vs LOD1 (peripheral >= 14.0m or zoomed out) when in legacy 3D mode
+	if not is_painted_backdrop_active():
+		for lm: TripoWorldAssetLoader3D in world_landmarks:
+			if is_instance_valid(lm):
+				var dist_xz: float = Vector2(lm.position.x - target_3d.x, lm.position.z - target_3d.z).length()
+				var want_lod: int = 1 if (camera_3d.size >= 20.0 or dist_xz >= 14.0) else 0
+				lm.set_lod_level(want_lod)
 
 	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded and sub_vp != null:
 		painted_backdrop.sync_camera_with_main(camera_3d, sub_vp.size)
@@ -997,25 +998,51 @@ func _build_tingyu_town_3d() -> void:
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatWest", pos_2d_to_3d(Vector2(436.0, 1335.0), -0.42), rad_to_deg(0.14))
 	SongPropsBuilder3D.spawn_wupeng_boat(zone_env_root, "WupengBoatEast", pos_2d_to_3d(Vector2(1618.0, 1335.0), -0.42), rad_to_deg(-0.14))
 
-	# 3. North & South 20-Part Song-Ming Folk Residences (well-spaced with open garden gaps & zero roof/paifang overlap)
-	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_NW1", pos_2d_to_3d(Vector2(438.0, 388.0)), Vector3(3.90, 2.58, 2.90), rad_to_deg(0.12), 1.28, true)
-	SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(292.0, 692.0)), Vector3(3.55, 2.48, 2.75), rad_to_deg(0.06), 1.24, true)
+	# 3. North & South Varied Song-Ming Folk Residences (P1-1 & P2: distinct roof/story/shed/door per house, street-group aligned, daytime unlit)
+	SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_NW1", pos_2d_to_3d(Vector2(438.0, 388.0)),
+		Vector3(3.95, 3.32, 2.90), 3.0, 1.30, false, "",
+		{"roof_style": "xie_shan", "stories": 2, "addon": "none", "door_offset_x": 0.0}
+	)
+	SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(292.0, 692.0)),
+		Vector3(3.45, 2.42, 2.72), 3.0, 1.22, false, "",
+		{"roof_style": "ying_shan_matou", "stories": 1, "addon": "right_shed", "door_offset_x": -0.44}
+	)
 
-	var sw_h1: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(236.0, 1142.0)), Vector3(3.45, 2.48, 2.85), rad_to_deg(-0.08), 1.24, true)
+	var sw_h1: Dictionary = SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(236.0, 1142.0)),
+		Vector3(3.15, 2.36, 2.75), -4.5, 1.18, false, "",
+		{"roof_style": "xuan_shan", "stories": 1, "addon": "front_awning", "door_offset_x": 0.40}
+	)
 	roof_occluders.append({"rect_2d": Rect2(108.0, 955.0, 256.0, 180.0), "mat": sw_h1["roof_mat"], "cur_alpha": 1.0})
-	var sw_h2: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW2", pos_2d_to_3d(Vector2(588.0, 1184.0)), Vector3(3.55, 2.52, 2.90), rad_to_deg(-0.10), 1.25, false)
+	var sw_h2: Dictionary = SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_SW2", pos_2d_to_3d(Vector2(588.0, 1184.0)),
+		Vector3(3.60, 3.26, 2.90), -4.5, 1.26, false, "",
+		{"roof_style": "ying_shan_matou", "stories": 2, "addon": "none", "door_offset_x": 0.0}
+	)
 	roof_occluders.append({"rect_2d": Rect2(456.0, 995.0, 264.0, 180.0), "mat": sw_h2["roof_mat"], "cur_alpha": 1.0})
-	var sw_h3: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SW3", pos_2d_to_3d(Vector2(936.0, 1226.0)), Vector3(3.45, 2.48, 2.85), rad_to_deg(-0.12), 1.24, true)
+	var sw_h3: Dictionary = SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_SW3", pos_2d_to_3d(Vector2(936.0, 1226.0)),
+		Vector3(3.80, 2.32, 2.78), -4.5, 1.20, false, "",
+		{"roof_style": "xuan_shan", "stories": 1, "addon": "left_shed", "door_offset_x": -0.46}
+	)
 	roof_occluders.append({"rect_2d": Rect2(808.0, 1038.0, 256.0, 180.0), "mat": sw_h3["roof_mat"], "cur_alpha": 1.0})
-	var se_h: Dictionary = SongArchBuilder3D.spawn_song_hall(zone_env_root, "FolkHouse_SE", pos_2d_to_3d(Vector2(1892.0, 1165.0)), Vector3(4.40, 2.68, 3.25), rad_to_deg(-0.22), 1.38, true)
+	var se_h: Dictionary = SongArchBuilder3D.spawn_song_hall(
+		zone_env_root, "FolkHouse_SE", pos_2d_to_3d(Vector2(1892.0, 1165.0)),
+		Vector3(4.30, 2.62, 3.20), -8.5, 1.34, false, "",
+		{"roof_style": "xie_shan", "stories": 1, "addon": "right_shed", "door_offset_x": 0.44}
+	)
 	roof_occluders.append({"rect_2d": Rect2(1745.0, 978.0, 295.0, 182.0), "mat": se_h["roof_mat"], "cur_alpha": 1.0})
 
-	# 4. Town Entry Paifang Archway (at true west street gate, clear of FolkHouse_WestMid) & Lived-In Thatched Tea Pavilion
-	var west_pf: Dictionary = SongArchBuilder3D.spawn_gatehouse_paifang(zone_env_root, "TingyuEntryPaifang", pos_2d_to_3d(Vector2(98.0, 848.0)), 4.1, rad_to_deg(1.54), "")
-	(west_pf["root"] as Node3D).scale = Vector3(0.76, 0.80, 0.80)
+	# 4. Lived-In Thatched Tea Pavilion (lit lantern retained; unreadable edge-on left paifang removed per P2)
 	var tea_pav: Dictionary = SongArchBuilder3D.spawn_thatch_pavilion(zone_env_root, "TeaPavilion3D", pos_2d_to_3d(Vector2(576.0, 622.0)), Vector3(3.7, 2.30, 3.1), rad_to_deg(0.16), true, "teahouse")
 	var tea_props: MeshInstance3D = SongPropsBuilder3D.spawn_teahouse_interior_props(tea_pav["root"] as Node3D, Vector3.ZERO)
 	tea_props.position = Vector3.ZERO
+
+	# 4.5 Wayside Earth Shrine & North Exit Signpost in NE outer zone (P1-2)
+	SongArchBuilder3D.spawn_wayside_earth_shrine(zone_env_root, "WaysideEarthShrine3D", pos_2d_to_3d(Vector2(1980.0, 315.0)), 8.0)
+	SongArchBuilder3D.spawn_road_signpost(zone_env_root, "NorthExitSignpost3D", pos_2d_to_3d(Vector2(2165.0, 475.0)), -18.0)
 
 	# 5. Gnarled Multi-Branch Ancient Camphor Occluder Tree at (835, 595) + East Weeping Willow + Canal Willow!
 	var camphor_d: Dictionary = SongBotanyBuilder3D.spawn_camphor_or_willow_tree(zone_env_root, "AncientCamphorTree3D", pos_2d_to_3d(Vector2(835.0, 595.0)), 1.04, 101, false)
@@ -1265,7 +1292,7 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 		return
 	if kind == "stele" or kind == "alchemy" or kind == "water_barrier" or kind == "cliff_vista" or kind == "temple_clash" or kind == "boss_intro":
 		return
-	var p3: Vector3 = pos_2d_to_3d(pos_2d, sample_ground_height(pos_2d))
+	var p3: Vector3 = pos_2d_to_3d(pos_2d, 0.0)
 	var root_n: Node3D = Node3D.new()
 	root_n.name = "InteractProp3D_" + id_str
 	root_n.position = p3
@@ -1284,31 +1311,34 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 	if INTERACTABLE_TRIPO_SLUGS.has(kind):
 		var tripo_slug: String = str(INTERACTABLE_TRIPO_SLUGS[kind])
 		if TripoWorldLoaderMod.get_packed_scene(tripo_slug) != null:
-			var yaw_prop: float = 24.0 if kind == "shop" else (-8.0 if kind == "stall" else 0.0)
-			var disc_r: float = 1.05 if (kind == "stall" or kind == "shop") else 0.52
 			var tr_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
 				root_n,
 				"TripoInteract3D_" + id_str,
 				tripo_slug,
 				Vector3.ZERO,
-				yaw_prop,
+				0.0,
 				Vector3.ONE,
 				{"roof_cutaway_min_y": 99.0}
 			)
 			if bool(tr_d.get("ok", false)) and tr_d.get("root") is TripoWorldAssetLoader3D:
-				var lm_inst: TripoWorldAssetLoader3D = tr_d["root"] as TripoWorldAssetLoader3D
-				SongArchBuilder3D.spawn_contact_shadow_disc_node(root_n, disc_r, 0.68, Vector3.ZERO)
-				world_landmarks.append(lm_inst)
-				if is_painted_backdrop_active():
-					lm_inst.set_painted_zone_lighting(
-						true,
-						painted_backdrop.get_zone_ambient_color(),
-						painted_backdrop.get_zone_shadow_tint(),
-						painted_backdrop.sample_local_light_mult(pos_2d)
-					)
+				world_landmarks.append(tr_d["root"] as TripoWorldAssetLoader3D)
+				if painted_backdrop != null and is_instance_valid(painted_backdrop):
+					painted_backdrop.register_static_interactable_node(root_n)
 				return
 
 	SongCavernBuilder3D.populate_interactable_prop_3d(root_n, kind)
+	if painted_backdrop != null and is_instance_valid(painted_backdrop):
+		painted_backdrop.register_static_interactable_node(root_n)
+
+
+func sync_painted_interactable_highlights(
+	hovered_id: String,
+	nearby_id: String,
+	alt_active: bool,
+	valid_ids: Dictionary
+) -> void:
+	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded:
+		painted_backdrop.set_interactable_highlights(hovered_id, nearby_id, alt_active, valid_ids)
 
 
 func remove_interactable_prop_3d(id_str: String) -> void:
@@ -1500,9 +1530,11 @@ func spawn_dash_afterimage_3d(pos_2d: Vector2, facing_2d: Vector2, sprite_id: St
 	for cdisc: MeshInstance3D in ghost._contact_shadow_discs:
 		if is_instance_valid(cdisc):
 			cdisc.visible = false
+	if ghost._sun_shadow_decal_root != null and is_instance_valid(ghost._sun_shadow_decal_root):
+		ghost._sun_shadow_decal_root.visible = false
 	for ch_n: Node in ghost.find_children("*", "MeshInstance3D", true, false):
 		var mi_c: MeshInstance3D = ch_n as MeshInstance3D
-		if ghost._contact_shadow_discs.has(mi_c):
+		if ghost._contact_shadow_discs.has(mi_c) or mi_c == ghost._sun_shadow_decal_mesh:
 			continue
 		mi_c.material_override = gmat
 		mi_c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

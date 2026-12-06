@@ -1508,6 +1508,11 @@ func _update_interact_prompt_and_cursor(has_world_override: bool = false, world_
 	var best_d: float = 175.0
 	var best_world_anchor: Vector2 = Vector2(-1.0, -1.0)
 	var best_target_pos: Vector2 = Vector2(-1.0, -1.0)
+	var nearby_inter_id: String = ""
+	var valid_inter_ids: Dictionary = {}
+	for inter_v: Dictionary in _interactables:
+		if float(inter_v.get("radius", 0.0)) > 0.0:
+			valid_inter_ids[str(inter_v.get("id", ""))] = true
 
 	if not _combat_ctrl.in_combat:
 		for npc2: BattleActor in _npc_actors:
@@ -1525,10 +1530,19 @@ func _update_interact_prompt_and_cursor(has_world_override: bool = false, world_
 			var di: float = _interact_distance_to(ctrl_pos, ipos)
 			if di <= rad and di < best_d + 25.0:
 				best_d = di
+				nearby_inter_id = str(inter.get("id", ""))
 				best_prompt = str(inter.get("title", "[F] 交互"))
 				best_target_pos = ipos
 				var anchor_y: float = minf(ipos.y - 148.0, ctrl_pos.y - 182.0)
 				best_world_anchor = Vector2(ipos.x, anchor_y)
+
+	if _stage_3d != null:
+		_stage_3d.sync_painted_interactable_highlights(
+			_hovered_interactable_id,
+			nearby_inter_id,
+			alt_active and (not _combat_ctrl.in_combat),
+			valid_inter_ids
+		)
 
 	var place_below: bool = false
 	if best_prompt != "" and best_target_pos.x >= 0.0:

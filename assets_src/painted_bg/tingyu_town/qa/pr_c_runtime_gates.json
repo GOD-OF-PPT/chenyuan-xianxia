@@ -1,33 +1,78 @@
 {
   "baseline_commit": "2613cc52",
   "character_readability_and_local_light_gate": {
+    "gu_courtyard_integration": {
+      "backdrop_comparable_sat": 0.283,
+      "char_primary_sat": 0.269,
+      "contact_shadow_drop_255": 45.3,
+      "contact_shadow_px": 7,
+      "contour_px": 258,
+      "directional_shadow_drop_255": 9.6,
+      "directional_shadow_px": 111,
+      "ground_luma_255": 151.4,
+      "ink_outline_coverage": 0.953,
+      "ink_outline_px": 246,
+      "sat_rel_diff": 0.05,
+      "torso_luma_255": 95.1,
+      "torso_samples": 940,
+      "torso_to_ground_ratio": 0.628
+    },
     "local_light_mult_max": 1.24,
     "local_light_mult_min": 0.7,
-    "pass": true,
-    "ungraded_whitebox_diagnostic": {
-      "ground_luma_255": 196.2,
-      "torso_luma_255": 83.9,
-      "torso_samples": 854,
-      "torso_to_ground_ratio": 0.428
+    "party_street_integration": {
+      "gu_changqing": {
+        "backdrop_comparable_sat": 0.246,
+        "char_primary_sat": 0.234,
+        "contact_shadow_drop_255": 39.9,
+        "contact_shadow_px": 178,
+        "contour_px": 262,
+        "directional_shadow_drop_255": 20.5,
+        "directional_shadow_px": 867,
+        "ground_luma_255": 132.8,
+        "ink_outline_coverage": 0.966,
+        "ink_outline_px": 253,
+        "pass": true,
+        "sat_rel_diff": 0.051,
+        "torso_luma_255": 96.8,
+        "torso_samples": 940,
+        "torso_to_ground_ratio": 0.729
+      },
+      "pei_zhao": {
+        "backdrop_comparable_sat": 0.246,
+        "char_primary_sat": 0.242,
+        "contact_shadow_drop_255": 34.5,
+        "contact_shadow_px": 180,
+        "contour_px": 216,
+        "directional_shadow_drop_255": 20,
+        "directional_shadow_px": 863,
+        "ground_luma_255": 132.8,
+        "ink_outline_coverage": 0.931,
+        "ink_outline_px": 201,
+        "pass": true,
+        "sat_rel_diff": 0.019,
+        "torso_luma_255": 107.2,
+        "torso_samples": 924,
+        "torso_to_ground_ratio": 0.807
+      },
+      "shen_qinghe": {
+        "backdrop_comparable_sat": 0.246,
+        "char_primary_sat": 0.24,
+        "contact_shadow_drop_255": 34.2,
+        "contact_shadow_px": 220,
+        "contour_px": 230,
+        "directional_shadow_drop_255": 19.9,
+        "directional_shadow_px": 863,
+        "ground_luma_255": 132.8,
+        "ink_outline_coverage": 0.913,
+        "ink_outline_px": 210,
+        "pass": true,
+        "sat_rel_diff": 0.024,
+        "torso_luma_255": 108.6,
+        "torso_samples": 960,
+        "torso_to_ground_ratio": 0.818
+      }
     },
-    "yaolu_courtyard_ref_value": {
-      "ground_luma_255": 118.6,
-      "torso_luma_255": 91.7,
-      "torso_samples": 854,
-      "torso_to_ground_ratio": 0.773
-    },
-    "yaolu_street_r1_painted_sample": {
-      "ground_luma_255": 128.6,
-      "torso_luma_255": 79.6,
-      "torso_samples": 854,
-      "torso_to_ground_ratio": 0.619
-    },
-    "yaolu_street_ref_value": {
-      "ground_luma_255": 132.5,
-      "torso_luma_255": 86.3,
-      "torso_samples": 854,
-      "torso_to_ground_ratio": 0.652
-    }
+    "pass": true
   },
   "failures": [],
   "fallback_and_f9_toggle_gate": {
@@ -42,7 +87,7 @@
     "qinglan_pass_crisis_popups": 0,
     "qinglan_pass_painted_active": false
   },
-  "gate_suite": "painted_bg_runtime_pr_c_v1",
+  "gate_suite": "painted_bg_runtime_pr_c_r3_1",
   "grounding_gate": {
     "bridge_walk_sync_max_err_m": 0,
     "gu_sole_min_y_m": 0.006,
@@ -72,7 +117,7 @@
           1149.1,
           663.6
         ],
-        "composite_silhouette_delta_255": 33.83,
+        "composite_silhouette_delta_255": 33.71,
         "expect_occluded": true,
         "full_mask_px": 178,
         "id": "02_gatehouse_archway",
@@ -89,24 +134,24 @@
           1495.9,
           559.8
         ],
-        "composite_silhouette_delta_255": 41.11,
+        "composite_silhouette_delta_255": 41.29,
         "expect_occluded": true,
         "full_mask_px": 144,
         "id": "03_courtyard_eaves",
         "label": "院内檐下",
-        "occluded_silhouette_mask_px": 144,
+        "occluded_silhouette_mask_px": 78,
         "pass": true,
         "reached_waypoint": true,
         "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/03_courtyard_eaves.png",
-        "visible_mask_px": 0,
-        "visible_ratio": 0
+        "visible_mask_px": 66,
+        "visible_ratio": 0.458
       },
       {
         "actor_pos_px": [
           825.2,
           512.7
         ],
-        "composite_silhouette_delta_255": 44.74,
+        "composite_silhouette_delta_255": 44.43,
         "expect_occluded": true,
         "full_mask_px": 195,
         "id": "04_behind_camphor",
@@ -140,9 +185,9 @@
   },
   "overall_pass": true,
   "performance_frame_time_gate": {
-    "delta_pct": -49.35,
-    "legacy_mean_frame_ms": 2182.65,
-    "painted_mean_frame_ms": 1105.49,
+    "delta_pct": -44.16,
+    "legacy_mean_frame_ms": 2386.45,
+    "painted_mean_frame_ms": 1332.6,
     "pass": true,
     "samples_per_mode": 24,
     "threshold_max_delta_pct": 10
@@ -154,10 +199,10 @@
           1420,
           840
         ],
-        "edge_sample_count": 53117,
+        "edge_sample_count": 54232,
         "max_abs_err_255": 14,
-        "mean_abs_err_255": 1.039,
-        "mean_edge_shift_px": 0.033,
+        "mean_abs_err_255": 1.075,
+        "mean_edge_shift_px": 0.03,
         "p99_abs_err_255": 11
       },
       "cam_west_street": {
@@ -165,10 +210,10 @@
           960,
           680
         ],
-        "edge_sample_count": 56224,
+        "edge_sample_count": 56269,
         "max_abs_err_255": 13,
-        "mean_abs_err_255": 1.09,
-        "mean_edge_shift_px": 0.044,
+        "mean_abs_err_255": 1.082,
+        "mean_edge_shift_px": 0.035,
         "p99_abs_err_255": 11
       },
       "cam_yaolu_entrance": {
@@ -176,18 +221,18 @@
           1180,
           700
         ],
-        "edge_sample_count": 55808,
+        "edge_sample_count": 57194,
         "max_abs_err_255": 13,
-        "mean_abs_err_255": 1.074,
-        "mean_edge_shift_px": 0.039,
+        "mean_abs_err_255": 1.132,
+        "mean_edge_shift_px": 0.036,
         "p99_abs_err_255": 11
       }
     },
     "pass": true,
     "threshold_edge_shift_px": 1,
     "threshold_mean_err_255": 2,
-    "worst_edge_shift_px": 0.044,
-    "worst_mean_err_255": 1.09
+    "worst_edge_shift_px": 0.036,
+    "worst_mean_err_255": 1.132
   },
   "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)"
 }
