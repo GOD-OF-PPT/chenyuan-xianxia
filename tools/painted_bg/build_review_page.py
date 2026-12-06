@@ -16,6 +16,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 from typing import Any
 
@@ -30,18 +31,146 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def stage_asset(src: Path, assets_dir: Path, dst_name: str | None = None) -> str:
-    name = dst_name or src.name
-    dst = assets_dir / name
+def resolve_git_sha7() -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "rev-parse", "--short=7", "HEAD"],
+            cwd=str(REPO_ROOT),
+            text=True,
+        ).strip()
+        if out:
+            return out
+    except Exception:
+        pass
+    return "unknown"
+
+
+def stage_asset(src: Path, assets_dir: Path, dst_name: str | None = None, build_sha: str = "") -> tuple[str, str]:
+    raw_name = dst_name or src.name
+    p = Path(raw_name)
+    if build_sha and not p.stem.endswith(f"_{build_sha}"):
+        final_name = f"{p.stem}_{build_sha}{p.suffix}"
+    else:
+        final_name = raw_name
+    dst = assets_dir / final_name
     shutil.copy2(src, dst)
-    return f"./painted-bg-review-assets/{name}"
+    return f"./painted-bg-review-assets/{final_name}", final_name
 
 
-def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | None) -> None:
+def _render_gates_table_html(cfg: dict[str, Any], build_sha: str) -> str:
+    gp_rel = cfg.get("gates_report_path", "")
+    if not gp_rel:
+        return ""
+    gp = (REPO_ROOT / gp_rel).resolve()
+    if not gp.exists():
+        return ""
+    gdoc = json.loads(gp.read_text(encoding="utf-8"))
+    cg = gdoc.get("character_readability_and_local_light_gate", {})
+    ps = cg.get("party_street_integration", {})
+    gc = cg.get("gu_courtyard_integration", {})
+
+    rows_actor = [
+        ("顾长青 · 药庐门口街面", ps.get("gu_changqing", {})),
+        ("沈清禾 · 药庐门口街面", ps.get("shen_qinghe", {})),
+        ("裴昭 · 药庐门口街面", ps.get("pei_zhao", {})),
+        ("顾长青 · 药庐外院夯土", gc),
+    ]
+    actor_trs = ""
+    for label, d in rows_actor:
+        if not d:
+            continue
+        ratio = d.get("torso_to_ground_ratio", "-")
+        tluma = d.get("torso_luma_255", "-")
+        gluma = d.get("ground_luma_255", "-")
+        csat = d.get("char_primary_sat", "-")
+        bsat = d.get("backdrop_comparable_sat", "-")
+        sdiff = d.get("sat_rel_diff", 0.0)
+        sdiff_pct = f"{float(sdiff) * 100.0:.1f}%" if isinstance(sdiff, (int, float)) else "-"
+        ocov = d.get("ink_outline_coverage", 0.0)
+        ocov_pct = f"{float(ocov) * 100.0:.1f}%" if isinstance(ocov, (int, float)) else "-"
+        cdrop = d.get("contact_shadow_drop_255", "-")
+        ddrop = d.get("directional_shadow_drop_255", "-")
+        hue_std = d.get("cloth_hue_std_deg", "-")
+        camo_pct = d.get("cloth_camo_blotch_pct", 0.0)
+        camo_str = f"{float(camo_pct):.2f}% (色相标准差 {hue_std}°)" if hue_std != "-" else "-"
+        pinholes = d.get("opaque_pinhole_px", 0)
+        actor_trs += f"""
+        <tr>
+          <td><strong>{label}</strong></td>
+          <td><code>{ratio}</code>（躯干 {tluma} / 地面 {gluma}）</td>
+          <td><code>{sdiff_pct}</code>（角色 {csat} / 底图 {bsat}）</td>
+          <td><code>{ocov_pct}</code></td>
+          <td>接触影 <code>{cdrop}</code> / 方向影 <code>{ddrop}</code></td>
+          <td>迷彩碎斑 <code>{camo_str}</code> / 镂空噪点 <code>{pinholes} px</code></td>
+        </tr>"""
+
+    npc_d = cg.get("npc_peddler_cloth_check", {})
+    if npc_d:
+        actor_trs += f"""
+        <tr>
+          <td><strong>镇民/货郎 NPC · 灰麻布衣专项</strong></td>
+          <td><code>{npc_d.get('torso_to_ground_ratio', '-')}</code>（躯干 {npc_d.get('torso_luma_255', '-')} / 地面 {npc_d.get('ground_luma_255', '-')}）</td>
+          <td>天然低彩麻衣 <code>{npc_d.get('char_primary_sat', '-')}</code>（不强拉饱和）</td>
+          <td><code>{float(npc_d.get('ink_outline_coverage', 0.0)) * 100.0:.1f}%</code></td>
+          <td>接触影 <code>{npc_d.get('contact_shadow_drop_255', '-')}</code> / 方向影 <code>{npc_d.get('directional_shadow_drop_255', '-')}</code></td>
+          <td>迷彩碎斑 <code>{float(npc_d.get('cloth_camo_blotch_pct', 0.0)):.2f}%</code>（色相标准差 {npc_d.get('cloth_hue_std_deg', '-')}°）/ 镂空 <code>{npc_d.get('opaque_pinhole_px', 0)} px</code></td>
+        </tr>"""
+
+    al_summary = ""
+    ap_rel = cfg.get("alignment_report_path", "")
+    if ap_rel and (REPO_ROOT / ap_rel).exists():
+        adoc = json.loads((REPO_ROOT / ap_rel).read_text(encoding="utf-8"))
+        asum = adoc.get("summary", {})
+        al_summary = (
+            f"轮廓对齐（新白模五图 + R3.2 底图）：均值 <code>{asum.get('key_occluder_mean_edge_dist_px', '-')} px</code> (≤4) | "
+            f"P98 <code>{asum.get('key_occluder_p98_edge_dist_px', '-')} px</code> (≤12) | "
+            f"可行走路界 <code>{asum.get('walkable_boundary_dev_px', '-')} px</code> (≤6)"
+        )
+
+    pm = gdoc.get("projection_math_gate", {})
+    gr = gdoc.get("grounding_gate", {})
+    pf = gdoc.get("performance_frame_time_gate", {})
+    gate_sha = gdoc.get("build_sha", build_sha)
+    return f"""
+      <h2 style="margin-top:20px;">手绘合成画面实测自动闸门数值表（合流构建 SHA: <code>{gate_sha}</code>，非白模占位图）</h2>
+      <div class="meta" style="margin-bottom:10px;">
+        <span>投影误差：<code>{pm.get('worst_mean_err_255', '-')}/255</code> (≤2) / 边缘错位 <code>{pm.get('worst_edge_shift_px', '-')} px</code> (≤1)</span>
+        <span>{al_summary}</span>
+        <span>石拱桥高度误差：<code>{gr.get('bridge_walk_sync_max_err_m', '-')} m</code> / 鞋底最低 <code>{gr.get('gu_sole_min_y_m', '-')} m</code></span>
+        <span>软件 GL 帧时间回归：<code>{pf.get('delta_pct', '-')}%</code>（硬件 GPU 与 WebGL 实机帧率：<strong>未验证</strong>，待 R3 签收后 R4 实测）</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>实测对象（手绘合成画面）</th>
+            <th>AB-14 躯干/地面亮度比<br/><span style="font-weight:400;color:var(--muted);">门禁：[0.60, 0.85]</span></th>
+            <th>主色饱和度相对偏差<br/><span style="font-weight:400;color:var(--muted);">门禁：≤ ±20%</span></th>
+            <th>外轮廓深灰褐墨线<br/><span style="font-weight:400;color:var(--muted);">门禁：存在且连续</span></th>
+            <th>脚底接触影 / sun_dir 椭圆影压暗<br/><span style="font-weight:400;color:var(--muted);">门禁：明度差 ≥ 8/255</span></th>
+            <th>1:1 布料单色相 & 非剪影不透明检查<br/><span style="font-weight:400;color:var(--muted);">门禁：无迷彩碎斑 / 0 镂空噪点</span></th>
+          </tr>
+        </thead>
+        <tbody>{actor_trs}</tbody>
+      </table>"""
+
+
+def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | None, cli_build_sha: str = "") -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     assets_dir = out_dir / "painted-bg-review-assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
+
+    cfg: dict[str, Any] = {}
+    if spec_json and spec_json.exists():
+        cfg = json.loads(spec_json.read_text(encoding="utf-8"))
+
+    build_sha = (cli_build_sha or str(cfg.get("build_sha", "")) or resolve_git_sha7()).strip()
+    status_badge_text = str(cfg.get("status_badge", "")).strip()
+    if not status_badge_text:
+        if stage_label.strip().upper().startswith("R3"):
+            status_badge_text = "R3 返修中（四分支已合流，待审核人打分签收）"
+        else:
+            status_badge_text = f"{stage_label}（待审核人拍板）"
 
     zone_src = REPO_ROOT / "assets_src" / "painted_bg" / zone_id
     wb_dir = zone_src / "whitebox"
@@ -54,7 +183,8 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
     ]:
         p = wb_dir / fn
         if p.exists():
-            baselines.append({"label": label, "url": stage_asset(p, assets_dir, f"wb_{fn}")})
+            b_url, b_fname = stage_asset(p, assets_dir, f"wb_{fn}", build_sha)
+            baselines.append({"label": f"{label} [{b_fname}]", "url": b_url})
 
     candidates_data: list[dict[str, Any]] = []
     sun_dir_default = "[0.4557, -0.7547, 0.4719]"
@@ -66,22 +196,23 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
     extra_notes = ""
     r3_pairs_html = ""
     is_r3_or_r4 = stage_label.strip().upper().startswith(("R3", "R4"))
-    if spec_json and spec_json.exists():
-        cfg = json.loads(spec_json.read_text(encoding="utf-8"))
+    if cfg:
         extra_notes = cfg.get("header_note", "")
         for item in cfg.get("candidates", []):
             img_p = (REPO_ROOT / item["path"]).resolve()
-            img_url = stage_asset(img_p, assets_dir, item.get("asset_name") or img_p.name)
+            img_url, img_fname = stage_asset(img_p, assets_dir, item.get("asset_name") or img_p.name, build_sha)
             ov_url = ""
             if item.get("overlay_path"):
                 ov_p = (REPO_ROOT / item["overlay_path"]).resolve()
                 if ov_p.exists():
-                    ov_url = stage_asset(ov_p, assets_dir, f"ov_{img_p.stem}.png")
+                    ov_url, _ = stage_asset(ov_p, assets_dir, f"ov_{img_p.stem}.png", build_sha)
             candidates_data.append({
                 "id": item["id"],
                 "code": item["code"],
                 "title": item["title"],
                 "img": img_url,
+                "fname": img_fname,
+                "build_sha": build_sha,
                 "overlay": ov_url,
                 "sha256": sha256_file(img_p),
                 "metrics": item.get("metrics", ""),
@@ -90,21 +221,24 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
             })
         r3_pairs = cfg.get("r3_pairs", [])
         closeups = cfg.get("closeups", [])
+        gates_tbl_html = _render_gates_table_html(cfg, build_sha)
         if r3_pairs:
             rows_html = ""
             for pr in r3_pairs:
                 p_path = (REPO_ROOT / pr["painted_path"]).resolve()
-                p_url = stage_asset(p_path, assets_dir, p_path.name)
+                p_url, p_fname = stage_asset(p_path, assets_dir, p_path.name, build_sha)
                 p_sha = sha256_file(p_path)[:16]
                 leg_html = ""
                 if pr.get("legacy_path"):
                     l_path = (REPO_ROOT / pr["legacy_path"]).resolve()
-                    l_url = stage_asset(l_path, assets_dir, l_path.name)
+                    l_url, l_fname = stage_asset(l_path, assets_dir, l_path.name, build_sha)
+                    l_sha = sha256_file(l_path)[:16]
                     leg_html = f"""
                     <div class="card">
                       <img src="{l_url}" style="aspect-ratio:16/9;" alt="{pr['code']} Legacy" onclick="window.open(this.src,'_blank')" />
                       <div class="card-body">
-                        <div class="card-title"><span>{pr['code']} · 旧版 3D 同机位对照</span><span class="badge warn">旧版 3D</span></div>
+                        <div class="card-title"><span>{pr['code']} · 旧版 3D 同机位对照</span><span class="badge warn">旧版 3D · SHA {build_sha}</span></div>
+                        <div class="hash">文件: {l_fname} | 构建 SHA: {build_sha} | SHA-256: {l_sha}…</div>
                       </div>
                     </div>"""
                 else:
@@ -118,10 +252,10 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
                   <div class="card selected">
                     <img src="{p_url}" style="aspect-ratio:16/9;" alt="{pr['code']} Painted" onclick="window.open(this.src,'_blank')" />
                     <div class="card-body">
-                      <div class="card-title"><span>{pr['code']} · {pr['title']}</span><span class="badge">手绘合成 1080p</span></div>
+                      <div class="card-title"><span>{pr['code']} · {pr['title']}</span><span class="badge">手绘合成 1080p · SHA {build_sha}</span></div>
                       <div class="metrics">{pr.get('metrics', '')}</div>
                       <div>{pr.get('notes', '')}</div>
-                      <div class="hash">SHA-256: {p_sha}…（点击图片查看 1920×1080 原图）</div>
+                      <div class="hash">文件: {p_fname} | 构建 SHA: {build_sha} | SHA-256: {p_sha}…（点击查看 1920×1080 无损原图）</div>
                     </div>
                   </div>
                 </div>"""
@@ -130,29 +264,32 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
                 cu_cards = ""
                 for cu in closeups:
                     cu_p = (REPO_ROOT / cu["path"]).resolve()
-                    cu_url = stage_asset(cu_p, assets_dir, cu_p.name)
+                    cu_url, cu_fname = stage_asset(cu_p, assets_dir, cu_p.name, build_sha)
+                    cu_sha = sha256_file(cu_p)[:16]
                     cu_cards += f"""
                     <div class="card">
                       <img src="{cu_url}" style="aspect-ratio:auto;object-fit:contain;background:#0d0f0e;" alt="{cu['title']}" onclick="window.open(this.src,'_blank')" />
                       <div class="card-body">
-                        <div class="card-title"><span>{cu['title']}</span><span class="badge">局部放大核验</span></div>
+                        <div class="card-title"><span>{cu['title']}</span><span class="badge">局部放大 · SHA {build_sha}</span></div>
                         <div>{cu.get('notes', '')}</div>
+                        <div class="hash">文件: {cu_fname} | 构建 SHA: {build_sha} | SHA-256: {cu_sha}…</div>
                       </div>
                     </div>"""
-                cu_html = f'<h2 style="margin-top:18px;">2× 局部放大核验（角色墨线 / 色带 / LUT / 正片叠底投影 & 静止交互物入画）</h2><div class="grid">{cu_cards}</div>'
+                cu_html = f'<h2 style="margin-top:18px;">2× / 1:1 局部放大无损核验（纯顶点法线色带零迷彩碎斑 / 强制不透明零镂空 / 墨线 / 椭圆投影 / 静止交互物入画）</h2><div class="grid">{cu_cards}</div>'
             r3_pairs_html = f"""
     <section class="panel">
-      <h2>0. R3 游戏内 1080p 合成静帧并排核验（4 核心机位 + 2 边缘机位：左=旧版 3D，右=手绘背景+3D 角色合成）</h2>
+      <h2>0. R3 游戏内 1080p 合成静帧并排核验（4 核心机位 + 2 边缘机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 合流构建 SHA <code>{build_sha}</code>）</h2>
       {rows_html}
       {cu_html}
+      {gates_tbl_html}
     </section>"""
     else:
         gen_dir = zone_src / "gen"
         for p in sorted(gen_dir.glob("composition_*.png")):
-            img_url = stage_asset(p, assets_dir, p.name)
+            img_url, img_fname = stage_asset(p, assets_dir, p.name, build_sha)
             ov_p = gen_dir / "alignment" / f"{p.stem}_overlay.png"
             rep_p = gen_dir / "alignment" / f"{p.stem}_report.json"
-            ov_url = stage_asset(ov_p, assets_dir, ov_p.name) if ov_p.exists() else ""
+            ov_url = stage_asset(ov_p, assets_dir, ov_p.name, build_sha)[0] if ov_p.exists() else ""
             metrics_str = ""
             issues_str = "待人工审阅"
             if rep_p.exists():
@@ -173,6 +310,8 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
                 "code": p.stem.replace("composition_", "构图 "),
                 "title": f"整镇构图候选 {p.stem.split('_')[-1]}",
                 "img": img_url,
+                "fname": img_fname,
+                "build_sha": build_sha,
                 "overlay": ov_url,
                 "sha256": sha256_file(p),
                 "metrics": metrics_str,
@@ -187,14 +326,14 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
     ]:
         rp = REPO_ROOT / "assets_src" / "painted_bg" / "style_refs" / ref_fn
         if rp.exists():
-            rurl = stage_asset(rp, assets_dir, ref_fn)
+            rurl, rfname = stage_asset(rp, assets_dir, ref_fn, build_sha)
             rsha = sha256_file(rp)
             style_refs_html += f"""
             <div class="card">
               <img src="{rurl}" alt="{ref_title}" onclick="window.open(this.src,'_blank')" />
               <div class="card-body">
-                <div class="card-title"><span>{ref_title}</span><span class="badge">自有参考</span></div>
-                <div class="hash">SHA-256: {rsha}</div>
+                <div class="card-title"><span>{ref_title}</span><span class="badge">自有参考 · SHA {build_sha}</span></div>
+                <div class="hash">文件: {rfname} | SHA-256: {rsha}</div>
               </div>
             </div>"""
 
@@ -346,15 +485,17 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
     <header>
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
         <h1>《尘缘问道》手绘背景加 3D 角色验证 · {stage_label} 审核台</h1>
-        <div>
-          <span class="badge">R0 已确认：候选 04</span>
-          <span class="badge warn">当前节点：{stage_label}（待审核人拍板）</span>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <span class="badge">R0/R1/R2 已签收</span>
+          <span class="badge">合流构建提交 SHA：<code>{build_sha}</code></span>
+          <span class="badge warn">当前节点：{status_badge_text}</span>
         </div>
       </div>
       <div class="meta">
         <span>验证区域：<code>{zone_id}</code>（2400×1400 1:1 地图像素）</span>
         <span>主审机位：药庐门口 <code>(1180, 700)</code></span>
         <span>白模主光方向 <code>sun_dir</code>：<code>{sun_dir_default}</code>（左上 45° 暖天光）</span>
+        <span>生成提交 SHA：<code>{build_sha}</code>（<code>docs → tools → runtime → assets</code> 四分支合流）</span>
         <span>{extra_notes}</span>
       </div>
     </header>
@@ -412,12 +553,12 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
           <tr><td>2. 和标题画面是同一种风格吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
           <tr><td>3. 有没有一眼看出来“假”或“崩”的地方？（有就圈出来）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填需局部修正的区域" /></td></tr>
           <tr><td>4. 能看清哪里能走、哪里是墙吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
-          <tr><td>5. 角色是否清楚，是否像站在场景里？（R3、R4 适用）</td><td><select class="score-sel">{'<option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>' if is_r3_or_r4 else '<option value="N/A">N/A</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>'}</select></td><td><input type="text" class="note-inp" placeholder="评估墨线、色带、LUT与脚底投影融合度" /></td></tr>
+          <tr><td>5. 角色是否清楚，是否像站在场景里？（R3、R4 适用）</td><td><select class="score-sel">{'<option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>' if is_r3_or_r4 else '<option value="N/A">N/A</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>'}</select></td><td><input type="text" class="note-inp" placeholder="评估墨线、色带（无迷彩碎斑）、LUT与脚底投影融合度" /></td></tr>
           <tr><td>6. 和《永恒之柱》《极乐迪斯科》这类游戏相比，档次差距大吗？（只做人工对比）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
         </tbody>
       </table>
       <div class="controls" style="margin-top:14px;">
-        <label>{'阶段签收结论' if is_r3_or_r4 else '选定构图稿'}：<select id="pickSelect">{'<option value="R3 签收通过（前4项平均≥4），推进至 R4 动态录屏验收">R3 签收通过（前4项平均≥4），推进至 R4 动态录屏验收</option><option value="R3 暂不签收，需按批注继续局部调整">R3 暂不签收，需按批注继续局部调整</option>' if is_r3_or_r4 else pick_opts_html + '<option value="需按意见重出">需按意见重出</option>'}</select></label>
+        <label>{'阶段签收结论' if is_r3_or_r4 else '选定构图稿'}：<select id="pickSelect">{'<option value="R3 签收通过（前4项平均≥4），推进至 R4 实机录屏验收">R3 签收通过（前4项平均≥4），推进至 R4 实机录屏验收</option><option value="R3 暂不签收，需按批注继续局部调整">R3 暂不签收，需按批注继续局部调整</option>' if is_r3_or_r4 else pick_opts_html + '<option value="需按意见重出">需按意见重出</option>'}</select></label>
         <label>确认主光方向 <code>sun_dir</code>：
           <select id="sunSelect">
             <option value="{sun_dir_default}（左上 45° 暖天光，阴影投向右下，与白模一致）">已锁定左上 45° 主光 {sun_dir_default}</option>
@@ -473,8 +614,8 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
       const c = CANDIDATES[activeIdx];
       const useOv = showOverlay && c.overlay;
       rightImg.src = useOv ? c.overlay : c.img;
-      rightTag.textContent = '右侧：' + c.code + (useOv ? '（对齐诊断叠加图：绿≤4px / 黄≤12px / 红>12px / 青=2D碰撞墙）' : ' · ' + c.title);
-      activeNotes.innerHTML = '<strong>' + c.code + '</strong> ' + (c.metrics ? '[' + c.metrics + '] — ' : '') + c.facts + ' <span style="color:#ebb978;">备注：' + c.issues + '</span>';
+      rightTag.textContent = '右侧：' + c.code + (useOv ? '（对齐诊断叠加图：绿≤4px / 黄≤12px / 红>12px / 青=2D碰撞墙）' : ' · ' + c.title + ' [SHA ' + c.build_sha + ']');
+      activeNotes.innerHTML = '<strong>' + c.code + '</strong> [构建 SHA: <code>' + c.build_sha + '</code>] ' + (c.metrics ? '[' + c.metrics + '] — ' : '') + c.facts + ' <span style="color:#ebb978;">备注：' + c.issues + '</span>';
     }}
 
     function selectCandidate(idx) {{
@@ -496,11 +637,11 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
       card.innerHTML = `
         <img src="${{c.img}}" alt="${{c.code}}" />
         <div class="card-body">
-          <div class="card-title"><span>${{c.code}} · ${{c.title}}</span><span class="badge">2400×1400</span></div>
+          <div class="card-title"><span>${{c.code}} · ${{c.title}}</span><span class="badge">2400×1400 · SHA ${{c.build_sha}}</span></div>
           ${{c.metrics ? `<div class="metrics">${{c.metrics}}</div>` : ''}}
           <div>${{c.facts}}</div>
           <div class="issue">${{c.issues}}</div>
-          <div class="hash">SHA-256: ${{c.sha256}}</div>
+          <div class="hash">文件: ${{c.fname}} | 构建 SHA: ${{c.build_sha}} | SHA-256: ${{c.sha256}}</div>
         </div>
       `;
       card.querySelector('img').onclick = () => {{
@@ -555,17 +696,18 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
     document.getElementById('copyMdBtn').onclick = async () => {{
       const rows = document.querySelectorAll('tbody tr');
       const lines = [
-        '### {stage_label} 评审结论',
-        '- **选定构图稿**：' + document.getElementById('pickSelect').value,
+        '### {stage_label} 评审结论（构建 SHA: `{build_sha}`）',
+        '- **阶段签收结论**：' + document.getElementById('pickSelect').value,
         '- **确认主光方向 sun_dir**：' + document.getElementById('sunSelect').value,
         '',
         '| 问题 | 分数 (1-5) | 批注 |',
         '|---|---|---|'
       ];
       rows.forEach((tr) => {{
+        const sel = tr.querySelector('select.score-sel');
+        if (!sel) return;
         const q = tr.children[0].textContent.trim();
-        const sel = tr.querySelector('select');
-        const score = sel ? (sel.value || '-') : 'N/A';
+        const score = sel.value || '-';
         const note = tr.querySelector('.note-inp').value.trim() || '-';
         lines.push(`| ${{q}} | ${{score}} | ${{note}} |`);
       }});
@@ -586,7 +728,7 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
 </html>
 """
     (out_dir / "painted-bg-review.html").write_text(html, encoding="utf-8")
-    print(f"[build_review_page] Built {out_dir / 'painted-bg-review.html'} with {len(candidates_data)} candidates.")
+    print(f"[build_review_page] Built {out_dir / 'painted-bg-review.html'} (build_sha={build_sha}) with {len(candidates_data)} candidates.")
 
 
 def main() -> int:
@@ -594,11 +736,12 @@ def main() -> int:
     ap.add_argument("--zone", default="tingyu_town")
     ap.add_argument("--stage-label", default="R1 整镇构图稿")
     ap.add_argument("--spec-json", default="", help="Optional JSON listing candidate entries & notes")
+    ap.add_argument("--build-sha", default="", help="Explicit converged 7-char build commit SHA")
     ap.add_argument("--out-dir", required=True, help="Output staging directory")
     args = ap.parse_args()
 
     spec_p = Path(args.spec_json).resolve() if args.spec_json else None
-    build_page(args.zone, args.stage_label, Path(args.out_dir).resolve(), spec_p)
+    build_page(args.zone, args.stage_label, Path(args.out_dir).resolve(), spec_p, args.build_sha)
     return 0
 
 
