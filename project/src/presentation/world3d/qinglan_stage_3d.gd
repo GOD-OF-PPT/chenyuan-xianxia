@@ -107,10 +107,12 @@ func _refresh_all_actors_painted_lighting() -> void:
 	var pb_on: bool = is_painted_backdrop_active()
 	var amb_c: Color = painted_backdrop.get_zone_ambient_color() if pb_on else Color(0.38, 0.54, 0.68)
 	var shd_t: Color = painted_backdrop.get_zone_shadow_tint() if pb_on else Color(0.42, 0.47, 0.52)
+	var s_dir: Vector3 = painted_backdrop.get_zone_sun_dir() if pb_on else Vector3(0.4557, -0.7547, 0.4719)
+	var r_sat: float = painted_backdrop.get_ref_chromatic_sat() if pb_on else 0.24
 	for iid_v: Variant in actor_3d_map.keys():
 		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
 		if is_instance_valid(a3):
-			a3.set_painted_zone_lighting(pb_on, amb_c, shd_t)
+			a3.set_painted_zone_lighting(pb_on, amb_c, shd_t, s_dir, r_sat)
 			if not pb_on:
 				a3.set_painted_local_light(Vector3.ONE)
 
@@ -119,6 +121,8 @@ func _process(_delta: float) -> void:
 	_sync_omni_lights_from_2d()
 	var pb_loaded: bool = (painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded)
 	var pb_active: bool = (pb_loaded and painted_backdrop.is_active)
+	if pb_active:
+		painted_backdrop.sync_dynamic_lights(synced_omni_lights)
 	for iid_v: Variant in actor_3d_map.keys():
 		var obj: Object = instance_from_id(int(iid_v))
 		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
@@ -135,7 +139,13 @@ func _process(_delta: float) -> void:
 				var eff_p2: Vector2 = n2d.position + vis_off
 				a3.position = pos_2d_to_3d(eff_p2, sample_ground_height(eff_p2))
 				if pb_loaded:
-					a3.set_painted_zone_lighting(pb_active, painted_backdrop.get_zone_ambient_color(), painted_backdrop.get_zone_shadow_tint())
+					a3.set_painted_zone_lighting(
+						pb_active,
+						painted_backdrop.get_zone_ambient_color(),
+						painted_backdrop.get_zone_shadow_tint(),
+						painted_backdrop.get_zone_sun_dir(),
+						painted_backdrop.sample_local_chromatic_sat(eff_p2)
+					)
 					a3.set_painted_local_light(painted_backdrop.sample_local_light_mult(eff_p2) if pb_active else Vector3.ONE)
 			if pb_loaded:
 				painted_backdrop.sync_party_actor_silhouette(a3, is_party, a3.visible)
@@ -371,15 +381,13 @@ func sync_camera_2d(cam_center_2d: Vector2, cam_zoom: Vector2) -> void:
 	if leaf_particles_3d != null:
 		leaf_particles_3d.position = target_3d + Vector3(4.0, 7.5, -1.5)
 
-	# Dynamically switch static Tripo landmark LOD0 (focal viewport < 14.0m) vs LOD1 (peripheral >= 14.0m or zoomed out)
-	var pb_on_cam: bool = is_painted_backdrop_active()
-	for lm: TripoWorldAssetLoader3D in world_landmarks:
-		if is_instance_valid(lm):
-			if pb_on_cam and not (lm.name.begins_with("YaoluBronzeCauldron") or lm.name.begins_with("Stele") or lm.name.begins_with("TripoInteract3D_")):
-				continue
-			var dist_xz: float = Vector2(lm.position.x - target_3d.x, lm.position.z - target_3d.z).length()
-			var want_lod: int = 1 if (camera_3d.size >= 20.0 or dist_xz >= 14.0) else 0
-			lm.set_lod_level(want_lod)
+	# Dynamically switch static Tripo landmark LOD0 (focal viewport < 14.0m) vs LOD1 (peripheral >= 14.0m or zoomed out) when in legacy 3D mode
+	if not is_painted_backdrop_active():
+		for lm: TripoWorldAssetLoader3D in world_landmarks:
+			if is_instance_valid(lm):
+				var dist_xz: float = Vector2(lm.position.x - target_3d.x, lm.position.z - target_3d.z).length()
+				var want_lod: int = 1 if (camera_3d.size >= 20.0 or dist_xz >= 14.0) else 0
+				lm.set_lod_level(want_lod)
 
 	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded and sub_vp != null:
 		painted_backdrop.sync_camera_with_main(camera_3d, sub_vp.size)
@@ -1314,9 +1322,23 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 			)
 			if bool(tr_d.get("ok", false)) and tr_d.get("root") is TripoWorldAssetLoader3D:
 				world_landmarks.append(tr_d["root"] as TripoWorldAssetLoader3D)
+				if painted_backdrop != null and is_instance_valid(painted_backdrop):
+					painted_backdrop.register_static_interactable_node(root_n)
 				return
 
 	SongCavernBuilder3D.populate_interactable_prop_3d(root_n, kind)
+	if painted_backdrop != null and is_instance_valid(painted_backdrop):
+		painted_backdrop.register_static_interactable_node(root_n)
+
+
+func sync_painted_interactable_highlights(
+	hovered_id: String,
+	nearby_id: String,
+	alt_active: bool,
+	valid_ids: Dictionary
+) -> void:
+	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded:
+		painted_backdrop.set_interactable_highlights(hovered_id, nearby_id, alt_active, valid_ids)
 
 
 func remove_interactable_prop_3d(id_str: String) -> void:
@@ -1508,9 +1530,11 @@ func spawn_dash_afterimage_3d(pos_2d: Vector2, facing_2d: Vector2, sprite_id: St
 	for cdisc: MeshInstance3D in ghost._contact_shadow_discs:
 		if is_instance_valid(cdisc):
 			cdisc.visible = false
+	if ghost._sun_shadow_decal_root != null and is_instance_valid(ghost._sun_shadow_decal_root):
+		ghost._sun_shadow_decal_root.visible = false
 	for ch_n: Node in ghost.find_children("*", "MeshInstance3D", true, false):
 		var mi_c: MeshInstance3D = ch_n as MeshInstance3D
-		if ghost._contact_shadow_discs.has(mi_c):
+		if ghost._contact_shadow_discs.has(mi_c) or mi_c == ghost._sun_shadow_decal_mesh:
 			continue
 		mi_c.material_override = gmat
 		mi_c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

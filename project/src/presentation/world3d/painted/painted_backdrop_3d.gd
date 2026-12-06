@@ -65,10 +65,20 @@ var _cam_mask_vis: Camera3D = null
 var _mask_env: Environment = null
 var _actor_sil_meshes: Dictionary = {} # actor3d instance_id (int) -> MeshInstance3D
 
-# Downsampled 240x140 smoothed backdrop image for +-30% underfoot local light sampling (Spec 2.4)
+# Downsampled 120x70 smoothed backdrop image for +-30% underfoot local light sampling (Spec 2.4)
 var _light_probe_img: Image = null
+var _light_probe_sat_img: Image = null
 var _ref_ground_luma: float = 0.52
 var _ref_ground_rgb: Vector3 = Vector3(0.52, 0.54, 0.50)
+var _ref_chromatic_sat: float = 0.24
+
+# Exact set of snapshotted MeshInstance3D ids that act as ground/mesh projection proxies (guarantees 100% symmetric F9 toggle)
+var _snapshotted_mesh_ids: Dictionary = {}
+var _kept_proj_meshes: Dictionary = {}
+
+# P0-2a Painted static interactable LUT & highlight state
+var _interact_lut_tex: Texture2D = null
+var _interact_index_by_id: Dictionary = {} # id_str -> int (1..8)
 
 var _anim_clock: float = 0.0
 var _flicker_gain: float = 1.0
@@ -120,6 +130,7 @@ func setup_for_stage(
 	_ensure_shaders()
 	_build_local_light_probe(_backdrop_tex)
 	_parse_light_config(cfg.get("light", {}) as Dictionary)
+	_parse_painted_interactables(cfg, base_dir, override_textures)
 
 	var overlay_tex_map: Dictionary = _load_overlay_masks(cfg.get("overlays", []) as Array, base_dir, override_textures)
 	_save_stage_lighting_and_display()
@@ -131,7 +142,7 @@ func setup_for_stage(
 	return true
 
 
-func _resolve_tex(path_or_rel: String, base_dir: String, overrides: Dictionary) -> Texture2D:
+func _resolve_tex(path_or_rel: String, base_dir: String, overrides: Dictionary, srgb_color: bool = true) -> Texture2D:
 	if path_or_rel == "":
 		return null
 	if overrides.has(path_or_rel) and overrides[path_or_rel] is Texture2D:
@@ -146,9 +157,35 @@ func _resolve_tex(path_or_rel: String, base_dir: String, overrides: Dictionary) 
 	if FileAccess.file_exists(full_p):
 		var im: Image = Image.load_from_file(full_p)
 		if im != null and not im.is_empty():
-			im.generate_mipmaps()
+			if srgb_color:
+				im.generate_mipmaps()
 			return ImageTexture.create_from_image(im)
 	return null
+
+
+func _parse_painted_interactables(cfg: Dictionary, base_dir: String, overrides: Dictionary) -> void:
+	_interact_lut_tex = null
+	_interact_index_by_id.clear()
+	var lut_p: String = str(cfg.get("interact_lut", ""))
+	if lut_p != "":
+		_interact_lut_tex = _resolve_tex(lut_p, base_dir, overrides, false)
+	var raw_i: Variant = cfg.get("interactables", [])
+	if raw_i is Array:
+		for item_v: Variant in (raw_i as Array):
+			if item_v is Dictionary:
+				var d := item_v as Dictionary
+				var iid: String = str(d.get("id", ""))
+				var idx: int = int(d.get("index", 0))
+				if iid != "" and idx >= 1 and idx <= 8:
+					_interact_index_by_id[iid] = idx
+	elif raw_i is Dictionary:
+		var dm := raw_i as Dictionary
+		for k_v: Variant in dm.keys():
+			var iid2: String = str(k_v)
+			var val: Variant = dm[k_v]
+			var idx2: int = int((val as Dictionary).get("index", 0)) if (val is Dictionary) else int(val)
+			if iid2 != "" and idx2 >= 1 and idx2 <= 8:
+				_interact_index_by_id[iid2] = idx2
 
 
 func _ensure_shaders() -> void:
@@ -219,6 +256,11 @@ func _make_projection_material(mask_tex: Texture2D, overlay_tex_map: Dictionary)
 	if overlay_tex_map.has("sway"):
 		mat.set_shader_parameter("has_sway_mask", true)
 		mat.set_shader_parameter("sway_mask_tex", overlay_tex_map["sway"])
+	if _interact_lut_tex != null and not _interact_index_by_id.is_empty():
+		mat.set_shader_parameter("has_interact_lut", true)
+		mat.set_shader_parameter("interact_lut_tex", _interact_lut_tex)
+	else:
+		mat.set_shader_parameter("has_interact_lut", false)
 
 	_all_proj_mats.append(mat)
 	return mat
@@ -245,7 +287,7 @@ func _load_overlay_masks(overlays: Array, base_dir: String, overrides: Dictionar
 		var ov := ov_v as Dictionary
 		var kind: String = str(ov.get("type", ""))
 		var mpath: String = str(ov.get("mask", ""))
-		var tex: Texture2D = _resolve_tex(mpath, base_dir, overrides)
+		var tex: Texture2D = _resolve_tex(mpath, base_dir, overrides, false)
 		if tex != null and (kind == "water" or kind == "flicker" or kind == "sway"):
 			out[kind] = tex
 	return out
@@ -277,6 +319,23 @@ func _build_local_light_probe(tex: Texture2D) -> void:
 	if small.is_compressed():
 		small.decompress()
 	small.convert(Image.FORMAT_RGB8)
+	var sat_im: Image = small.duplicate() as Image
+	sat_im.resize(240, 140, Image.INTERPOLATE_BILINEAR)
+	_light_probe_sat_img = sat_im
+	var g_sat_sum: float = 0.0
+	var g_sat_cnt: int = 0
+	for sy_i: int in range(0, 140, 2):
+		for sx_i: int in range(0, 240, 2):
+			var sc_i: Color = sat_im.get_pixel(sx_i, sy_i)
+			var smax_i: float = maxf(sc_i.r, maxf(sc_i.g, sc_i.b))
+			var smin_i: float = minf(sc_i.r, minf(sc_i.g, sc_i.b))
+			if smax_i > 0.10:
+				var hs_i: float = (smax_i - smin_i) / smax_i
+				if hs_i > 0.08:
+					g_sat_sum += hs_i
+					g_sat_cnt += 1
+	_ref_chromatic_sat = clampf((g_sat_sum / float(g_sat_cnt)) * 1.08, 0.18, 0.38) if g_sat_cnt > 10 else 0.25
+
 	small.resize(120, 70, Image.INTERPOLATE_CUBIC)
 	# Smooth 3x3 box pass so roof/brick micro-contrast doesn't cause step-to-step light flicker
 	var smoothed: Image = Image.create(120, 70, false, Image.FORMAT_RGB8)
@@ -334,6 +393,28 @@ func _build_local_light_probe(tex: Texture2D) -> void:
 		lumas.sort()
 		_ref_ground_luma = maxf(0.18, lumas[lumas.size() / 2])
 		_ref_ground_rgb = Vector3(r_sum / float(cnt), g_sum / float(cnt), b_sum / float(cnt))
+
+
+func sample_local_chromatic_sat(map_pos_2d: Vector2) -> float:
+	if _light_probe_sat_img == null or not is_active:
+		return _ref_chromatic_sat
+	var u: float = clampf((map_pos_2d.x - _origin_px.x) / _size_px.x, 0.0, 1.0)
+	var v: float = clampf((map_pos_2d.y - _origin_px.y) / _size_px.y, 0.0, 1.0)
+	var cx: int = clampi(int(round(u * 239.0)), 0, 239)
+	var cy: int = clampi(int(round(v * 139.0)), 0, 139)
+	var s_sum: float = 0.0
+	var s_cnt: int = 0
+	for py: int in range(maxi(0, cy - 22), mini(140, cy + 15), 2):
+		for px: int in range(maxi(0, cx - 26), mini(240, cx + 27), 2):
+			var c: Color = _light_probe_sat_img.get_pixel(px, py)
+			var cmax: float = maxf(c.r, maxf(c.g, c.b))
+			var cmin: float = minf(c.r, minf(c.g, c.b))
+			if cmax > 0.10:
+				var hs: float = (cmax - cmin) / cmax
+				if hs > 0.08:
+					s_sum += hs
+					s_cnt += 1
+	return clampf((s_sum / float(s_cnt)) * 1.08, 0.16, 0.40) if s_cnt >= 6 else _ref_chromatic_sat
 
 
 func sample_local_light_mult(map_pos_2d: Vector2) -> Vector3:
@@ -448,6 +529,10 @@ func _init_silhouette_viewports() -> void:
 
 
 func _snapshot_mesh(mi: MeshInstance3D) -> void:
+	var iid: int = mi.get_instance_id()
+	if _snapshotted_mesh_ids.has(iid):
+		return
+	_snapshotted_mesh_ids[iid] = true
 	_saved_mesh_states.append({
 		"mi": mi,
 		"visible": mi.visible,
@@ -457,8 +542,10 @@ func _snapshot_mesh(mi: MeshInstance3D) -> void:
 	})
 
 
-func _is_interactable_or_disc_top_node(top_n3: Node3D, zone_env_root: Node3D) -> bool:
+func _is_static_interactable_or_disc_top_node(top_n3: Node3D) -> bool:
 	var nm: String = top_n3.name
+	if nm == "InteractProp3D_injured_beast":
+		return false
 	if (
 		nm.begins_with("YaoluBronzeCauldron")
 		or nm.begins_with("Stele")
@@ -471,12 +558,25 @@ func _is_interactable_or_disc_top_node(top_n3: Node3D, zone_env_root: Node3D) ->
 		if mi.material_override is ShaderMaterial:
 			var sm := mi.material_override as ShaderMaterial
 			if sm.shader != null and sm.shader.resource_path.ends_with("contact_shadow_3d.gdshader"):
-				# Keep contact shadow discs only under retained 3D interactables (Cauldron & Stele)
-				for ch: Node in zone_env_root.get_children():
-					if ch is Node3D and (ch.name.begins_with("YaoluBronzeCauldron") or ch.name.begins_with("Stele")):
-						if mi.position.distance_to((ch as Node3D).position) < 0.45:
-							return true
+				return true
 	return false
+
+
+func register_static_interactable_node(root_n: Node3D) -> void:
+	if not is_loaded or root_n == null or not is_instance_valid(root_n):
+		return
+	if root_n.name == "InteractProp3D_injured_beast":
+		return
+	var stack: Array[Node] = [root_n]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back() as Node
+		for sub: Node in cur.get_children():
+			stack.append(sub)
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			_snapshot_mesh(mi)
+			if is_active:
+				mi.visible = false
 
 
 func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, overlay_tex_map: Dictionary) -> void:
@@ -493,7 +593,7 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		if ch_w is Node3D:
 			var wn: String = ch_w.name
 			if wn.contains("Wall") or wn.begins_with("@MeshInstance3D") or wn.begins_with("MeshInstance3D"):
-				if not _is_interactable_or_disc_top_node(ch_w as Node3D, zone_env_root):
+				if not _is_static_interactable_or_disc_top_node(ch_w as Node3D):
 					wall_nodes_ordered.append(ch_w as Node3D)
 
 	for occ_v: Variant in occluders:
@@ -514,25 +614,31 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 				mesh_proxy_by_node_name["YaoluTimberGatehouse"] = occ
 			elif oid == "entry_paifang":
 				mesh_proxy_by_node_name["TingyuEntryPaifang"] = occ
+			elif oid == "wayside_earth_shrine":
+				mesh_proxy_by_node_name["WaysideEarthShrine3D"] = occ
+			elif oid == "north_exit_signpost":
+				mesh_proxy_by_node_name["NorthExitSignpost3D"] = occ
 			elif oid == "stone_arch_bridge":
 				mesh_proxy_by_node_name["TingyuStoneArchBridge"] = occ
 				mesh_proxy_by_node_name["TingyuStoneArchBridgeFallback"] = occ
 
-	# 1) Configure existing scene meshes: Ground Proxies, Mesh Occluder Proxies, or Hidden
+	# 1) Configure existing scene meshes: Ground Proxies, Mesh Occluder Proxies, or Hidden (including P0-2a static interactables!)
 	for top_ch: Node in zone_env_root.get_children():
 		if not (top_ch is Node3D) or top_ch == self:
 			continue
 		var top_n3 := top_ch as Node3D
-		if _is_interactable_or_disc_top_node(top_n3, zone_env_root):
+		if top_n3.name == "InteractProp3D_injured_beast":
 			continue
 
 		var top_nm: String = top_n3.name
-		var is_ground_or_water: bool = (
+		var is_static_inter: bool = _is_static_interactable_or_disc_top_node(top_n3)
+		var is_ground_or_water: bool = (not is_static_inter) and (
 			top_nm.begins_with("TerrainBluestoneChunk")
 			or top_nm.contains("Water")
 			or top_nm.contains("Embankment")
 		)
-		var is_mesh_proxy: bool = mesh_proxy_by_node_name.has(top_nm)
+		var is_mesh_proxy: bool = (not is_static_inter) and mesh_proxy_by_node_name.has(top_nm)
+		var occ_cat: String = str((mesh_proxy_by_node_name.get(top_nm, {}) as Dictionary).get("category", "")).to_lower() if is_mesh_proxy else ""
 
 		var stack: Array[Node] = [top_n3]
 		while not stack.is_empty():
@@ -543,8 +649,10 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 				var mi := cur as MeshInstance3D
 				_snapshot_mesh(mi)
 				if is_ground_or_water or is_mesh_proxy:
-					# Skip contact shadow / outline helper meshes and secondary LOD1/LOD2 duplicates
+					# Skip contact shadow / outline helper meshes, secondary LOD1/LOD2 duplicates, and open pavilion low plinths
 					var skip_helper: bool = (mi.name.contains("_LOD1") or mi.name.contains("_LOD2"))
+					if occ_cat == "pavilion" and mi.mesh != null and mi.get_aabb().end.y <= 0.48:
+						skip_helper = true
 					if mi.material_override is ShaderMaterial:
 						var sm_h := mi.material_override as ShaderMaterial
 						if sm_h.shader != null and (sm_h.shader.resource_path.ends_with("contact_shadow_3d.gdshader") or sm_h.shader.resource_path.ends_with("ink_outline_hull.gdshader")):
@@ -552,11 +660,12 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 					if skip_helper:
 						mi.visible = false
 						continue
+					_kept_proj_meshes[mi.get_instance_id()] = true
 					mi.visible = true
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					mi.layers = LAYER_MAIN_3D
 					mi.material_override = _shared_ground_mat
-					if is_mesh_proxy:
+					if is_mesh_proxy and occ_cat != "bridge":
 						_spawn_sil_black_clone(mi, null)
 				else:
 					mi.visible = false
@@ -570,7 +679,7 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			continue
 		var oid2: String = str(occ2.get("id", "card"))
 		var mask_rel: String = str(occ2.get("mask", ""))
-		var mask_tex: Texture2D = _resolve_tex(mask_rel, base_dir, overrides)
+		var mask_tex: Texture2D = _resolve_tex(mask_rel, base_dir, overrides, false)
 		if mask_tex == null:
 			continue
 		var b_arr: Array = occ2.get("baseline_px", []) as Array
@@ -744,6 +853,7 @@ func _build_vertical_card_mesh(
 		st.add_vertex(p0_bot)
 		st.add_vertex(p1_bot)
 		st.add_vertex(p1_top)
+		st.set_normal(Vector3.BACK)
 		st.add_vertex(p0_bot)
 		st.add_vertex(p1_top)
 		st.add_vertex(p0_top)
@@ -764,32 +874,10 @@ func set_active_mode(enable: bool) -> void:
 			if not is_instance_valid(mi_v):
 				continue
 			var mi: MeshInstance3D = mi_v as MeshInstance3D
-			var top_p: Node = mi
-			while top_p != null and top_p.get_parent() != _stage.get("zone_env_root"):
-				top_p = top_p.get_parent()
-			var tnm: String = top_p.name if top_p != null else mi.name
-			var keep_proj: bool = (
-				tnm.begins_with("TerrainBluestoneChunk")
-				or tnm.contains("Water")
-				or tnm.contains("Embankment")
-				or tnm == "YaoluTimberGatehouse"
-				or tnm == "TingyuEntryPaifang"
-				or tnm.begins_with("TingyuStoneArchBridge")
-				or tnm.contains("Wall")
-				or tnm.begins_with("@MeshInstance3D")
-				or tnm.begins_with("MeshInstance3D")
-			)
-			if mi.name.contains("_LOD1") or mi.name.contains("_LOD2"):
-				keep_proj = false
-			var orig_m_v: Variant = st.get("mat_override", null)
-			var orig_m: Material = (orig_m_v as Material) if is_instance_valid(orig_m_v) else null
-			if orig_m is ShaderMaterial:
-				var sm_o := orig_m as ShaderMaterial
-				if sm_o.shader != null and (sm_o.shader.resource_path.ends_with("contact_shadow_3d.gdshader") or sm_o.shader.resource_path.ends_with("ink_outline_hull.gdshader")):
-					keep_proj = false
-			if keep_proj:
+			if _kept_proj_meshes.has(mi.get_instance_id()):
 				mi.visible = true
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.layers = LAYER_MAIN_3D
 				mi.material_override = _shared_ground_mat
 			else:
 				mi.visible = false
@@ -808,6 +896,7 @@ func set_active_mode(enable: bool) -> void:
 			sun_l.light_color = _zone_sun_col
 		if wenv != null and wenv.environment != null:
 			wenv.environment.ambient_light_color = _zone_amb_col
+			wenv.environment.ambient_light_energy = 0.0
 			wenv.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 			wenv.environment.tonemap_exposure = 1.0
 		if disp != null and _composite_display_mat != null:
@@ -851,12 +940,78 @@ func set_active_mode(enable: bool) -> void:
 					rmat.set_shader_parameter("roof_alpha", float((occ_d as Dictionary).get("cur_alpha", 1.0)))
 
 
+func get_zone_sun_dir() -> Vector3:
+	return _zone_sun_dir
+
+
 func get_zone_ambient_color() -> Color:
 	return _zone_amb_col
 
 
 func get_zone_shadow_tint() -> Color:
 	return _zone_shadow_tint
+
+
+func get_ref_chromatic_sat() -> float:
+	return _ref_chromatic_sat
+
+
+func set_interactable_highlights(
+	hovered_id: String,
+	nearby_id: String,
+	alt_active: bool,
+	valid_ids: Dictionary
+) -> void:
+	if not is_loaded or _interact_lut_tex == null or _interact_index_by_id.is_empty():
+		return
+	var w := PackedFloat32Array()
+	w.resize(9)
+	w.fill(0.0)
+	for iid_v: Variant in _interact_index_by_id.keys():
+		var iid: String = str(iid_v)
+		var idx: int = int(_interact_index_by_id[iid])
+		if idx < 1 or idx > 8 or not valid_ids.has(iid):
+			continue
+		var wt: float = 0.0
+		if iid == hovered_id:
+			wt = 1.0
+		elif iid == nearby_id:
+			wt = 0.58
+		elif alt_active:
+			wt = 0.44
+		w[idx] = wt
+	var v14 := Vector4(w[1], w[2], w[3], w[4])
+	var v58 := Vector4(w[5], w[6], w[7], w[8])
+	for pm: ShaderMaterial in _all_proj_mats:
+		if pm != null:
+			pm.set_shader_parameter("interact_w_1_4", v14)
+			pm.set_shader_parameter("interact_w_5_8", v58)
+
+
+func sync_dynamic_lights(synced_lights: Array) -> void:
+	if not is_loaded or not is_active or zone_id != "tingyu_town":
+		return
+	var has_fire: bool = false
+	var fire_px := Vector2(1385.0, 642.0)
+	var fire_ratio: float = 1.0
+	for ld_v: Variant in synced_lights:
+		if ld_v is Dictionary:
+			var ld := ld_v as Dictionary
+			var pl2d: PointLight2D = ld.get("pl2d", null) as PointLight2D
+			if is_instance_valid(pl2d) and pl2d.position.distance_to(Vector2(1405.0, 618.0)) < 145.0:
+				has_fire = true
+				fire_px = pl2d.position
+				if pl2d.enabled and pl2d.visible:
+					var orig_e: float = maxf(0.1, float(ld.get("orig_pl_energy", 1.0)))
+					fire_ratio = clampf(pl2d.energy / orig_e, 0.0, 1.5)
+				else:
+					fire_ratio = 0.0
+				break
+	for pm: ShaderMaterial in _all_proj_mats:
+		if pm != null:
+			pm.set_shader_parameter("has_cauldron_fire", has_fire)
+			pm.set_shader_parameter("cauldron_fire_px", fire_px)
+			pm.set_shader_parameter("cauldron_fire_ratio", fire_ratio)
 
 
 func set_overlays_enabled(enable: bool) -> void:
@@ -939,6 +1094,7 @@ func sync_party_actor_silhouette(a3: Node3D, is_party: bool, actor_visible: bool
 func step_overlays(delta: float, reduced_motion: bool, synced_lights: Array) -> void:
 	if not is_loaded or not is_active:
 		return
+	sync_dynamic_lights(synced_lights)
 	var eff_en: bool = overlays_enabled and (not reduced_motion)
 	if delta > 0.0 and eff_en:
 		_anim_clock += delta
@@ -981,6 +1137,10 @@ func cleanup_painted_backdrop() -> void:
 			pn.queue_free()
 	_spawned_proxy_nodes.clear()
 	_saved_mesh_states.clear()
+	_snapshotted_mesh_ids.clear()
+	_kept_proj_meshes.clear()
+	_interact_lut_tex = null
+	_interact_index_by_id.clear()
 	_all_proj_mats.clear()
 	if is_instance_valid(_vp_mask_full):
 		_vp_mask_full.queue_free()
