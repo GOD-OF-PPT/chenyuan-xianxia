@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>《尘缘问道》手绘背景验证 · R2 v2 局部修正定稿复核 审核台</title>
+  <title>《尘缘问道》手绘背景验证 · R3 角色进画与局部补画复审 审核台</title>
   <style>
     :root {
       --bg: #141615;
@@ -138,81 +138,161 @@
   <div class="wrap">
     <header>
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-        <h1>《尘缘问道》手绘背景加 3D 角色验证 · R4 1080p 动态录像与 Go / No-Go 审核台</h1>
+        <h1>《尘缘问道》手绘背景加 3D 角色验证 · R3 角色进画与局部补画复审 审核台</h1>
         <div>
           <span class="badge">R0 已确认：候选 04</span>
-          <span class="badge">R2 已签收 (4/5/4/5/N/A/4)</span> <span class="badge">R3 已签收并修复角色实感/投影</span> <span class="badge warn">当前节点：R4 动态录像与 Go / No-Go 拍板</span>
+          <span class="badge warn">当前节点：R3 角色进画与局部补画复审（待审核人拍板）</span>
         </div>
       </div>
       <div class="meta">
         <span>验证区域：<code>tingyu_town</code>（2400×1400 1:1 地图像素）</span>
         <span>主审机位：药庐门口 <code>(1180, 700)</code></span>
         <span>白模主光方向 <code>sun_dir</code>：<code>[0.4557, -0.7547, 0.4719]</code>（左上 45° 暖天光）</span>
-        <span>当前节点：R2 v2 局部修正稿复核（已按审核人意见解除最左侧房屋/牌坊重叠，并重绘全镇南水渠苍碧水色、暖灯水影与工笔水纹）。</span>
+        <span>R3.1（墨线/色带/LUT/椭圆投影/静止交互物高亮）+ R3.2（6栋差异化民居、菜畦田埂、土地庙、路牌、石拱桥拱券倒影、不透明古碑、湿石板微反光）复审包</span>
       </div>
     </header>
 
-
-
+    
     <section class="panel">
-      <h2>R4 · 游戏内 1080p 连续实机动态录像（14.0 秒：穿门楼剪影 → 进炼丹棚檐下 → 绕古樟树后 → 南行跨石拱桥）</h2>
-      <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden; background:#0d0f0e;">
-        <video controls autoplay loop muted playsinline style="width:100%; display:block; aspect-ratio:16/9;">
-          <source src="./painted-bg-review-assets/r4_tingyu_dynamic_1080p.mp4" type="video/mp4" />
-        </video>
-      </div>
-      <div style="margin-top:10px; font-size:13px; color:var(--muted);">
-        <strong>R3 角色实感反馈闭环（已合入本录像与下方 R3 静帧）：</strong>
-        1) <code>npr_wuxia_character.gdshader</code> 改为 <code>cull_disabled</code> 消除斗笠/袖摆单面剔除镂空；
-        2) <code>alpha_mul &lt; 0.92</code> 消除环境 NPC 筛网噪点；
-        3) 恢复 4K ORM 暗部遮蔽与外缘墨线收边（AB-14 躯干/地面比 <code>0.844–0.988</code> ≥ 0.60）；
-        4) 地面代理接收角色与器物真实斜向阴影（投影误差维持 <code>1.048/255</code>）。
-        <br />注：本录像由软件 OpenGL (<code>llvmpipe</code>) 按固定物理步进逐帧编码；硬件 GPU 桌面端实时录屏与 WebGL 实机表现标记为<strong>未验证</strong>。
-        单区域实测净工时约 <code>6.5h</code>（<code>2.5h/屏</code>），第一章剩余两区域估算合计约 <code>3.0–3.5</code> 个工作日。
-      </div>
-      <div class="grid" style="margin-top:14px;">
-        <div class="card">
-          <img src="./painted-bg-review-assets/r3_actors_after_solidity_fix.jpg" alt="角色实感修正后 1:1 放大" style="aspect-ratio:12/5;" onclick="window.open(this.src, "_blank")" />
-          <div class="card-body"><div class="card-title"><span>修正后（1:1 局部放大）</span><span class="badge">当前版本</span></div><div>斗笠与衣袖无透底黑洞，ORM 衣褶暗部与青石板斜向角色投影完整。</div></div>
-        </div>
-        <div class="card">
-          <img src="./painted-bg-review-assets/r3_actors_before_solidity_fix.jpg" alt="角色实感修正前 1:1 放大" style="aspect-ratio:12/5;" onclick="window.open(this.src, "_blank")" />
-          <div class="card-body"><div class="card-title"><span>修正前（R3 初版 1:1 放大对照）</span><span class="badge warn">旧版对照</span></div><div>单面背面剔除导致斗笠透底，天光冲淡暗部且脚底缺少方向投影。</div></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h2>0. R3 游戏内 1080p 合成静帧前后对比滑块（手绘背景 + 3D 角色/Tripo 交互物 vs 旧版 3D 同机位）</h2>
-      <div class="controls">
-        <label>选择 1080p 游戏内实景机位：
-          <select id="r3SceneSelect">
-            <option value="0">R3-01 · 药庐门口主审机位 (1180, 700) — 顾长青/沈清禾/裴昭 + 茶寮 NPC + 地摊/药渣桶/丹炉/石碑</option>
-            <option value="1">R3-02 · 药庐外院机位 (1360, 600) — 院内丹炉旁与院墙遮挡层次</option>
-            <option value="2">R3-03 · 南岸石拱桥与漕河机位 (1240, 860) — 桥面高度图贴合与水岸船埠</option>
-            <option value="3">R3-04 · 药庐门楼穿门遮挡剪影 (1180, 700) — 飞檐遮挡青灰剪影 vs 药庐门口旧版对照</option>
-          </select>
-        </label>
-      </div>
-      <div id="r3CompareBox" class="compare-box">
-        <div id="r3CompareInner" class="compare-inner" style="aspect-ratio: 16 / 9;">
-          <img id="r3RightImg" src="./painted-bg-review-assets/r3_01_yaolu_entrance_painted.png" alt="R3 Painted" />
-          <div id="r3ClipLeft" class="clip-left" style="width: 50%;">
-            <img id="r3LeftImg" src="./painted-bg-review-assets/r3_01_yaolu_entrance_legacy.png" alt="R3 Legacy" />
-          </div>
-          <div id="r3DividerLine" class="divider-line" style="left: 50%;"></div>
-          <div id="r3LeftTag" class="corner-tag left">左侧：旧版 3D 同机位 (1920×1080)</div>
-          <div id="r3RightTag" class="corner-tag right">右侧：手绘背景 + 3D 角色合成 (1920×1080)</div>
-        </div>
-      </div>
-      <div class="slider-row">
-        <span>拖动 R3 对比滑块：</span>
-        <input id="r3SplitRange" type="range" min="0" max="100" value="50" />
-        <span id="r3SplitVal">50%</span>
-      </div>
-      <div style="margin-top:10px; font-size:13px; color:var(--muted);">
-        自动闸门实测：投影误差最大 <code>1.048/255</code>（错位 <code>0.032px</code>）| 对齐均值 <code>0.70px</code> | AB-14 躯干/地面比 <code>0.638 / 0.697 / 0.604</code>（≥0.60）| 桥面接地误差 <code>0.000m</code> | 单区域 .pck 增量 <code>5.252 MiB</code>（≤6 MB）| 全套 E2E <code>216/216 PASS</code>（注：软件 GL <code>llvmpipe</code> 采集，硬件 GPU / WebGL 实机未验证）。
-      </div>
+      <h2>0. R3 游戏内 1080p 合成静帧并排核验（4 核心机位 + 2 边缘机位：左=旧版 3D，右=手绘背景+3D 角色合成）</h2>
+      
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+                  
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_01_yaolu_entrance_legacy.png" style="aspect-ratio:16/9;" alt="R3-01 Legacy" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>R3-01 · 旧版 3D 同机位对照</span><span class="badge warn">旧版 3D</span></div>
+                      </div>
+                    </div>
+                  <div class="card selected">
+                    <img src="./painted-bg-review-assets/r3_01_yaolu_entrance_painted.png" style="aspect-ratio:16/9;" alt="R3-01 Painted" onclick="window.open(this.src,'_blank')" />
+                    <div class="card-body">
+                      <div class="card-title"><span>R3-01 · 药庐门口主审机位 Camera2D(1180, 700)</span><span class="badge">手绘合成 1080p</span></div>
+                      <div class="metrics">躯干/地面比：顾 0.757 / 沈 0.847 / 裴 0.830 ∈ [0.60, 0.85] | 饱和度偏差 3.3%–6.3% ≤ 20%</div>
+                      <div>核验三名主角与街面 NPC 的 1.35px 深灰褐墨线、3 阶工笔色带、宋明 LUT 融合、沿 sun_dir 斜向椭圆投影，以及散修地摊、无点灯差异化民居与湿石板微反光。</div>
+                      <div class="hash">SHA-256: 9b72cbccd8cf471c…（点击图片查看 1920×1080 原图）</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+                  
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_02_yaolu_courtyard_legacy.png" style="aspect-ratio:16/9;" alt="R3-02 Legacy" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>R3-02 · 旧版 3D 同机位对照</span><span class="badge warn">旧版 3D</span></div>
+                      </div>
+                    </div>
+                  <div class="card selected">
+                    <img src="./painted-bg-review-assets/r3_02_yaolu_courtyard_painted.png" style="aspect-ratio:16/9;" alt="R3-02 Painted" onclick="window.open(this.src,'_blank')" />
+                    <div class="card-body">
+                      <div class="card-title"><span>R3-02 · 药庐外院丹炉与药肆柜台机位 Camera2D(1360, 600)</span><span class="badge">手绘合成 1080p</span></div>
+                      <div class="metrics">院内顾长青躯干/地面比 0.660 ∈ [0.60, 0.85] | 饱和度偏差 8.3% ≤ 20%</div>
+                      <div>核验 P0-2a 静止交互物工笔入画：院内三足青铜丹炉（炉口暖炭火光）、药肆木柜、弃置废丹药篓均已画入底图并隐藏 3D 网格，消除异质模型混杂。</div>
+                      <div class="hash">SHA-256: 332e2fd39f230d02…（点击图片查看 1920×1080 原图）</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+                  
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_03_canal_bridge_legacy.png" style="aspect-ratio:16/9;" alt="R3-03 Legacy" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>R3-03 · 旧版 3D 同机位对照</span><span class="badge warn">旧版 3D</span></div>
+                      </div>
+                    </div>
+                  <div class="card selected">
+                    <img src="./painted-bg-review-assets/r3_03_canal_bridge_painted.png" style="aspect-ratio:16/9;" alt="R3-03 Painted" onclick="window.open(this.src,'_blank')" />
+                    <div class="card-body">
+                      <div class="card-title"><span>R3-03 · 南岸石拱桥与沿河差异化民居 Camera2D(1240, 860)</span><span class="badge">手绘合成 1080p</span></div>
+                      <div class="metrics">跨桥鞋底高度同步最大误差 0.000 m | 鞋底最低高度 +0.006 m</div>
+                      <div>核验 P1-4 南北向石拱桥拱券侧面与水面半圆拱洞倒影，以及南岸三栋不同形制民居（晾衣竿、竹篱、水缸、柴垛、晒匾，白天熄灯）。</div>
+                      <div class="hash">SHA-256: 5fdda6f231965692…（点击图片查看 1920×1080 原图）</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+                  
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_04_archway_silhouette_legacy.png" style="aspect-ratio:16/9;" alt="R3-04 Legacy" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>R3-04 · 旧版 3D 同机位对照</span><span class="badge warn">旧版 3D</span></div>
+                      </div>
+                    </div>
+                  <div class="card selected">
+                    <img src="./painted-bg-review-assets/r3_04_archway_silhouette_painted.png" style="aspect-ratio:16/9;" alt="R3-04 Painted" onclick="window.open(this.src,'_blank')" />
+                    <div class="card-body">
+                      <div class="card-title"><span>R3-04 · 药庐门楼穿门双视口遮挡剪影 Camera2D(1180, 700)</span><span class="badge">手绘合成 1080p</span></div>
+                      <div class="metrics">门洞可见比 0.163 | 被挡剪影像素 149 px | 合成差值 33.46/255</div>
+                      <div>核验角色穿过木构门楼门洞时，被飞檐遮挡部位实时呈现半透明青灰单色剪影，未遮挡部位保持清晰墨线与色带。</div>
+                      <div class="hash">SHA-256: c8b3f6e1eb796171…（点击图片查看 1920×1080 原图）</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+                  
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_05_north_exit_legacy.png" style="aspect-ratio:16/9;" alt="R3-05 Legacy" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>R3-05 · 旧版 3D 同机位对照</span><span class="badge warn">旧版 3D</span></div>
+                      </div>
+                    </div>
+                  <div class="card selected">
+                    <img src="./painted-bg-review-assets/r3_05_north_exit_painted.png" style="aspect-ratio:16/9;" alt="R3-05 Painted" onclick="window.open(this.src,'_blank')" />
+                    <div class="card-body">
+                      <div class="card-title"><span>R3-05 · 东北出口、土地庙、指路牌与不透明引灵古碑 Camera2D(1440, 540)</span><span class="badge">手绘合成 1080p</span></div>
+                      <div class="metrics">P0-2a 引灵石碑零青光全息 | P1-2 东北外圈空地填充完成</div>
+                      <div>核验东北外圈菜畦、稻田田埂、竹篱小径、路边土地庙、青岚山口木路牌、远景雨雾，以及路旁不透明青苔篆刻引灵石碑（无青色发光全息感）。</div>
+                      <div class="hash">SHA-256: 27e69e2d185724b7…（点击图片查看 1920×1080 原图）</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+                  
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_06_east_fields_legacy.png" style="aspect-ratio:16/9;" alt="R3-06 Legacy" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>R3-06 · 旧版 3D 同机位对照</span><span class="badge warn">旧版 3D</span></div>
+                      </div>
+                    </div>
+                  <div class="card selected">
+                    <img src="./painted-bg-review-assets/r3_06_east_fields_painted.png" style="aspect-ratio:16/9;" alt="R3-06 Painted" onclick="window.open(this.src,'_blank')" />
+                    <div class="card-body">
+                      <div class="card-title"><span>R3-06 · 东侧田埂、石敢当、东南民居与暗巷药渣桶 Camera2D(1440, 820)</span><span class="badge">手绘合成 1080p</span></div>
+                      <div class="metrics">东侧外圈田埂/石敢当 + 青木灵叶丛 + 暗巷倾倒药渣桶入画</div>
+                      <div>核验东侧梯田菜畦、石敢当、歇山顶东南民居（白天无亮灯、水面无橘灯倒影）、青木灵叶丛与暗巷倾倒药渣木桶。</div>
+                      <div class="hash">SHA-256: af73e7354da6e412…（点击图片查看 1920×1080 原图）</div>
+                    </div>
+                  </div>
+                </div>
+      <h2 style="margin-top:18px;">2× 局部放大核验（角色墨线 / 色带 / LUT / 正片叠底投影 & 静止交互物入画）</h2><div class="grid">
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_closeup_01_party_trio_2x.png" style="aspect-ratio:auto;object-fit:contain;background:#0d0f0e;" alt="2× 放大① · 三名主角与街面 NPC 墨线 / 色带 / 宋明 LUT / 斜向椭圆投影" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>2× 放大① · 三名主角与街面 NPC 墨线 / 色带 / 宋明 LUT / 斜向椭圆投影</span><span class="badge">局部放大核验</span></div>
+                        <div>整数 2× 放大：展示 1.35px 深灰褐反向外壳墨线、2–3 阶工笔色带、宋明矿物 LUT 统调及沿 sun_dir 投射的羽化椭圆暗影。</div>
+                      </div>
+                    </div>
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_closeup_02_interactables_highlight_2x.png" style="aspect-ratio:auto;object-fit:contain;background:#0d0f0e;" alt="2× 放大② · 静止交互物入画与悬停 / 靠近 / Alt 矿物描边高亮 (P0-2a)" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>2× 放大② · 静止交互物入画与悬停 / 靠近 / Alt 矿物描边高亮 (P0-2a)</span><span class="badge">局部放大核验</span></div>
+                        <div>整数 2× 放大：丹炉（悬停）、药肆木柜（靠近）、弃置药篓（Alt）通过 interact_lut_tex 遮罩渲染温润矿物描边泛光。</div>
+                      </div>
+                    </div>
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_closeup_03_arch_bridge_2x.png" style="aspect-ratio:auto;object-fit:contain;background:#0d0f0e;" alt="2× 放大③ · 南北向石拱桥拱券侧面与水面拱洞倒影 (P1-4)" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>2× 放大③ · 南北向石拱桥拱券侧面与水面拱洞倒影 (P1-4)</span><span class="badge">局部放大核验</span></div>
+                        <div>整数 2× 放大：桥侧青石拱券、桥洞暗部与水面半圆倒影，顾长青立于桥面高度同步误差 0.000 m。</div>
+                      </div>
+                    </div>
+                    <div class="card">
+                      <img src="./painted-bg-review-assets/r3_closeup_04_opaque_stele_2x.png" style="aspect-ratio:auto;object-fit:contain;background:#0d0f0e;" alt="2× 放大④ · 不透明青苔篆刻引灵古碑 (P0-2a 消除青光全息)" onclick="window.open(this.src,'_blank')" />
+                      <div class="card-body">
+                        <div class="card-title"><span>2× 放大④ · 不透明青苔篆刻引灵古碑 (P0-2a 消除青光全息)</span><span class="badge">局部放大核验</span></div>
+                        <div>整数 2× 放大：引灵石碑改为实体青石碑面、碑座青苔与阴刻篆纹，无半透明青光及 2D 霓虹八卦圈。</div>
+                      </div>
+                    </div></div>
     </section>
 
     <section class="panel">
@@ -251,7 +331,7 @@
     </section>
 
     <section class="panel">
-      <h2>2. 候选网格（共 3 张，点击图片载入上方对比器）</h2>
+      <h2>2. 底图候选网格（共 2 张，点击图片载入上方对比器）</h2>
       <div id="candGrid" class="grid"></div>
       <h2 style="margin-top:20px;">输入风格参考（仅限项目自有资产）</h2>
       <div class="grid">
@@ -272,7 +352,7 @@
     </section>
 
     <section class="panel">
-      <h2>3. R3 游戏内 1080p 合成静帧 审核人 1–5 分打分表、光向确认与 1–5 分打分表</h2>
+      <h2>3. R3 角色进画与局部补画复审 审核人 1–5 分打分与签收表</h2>
       <table>
         <thead>
           <tr><th style="width:44%;">评审问题</th><th style="width:16%;">分数 (1–5)</th><th>批注 / 圈改位置</th></tr>
@@ -280,20 +360,18 @@
         <tbody>
           <tr><td>1. 第一眼，这像一款正经上架的游戏吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
           <tr><td>2. 和标题画面是同一种风格吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
-          <tr><td>3. 有没有一眼看出来“假”或“崩”的地方？（有就圈出来）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="圈出需在 R2 分块细化修正的区域" /></td></tr>
+          <tr><td>3. 有没有一眼看出来“假”或“崩”的地方？（有就圈出来）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填需局部修正的区域" /></td></tr>
           <tr><td>4. 能看清哪里能走、哪里是墙吗？</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
-          <tr><td>5. 角色是否清楚，是否像站在场景里？（R3、R4 适用）</td><td><select class="score-sel"><option value="">待填</option><option value="N/A">N/A</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="R3/R4 阶段填写" /></td></tr>
+          <tr><td>5. 角色是否清楚，是否像站在场景里？（R3、R4 适用）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="评估墨线、色带、LUT与脚底投影融合度" /></td></tr>
           <tr><td>6. 和《永恒之柱》《极乐迪斯科》这类游戏相比，档次差距大吗？（只做人工对比）</td><td><select class="score-sel"><option value="">待填</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" class="note-inp" placeholder="选填批注" /></td></tr>
         </tbody>
       </table>
       <div class="controls" style="margin-top:14px;">
-        <label>选定构图稿：<select id="pickSelect"><option value="r2_v2_backdrop_graded">R2 v2 修正定稿 · 听雨镇 2400×1400 修正定稿（西宅去重叠 + 南水渠水韵优化）</option>
-<option value="r2_v2_backdrop_master">R2 v2 未调色母版 · 听雨镇 2400×1400 多频段融合母版（未套 LUT）</option>
-<option value="r1_composition_01">R1 已选底稿 · R1 审定整镇构图底稿 (composition_01)</option><option value="需按意见重出">需按意见重出</option></select></label>
+        <label>阶段签收结论：<select id="pickSelect"><option value="R3 签收通过（前4项平均≥4），推进至 R4 动态录屏验收">R3 签收通过（前4项平均≥4），推进至 R4 动态录屏验收</option><option value="R3 暂不签收，需按批注继续局部调整">R3 暂不签收，需按批注继续局部调整</option></select></label>
         <label>确认主光方向 <code>sun_dir</code>：
           <select id="sunSelect">
-            <option value="[0.4557, -0.7547, 0.4719]（左上 45° 暖天光，阴影投向右下，与白模一致）">确认采用白模左上 45° 主光 [0.4557, -0.7547, 0.4719]</option>
-            <option value="需按所选构图微调 sun_dir">需按所选构图微调 sun_dir</option>
+            <option value="[0.4557, -0.7547, 0.4719]（左上 45° 暖天光，阴影投向右下，与白模一致）">已锁定左上 45° 主光 [0.4557, -0.7547, 0.4719]</option>
+            <option value="需微调 sun_dir">需微调 sun_dir</option>
           </select>
         </label>
         <button id="copyMdBtn" type="button" class="active">生成并复制评审结论 Markdown</button>
@@ -304,7 +382,7 @@
   </div>
 
   <script>
-    const CANDIDATES = [{"id": "r2_v2_backdrop_graded", "code": "R2 v2 修正定稿", "title": "听雨镇 2400×1400 修正定稿（西宅去重叠 + 南水渠水韵优化）", "img": "./painted-bg-review-assets/backdrop_graded_r2.png", "overlay": "./painted-bg-review-assets/ov_backdrop_graded_r2.png", "sha256": "cdaba03b75432ec6e22e0629b3c285437af8f9e01b397eb7f5b5836a443225f4", "metrics": "边缘均值 0.70px | P98 4.00px | 路界偏差 0.57px | 门洞敞开: 是 | 街面明度 128.6/255", "facts": "解除西侧双宅/牌坊/临水三宅屋檐重叠，重绘全宽 2400px 南水渠苍碧水面、灯影倒影与纤细工笔水纹。", "issues": "自动对齐与门洞检查全部通过（0 项失败），请复核最左侧房屋间距与南水渠水面表现。"}, {"id": "r2_v2_backdrop_master", "code": "R2 v2 未调色母版", "title": "听雨镇 2400×1400 多频段融合母版（未套 LUT）", "img": "./painted-bg-review-assets/backdrop_master.png", "overlay": "./painted-bg-review-assets/ov_backdrop_master.png", "sha256": "cbae0cb8c3e2f614208b43e223cdf84930645483ef986b9ad0efa175496721c4", "metrics": "2400×1400 RGB PNG（LUT 前母版留档）", "facts": "多频段融合与水体色相统调母版，归档于 final_src/backdrop_master.png。", "issues": "对照参考项。"}, {"id": "r1_composition_01", "code": "R1 已选底稿", "title": "R1 审定整镇构图底稿 (composition_01)", "img": "./painted-bg-review-assets/composition_01.png", "overlay": "./painted-bg-review-assets/ov_composition_01.png", "sha256": "6074196b42a4a9cb8050dd9d1aed79f24803c83a2b180c633a5daaac61f3f7ad", "metrics": "边缘均值 0.92px | P98 5.79px | 路界偏差 1.34px", "facts": "R1 基线对照项。", "issues": "R1 基线对照项。"}];
+    const CANDIDATES = [{"id": "backdrop_r3_v2", "code": "R3.2 定稿底图", "title": "听雨镇 2400×1400 局部补画与宋明矿物 LUT 定稿 (backdrop.png)", "img": "./painted-bg-review-assets/backdrop.png", "overlay": "./painted-bg-review-assets/ov_backdrop.png", "sha256": "514fbac34db7c0d22a923c191293a64bbe7d5d5af37c4d87311287cd2e9ea3b6", "metrics": "边缘均值 0.86 px (≤4) | P98 5.00 px (≤12) | 路界偏差 0.68 px (≤6) | 门洞敞开: 是", "facts": "基于已签收 R2 母版局部补画 6 处分块（零重绘全镇，保留原对齐结构），叠加雨后青石街微反光、边缘远山雨雾与宋明矿物 LUT (sat_scale=0.88)。", "issues": "全数通过投影、对齐、遮挡、角色进画融合与包体门禁；待审核人复审打分。"}, {"id": "backdrop_r2_base", "code": "R2 签收基准", "title": "上一阶段 R2 已签收底图对照 (backdrop_graded_r2.png)", "img": "./painted-bg-review-assets/backdrop_graded_r2.png", "overlay": "./painted-bg-review-assets/ov_backdrop_graded_r2.png", "sha256": "cdaba03b75432ec6e22e0629b3c285437af8f9e01b397eb7f5b5836a443225f4", "metrics": "R2 已签收 (4 / 5 / 4 / 5 / N/A / 4)", "facts": "供与 R3.2 局部补画版前后滑动对比（观察 6 栋民居差异化、外圈菜畦土地庙、石拱桥拱券、院内工笔丹炉柜台与不透明古碑）。", "issues": "历史已签收版本对照"}];
     let activeIdx = 0;
     let showOverlay = false;
     let nativeZoom = false;
@@ -427,7 +505,7 @@
     document.getElementById('copyMdBtn').onclick = async () => {
       const rows = document.querySelectorAll('tbody tr');
       const lines = [
-        '### R2 v2 局部修正定稿复核 评审结论',
+        '### R3 角色进画与局部补画复审 评审结论',
         '- **选定构图稿**：' + document.getElementById('pickSelect').value,
         '- **确认主光方向 sun_dir**：' + document.getElementById('sunSelect').value,
         '',
@@ -450,57 +528,6 @@
         document.getElementById('copyHint').textContent = '已生成在下方文本框，请手动复制';
       }
     };
-
-
-    const R3_SCENES = [
-      { left: "./painted-bg-review-assets/r3_01_yaolu_entrance_legacy.png", right: "./painted-bg-review-assets/r3_01_yaolu_entrance_painted.png", title: "R3-01 药庐门口 (1180, 700)" },
-      { left: "./painted-bg-review-assets/r3_02_yaolu_courtyard_legacy.png", right: "./painted-bg-review-assets/r3_02_yaolu_courtyard_painted.png", title: "R3-02 药庐外院 (1360, 600)" },
-      { left: "./painted-bg-review-assets/r3_03_canal_bridge_legacy.png", right: "./painted-bg-review-assets/r3_03_canal_bridge_painted.png", title: "R3-03 南岸石拱桥 (1240, 860)" },
-      { left: "./painted-bg-review-assets/r3_01_yaolu_entrance_legacy.png", right: "./painted-bg-review-assets/r3_04_archway_silhouette_painted.png", title: "R3-04 门楼穿门青灰剪影 (1180, 700)" }
-    ];
-    const r3SceneSelect = document.getElementById("r3SceneSelect");
-    const r3CompareInner = document.getElementById("r3CompareInner");
-    const r3LeftImg = document.getElementById("r3LeftImg");
-    const r3RightImg = document.getElementById("r3RightImg");
-    const r3ClipLeft = document.getElementById("r3ClipLeft");
-    const r3DividerLine = document.getElementById("r3DividerLine");
-    const r3SplitRange = document.getElementById("r3SplitRange");
-    const r3SplitVal = document.getElementById("r3SplitVal");
-    const r3RightTag = document.getElementById("r3RightTag");
-    function syncR3LeftWidth() {
-      r3LeftImg.style.width = r3CompareInner.clientWidth + "px";
-      r3LeftImg.style.height = r3CompareInner.clientHeight + "px";
-    }
-    function setR3Split(pct) {
-      const v = Math.max(0, Math.min(100, Number(pct)));
-      r3SplitRange.value = v;
-      r3SplitVal.textContent = v + "%";
-      r3ClipLeft.style.width = v + "%";
-      r3DividerLine.style.left = v + "%";
-      syncR3LeftWidth();
-    }
-    r3SceneSelect.onchange = () => {
-      const s = R3_SCENES[Number(r3SceneSelect.value) || 0];
-      r3LeftImg.src = s.left;
-      r3RightImg.src = s.right;
-      r3RightTag.textContent = "右侧：" + s.title + " · 手绘合成 (1920×1080)";
-      setTimeout(syncR3LeftWidth, 30);
-    };
-    r3SplitRange.oninput = (e) => setR3Split(e.target.value);
-    let r3Dragging = false;
-    r3CompareInner.addEventListener("pointerdown", (e) => {
-      r3Dragging = true;
-      const rect = r3CompareInner.getBoundingClientRect();
-      setR3Split(Math.round(((e.clientX - rect.left) / rect.width) * 100));
-    });
-    window.addEventListener("pointermove", (e) => {
-      if (!r3Dragging) return;
-      const rect = r3CompareInner.getBoundingClientRect();
-      setR3Split(Math.round(((e.clientX - rect.left) / rect.width) * 100));
-    });
-    window.addEventListener("pointerup", () => { r3Dragging = false; });
-    window.addEventListener("resize", syncR3LeftWidth);
-    setTimeout(() => setR3Split(50), 80);
 
     if (CANDIDATES.length) selectCandidate(0);
     setTimeout(() => setSplit(50), 50);
