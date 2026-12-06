@@ -2428,9 +2428,12 @@ func _draw_env_ground_fx() -> void:
 	# 1. 绘制脱战走近交互器物与城镇 NPC 时的原位脚下青玉/古铜灵韵唤醒阵环（零污染 hover_outline.gdshader！）
 	if InputRouter.current_mode == InputRouter.MODE_WORLD_COMBAT and not _combat_ctrl.in_combat:
 		var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
+		var pb_fx_on: bool = (_stage_3d != null and _stage_3d.has_method("is_painted_backdrop_active") and bool(_stage_3d.call("is_painted_backdrop_active")))
 		for inter: Dictionary in _interactables:
 			var rad: float = float(inter.get("radius", 0.0))
 			if rad <= 0.0 or str(inter.get("title", "")) == "":
+				continue
+			if pb_fx_on and str(inter.get("id", "")) != "injured_beast":
 				continue
 			var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
 			var di: float = _interact_distance_to(ctrl_pos, ipos)
