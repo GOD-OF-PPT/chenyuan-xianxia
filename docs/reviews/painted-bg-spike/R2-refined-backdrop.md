@@ -32,9 +32,9 @@
 
 ---
 
-## 3. 五项听雨镇 Tripo 交互物运行时 `.glb` 定尺与 `LOD0/LOD1` 派生（已完成）
+## 3. 五项听雨镇 Tripo 交互物归档说明（R3.1 P0-2a 更新）
 
-- `prop_peddler_stall.glb`（`3740/1196` tris，`465 KB`）、`prop_yaolu_counter.glb`（`3128/1137` tris，`402 KB`）、`prop_discarded_pill_basket.glb`（`2359/458` tris，`361 KB`）、`prop_spirit_herb_node.glb`（`2188/766` tris，`385 KB`）、`prop_corrupt_sludge_barrel.glb`（`2208/780` tris，`308 KB`），合计 **`1.877 MB`**，Godot `--import` 零报错，`manifest_guard.py --check` `383` 项全过。
+- 依据 R3 阶段审查 `P0-2a` 决定：PR #55 的 5 项静止交互物（散修地摊、药肆木柜、弃置药篓、青木灵叶丛、腐毒药渣桶）原始模型与多视角渲染图仅保留在 `assets_src/tripo-batch-tingyu-interactables/` 作为 R3.2 局部重画（inpaint）结构参考，运行时 `.glb` 已从 `project/assets/models/world/` 与 `docs/asset-manifest.json` 移除，由手绘底图与遮罩边缘高亮统一呈现。
 
 ---
 

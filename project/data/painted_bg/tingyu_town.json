@@ -61,15 +61,15 @@
         "FolkHouse_NW1"
       ],
       "mask": "masks/folk_house_nw_1.png",
-      "mask_top_py": 127,
+      "mask_top_py": 95,
       "baseline_px": [
         [
-          256,
-          478
+          257,
+          473.5
         ],
         [
-          620,
-          478
+          619,
+          473.5
         ]
       ]
     },
@@ -84,12 +84,12 @@
       "mask_top_py": 449,
       "baseline_px": [
         [
-          128,
-          775
+          162,
+          773.5
         ],
         [
-          456,
-          775
+          489,
+          773.5
         ]
       ]
     },
@@ -101,15 +101,15 @@
         "FolkHouse_SW1"
       ],
       "mask": "masks/folk_house_sw_1.png",
-      "mask_top_py": 893,
+      "mask_top_py": 905,
       "baseline_px": [
         [
-          72.5,
-          1228
+          82.5,
+          1234
         ],
         [
-          399.5,
-          1228
+          389.5,
+          1234
         ]
       ]
     },
@@ -121,15 +121,15 @@
         "FolkHouse_SW2"
       ],
       "mask": "masks/folk_house_sw_2.png",
-      "mask_top_py": 930,
+      "mask_top_py": 893,
       "baseline_px": [
         [
-          419,
-          1272
+          424.5,
+          1271
         ],
         [
-          757,
-          1272
+          751.5,
+          1271
         ]
       ]
     },
@@ -141,15 +141,15 @@
         "FolkHouse_SW3"
       ],
       "mask": "masks/folk_house_sw_3.png",
-      "mask_top_py": 974,
+      "mask_top_py": 992,
       "baseline_px": [
         [
-          768.5,
-          1314
+          725,
+          1311
         ],
         [
-          1103.5,
-          1314
+          1110,
+          1311
         ]
       ]
     },
@@ -161,35 +161,15 @@
         "FolkHouse_SE"
       ],
       "mask": "masks/folk_house_se.png",
-      "mask_top_py": 886,
+      "mask_top_py": 897,
       "baseline_px": [
         [
-          1683,
-          1269.5
+          1688,
+          1269
         ],
         [
-          2101,
-          1269.5
-        ]
-      ]
-    },
-    {
-      "id": "entry_paifang",
-      "category": "gatehouse",
-      "proxy": "mesh",
-      "node_names": [
-        "TingyuEntryPaifang"
-      ],
-      "mask": "masks/entry_paifang.png",
-      "mask_top_py": 592,
-      "baseline_px": [
-        [
-          49,
-          921
-        ],
-        [
-          147,
-          921
+          2122.5,
+          1269
         ]
       ]
     },
@@ -210,6 +190,46 @@
         [
           780.5,
           711
+        ]
+      ]
+    },
+    {
+      "id": "wayside_earth_shrine",
+      "category": "building",
+      "proxy": "card",
+      "node_names": [
+        "WaysideEarthShrine3D"
+      ],
+      "mask": "masks/wayside_earth_shrine.png",
+      "mask_top_py": 170,
+      "baseline_px": [
+        [
+          1895,
+          355
+        ],
+        [
+          2065,
+          355
+        ]
+      ]
+    },
+    {
+      "id": "north_exit_signpost",
+      "category": "prop",
+      "proxy": "mesh",
+      "node_names": [
+        "NorthExitSignpost3D"
+      ],
+      "mask": "masks/north_exit_signpost.png",
+      "mask_top_py": 359,
+      "baseline_px": [
+        [
+          2141.5,
+          493.5
+        ],
+        [
+          2218.5,
+          493.5
         ]
       ]
     },
@@ -298,7 +318,7 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@21"
+        "@MeshInstance3D@14"
       ],
       "mask": "masks/yaolu_wall_0.png",
       "mask_top_py": 442,
@@ -318,7 +338,7 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@22"
+        "@MeshInstance3D@15"
       ],
       "mask": "masks/yaolu_wall_1.png",
       "mask_top_py": 508,
@@ -358,10 +378,10 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@32"
+        "@MeshInstance3D@25"
       ],
       "mask": "masks/yaolu_wall_2.png",
-      "mask_top_py": 650,
+      "mask_top_py": 651,
       "baseline_px": [
         [
           1178,
@@ -378,7 +398,7 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@33"
+        "@MeshInstance3D@26"
       ],
       "mask": "masks/yaolu_wall_3.png",
       "mask_top_py": 497,
@@ -398,10 +418,10 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@34"
+        "@MeshInstance3D@27"
       ],
       "mask": "masks/yaolu_wall_4.png",
-      "mask_top_py": 464,
+      "mask_top_py": 465,
       "baseline_px": [
         [
           1515.5,
@@ -481,7 +501,7 @@
         "TownBamboo_1"
       ],
       "mask": "masks/town_bamboo_1.png",
-      "mask_top_py": 916,
+      "mask_top_py": 914,
       "baseline_px": [
         [
           -7,
@@ -501,7 +521,7 @@
         "TownBamboo_2"
       ],
       "mask": "masks/town_bamboo_2.png",
-      "mask_top_py": 64,
+      "mask_top_py": 77,
       "baseline_px": [
         [
           864,
@@ -521,7 +541,7 @@
         "TownBamboo_3"
       ],
       "mask": "masks/town_bamboo_3.png",
-      "mask_top_py": 140,
+      "mask_top_py": 139,
       "baseline_px": [
         [
           1621,
@@ -561,7 +581,7 @@
         "TownBamboo_5"
       ],
       "mask": "masks/town_bamboo_5.png",
-      "mask_top_py": 883,
+      "mask_top_py": 884,
       "baseline_px": [
         [
           2104.5,
@@ -581,7 +601,7 @@
         "TownBamboo_6"
       ],
       "mask": "masks/town_bamboo_6.png",
-      "mask_top_py": 817,
+      "mask_top_py": 811,
       "baseline_px": [
         [
           1412,
@@ -621,7 +641,7 @@
         "TownGardenRock1"
       ],
       "mask": "masks/town_garden_rock_1.png",
-      "mask_top_py": 1141,
+      "mask_top_py": 1140,
       "baseline_px": [
         [
           1132,
@@ -672,6 +692,60 @@
           1025.5
         ]
       ]
+    },
+    {
+      "id": "painted_yaolu_alchemy",
+      "category": "painted_interactable",
+      "proxy": "card",
+      "node_names": [],
+      "mask": "masks/interact_yaolu_alchemy.png",
+      "mask_top_py": 563,
+      "baseline_px": [
+        [
+          1362,
+          634
+        ],
+        [
+          1448,
+          634
+        ]
+      ]
+    },
+    {
+      "id": "painted_yaolu_shop",
+      "category": "painted_interactable",
+      "proxy": "card",
+      "node_names": [],
+      "mask": "masks/interact_yaolu_shop.png",
+      "mask_top_py": 570,
+      "baseline_px": [
+        [
+          1184,
+          632
+        ],
+        [
+          1280,
+          632
+        ]
+      ]
+    },
+    {
+      "id": "painted_stele_tingyu_gate",
+      "category": "painted_interactable",
+      "proxy": "card",
+      "node_names": [],
+      "mask": "masks/interact_stele_tingyu_gate.png",
+      "mask_top_py": 632,
+      "baseline_px": [
+        [
+          1862,
+          764
+        ],
+        [
+          1932,
+          764
+        ]
+      ]
     }
   ],
   "overlays": [
@@ -683,16 +757,95 @@
       "type": "flicker",
       "mask": "masks/lanterns.png",
       "light_ids": [
-        "lantern_01",
-        "lantern_02",
-        "lantern_03",
-        "lantern_04",
+        "tea_pavilion_lantern",
+        "yaolu_gate_lantern",
+        "yaolu_hall_lantern",
         "cauldron_fire_01"
       ]
     },
     {
       "type": "sway",
       "mask": "masks/canopy.png"
+    }
+  ],
+  "interact_lut": "masks/interact_id_lut.png",
+  "interactables": [
+    {
+      "id": "peddler_stall",
+      "index": 1,
+      "mask": "masks/interact_peddler_stall.png",
+      "bbox_px": [
+        786,
+        862,
+        922,
+        954
+      ]
+    },
+    {
+      "id": "yaolu_alchemy",
+      "index": 2,
+      "mask": "masks/interact_yaolu_alchemy.png",
+      "bbox_px": [
+        1354,
+        528,
+        1456,
+        652
+      ]
+    },
+    {
+      "id": "yaolu_shop",
+      "index": 3,
+      "mask": "masks/interact_yaolu_shop.png",
+      "bbox_px": [
+        1178,
+        558,
+        1286,
+        646
+      ]
+    },
+    {
+      "id": "yaolu_discarded_pill",
+      "index": 4,
+      "mask": "masks/interact_yaolu_discarded_pill.png",
+      "bbox_px": [
+        1534,
+        516,
+        1610,
+        584
+      ]
+    },
+    {
+      "id": "herb_town_1",
+      "index": 5,
+      "mask": "masks/interact_herb_town_1.png",
+      "bbox_px": [
+        1488,
+        952,
+        1564,
+        1022
+      ]
+    },
+    {
+      "id": "town_alley_culprit",
+      "index": 6,
+      "mask": "masks/interact_town_alley_culprit.png",
+      "bbox_px": [
+        1574,
+        1038,
+        1666,
+        1120
+      ]
+    },
+    {
+      "id": "stele_tingyu_gate",
+      "index": 7,
+      "mask": "masks/interact_stele_tingyu_gate.png",
+      "bbox_px": [
+        1856,
+        594,
+        1938,
+        780
+      ]
     }
   ]
 }

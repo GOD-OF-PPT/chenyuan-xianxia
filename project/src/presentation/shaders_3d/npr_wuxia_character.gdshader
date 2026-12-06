@@ -187,7 +187,7 @@ void fragment() {
 		}
 		float lum0 = max(dot(s_col, vec3(0.299, 0.587, 0.114)), 0.001);
 		float non_hair = 1.0 - hair_mask * 0.88;
-		float lum_mapped = clamp(0.408 + (lum0 - 0.38) * 0.11, 0.402, 0.442);
+		float lum_mapped = clamp(0.386 + (lum0 - 0.38) * 0.06, 0.382, 0.406);
 		float lum_target = mix(lum0, lum_mapped, non_hair * 0.94);
 		s_col *= (lum_target / lum0);
 

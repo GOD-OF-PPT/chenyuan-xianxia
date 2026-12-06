@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dh5jxhkf44de5"
-path="res://.godot/imported/entry_paifang.png-abd3850c9efad02078aa60c39183b703.ctex"
+uid="uid://doaogcjwildx5"
+path="res://.godot/imported/interact_herb_town_1.png-8ac88a7d73c104579b87732f0d9be9ab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/painted_bg/tingyu_town/masks/entry_paifang.png"
-dest_files=["res://.godot/imported/entry_paifang.png-abd3850c9efad02078aa60c39183b703.ctex"]
+source_file="res://assets/painted_bg/tingyu_town/masks/interact_herb_town_1.png"
+dest_files=["res://.godot/imported/interact_herb_town_1.png-8ac88a7d73c104579b87732f0d9be9ab.ctex"]
 
 [params]
 
@@ -20,7 +20,7 @@ compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
-compress/channel_pack=1
+compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
@@ -31,4 +31,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

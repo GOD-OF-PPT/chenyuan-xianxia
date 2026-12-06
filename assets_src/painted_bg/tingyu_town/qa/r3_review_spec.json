@@ -1,0 +1,97 @@
+{
+  "header_note": "R3.1（墨线/色带/LUT/椭圆投影/静止交互物高亮）+ R3.2（6栋差异化民居、菜畦田埂、土地庙、路牌、石拱桥拱券倒影、不透明古碑、湿石板微反光）复审包",
+  "candidates": [
+    {
+      "id": "backdrop_r3_v2",
+      "code": "R3.2 定稿底图",
+      "title": "听雨镇 2400×1400 局部补画与宋明矿物 LUT 定稿 (backdrop.png)",
+      "path": "project/assets/painted_bg/tingyu_town/backdrop.png",
+      "overlay_path": "assets_src/painted_bg/tingyu_town/qa/r3_alignment_overlay.png",
+      "metrics": "边缘均值 0.86 px (≤4) | P98 5.00 px (≤12) | 路界偏差 0.68 px (≤6) | 门洞敞开: 是",
+      "facts": "基于已签收 R2 母版局部补画 6 处分块（零重绘全镇，保留原对齐结构），叠加雨后青石街微反光、边缘远山雨雾与宋明矿物 LUT (sat_scale=0.88)。",
+      "issues": "全数通过投影、对齐、遮挡、角色进画融合与包体门禁；待审核人复审打分。"
+    },
+    {
+      "id": "backdrop_r2_base",
+      "code": "R2 签收基准",
+      "title": "上一阶段 R2 已签收底图对照 (backdrop_graded_r2.png)",
+      "path": "assets_src/painted_bg/tingyu_town/final_src/backdrop_graded_r2.png",
+      "overlay_path": "assets_src/painted_bg/tingyu_town/final_src/r2_alignment_overlay.png",
+      "metrics": "R2 已签收 (4 / 5 / 4 / 5 / N/A / 4)",
+      "facts": "供与 R3.2 局部补画版前后滑动对比（观察 6 栋民居差异化、外圈菜畦土地庙、石拱桥拱券、院内工笔丹炉柜台与不透明古碑）。",
+      "issues": "历史已签收版本对照"
+    }
+  ],
+  "r3_pairs": [
+    {
+      "code": "R3-01",
+      "title": "药庐门口主审机位 Camera2D(1180, 700)",
+      "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_01_yaolu_entrance_painted.png",
+      "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_01_yaolu_entrance_legacy.png",
+      "metrics": "躯干/地面比：顾 0.757 / 沈 0.847 / 裴 0.830 ∈ [0.60, 0.85] | 饱和度偏差 3.3%–6.3% ≤ 20%",
+      "notes": "核验三名主角与街面 NPC 的 1.35px 深灰褐墨线、3 阶工笔色带、宋明 LUT 融合、沿 sun_dir 斜向椭圆投影，以及散修地摊、无点灯差异化民居与湿石板微反光。"
+    },
+    {
+      "code": "R3-02",
+      "title": "药庐外院丹炉与药肆柜台机位 Camera2D(1360, 600)",
+      "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_02_yaolu_courtyard_painted.png",
+      "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_02_yaolu_courtyard_legacy.png",
+      "metrics": "院内顾长青躯干/地面比 0.660 ∈ [0.60, 0.85] | 饱和度偏差 8.3% ≤ 20%",
+      "notes": "核验 P0-2a 静止交互物工笔入画：院内三足青铜丹炉（炉口暖炭火光）、药肆木柜、弃置废丹药篓均已画入底图并隐藏 3D 网格，消除异质模型混杂。"
+    },
+    {
+      "code": "R3-03",
+      "title": "南岸石拱桥与沿河差异化民居 Camera2D(1240, 860)",
+      "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_03_canal_bridge_painted.png",
+      "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_03_canal_bridge_legacy.png",
+      "metrics": "跨桥鞋底高度同步最大误差 0.000 m | 鞋底最低高度 +0.006 m",
+      "notes": "核验 P1-4 南北向石拱桥拱券侧面与水面半圆拱洞倒影，以及南岸三栋不同形制民居（晾衣竿、竹篱、水缸、柴垛、晒匾，白天熄灯）。"
+    },
+    {
+      "code": "R3-04",
+      "title": "药庐门楼穿门双视口遮挡剪影 Camera2D(1180, 700)",
+      "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_04_archway_silhouette_painted.png",
+      "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_04_archway_silhouette_legacy.png",
+      "metrics": "门洞可见比 0.163 | 被挡剪影像素 149 px | 合成差值 33.46/255",
+      "notes": "核验角色穿过木构门楼门洞时，被飞檐遮挡部位实时呈现半透明青灰单色剪影，未遮挡部位保持清晰墨线与色带。"
+    },
+    {
+      "code": "R3-05",
+      "title": "东北出口、土地庙、指路牌与不透明引灵古碑 Camera2D(1440, 540)",
+      "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_05_north_exit_painted.png",
+      "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_05_north_exit_legacy.png",
+      "metrics": "P0-2a 引灵石碑零青光全息 | P1-2 东北外圈空地填充完成",
+      "notes": "核验东北外圈菜畦、稻田田埂、竹篱小径、路边土地庙、青岚山口木路牌、远景雨雾，以及路旁不透明青苔篆刻引灵石碑（无青色发光全息感）。"
+    },
+    {
+      "code": "R3-06",
+      "title": "东侧田埂、石敢当、东南民居与暗巷药渣桶 Camera2D(1440, 820)",
+      "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_06_east_fields_painted.png",
+      "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_06_east_fields_legacy.png",
+      "metrics": "东侧外圈田埂/石敢当 + 青木灵叶丛 + 暗巷倾倒药渣桶入画",
+      "notes": "核验东侧梯田菜畦、石敢当、歇山顶东南民居（白天无亮灯、水面无橘灯倒影）、青木灵叶丛与暗巷倾倒药渣木桶。"
+    }
+  ],
+  "closeups": [
+    {
+      "title": "2× 放大① · 三名主角与街面 NPC 墨线 / 色带 / 宋明 LUT / 斜向椭圆投影",
+      "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_01_party_trio_2x.png",
+      "notes": "整数 2× 放大：展示 1.35px 深灰褐反向外壳墨线、2–3 阶工笔色带、宋明矿物 LUT 统调及沿 sun_dir 投射的羽化椭圆暗影。"
+    },
+    {
+      "title": "2× 放大② · 静止交互物入画与悬停 / 靠近 / Alt 矿物描边高亮 (P0-2a)",
+      "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_02_interactables_highlight_2x.png",
+      "notes": "整数 2× 放大：丹炉（悬停）、药肆木柜（靠近）、弃置药篓（Alt）通过 interact_lut_tex 遮罩渲染温润矿物描边泛光。"
+    },
+    {
+      "title": "2× 放大③ · 南北向石拱桥拱券侧面与水面拱洞倒影 (P1-4)",
+      "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_03_arch_bridge_2x.png",
+      "notes": "整数 2× 放大：桥侧青石拱券、桥洞暗部与水面半圆倒影，顾长青立于桥面高度同步误差 0.000 m。"
+    },
+    {
+      "title": "2× 放大④ · 不透明青苔篆刻引灵古碑 (P0-2a 消除青光全息)",
+      "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_04_opaque_stele_2x.png",
+      "notes": "整数 2× 放大：引灵石碑改为实体青石碑面、碑座青苔与阴刻篆纹，无半透明青光及 2D 霓虹八卦圈。"
+    }
+  ]
+}
