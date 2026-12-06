@@ -138,10 +138,10 @@
   <div class="wrap">
     <header>
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-        <h1>《尘缘问道》手绘背景加 3D 角色验证 · R3 游戏内 1080p 合成静帧 审核台</h1>
+        <h1>《尘缘问道》手绘背景加 3D 角色验证 · R4 1080p 动态录像与 Go / No-Go 审核台</h1>
         <div>
           <span class="badge">R0 已确认：候选 04</span>
-          <span class="badge">R2 已签收 (4/5/4/5/N/A/4)</span> <span class="badge warn">当前节点：R3 游戏内 1080p 合成静帧审核</span>
+          <span class="badge">R2 已签收 (4/5/4/5/N/A/4)</span> <span class="badge">R3 已签收并修复角色实感/投影</span> <span class="badge warn">当前节点：R4 动态录像与 Go / No-Go 拍板</span>
         </div>
       </div>
       <div class="meta">
@@ -152,6 +152,35 @@
       </div>
     </header>
 
+
+
+    <section class="panel">
+      <h2>R4 · 游戏内 1080p 连续实机动态录像（14.0 秒：穿门楼剪影 → 进炼丹棚檐下 → 绕古樟树后 → 南行跨石拱桥）</h2>
+      <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden; background:#0d0f0e;">
+        <video controls autoplay loop muted playsinline style="width:100%; display:block; aspect-ratio:16/9;">
+          <source src="./painted-bg-review-assets/r4_tingyu_dynamic_1080p.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <div style="margin-top:10px; font-size:13px; color:var(--muted);">
+        <strong>R3 角色实感反馈闭环（已合入本录像与下方 R3 静帧）：</strong>
+        1) <code>npr_wuxia_character.gdshader</code> 改为 <code>cull_disabled</code> 消除斗笠/袖摆单面剔除镂空；
+        2) <code>alpha_mul &lt; 0.92</code> 消除环境 NPC 筛网噪点；
+        3) 恢复 4K ORM 暗部遮蔽与外缘墨线收边（AB-14 躯干/地面比 <code>0.844–0.988</code> ≥ 0.60）；
+        4) 地面代理接收角色与器物真实斜向阴影（投影误差维持 <code>1.048/255</code>）。
+        <br />注：本录像由软件 OpenGL (<code>llvmpipe</code>) 按固定物理步进逐帧编码；硬件 GPU 桌面端实时录屏与 WebGL 实机表现标记为<strong>未验证</strong>。
+        单区域实测净工时约 <code>6.5h</code>（<code>2.5h/屏</code>），第一章剩余两区域估算合计约 <code>3.0–3.5</code> 个工作日。
+      </div>
+      <div class="grid" style="margin-top:14px;">
+        <div class="card">
+          <img src="./painted-bg-review-assets/r3_actors_after_solidity_fix.jpg" alt="角色实感修正后 1:1 放大" style="aspect-ratio:12/5;" onclick="window.open(this.src, "_blank")" />
+          <div class="card-body"><div class="card-title"><span>修正后（1:1 局部放大）</span><span class="badge">当前版本</span></div><div>斗笠与衣袖无透底黑洞，ORM 衣褶暗部与青石板斜向角色投影完整。</div></div>
+        </div>
+        <div class="card">
+          <img src="./painted-bg-review-assets/r3_actors_before_solidity_fix.jpg" alt="角色实感修正前 1:1 放大" style="aspect-ratio:12/5;" onclick="window.open(this.src, "_blank")" />
+          <div class="card-body"><div class="card-title"><span>修正前（R3 初版 1:1 放大对照）</span><span class="badge warn">旧版对照</span></div><div>单面背面剔除导致斗笠透底，天光冲淡暗部且脚底缺少方向投影。</div></div>
+        </div>
+      </div>
+    </section>
 
     <section class="panel">
       <h2>0. R3 游戏内 1080p 合成静帧前后对比滑块（手绘背景 + 3D 角色/Tripo 交互物 vs 旧版 3D 同机位）</h2>
