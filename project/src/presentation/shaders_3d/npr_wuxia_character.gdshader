@@ -37,12 +37,13 @@ uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 uniform float alpha_mul : hint_range(0.0, 1.0) = 1.0;
 uniform float occlusion_tint : hint_range(0.0, 1.0) = 0.0;
 uniform bool painted_light_active = false;
+uniform bool debug_raw_albedo_unshaded = false;
 uniform vec3 painted_ambient_color = vec3(0.38, 0.54, 0.68);
 uniform vec3 painted_shadow_tint = vec3(0.42, 0.47, 0.52);
 uniform vec3 painted_local_light = vec3(1.0, 1.0, 1.0);
 uniform float painted_target_sat : hint_range(0.08, 0.55) = 0.24;
-uniform vec3 painted_garment_tint = vec3(1.0, 1.0, 1.0);
-uniform float painted_garment_blend : hint_range(0.0, 1.0) = 0.0;
+uniform float painted_exposure_gain : hint_range(0.5, 4.0) = 1.0;
+uniform float painted_exposure_shoulder : hint_range(0.0, 1.5) = 0.86;
 
 varying vec3 v_world_pos;
 varying vec3 v_head_rest_m;
@@ -63,17 +64,6 @@ vec3 linear_to_srgb_ch(vec3 c) {
 vec3 srgb_to_linear_ch(vec3 c) {
 	c = max(c, vec3(0.0));
 	return mix(c / 12.92, pow((c + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
-}
-
-// Exact GLSL equivalent of tools/build_step2_assets.py::apply_song_ming_lut(warmth=1.0, sat_scale=0.88)
-vec3 apply_song_ming_lut_srgb(vec3 srgb_in) {
-	float luma = dot(srgb_in, vec3(0.299, 0.587, 0.114));
-	vec3 sat_c = clamp(mix(vec3(luma), srgb_in, 0.88), vec3(0.0), vec3(1.0));
-	vec3 curved = clamp(vec3(0.03) + 0.94 * pow(max(sat_c, vec3(0.0001)), vec3(0.97)), vec3(0.0), vec3(1.0));
-	curved.r = clamp(curved.r * 1.01, 0.0, 1.0);
-	curved.g = clamp(curved.g * 1.00, 0.0, 1.0);
-	curved.b = clamp(curved.b * 0.97, 0.0, 1.0);
-	return curved;
 }
 
 vec3 apply_cotangent_normal(vec3 n_view, vec3 p_view, vec2 uv, vec2 ts_xy, float strength) {
@@ -159,7 +149,7 @@ void fragment() {
 	v_cloth_mask = clamp(teal_cloth_mask + linen_inner_mask, 0.0, 1.0);
 
 	vec3 col = raw_alb;
-	if (has_open_eyesocket) {
+	if (has_open_eyesocket && !debug_raw_albedo_unshaded) {
 		float lo_waterline = smoothstep(1.583, 1.588, v_head_rest_m.y) * (1.0 - smoothstep(1.594, 1.599, v_head_rest_m.y))
 			* smoothstep(0.084, 0.094, v_head_rest_m.z)
 			* smoothstep(0.012, 0.018, abs(v_head_rest_m.x)) * (1.0 - smoothstep(0.048, 0.056, abs(v_head_rest_m.x)));
@@ -168,13 +158,15 @@ void fragment() {
 			col = mix(col, vec3(0.46, 0.33, 0.28), dark_w * 0.88);
 		}
 	}
-	if (teal_cloth_mask > 0.01 && ink_celadon_grade > 0.01) {
-		float luma = dot(col, vec3(0.299, 0.587, 0.114));
-		vec3 song_ink_teal = mix(vec3(luma), col, 0.78) * vec3(0.89, 0.94, 0.96);
-		col = mix(col, song_ink_teal, teal_cloth_mask * ink_celadon_grade);
-	}
-	if (face_mask > 0.01) {
-		col = mix(col, pow(max(col, vec3(0.001)), vec3(1.05)) * vec3(0.98, 0.96, 0.95), face_mask * 0.45);
+	if (!painted_light_active) {
+		if (teal_cloth_mask > 0.01 && ink_celadon_grade > 0.01) {
+			float luma = dot(col, vec3(0.299, 0.587, 0.114));
+			vec3 song_ink_teal = mix(vec3(luma), col, 0.78) * vec3(0.89, 0.94, 0.96);
+			col = mix(col, song_ink_teal, teal_cloth_mask * ink_celadon_grade);
+		}
+		if (face_mask > 0.01) {
+			col = mix(col, pow(max(col, vec3(0.001)), vec3(1.05)) * vec3(0.98, 0.96, 0.95), face_mask * 0.45);
+		}
 	}
 
 	float rough = 0.78;
@@ -188,46 +180,17 @@ void fragment() {
 	}
 
 	if (painted_light_active) {
-		// TA-10 B.2: Smooth single-hue gongbi cloth calibration (zero per-texel chroma noise amplification!)
-		vec3 s_col = col;
-		float lum0 = max(dot(s_col, vec3(0.299, 0.587, 0.114)), 0.001);
-		float non_hair = 1.0 - hair_mask * 0.88;
-		float garment_mask = clamp(non_hair * (1.0 - v_skin_any_mask), 0.0, 1.0);
-
-		// Damp Tripo WebP baked chroma noise on garments (x0.24 <= 1.0, never >1.0) and map value to [0.60, 0.85] ground band
-		vec3 damped_alb = mix(vec3(lum0), s_col, 0.24);
-		float lum_mapped = clamp(0.394 + (lum0 - 0.36) * 0.065, 0.382, 0.412);
-		float lum_target = mix(lum0, lum_mapped, garment_mask * 0.95);
-		vec3 norm_alb = mix(s_col, damped_alb * (lum_target / lum0), garment_mask);
-
-		// Apply spatially-constant actor mineral garment tint (zero spatial gradient -> zero camo blotches)
-		vec3 uniform_cloth = vec3(lum_target) * painted_garment_tint;
-		s_col = mix(norm_alb, uniform_cloth, garment_mask * painted_garment_blend);
-
-		// Warm-ivory gongbi skin calibration (prevents both hot pink-orange overexposure and grey skin)
-		if (v_skin_any_mask > 0.05) {
-			float sk_lum = clamp(0.41 + (lum0 - 0.42) * 0.14, 0.37, 0.45);
-			vec3 ivory_skin = vec3(sk_lum) * vec3(1.10, 0.99, 0.88);
-			s_col = mix(s_col, ivory_skin, v_skin_any_mask * 0.86);
+		// TA-10 D1: Preserve 100% per-pixel raw_alb colors (face, hands, hair, white collar, belt, boots, garment)!
+		// NEVER overwrite with a flat character tint. ORM occlusion capped at <= 0.16 (<= 0.30) and excluded from toon steps.
+		if (debug_raw_albedo_unshaded) {
+			col = raw_alb;
+			tex_ao = 1.0;
+		} else {
+			float orm_gentle = mix(0.84, 1.0, tex_ao);
+			col = col * orm_gentle;
+			tex_ao = orm_gentle;
 		}
-
-		// Cap excessive saturation only (strictly sat_ratio <= 1.0, never amplify low-sat hemp/folds)
-		float smax = max(s_col.r, max(s_col.g, s_col.b));
-		float smin = min(s_col.r, min(s_col.g, s_col.b));
-		float s_sat = (smax - smin) / max(smax, 0.001);
-		float max_pre_sat = clamp(painted_target_sat * 1.95, 0.24, 0.48);
-		if (s_sat > max_pre_sat) {
-			float sl2 = dot(s_col, vec3(0.299, 0.587, 0.114));
-			s_col = mix(vec3(sl2), s_col, max_pre_sat / s_sat);
-		}
-
-		// TA-10 B.2: ORM occlusion capped strictly at <= 0.30 influence (0.22 max) and excluded from toon step thresholds
-		float orm_gentle = mix(0.78, 1.0, tex_ao);
-		col = s_col * orm_gentle;
-		tex_ao = orm_gentle;
-
-		float skin_or_hair = clamp(v_skin_any_mask + hair_mask, 0.0, 1.0);
-		rough = mix(0.80, 0.96, skin_or_hair);
+		rough = 0.86;
 		metal = 0.0;
 	} else {
 		rough = mix(rough, clamp(mix(0.62, rough, 0.45), 0.52, 0.74), face_mask);
@@ -252,7 +215,7 @@ void fragment() {
 			}
 		}
 	}
-	// TA-10 B.2: Painted mode uses pure vertex normal (n_geom) ONLY — normal_tex disabled so N·L bands stay smooth
+	// TA-10 B.2 / D1: Painted mode uses smooth vertex normal (n_geom) ONLY — normal_tex disabled so N·L bands stay smooth
 	vec3 n_out = n_geom;
 	if (!painted_light_active && has_normal_tex && normal_strength > 0.01) {
 		vec2 ts_xy = texture(normal_tex, UV).rg * 2.0 - 1.0;
@@ -271,20 +234,22 @@ void fragment() {
 		col = mix(col, vec3(0.34, 0.52, 0.54), occlusion_tint * 0.45);
 	}
 
-	float c_max_f = max(col.r, max(col.g, col.b));
-	float c_min_f = min(col.r, min(col.g, col.b));
-	float sat_f = (c_max_f - c_min_f) / max(c_max_f, 0.001);
-	if (sat_f > 0.78) {
-		float luma_f = dot(col, vec3(0.299, 0.587, 0.114));
-		col = mix(vec3(luma_f), col, 0.78 / sat_f);
+	if (!painted_light_active) {
+		float c_max_f = max(col.r, max(col.g, col.b));
+		float c_min_f = min(col.r, min(col.g, col.b));
+		float sat_f = (c_max_f - c_min_f) / max(c_max_f, 0.001);
+		if (sat_f > 0.78) {
+			float luma_f = dot(col, vec3(0.299, 0.587, 0.114));
+			col = mix(vec3(luma_f), col, 0.78 / sat_f);
+		}
 	}
 
 	NORMAL = n_out;
-	ALBEDO = clamp(col, vec3(0.014), vec3(0.89));
+	ALBEDO = painted_light_active ? clamp(col, vec3(0.0004), vec3(0.96)) : clamp(col, vec3(0.014), vec3(0.89));
 	ROUGHNESS = rough;
 	METALLIC = metal * 0.88;
 	v_specular = mix(mix(0.34, 0.24, face_mask), 0.18, v_cloth_mask * 0.8 + hair_mask * 0.6);
-	SPECULAR = painted_light_active ? 0.02 : v_specular;
+	SPECULAR = painted_light_active ? 0.0 : v_specular;
 	AO = tex_ao;
 	v_ao = tex_ao;
 
@@ -305,38 +270,47 @@ void light() {
 	float ndoth = max(dot(N, H), 0.0);
 
 	if (painted_light_active) {
-		float skin_or_hair_w = clamp((ROUGHNESS - 0.80) / 0.16, 0.0, 1.0);
-		float garment_w = 1.0 - skin_or_hair_w;
-		if (LIGHT_IS_DIRECTIONAL) {
+		if (debug_raw_albedo_unshaded) {
+			if (LIGHT_IS_DIRECTIONAL && world_l.y > 0.0) {
+				DIFFUSE_LIGHT = vec3(1.0);
+			}
+		} else if (LIGHT_IS_DIRECTIONAL) {
 			if (world_l.y > 0.0) {
-				// TA-10 B.2: Quantize ONLY vertex-normal N·L into 3 clean gongbi bands (no normal map, no ORM/albedo in threshold)
-				float band_mid = smoothstep(-0.18, -0.06, ndotl_raw);
-				float band_lit = smoothstep(0.24, 0.36, ndotl_raw);
+				// TA-10 D1: Exact per-pixel sRGB albedo * scalar exposure * scalar vertex-normal N·L toon ramp * scalar local_light
+				vec3 alb_srgb = linear_to_srgb_ch(ALBEDO);
+				float m0 = max(max(alb_srgb.r, alb_srgb.g), max(alb_srgb.b, 0.0001));
+				float k_exp = painted_exposure_gain;
+				float eff_gain = (k_exp >= 1.0)
+					? mix(1.0, k_exp, 1.0 - smoothstep(0.18, 0.54, m0))
+					: mix(0.92, k_exp, smoothstep(0.32, 0.76, m0));
+				vec3 base_srgb = alb_srgb * eff_gain;
 
-				// shadow_tint applies strictly to shadow band (band0), never to midtone/lit bands or dark albedo texels
-				float st_mean = max(0.15, (painted_shadow_tint.r + painted_shadow_tint.g + painted_shadow_tint.b) / 3.0);
-				vec3 cool_shd_hue = mix(vec3(1.0), clamp(painted_shadow_tint / st_mean, vec3(0.86), vec3(1.14)), 0.48);
-				vec3 band0_col = cool_shd_hue * 0.82;
-				vec3 band1_col = vec3(0.96);
-				vec3 band2_col = vec3(1.06);
+				// Scalar 3-band vertex-normal N·L toon ramp
+				float band_mid = smoothstep(-0.18, -0.05, ndotl_raw);
+				float band_lit = smoothstep(0.24, 0.38, ndotl_raw);
+				float toon_scalar = mix(mix(0.85, 0.99, band_mid), 1.07, band_lit);
+				float shadow_band_w = 1.0 - band_mid;
 
-				vec3 body_toon = mix(mix(band0_col, band1_col, band_mid), band2_col, band_lit);
+				float loc_scalar = clamp(dot(painted_local_light, vec3(0.299, 0.587, 0.114)), 0.78, 1.22);
+				vec3 lit_srgb = clamp(base_srgb * toon_scalar * loc_scalar, vec3(0.0), vec3(0.95));
 
-				float skin_step = smoothstep(-0.14, 0.08, ndotl_raw);
-				vec3 skin_toon = mix(cool_shd_hue * 0.86, vec3(1.02, 0.99, 0.95), skin_step);
-				vec3 toon_srgb_gain = mix(body_toon, skin_toon, skin_or_hair_w * 0.78);
+				// Mix shadow_tint ONLY on shadow band (band0) with weight 0.07 <= 0.30
+				float lit_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
+				float st_luma = max(0.05, dot(painted_shadow_tint, vec3(0.299, 0.587, 0.114)));
+				vec3 shd_tinted = clamp(painted_shadow_tint * (lit_luma / st_luma), vec3(0.0), vec3(0.95));
+				lit_srgb = mix(lit_srgb, shd_tinted, shadow_band_w * 0.07);
 
-				// Multiply back ALBEDO and run identical apply_song_ming_lut(sat_scale=0.88)
-				vec3 loc_mod = clamp(painted_local_light, vec3(0.74), vec3(1.25));
-				vec3 shaded_srgb = clamp(ALBEDO * toon_srgb_gain * loc_mod, vec3(0.02), vec3(0.92));
-				vec3 lut_srgb = apply_song_ming_lut_srgb(shaded_srgb);
-				DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, lut_srgb / max(ALBEDO, vec3(0.001)));
+				// Single-pass Song-Ming mineral saturation match (0.93x, zero black-lift fog, zero double LUT), then back to linear
+				float fin_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
+				vec3 fin_srgb = clamp(mix(vec3(fin_luma), lit_srgb, 0.93), vec3(0.0), vec3(0.95));
+				vec3 fin_linear = srgb_to_linear_ch(fin_srgb);
+				DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, fin_linear / max(ALBEDO, vec3(0.0004)));
 			}
 		} else {
 			float falloff = ATTENUATION * (0.30 + 0.70 * ndotl);
 			float pl_lum = dot(LIGHT_COLOR * (1.0 / PI), vec3(0.299, 0.587, 0.114));
 			vec3 calm_pl = mix(vec3(pl_lum), LIGHT_COLOR * (1.0 / PI), 0.30);
-			DIFFUSE_LIGHT += calm_pl * 0.018 * falloff * garment_w;
+			DIFFUSE_LIGHT += calm_pl * 0.015 * falloff;
 		}
 	} else {
 		vec3 key_light = LIGHT_COLOR * 0.62;

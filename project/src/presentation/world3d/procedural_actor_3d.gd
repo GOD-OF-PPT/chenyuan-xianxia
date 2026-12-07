@@ -307,32 +307,32 @@ func set_painted_zone_lighting(
 		cmat.set_shader_parameter("painted_ambient_color", Vector3(amb_col.r, amb_col.g, amb_col.b))
 		cmat.set_shader_parameter("painted_shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
 		cmat.set_shader_parameter("painted_target_sat", clampf(ref_sat, 0.14, 0.42))
-		var gtint := Vector3.ONE
-		var gblend: float = 0.0
+		var exp_gain: float = 1.05
+		var exp_shoulder: float = 0.85
 		match sprite_id:
 			"gu_changqing":
-				gtint = Vector3(0.75, 1.07, 1.32)
-				gblend = 0.86
+				exp_gain = 2.63
+				exp_shoulder = 0.88
 			"shen_qinghe":
-				gtint = Vector3(0.65, 1.05, 0.81)
-				gblend = 0.88
+				exp_gain = 1.04
+				exp_shoulder = 0.86
 			"pei_zhao":
-				gtint = Vector3(1.08, 0.92, 0.65)
-				gblend = 0.88
+				exp_gain = 0.72
+				exp_shoulder = 0.82
 			"npc_elder":
-				gtint = Vector3(1.10, 0.97, 0.82)
-				gblend = 0.82
+				exp_gain = 1.05
+				exp_shoulder = 0.82
 			"npc_peddler":
-				gtint = Vector3(0.95, 0.99, 1.03)
-				gblend = 0.86
+				exp_gain = 1.05
+				exp_shoulder = 0.84
 			"npc_steward_zhou":
-				gtint = Vector3(0.76, 0.97, 1.14)
-				gblend = 0.85
+				exp_gain = 2.15
+				exp_shoulder = 0.86
 			"enemy_rogue_cultivator":
-				gtint = Vector3(1.06, 0.99, 0.85)
-				gblend = 0.84
-		cmat.set_shader_parameter("painted_garment_tint", gtint)
-		cmat.set_shader_parameter("painted_garment_blend", gblend if active else 0.0)
+				exp_gain = 1.90
+				exp_shoulder = 0.86
+		cmat.set_shader_parameter("painted_exposure_gain", exp_gain if active else 1.0)
+		cmat.set_shader_parameter("painted_exposure_shoulder", exp_shoulder)
 	if omat != null:
 		omat.set_shader_parameter("painted_light_active", active)
 
@@ -348,6 +348,23 @@ func set_painted_zone_lighting(
 	if _sun_shadow_decal_root != null and is_instance_valid(_sun_shadow_decal_root):
 		_sun_shadow_decal_root.visible = active
 		_sun_shadow_decal_root.rotation.y = _painted_sun_yaw - rotation.y
+
+
+func set_debug_raw_albedo_unshaded(enabled: bool) -> void:
+	var cmat: ShaderMaterial = null
+	var omat: ShaderMaterial = null
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		cmat = tripo_rig.character_mat
+		omat = tripo_rig.outline_mat
+	elif quad_rig != null and is_instance_valid(quad_rig):
+		cmat = quad_rig.character_mat
+		omat = quad_rig.outline_mat
+	if cmat != null:
+		cmat.set_shader_parameter("debug_raw_albedo_unshaded", enabled)
+	if omat != null:
+		omat.set_shader_parameter("painted_light_active", _painted_light_active and not enabled)
+	if _sun_shadow_decal_root != null and is_instance_valid(_sun_shadow_decal_root):
+		_sun_shadow_decal_root.visible = _painted_light_active and not enabled
 
 
 func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
