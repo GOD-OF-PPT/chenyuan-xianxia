@@ -28,14 +28,52 @@ import cv2
 import numpy as np
 from PIL import Image
 
-# Authoritative 2D collision walls & obstacle circles from qinglan_world.gd (_assemble_tingyu_town)
-TINGYU_2D_WALL_SEGMENTS: list[tuple[tuple[float, float], tuple[float, float], float]] = [
+import re
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Fallback 2D collision wall segments if qinglan_world.gd is unavailable
+DEFAULT_TINGYU_2D_WALL_SEGMENTS: list[tuple[tuple[float, float], tuple[float, float], float]] = [
     ((916.0, 620.0), (1118.0, 518.0), 26.0),
     ((916.0, 620.0), (1080.0, 702.0), 26.0),
     ((1192.0, 758.0), (1336.0, 822.0), 26.0),
     ((1336.0, 822.0), (1742.0, 607.0), 26.0),
     ((1742.0, 607.0), (1532.0, 500.0), 26.0),
 ]
+
+
+def load_live_tingyu_2d_collisions() -> tuple[
+    list[tuple[tuple[float, float], tuple[float, float], float]],
+    list[tuple[float, float, float]],
+]:
+    """Parse live _assemble_tingyu_town() 2D wall segments & building collision circles from qinglan_world.gd."""
+    gd_path = REPO_ROOT / "project" / "src" / "presentation" / "world" / "qinglan_world.gd"
+    if not gd_path.exists():
+        return list(DEFAULT_TINGYU_2D_WALL_SEGMENTS), []
+    text = gd_path.read_text(encoding="utf-8")
+    m_start = re.search(r"func\s+_assemble_tingyu_town\s*\(", text)
+    if not m_start:
+        return list(DEFAULT_TINGYU_2D_WALL_SEGMENTS), []
+    sub = text[m_start.end():]
+    m_end = re.search(r"\nfunc\s+", sub)
+    body = sub[: m_end.start()] if m_end else sub
+
+    segs: list[tuple[tuple[float, float], tuple[float, float], float]] = []
+    for m in re.finditer(
+        r"_append_wall_segment_obstacles\(\s*Vector2\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*,\s*Vector2\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*,\s*([-\d.]+)",
+        body,
+    ):
+        segs.append(((float(m.group(1)), float(m.group(2))), (float(m.group(3)), float(m.group(4))), float(m.group(5))))
+
+    circles: list[tuple[float, float, float]] = []
+    for m in re.finditer(
+        r'_add_ysort_structure\(\s*"([^"]+)"\s*,\s*Vector2\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*,\s*([-\d.]+)',
+        body,
+    ):
+        rpath, bx, by, cr = m.group(1), float(m.group(2)), float(m.group(3)), float(m.group(4))
+        if cr > 1.0 and any(k in rpath for k in ("folk", "pavilion", "hall")):
+            circles.append((bx, by - 24.0, cr))
+    return (segs if segs else list(DEFAULT_TINGYU_2D_WALL_SEGMENTS)), circles
 
 # Yaolu Timber Gatehouse open passage center in 2D map pixels: between (1080, 702) and (1192, 758) -> midpoint (1136, 730)
 YAOLU_GATE_OPENING_BOX_PX = (1120, 718, 1152, 746)
@@ -77,25 +115,22 @@ def evaluate_alignment(
     # Distance (in pixels) from any pixel to nearest painted edge
     dist_to_painted = cv2.distanceTransform(np.where(painted_edges > 0, 0, 255).astype(np.uint8), cv2.DIST_L2, 5)
 
-    id_code = (
-        (id_rgb[:, :, 0].astype(np.int32) << 16)
-        | (id_rgb[:, :, 1].astype(np.int32) << 8)
-        | (id_rgb[:, :, 2].astype(np.int32))
-    )
-
     per_object: list[dict[str, Any]] = []
     all_key_dists: list[np.ndarray] = []
     worst_p98: float = 0.0
 
     kernel3 = np.ones((3, 3), np.uint8)
     id_i16 = id_rgb.astype(np.int16)
+    wb_struct_mask = np.zeros((h, w), dtype=np.uint8)
     for obj in legend.get("objects", []):
         oid = obj["object_id"]
         cat = obj.get("category", "")
-        if cat not in KEY_OCCLUDER_CATEGORIES:
-            continue
         tgt = np.array(obj["id_rgb"], dtype=np.int16)[None, None, :]
         mask = (np.max(np.abs(id_i16 - tgt), axis=2) <= 2).astype(np.uint8)
+        if cat in {"building", "wall", "gatehouse", "pavilion"}:
+            wb_struct_mask = np.maximum(wb_struct_mask, mask)
+        if cat not in KEY_OCCLUDER_CATEGORIES:
+            continue
         px_cnt = int(mask.sum())
         if px_cnt < 120:
             continue
@@ -130,13 +165,22 @@ def evaluate_alignment(
         global_mean = 999.0
         global_p98 = 999.0
 
-    # Walkable collision wall boundary deviation against painted edges
+    # Live 2D collision walls & building circles from qinglan_world.gd vs whitebox building/wall masks
+    live_segs, live_circles = load_live_tingyu_2d_collisions()
     wall_mask = np.zeros((h, w), dtype=np.uint8)
-    for (x0, y0), (x1, y1), rad in TINGYU_2D_WALL_SEGMENTS:
-        cv2.line(wall_mask, (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1))), 255, int(round(rad * 2)))
+    wall_center_mask = np.zeros((h, w), dtype=np.uint8)
+    for (x0, y0), (x1, y1), rad in live_segs:
+        p0 = (int(round(x0)), int(round(y0)))
+        p1 = (int(round(x1)), int(round(y1)))
+        cv2.line(wall_mask, p0, p1, 255, int(round(rad * 2)))
+        cv2.line(wall_center_mask, p0, p1, 255, 3)
+    for cx, cy, cr in live_circles:
+        pc = (int(round(cx)), int(round(cy)))
+        cv2.circle(wall_mask, pc, int(round(cr)), 255, -1)
+        cv2.circle(wall_center_mask, pc, 4, 255, -1)
     wall_boundary = (cv2.dilate(wall_mask, kernel3, 1) - cv2.erode(wall_mask, kernel3, 1)) > 0
-    # Compare 2D collision wall footprint boundary to whitebox+painted edges
-    wb_dist = cv2.distanceTransform(np.where(wb_edges > 0, 0, 255).astype(np.uint8), cv2.DIST_L2, 5)
+
+    dist_to_wb_struct = cv2.distanceTransform(np.where(wb_struct_mask > 0, 0, 255).astype(np.uint8), cv2.DIST_L2, 5)
     # Measure painted edge alignment along whitebox road/wall curb edges
     ground_mask = np.zeros((h, w), dtype=np.uint8)
     for obj in legend.get("objects", []):
@@ -151,7 +195,8 @@ def evaluate_alignment(
     walk_boundary[:, :4] = False
     walk_boundary[:, -4:] = False
     walk_dev_px = float(np.mean(dist_to_painted[walk_boundary])) if np.any(walk_boundary) else 999.0
-    col_wall_vs_wb_px = float(np.mean(wb_dist[wall_boundary])) if np.any(wall_boundary) else 0.0
+    col_wall_vs_wb_px = float(np.mean(dist_to_wb_struct[wall_center_mask > 0])) if np.any(wall_center_mask > 0) else 0.0
+    col_wall_max_vs_wb_px = float(np.max(dist_to_wb_struct[wall_center_mask > 0])) if np.any(wall_center_mask > 0) else 0.0
 
     # Yaolu gatehouse open-doorway passability check
     gx0, gy0, gx1, gy1 = YAOLU_GATE_OPENING_BOX_PX
@@ -160,7 +205,6 @@ def evaluate_alignment(
     street_patch = painted_rgb[sy0:sy1, sx0:sx1].astype(np.float32)
     gate_luma = float(np.mean(0.299 * gate_patch[:, :, 0] + 0.587 * gate_patch[:, :, 1] + 0.114 * gate_patch[:, :, 2]))
     street_luma = float(np.mean(0.299 * street_patch[:, :, 0] + 0.587 * street_patch[:, :, 1] + 0.114 * street_patch[:, :, 2]))
-    # A closed dark-brown wooden door is much darker & warmer/redder than the grey-ochre stone doorway floor
     gate_red_excess = float(np.mean(gate_patch[:, :, 0] - gate_patch[:, :, 2])) - float(
         np.mean(street_patch[:, :, 0] - street_patch[:, :, 2])
     )
@@ -173,6 +217,10 @@ def evaluate_alignment(
         failures.append(f"key_occluder_p98_edge_dist_px {global_p98:.2f} > 12.0")
     if walk_dev_px > 6.0:
         failures.append(f"walkable_boundary_dev_px {walk_dev_px:.2f} > 6.0")
+    if col_wall_vs_wb_px > 8.0 or col_wall_max_vs_wb_px > 24.0:
+        failures.append(
+            f"collision_2d_wall_vs_wb_px mean={col_wall_vs_wb_px:.2f} (<=8.0) max={col_wall_max_vs_wb_px:.2f} (<=24.0)"
+        )
     if not gate_open_ok:
         failures.append(
             f"yaolu_gatehouse_doorway appears blocked/closed (gate_luma={gate_luma:.1f}, street_luma={street_luma:.1f}, red_excess={gate_red_excess:.1f})"
@@ -205,6 +253,7 @@ def evaluate_alignment(
             "key_occluder_p98_edge_dist_px": round(global_p98, 2),
             "walkable_boundary_dev_px": round(walk_dev_px, 2),
             "collision_2d_wall_vs_wb_px": round(col_wall_vs_wb_px, 2),
+            "collision_2d_wall_max_vs_wb_px": round(col_wall_max_vs_wb_px, 2),
             "yaolu_gate_open_ok": gate_open_ok,
             "yaolu_gate_luma": round(gate_luma, 1),
             "yaolu_street_luma": round(street_luma, 1),
