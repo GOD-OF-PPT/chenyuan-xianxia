@@ -98,6 +98,17 @@
       "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_i_west_curb_heal.png",
       "feather_px": 14,
       "harmonize_strength": 0.08
+    },
+    {
+      "id": "r3_patch_j_se_house",
+      "path": "assets_src/painted_bg/tingyu_town/gen/r3_inpaint/r3_patch_j_se_house.png",
+      "x": 1620,
+      "y": 840,
+      "w": 640,
+      "h": 480,
+      "mask_path": "assets_src/painted_bg/tingyu_town/r3_inpaint_masks/mask_patch_j_se_house.png",
+      "feather_px": 14,
+      "harmonize_strength": 0.08
     }
   ]
 }

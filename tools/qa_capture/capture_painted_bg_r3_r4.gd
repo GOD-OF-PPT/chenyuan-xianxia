@@ -135,7 +135,7 @@ func _run() -> void:
 				"id": "r3_01_yaolu_entrance",
 				"cam": Vector2(1180.0, 700.0),
 				"gu": Vector2(1108.0, 792.0),
-				"gu_dir": Vector2(0.65, -0.55),
+				"gu_dir": Vector2(0.62, 0.58),
 				"shen": Vector2(1176.0, 808.0),
 				"shen_dir": Vector2(-0.68, 0.52),
 				"pei": Vector2(1042.0, 814.0),
@@ -149,7 +149,7 @@ func _run() -> void:
 				"shen": Vector2(1468.0, 646.0),
 				"shen_dir": Vector2(-0.70, 0.50),
 				"pei": Vector2(1262.0, 682.0),
-				"pei_dir": Vector2(0.68, -0.45),
+				"pei_dir": Vector2(0.68, 0.45),
 			},
 			{
 				"id": "r3_03_canal_bridge",
@@ -175,9 +175,9 @@ func _run() -> void:
 				"id": "r3_05_north_exit",
 				"cam": Vector2(1440.0, 540.0),
 				"gu": Vector2(1938.0, 696.0),
-				"gu_dir": Vector2(0.72, -0.42),
+				"gu_dir": Vector2(0.68, 0.48),
 				"shen": Vector2(1836.0, 738.0),
-				"shen_dir": Vector2(0.76, -0.35),
+				"shen_dir": Vector2(0.76, 0.35),
 				"pei": Vector2(2028.0, 652.0),
 				"pei_dir": Vector2(-0.62, 0.55),
 			},
@@ -234,6 +234,9 @@ func _run() -> void:
 				_save_2x_crop(painted_im, Rect2i(755, 680, 260, 400), r3_dir + "/r3_closeup_03_arch_bridge_2x.png")
 			elif sid == "r3_05_north_exit":
 				_save_2x_crop(painted_im, Rect2i(1300, 590, 240, 240), r3_dir + "/r3_closeup_04_opaque_stele_2x.png")
+			elif sid == "r3_06_east_fields":
+				# 1:1 native lossless PNG crop of repainted SE folk house + clean left yard + ink-outlined firewood stack (D3)
+				painted_im.get_region(Rect2i(1120, 550, 680, 520)).save_png(r3_dir + "/r3_closeup_06_se_house_1x.png")
 
 			pb.set_active_mode(false)
 			stage.call("_refresh_all_actors_painted_lighting")
