@@ -1,12 +1,12 @@
 {
-  "build_sha": "739c474",
+  "build_sha": "16712c8",
   "base_prc_pck_bytes": 53309184,
-  "prd_r3_v2_pck_bytes": 58912419,
+  "prd_r3_v2_pck_bytes": 59115527,
   "tripo5_runtime_glb_removed_p0_2a": true,
-  "single_zone_painted_bg_delta_bytes": 5603235,
-  "single_zone_painted_bg_delta_mib": 5.344,
-  "single_zone_painted_bg_delta_mb_decimal": 5.603,
-  "backdrop_ctex_mib": 5.306,
+  "single_zone_painted_bg_delta_bytes": 5806343,
+  "single_zone_painted_bg_delta_mib": 5.537,
+  "single_zone_painted_bg_delta_mb_decimal": 5.806,
+  "backdrop_ctex_mib": 5.292,
   "threshold_single_zone_mb": 6.0,
   "pass_single_zone_le_6mib": true,
   "pass_single_zone_le_6mb_decimal": true

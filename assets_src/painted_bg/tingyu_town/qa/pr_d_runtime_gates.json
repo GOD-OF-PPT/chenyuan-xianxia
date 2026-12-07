@@ -1,108 +1,144 @@
 {
   "baseline_commit": "2613cc52",
-  "build_sha": "739c474",
+  "build_sha": "16712c8",
   "character_readability_and_local_light_gate": {
     "gu_courtyard_integration": {
       "backdrop_comparable_sat": 0.252,
-      "char_primary_sat": 0.266,
-      "cloth_camo_blotch_pct": 0,
-      "cloth_hue_std_deg": 1.3,
+      "char_primary_sat": 0.2,
       "contact_shadow_drop_255": 46.4,
       "contact_shadow_px": 7,
-      "contour_px": 263,
+      "contour_px": 297,
       "directional_shadow_drop_255": 9.7,
       "directional_shadow_px": 111,
+      "garment_hue_deg": 195.4,
+      "garment_hue_drift_deg": 2.3,
+      "garment_sat_retention": 0.85,
+      "garment_zone_samples": 1102,
       "ground_luma_255": 150.3,
-      "ink_outline_coverage": 0.958,
-      "ink_outline_px": 252,
+      "ink_outline_coverage": 0.933,
+      "ink_outline_px": 277,
+      "intra_zone_camo_blotch_pct": 0,
       "opaque_pinhole_px": 0,
-      "sat_rel_diff": 0.054,
-      "torso_luma_255": 100.2,
-      "torso_samples": 834,
-      "torso_to_ground_ratio": 0.667
+      "part_skin_vs_cloth_hue_diff_deg": 175.7,
+      "part_skin_vs_cloth_luma_diff_255": 33.9,
+      "pass": true,
+      "raw_primary_sat": 0.237,
+      "sat_rel_diff_vs_raw": 0.154,
+      "skin_zone_samples": 108,
+      "torso_luma_255": 108.1,
+      "torso_samples": 1101,
+      "torso_to_ground_ratio": 0.719
     },
     "local_light_mult_max": 1.3,
     "local_light_mult_min": 0.7,
     "npc_peddler_cloth_check": {
       "backdrop_comparable_sat": 0.228,
-      "char_primary_sat": 0.064,
-      "cloth_camo_blotch_pct": 0,
-      "cloth_hue_std_deg": 0,
-      "contact_shadow_drop_255": 31.6,
-      "contact_shadow_px": 345,
-      "contour_px": 211,
+      "char_primary_sat": 0.034,
+      "contact_shadow_drop_255": 42.8,
+      "contact_shadow_px": 348,
+      "contour_px": 288,
       "directional_shadow_drop_255": 18.8,
-      "directional_shadow_px": 835,
+      "directional_shadow_px": 836,
+      "garment_hue_deg": 136.7,
+      "garment_hue_drift_deg": 0,
+      "garment_sat_retention": 0.98,
+      "garment_zone_samples": 521,
       "ground_luma_255": 130.7,
-      "ink_outline_coverage": 0.924,
-      "ink_outline_px": 195,
+      "ink_outline_coverage": 0.83,
+      "ink_outline_px": 239,
+      "intra_zone_camo_blotch_pct": 0,
       "opaque_pinhole_px": 0,
+      "part_skin_vs_cloth_hue_diff_deg": 124.4,
+      "part_skin_vs_cloth_luma_diff_255": 30.4,
       "pass": true,
-      "sat_rel_diff": 0.721,
-      "torso_luma_255": 104.6,
-      "torso_samples": 943,
-      "torso_to_ground_ratio": 0.8
+      "raw_primary_sat": 0.035,
+      "sat_rel_diff_vs_raw": 0.015,
+      "skin_zone_samples": 113,
+      "torso_luma_255": 100.8,
+      "torso_samples": 862,
+      "torso_to_ground_ratio": 0.771
     },
     "party_street_integration": {
       "gu_changqing": {
         "backdrop_comparable_sat": 0.228,
-        "char_primary_sat": 0.263,
-        "cloth_camo_blotch_pct": 0,
-        "cloth_hue_std_deg": 1.1,
-        "contact_shadow_drop_255": 39.2,
-        "contact_shadow_px": 178,
-        "contour_px": 259,
-        "directional_shadow_drop_255": 20.8,
-        "directional_shadow_px": 870,
+        "char_primary_sat": 0.203,
+        "contact_shadow_drop_255": 42.6,
+        "contact_shadow_px": 180,
+        "contour_px": 317,
+        "directional_shadow_drop_255": 20.9,
+        "directional_shadow_px": 872,
+        "garment_hue_deg": 196.1,
+        "garment_hue_drift_deg": 2,
+        "garment_sat_retention": 0.85,
+        "garment_zone_samples": 1016,
         "ground_luma_255": 130.7,
-        "ink_outline_coverage": 0.977,
-        "ink_outline_px": 253,
+        "ink_outline_coverage": 0.915,
+        "ink_outline_px": 290,
+        "intra_zone_camo_blotch_pct": 0,
         "opaque_pinhole_px": 0,
+        "part_skin_vs_cloth_hue_diff_deg": 174.9,
+        "part_skin_vs_cloth_luma_diff_255": 29,
         "pass": true,
-        "sat_rel_diff": 0.151,
-        "torso_luma_255": 100,
-        "torso_samples": 834,
-        "torso_to_ground_ratio": 0.765
+        "raw_primary_sat": 0.239,
+        "sat_rel_diff_vs_raw": 0.15,
+        "skin_zone_samples": 106,
+        "torso_luma_255": 109.6,
+        "torso_samples": 1015,
+        "torso_to_ground_ratio": 0.839
       },
       "pei_zhao": {
         "backdrop_comparable_sat": 0.228,
-        "char_primary_sat": 0.239,
-        "cloth_camo_blotch_pct": 0,
-        "cloth_hue_std_deg": 1.5,
-        "contact_shadow_drop_255": 34.4,
+        "char_primary_sat": 0.088,
+        "contact_shadow_drop_255": 35.7,
         "contact_shadow_px": 180,
-        "contour_px": 221,
-        "directional_shadow_drop_255": 20.3,
+        "contour_px": 353,
+        "directional_shadow_drop_255": 20.4,
         "directional_shadow_px": 863,
+        "garment_hue_deg": 40.2,
+        "garment_hue_drift_deg": 0.6,
+        "garment_sat_retention": 0.82,
+        "garment_zone_samples": 332,
         "ground_luma_255": 130.7,
-        "ink_outline_coverage": 0.95,
-        "ink_outline_px": 210,
+        "ink_outline_coverage": 0.796,
+        "ink_outline_px": 281,
+        "intra_zone_camo_blotch_pct": 0,
         "opaque_pinhole_px": 0,
+        "part_skin_vs_cloth_hue_diff_deg": 21.9,
+        "part_skin_vs_cloth_luma_diff_255": 27.7,
         "pass": true,
-        "sat_rel_diff": 0.046,
-        "torso_luma_255": 104.8,
-        "torso_samples": 805,
-        "torso_to_ground_ratio": 0.802
+        "raw_primary_sat": 0.106,
+        "sat_rel_diff_vs_raw": 0.176,
+        "skin_zone_samples": 184,
+        "torso_luma_255": 93,
+        "torso_samples": 875,
+        "torso_to_ground_ratio": 0.712
       },
       "shen_qinghe": {
         "backdrop_comparable_sat": 0.228,
-        "char_primary_sat": 0.233,
-        "cloth_camo_blotch_pct": 0,
-        "cloth_hue_std_deg": 1.6,
-        "contact_shadow_drop_255": 34.6,
+        "char_primary_sat": 0.107,
+        "contact_shadow_drop_255": 37.4,
         "contact_shadow_px": 220,
-        "contour_px": 226,
+        "contour_px": 461,
         "directional_shadow_drop_255": 20.2,
         "directional_shadow_px": 863,
+        "garment_hue_deg": 114.6,
+        "garment_hue_drift_deg": 4.4,
+        "garment_sat_retention": 0.92,
+        "garment_zone_samples": 347,
         "ground_luma_255": 130.7,
-        "ink_outline_coverage": 0.942,
-        "ink_outline_px": 213,
+        "ink_outline_coverage": 0.835,
+        "ink_outline_px": 385,
+        "intra_zone_camo_blotch_pct": 0,
         "opaque_pinhole_px": 0,
+        "part_skin_vs_cloth_hue_diff_deg": 93.9,
+        "part_skin_vs_cloth_luma_diff_255": 52.7,
         "pass": true,
-        "sat_rel_diff": 0.019,
-        "torso_luma_255": 105.9,
-        "torso_samples": 842,
-        "torso_to_ground_ratio": 0.81
+        "raw_primary_sat": 0.116,
+        "sat_rel_diff_vs_raw": 0.082,
+        "skin_zone_samples": 105,
+        "torso_luma_255": 93.1,
+        "torso_samples": 411,
+        "torso_to_ground_ratio": 0.712
       }
     },
     "pass": true
@@ -119,6 +155,82 @@
     "pass": true,
     "qinglan_pass_crisis_popups": 0,
     "qinglan_pass_painted_active": false
+  },
+  "folkhouses_6_collision_walk_gate": {
+    "house_penetration_count": 0,
+    "houses": [
+      {
+        "id": "FolkHouse_NW1",
+        "pass": true,
+        "penetrated_core": false,
+        "retreat_ok": true,
+        "street_walk_ok": true,
+        "wall_stop_pos_px": [
+          428.1,
+          460
+        ]
+      },
+      {
+        "id": "FolkHouse_WestMid",
+        "pass": true,
+        "penetrated_core": false,
+        "retreat_ok": true,
+        "street_walk_ok": true,
+        "wall_stop_pos_px": [
+          285.3,
+          749.8
+        ]
+      },
+      {
+        "id": "FolkHouse_SW1",
+        "pass": true,
+        "penetrated_core": false,
+        "retreat_ok": true,
+        "street_walk_ok": true,
+        "wall_stop_pos_px": [
+          237.8,
+          1072.3
+        ]
+      },
+      {
+        "id": "FolkHouse_SW2",
+        "pass": true,
+        "penetrated_core": false,
+        "retreat_ok": true,
+        "street_walk_ok": true,
+        "wall_stop_pos_px": [
+          589,
+          1111.9
+        ]
+      },
+      {
+        "id": "FolkHouse_SW3",
+        "pass": true,
+        "penetrated_core": false,
+        "retreat_ok": true,
+        "street_walk_ok": true,
+        "wall_stop_pos_px": [
+          928.1,
+          1158.2
+        ]
+      },
+      {
+        "id": "FolkHouse_SE",
+        "pass": true,
+        "penetrated_core": false,
+        "retreat_ok": true,
+        "street_walk_ok": true,
+        "wall_stop_pos_px": [
+          1895.5,
+          1090.1
+        ]
+      }
+    ],
+    "houses_tested": 6,
+    "houses_verified": 6,
+    "pass": true,
+    "phantom_airwall_blocks": 0,
+    "stuck_count": 0
   },
   "gate_suite": "painted_bg_runtime_pr_d_r3_2",
   "grounding_gate": {
@@ -218,9 +330,9 @@
   },
   "overall_pass": true,
   "performance_frame_time_gate": {
-    "delta_pct": -43.56,
-    "legacy_mean_frame_ms": 2077.25,
-    "painted_mean_frame_ms": 1172.49,
+    "delta_pct": -44.71,
+    "legacy_mean_frame_ms": 2500.05,
+    "painted_mean_frame_ms": 1382.36,
     "pass": true,
     "samples_per_mode": 24,
     "threshold_max_delta_pct": 10
@@ -232,40 +344,40 @@
           1420,
           840
         ],
-        "edge_sample_count": 199926,
+        "edge_sample_count": 199077,
         "max_abs_err_255": 13,
-        "mean_abs_err_255": 0.788,
-        "mean_edge_shift_px": 0.038,
-        "p99_abs_err_255": 11
+        "mean_abs_err_255": 0.707,
+        "mean_edge_shift_px": 0.034,
+        "p99_abs_err_255": 9
       },
       "cam_west_street": {
         "camera_center_px": [
           960,
           680
         ],
-        "edge_sample_count": 214175,
+        "edge_sample_count": 212469,
         "max_abs_err_255": 13,
-        "mean_abs_err_255": 0.731,
-        "mean_edge_shift_px": 0.033,
-        "p99_abs_err_255": 10
+        "mean_abs_err_255": 0.699,
+        "mean_edge_shift_px": 0.032,
+        "p99_abs_err_255": 9
       },
       "cam_yaolu_entrance": {
         "camera_center_px": [
           1180,
           700
         ],
-        "edge_sample_count": 216809,
+        "edge_sample_count": 216020,
         "max_abs_err_255": 13,
-        "mean_abs_err_255": 0.795,
-        "mean_edge_shift_px": 0.036,
-        "p99_abs_err_255": 11
+        "mean_abs_err_255": 0.715,
+        "mean_edge_shift_px": 0.032,
+        "p99_abs_err_255": 9
       }
     },
     "pass": true,
     "threshold_edge_shift_px": 1,
     "threshold_mean_err_255": 2,
-    "worst_edge_shift_px": 0.038,
-    "worst_mean_err_255": 0.795
+    "worst_edge_shift_px": 0.034,
+    "worst_mean_err_255": 0.715
   },
   "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)"
 }
