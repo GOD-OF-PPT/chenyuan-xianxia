@@ -888,7 +888,7 @@ func _eval_card_baseline_y(
 			var wing_w: float = maxf(24.0, (max_x - (cx + core_hw)) if x_val >= cx else ((cx - core_hw) - min_x))
 			var t_lat: float = clampf((dx - core_hw) / wing_w, 0.0, 1.0)
 			by = by_core - ((84.0 if is_bamb else 44.0) * t_lat * t_lat)
-			var lat_thresh: float = 0.12 if is_bamb else 0.78
+			var lat_thresh: float = 0.12 if is_bamb else 0.62
 			if t_lat > lat_thresh and sb > 0.0:
 				by = minf(by, sb - 4.0)
 	return maxf(top_py + 16.0, by)
