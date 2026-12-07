@@ -1467,6 +1467,7 @@ func _run_gates() -> void:
 			% [phantom_airwall_blocks, house_penetration_count, stuck_count]
 		)
 	report["folkhouses_6_collision_walk_gate"] = {
+		"houses_tested": house_walk_details.size(),
 		"houses_verified": house_walk_details.size(),
 		"phantom_airwall_blocks": phantom_airwall_blocks,
 		"house_penetration_count": house_penetration_count,
