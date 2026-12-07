@@ -161,7 +161,7 @@
         "FolkHouse_SE"
       ],
       "mask": "masks/folk_house_se.png",
-      "mask_top_py": 908,
+      "mask_top_py": 907,
       "baseline_px": [
         [
           1688,
@@ -281,7 +281,7 @@
         "CanalWillowTree3D"
       ],
       "mask": "masks/canal_willow_tree.png",
-      "mask_top_py": 878,
+      "mask_top_py": 817,
       "baseline_px": [
         [
           1328.5,
@@ -454,26 +454,6 @@
       ]
     },
     {
-      "id": "yaolu_herb_rack",
-      "category": "prop",
-      "proxy": "mesh",
-      "node_names": [
-        "YaoluHerbDryingRack3D"
-      ],
-      "mask": "masks/yaolu_herb_rack.png",
-      "mask_top_py": 544,
-      "baseline_px": [
-        [
-          992.5,
-          648.5
-        ],
-        [
-          1131.5,
-          648.5
-        ]
-      ]
-    },
-    {
       "id": "town_bamboo_0",
       "category": "bamboo",
       "proxy": "card",
@@ -521,7 +501,7 @@
         "TownBamboo_2"
       ],
       "mask": "masks/town_bamboo_2.png",
-      "mask_top_py": 77,
+      "mask_top_py": 64,
       "baseline_px": [
         [
           864,
@@ -590,26 +570,6 @@
         [
           2222.5,
           1160.5
-        ]
-      ]
-    },
-    {
-      "id": "town_bamboo_6",
-      "category": "bamboo",
-      "proxy": "card",
-      "node_names": [
-        "TownBamboo_6"
-      ],
-      "mask": "masks/town_bamboo_6.png",
-      "mask_top_py": 811,
-      "baseline_px": [
-        [
-          1412,
-          1092
-        ],
-        [
-          1530,
-          1092
         ]
       ]
     },
@@ -717,7 +677,7 @@
       "proxy": "card",
       "node_names": [],
       "mask": "masks/interact_yaolu_shop.png",
-      "mask_top_py": 570,
+      "mask_top_py": 566,
       "baseline_px": [
         [
           1184,
