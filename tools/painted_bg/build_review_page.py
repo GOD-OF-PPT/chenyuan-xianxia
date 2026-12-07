@@ -169,11 +169,31 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str) -> str:
     gr = gdoc.get("grounding_gate", {})
     pf = gdoc.get("performance_frame_time_gate", {})
     cw = gdoc.get("folkhouses_6_collision_walk_gate", {})
+    oc_g = gdoc.get("occlusion_8_checkpoints_gate") or gdoc.get("occlusion_5_checkpoints_gate") or {}
     cw_str = ""
     if cw:
         cw_str = (
             f"6 栋移位民居碰撞实走：<code>{'PASS' if cw.get('pass') else 'FAIL'}</code>"
             f"（穿入新屋 <code>{cw.get('house_penetration_count', 0)}</code> / 旧址空气墙阻挡 <code>{cw.get('phantom_airwall_blocks', 0)}</code> / 实走受试 <code>{cw.get('houses_tested', 0)} 栋</code>）"
+        )
+    oc_str = ""
+    if oc_g:
+        cps = oc_g.get("checkpoints", [])
+        cp_by_id = {str(c.get("id", "")): c for c in cps if isinstance(c, dict)}
+        cp6 = cp_by_id.get("06_wall_front_tight", {})
+        cp7 = cp_by_id.get("07_bamboo_side_tight", {})
+        cp8 = cp_by_id.get("08_willow_half_behind", {})
+        edge_note = ""
+        if cp6 or cp7 or cp8:
+            edge_note = (
+                f" | 紧贴墙前误触发 <code>{cp6.get('occluded_silhouette_mask_px', '-')} px</code>"
+                f" · 紧贴竹侧误触发 <code>{cp7.get('occluded_silhouette_mask_px', '-')} px</code>"
+                f" · 垂柳半身遮挡可见比 <code>{cp8.get('visible_ratio', '-')}</code>"
+                f"（未挡区漂移 <code>{cp8.get('visible_part_composite_delta_255', '-')}/255</code>）"
+            )
+        oc_str = (
+            f"E1 遮挡与边缘零误触发（{len(cps)} 检查点）：<code>{'PASS' if oc_g.get('pass') else 'FAIL'}</code>"
+            f"{edge_note}"
         )
     gate_sha = gdoc.get("build_sha", build_sha)
     return f"""
@@ -182,6 +202,7 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str) -> str:
         <span>投影误差：<code>{pm.get('worst_mean_err_255', '-')}/255</code> (≤2) / 边缘错位 <code>{pm.get('worst_edge_shift_px', '-')} px</code> (≤1)</span>
         <span>{al_summary}</span>
         <span>{cw_str}</span>
+        <span>{oc_str}</span>
         <span>石拱桥高度误差：<code>{gr.get('bridge_walk_sync_max_err_m', '-')} m</code> / 鞋底最低 <code>{gr.get('gu_sole_min_y_m', '-')} m</code></span>
         <span>软件 GL 帧时间回归：<code>{pf.get('delta_pct', '-')}%</code>（硬件 GPU 与 WebGL 实机帧率：<strong>未验证</strong>，待 R3 签收后 R4 实测）</span>
       </div>

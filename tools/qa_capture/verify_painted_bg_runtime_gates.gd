@@ -165,7 +165,8 @@ func _drive_actor_along_waypoints(
 	gu: Node2D,
 	waypoints: Array[Vector2],
 	z_bounds: Rect2,
-	max_frames_per_leg: int = 260
+	max_frames_per_leg: int = 260,
+	stop_tol: float = 14.0
 ) -> bool:
 	var all_reached: bool = true
 	for wp: Vector2 in waypoints:
@@ -174,7 +175,7 @@ func _drive_actor_along_waypoints(
 		var reached: bool = false
 		for _f: int in range(max_frames_per_leg):
 			ctrl.call("step_world_and_combat", DT, z_bounds)
-			if gu.position.distance_to(wp) <= 14.0:
+			if gu.position.distance_to(wp) <= stop_tol:
 				reached = true
 				break
 		if not reached:
@@ -190,15 +191,26 @@ func _measure_actor_mask_visibility(full_img: Image, vis_img: Image) -> Dictiona
 	var vis_px: int = 0
 	var occ_sil_px: int = 0
 	var occ_pts: Array[Vector2i] = []
-	for y: int in range(h):
-		for x: int in range(w):
+	var vis_pts: Array[Vector2i] = []
+	for y: int in range(3, h - 3):
+		for x: int in range(3, w - 3):
 			var fm: float = full_img.get_pixel(x, y).r
 			if fm > 0.45:
 				full_px += 1
 				var vm: float = vis_img.get_pixel(x, y).r
 				if vm > 0.45:
 					vis_px += 1
-				if (fm - vm) > 0.35:
+					if (
+						vis_pts.size() < 96
+						and fm > 0.88
+						and vm > 0.88
+						and vis_img.get_pixel(x - 3, y).r > 0.85
+						and vis_img.get_pixel(x + 3, y).r > 0.85
+						and vis_img.get_pixel(x, y - 3).r > 0.85
+						and vis_img.get_pixel(x, y + 3).r > 0.85
+					):
+						vis_pts.append(Vector2i(x, y))
+				if (fm - vm) > 0.36 and vm < 0.46:
 					occ_sil_px += 1
 					if occ_pts.size() < 64:
 						occ_pts.append(Vector2i(x, y))
@@ -209,6 +221,7 @@ func _measure_actor_mask_visibility(full_img: Image, vis_img: Image) -> Dictiona
 		"occluded_silhouette_mask_px": occ_sil_px,
 		"visible_ratio": snappedf(ratio, 0.001),
 		"sample_occ_pts": occ_pts,
+		"sample_vis_pts": vis_pts,
 	}
 
 
@@ -501,8 +514,8 @@ func _measure_actor_style_integration(
 	# 5) P0-1.4 Underfoot contact shadow & sun_dir (+X, +Y) directional multiply shadow visibility (>= 8/255 drop)
 	var contact_drop_sum: float = 0.0
 	var contact_cnt: int = 0
-	for py_cs: int in range(cy - 3, cy + 9):
-		for px_cs: int in range(cx - 14, cx + 15):
+	for py_cs: int in range(cy - 13, cy + 10):
+		for px_cs: int in range(cx - 22, cx + 23):
 			if has_m:
 				var mx_c: int = clampi(int(floor((float(px_cs) + 0.5) / float(w) * float(mw))), 0, mw - 1)
 				var my_c: int = clampi(int(floor((float(py_cs) + 0.5) / float(h) * float(mh))), 0, mh - 1)
@@ -793,6 +806,7 @@ func _run_gates() -> void:
 		"baseline_commit": "2613cc52",
 		"renderer": RenderingServer.get_video_adapter_name(),
 		"projection_math_gate": {},
+		"occlusion_8_checkpoints_gate": {},
 		"occlusion_5_checkpoints_gate": {},
 		"character_readability_and_local_light_gate": {},
 		"grounding_gate": {},
@@ -908,6 +922,12 @@ func _run_gates() -> void:
 	var hud_n: CanvasItem = world.get("_hud") as CanvasItem
 	if hud_n != null:
 		hud_n.visible = false
+	var rain_ov_n: CanvasItem = world.get("_rain_overlay") as CanvasItem
+	if rain_ov_n != null:
+		rain_ov_n.visible = false
+	var fx_ov_n: CanvasItem = world.get("_env_ground_fx_overlay") as CanvasItem
+	if fx_ov_n != null:
+		fx_ov_n.visible = false
 	ir_n.call("set_mode", 0)
 
 	var ctrl: Node = world.get("_combat_ctrl") as Node
@@ -952,7 +972,7 @@ func _run_gates() -> void:
 			"waypoints": [Vector2(1105.0, 785.0)],
 			"cam_px": Vector2(1180.0, 700.0),
 			"expect_occluded": false,
-			"min_vis_ratio": 0.88,
+			"min_vis_ratio": 0.99,
 			"max_vis_ratio": 1.0,
 		},
 		{
@@ -999,11 +1019,62 @@ func _run_gates() -> void:
 			],
 			"cam_px": Vector2(1220.0, 760.0),
 			"expect_occluded": false,
-			"min_vis_ratio": 0.88,
+			"min_vis_ratio": 0.99,
 			"max_vis_ratio": 1.0,
+		},
+		{
+			"id": "06_wall_front_tight",
+			"label": "紧贴院墙前方",
+			"waypoints": [
+				Vector2(1360.0, 856.0),
+				Vector2(1513.0, 778.0),
+			],
+			"stop_tol": 14.5,
+			"cam_px": Vector2(1440.0, 760.0),
+			"expect_occluded": false,
+			"min_vis_ratio": 1.0,
+			"max_vis_ratio": 1.0,
+			"overlap_mask_id": "yaolu_wall_3",
+			"min_mask_overlap_px": 400,
+		},
+		{
+			"id": "07_bamboo_side_tight",
+			"label": "紧贴竹丛侧边",
+			"waypoints": [
+				Vector2(1595.0, 918.0),
+				Vector2(1558.0, 1054.0),
+			],
+			"stop_tol": 14.5,
+			"cam_px": Vector2(1440.0, 860.0),
+			"expect_occluded": false,
+			"min_vis_ratio": 1.0,
+			"max_vis_ratio": 1.0,
+			"overlap_mask_id": "town_bamboo_6",
+			"min_mask_overlap_px": 250,
+		},
+		{
+			"id": "08_willow_half_behind",
+			"label": "半身位于垂柳后方",
+			"waypoints": [
+				Vector2(1532.0, 1112.0),
+				Vector2(1480.0, 1128.0),
+			],
+			"stop_tol": 14.5,
+			"cam_px": Vector2(1440.0, 860.0),
+			"expect_occluded": true,
+			"require_partial_visible_clean": true,
+			"min_vis_ratio": 0.20,
+			"max_vis_ratio": 0.82,
+			"overlap_mask_id": "canal_willow_tree",
+			"min_mask_overlap_px": 300,
 		},
 	]
 
+	var active_masks_dir: String = (
+		(repo_root + "/project/assets/painted_bg/tingyu_town/masks/")
+		if (test_final_assets and FileAccess.file_exists(final_bd_path))
+		else (wb_masks_dir + "/")
+	)
 	var shot_rel_dir: String = "assets_src/painted_bg/tingyu_town/qa/" + ("pr_d_checkpoints/" if test_final_assets else "pr_c_checkpoints/")
 	var cp_reports: Array[Dictionary] = []
 	for cp: Dictionary in ([] if only_gate3 else checkpoints):
@@ -1012,7 +1083,8 @@ func _run_gates() -> void:
 		var wps: Array[Vector2] = []
 		for wv: Variant in wps_raw:
 			wps.append(wv as Vector2)
-		var reached_ok: bool = _drive_actor_along_waypoints(ctrl, gu, wps, z_bounds, 280)
+		var cp_tol: float = float(cp.get("stop_tol", 14.0))
+		var reached_ok: bool = _drive_actor_along_waypoints(ctrl, gu, wps, z_bounds, 280, cp_tol)
 		var cpx: Vector2 = cp["cam_px"] as Vector2
 		if cam2d != null:
 			cam2d.position = cpx
@@ -1031,9 +1103,17 @@ func _run_gates() -> void:
 		var mstat: Dictionary = _measure_actor_mask_visibility(full_im, vis_im)
 
 		var comp_im: Image = root.get_texture().get_image()
-		var raw_sub_im: Image = sub_vp.get_texture().get_image()
 		var shot_path: String = shots_dir + "/" + cid + ".png"
 		comp_im.save_png(shot_path)
+		var disp_sp: Sprite2D = stage.get("display_sprite") as Sprite2D
+		var comp_mat: ShaderMaterial = (disp_sp.material as ShaderMaterial) if (disp_sp != null and disp_sp.material is ShaderMaterial) else null
+		if comp_mat != null:
+			comp_mat.set_shader_parameter("silhouette_enabled", false)
+			await _wait_draw(2)
+		var raw_sub_im: Image = root.get_texture().get_image()
+		if comp_mat != null:
+			comp_mat.set_shader_parameter("silhouette_enabled", true)
+			await _wait_draw(1)
 
 		# Measure 2D composite silhouette pixel delta at occluded mask locations
 		var sil_delta_sum: float = 0.0
@@ -1047,22 +1127,65 @@ func _run_gates() -> void:
 			var cc: Color = comp_im.get_pixel(sx, sy)
 			var cr: Color = raw_sub_im.get_pixel(sx, sy)
 			sil_delta_sum += (absf(cc.r - cr.r) + absf(cc.g - cr.g) + absf(cc.b - cr.b)) * 255.0 / 3.0
-		var sil_delta_255: float = sil_delta_sum / maxf(1.0, float(sample_pts.size()))
+		var sil_delta_255: float = sil_delta_sum / maxf(1.0, float(sample_pts.size())) if not sample_pts.is_empty() else 0.0
+
+		# Measure 2D composite drift on directly visible character pixels (must stay <= 0.5/255: zero whole-body tint or bleed!)
+		var vis_delta_sum: float = 0.0
+		var sample_vpts: Array = mstat["sample_vis_pts"] as Array
+		for vpt_v: Variant in sample_vpts:
+			var vpti: Vector2i = vpt_v as Vector2i
+			var vsx: int = clampi(int(round((float(vpti.x) + 0.5) / mw * float(VIEW_SZ.x))), 0, VIEW_SZ.x - 1)
+			var vsy: int = clampi(int(round((float(vpti.y) + 0.5) / mh * float(VIEW_SZ.y))), 0, VIEW_SZ.y - 1)
+			var vcc: Color = comp_im.get_pixel(vsx, vsy)
+			var vcr: Color = raw_sub_im.get_pixel(vsx, vsy)
+			vis_delta_sum += (absf(vcc.r - vcr.r) + absf(vcc.g - vcr.g) + absf(vcc.b - vcr.b)) * 255.0 / 3.0
+		var vis_part_delta_255: float = vis_delta_sum / maxf(1.0, float(sample_vpts.size())) if not sample_vpts.is_empty() else 0.0
+
+		# Optional target occluder mask screen-overlap verification (proves CP6/CP7/CP8 actually overlap the wall/bamboo/willow mask on screen)
+		var target_mask_overlap_px: int = 0
+		var ov_mask_id: String = str(cp.get("overlap_mask_id", ""))
+		if ov_mask_id != "":
+			var ov_m_path: String = active_masks_dir + ov_mask_id + ".png"
+			if FileAccess.file_exists(ov_m_path):
+				var ov_im: Image = Image.load_from_file(ov_m_path)
+				if ov_im != null and not ov_im.is_empty():
+					var cam_r: Vector2 = cpx.round()
+					for my_i: int in range(full_im.get_height()):
+						for mx_i: int in range(full_im.get_width()):
+							if full_im.get_pixel(mx_i, my_i).r > 0.45:
+								var scr_x: float = (float(mx_i) + 0.5) / mw * float(VIEW_SZ.x)
+								var scr_y: float = (float(my_i) + 0.5) / mh * float(VIEW_SZ.y)
+								var map_x: int = clampi(int(round(cam_r.x - float(VIEW_SZ.x) * 0.5 + scr_x)), 0, ov_im.get_width() - 1)
+								var map_y: int = clampi(int(round(cam_r.y - float(VIEW_SZ.y) * 0.5 + scr_y)), 0, ov_im.get_height() - 1)
+								if ov_im.get_pixel(map_x, map_y).r > 0.45:
+									target_mask_overlap_px += 1
 
 		var v_ratio: float = float(mstat["visible_ratio"])
 		var occ_px: int = int(mstat["occluded_silhouette_mask_px"])
 		var exp_occ: bool = bool(cp["expect_occluded"])
+		var min_ov_req: int = int(cp.get("min_mask_overlap_px", 0))
+		# Note: target_mask_overlap_px is counted on 960x540 (1/4 area of 1080p), so divide 1080p pixel threshold by 4
+		var min_ov_mask_vp: int = min_ov_req / 4
+		var require_vis_clean: bool = (not exp_occ) or bool(cp.get("require_partial_visible_clean", false))
 		var cp_ok: bool = (
 			reached_ok
-			and int(mstat["full_mask_px"]) >= 20
+			and int(mstat["full_mask_px"]) >= 60
 			and v_ratio >= float(cp["min_vis_ratio"])
 			and v_ratio <= float(cp["max_vis_ratio"])
-			and ((not exp_occ) or (occ_px >= 10 and sil_delta_255 >= 3.0))
+			and (target_mask_overlap_px >= min_ov_mask_vp)
+			and (
+				(exp_occ and occ_px >= 25 and sil_delta_255 >= 3.0)
+				or ((not exp_occ) and occ_px == 0 and sil_delta_255 == 0.0)
+			)
+			and ((not require_vis_clean) or (not sample_vpts.is_empty() and vis_part_delta_255 <= 0.5))
 		)
 		if not cp_ok:
 			failures.append(
-				"Gate2: checkpoint %s failed (reached=%s full_px=%d vis_ratio=%.3f occ_px=%d sil_delta=%.2f)"
-				% [cid, str(reached_ok), int(mstat["full_mask_px"]), v_ratio, occ_px, sil_delta_255]
+				"Gate2: checkpoint %s failed (reached=%s full_px=%d vis_ratio=%.3f occ_px=%d sil_delta=%.2f vis_delta=%.2f ov_px=%d>=%d)"
+				% [
+					cid, str(reached_ok), int(mstat["full_mask_px"]), v_ratio, occ_px,
+					sil_delta_255, vis_part_delta_255, target_mask_overlap_px, min_ov_mask_vp
+				]
 			)
 		cp_reports.append({
 			"id": cid,
@@ -1074,15 +1197,19 @@ func _run_gates() -> void:
 			"visible_ratio": v_ratio,
 			"occluded_silhouette_mask_px": occ_px,
 			"composite_silhouette_delta_255": snappedf(sil_delta_255, 0.01),
+			"visible_part_composite_delta_255": snappedf(vis_part_delta_255, 0.01),
+			"target_mask_vp_overlap_px": target_mask_overlap_px,
 			"expect_occluded": exp_occ,
 			"screenshot": shot_rel_dir + cid + ".png",
 			"pass": cp_ok,
 		})
 
-	report["occlusion_5_checkpoints_gate"] = {
+	var occ_gate_summary := {
 		"checkpoints": cp_reports,
 		"pass": cp_reports.all(func(d: Dictionary) -> bool: return bool(d["pass"])),
 	}
+	report["occlusion_8_checkpoints_gate"] = occ_gate_summary
+	report["occlusion_5_checkpoints_gate"] = occ_gate_summary
 
 	# =========================================================================
 	# GATE 3: R3.1 CHARACTER-IN-PAINTING INTEGRATION GATES (Section 9.2 P0-1.5 & 9.3.2)

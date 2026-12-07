@@ -21,6 +21,7 @@ uniform float sway_phase = 0.0;
 uniform float sway_amp = 0.0;
 uniform float sway_turn_lag = 0.0;
 uniform float alpha_mul = 1.0;
+uniform float actor_root_z_m = 0.0;
 
 varying float v_face_suppress;
 varying float v_inner_hem_discard;

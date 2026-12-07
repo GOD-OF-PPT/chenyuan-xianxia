@@ -2403,7 +2403,9 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 			var head_up_w: Vector3 = sym_w_basis.y.normalized()
 			head_pos_w = h_pose_w.origin + head_up_w * 0.032 + head_fwd_w * 0.035
 
+	var root_z_w: float = global_position.z if is_inside_tree() else 0.0
 	if character_mat != null:
+		character_mat.set_shader_parameter("actor_root_z_m", root_z_w)
 		character_mat.set_shader_parameter("head_center_world", head_pos_w)
 		character_mat.set_shader_parameter("head_forward_world", head_fwd_w)
 		character_mat.set_shader_parameter("head_inv_skin_mat", Projection(head_inv_skin_xf))
@@ -2413,11 +2415,13 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 		character_mat.set_shader_parameter("occlusion_tint", occluded_val)
 
 	if outline_mat != null:
+		outline_mat.set_shader_parameter("actor_root_z_m", root_z_w)
 		outline_mat.set_shader_parameter("head_center_world", head_pos_w)
 		outline_mat.set_shader_parameter("head_forward_world", head_fwd_w)
 		outline_mat.set_shader_parameter("alpha_mul", al_c)
 
 	if eyeball_mat != null:
+		eyeball_mat.set_shader_parameter("actor_root_z_m", root_z_w)
 		eyeball_mat.set_shader_parameter("hit_flash", hit_flash_val)
 		eyeball_mat.set_shader_parameter("alpha_mul", al_c)
 		eyeball_mat.set_shader_parameter("occlusion_tint", occluded_val)

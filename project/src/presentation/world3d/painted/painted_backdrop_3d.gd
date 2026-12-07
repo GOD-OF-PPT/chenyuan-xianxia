@@ -426,6 +426,15 @@ func sample_local_light_mult(map_pos_2d: Vector2) -> Vector3:
 	var py: int = clampi(int(round(v * 69.0)), 0, 69)
 	var c: Color = _light_probe_img.get_pixel(px, py)
 	var loc_luma: float = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+	# Guard open courtyard/street ground next to dark roof tiles while preserving true under-eave darkening
+	var open_nb_max: float = loc_luma
+	for dy_p: int in [-1, 0, 1]:
+		for dx_p: int in [-2, 0, 2]:
+			var c_nb: Color = _light_probe_img.get_pixel(clampi(px + dx_p, 0, 119), clampi(py + dy_p, 0, 69))
+			var lm_nb: float = 0.299 * c_nb.r + 0.587 * c_nb.g + 0.114 * c_nb.b
+			if lm_nb > open_nb_max:
+				open_nb_max = lm_nb
+	loc_luma = maxf(loc_luma, 0.94 * open_nb_max)
 	# Modulate within +-30% ([0.70, 1.30]) per Spec 2.4
 	var luma_mult: float = clampf(loc_luma / maxf(0.12, _ref_ground_luma), 0.70, 1.30)
 	var tint_vec := Vector3(
@@ -467,7 +476,7 @@ func _save_stage_lighting_and_display() -> void:
 
 
 func _compute_mask_vp_size(main_vp_size: Vector2i) -> Vector2i:
-	return Vector2i(clampi(main_vp_size.x / 4, 320, 640), clampi(main_vp_size.y / 4, 180, 360))
+	return Vector2i(clampi(main_vp_size.x / 2, 480, 1280), clampi(main_vp_size.y / 2, 270, 720))
 
 
 func _init_silhouette_viewports() -> void:
@@ -601,16 +610,14 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			continue
 		var occ := occ_v as Dictionary
 		var proxy_mode: String = str(occ.get("proxy", "card"))
+		var occ_cat_cfg: String = str(occ.get("category", "")).to_lower()
 		var oid: String = str(occ.get("id", ""))
-		if proxy_mode == "mesh":
+		# E1: Solid walls use exact per-column painted ground-contact baseline cards (eliminates 3D coping +Z overhang false triggers)
+		if proxy_mode == "mesh" and occ_cat_cfg != "wall":
 			var nnames: Array = occ.get("node_names", []) as Array
 			for nn_v: Variant in nnames:
 				mesh_proxy_by_node_name[str(nn_v)] = occ
-			if oid.begins_with("yaolu_wall_"):
-				var w_idx: int = int(oid.substr("yaolu_wall_".length()))
-				if w_idx >= 0 and w_idx < wall_nodes_ordered.size():
-					mesh_proxy_by_node_name[wall_nodes_ordered[w_idx].name] = occ
-			elif oid == "yaolu_gatehouse":
+			if oid == "yaolu_gatehouse":
 				mesh_proxy_by_node_name["YaoluTimberGatehouse"] = occ
 			elif oid == "entry_paifang":
 				mesh_proxy_by_node_name["TingyuEntryPaifang"] = occ
@@ -622,7 +629,9 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 				mesh_proxy_by_node_name["TingyuStoneArchBridge"] = occ
 				mesh_proxy_by_node_name["TingyuStoneArchBridgeFallback"] = occ
 
-	# 1) Configure existing scene meshes: Ground Proxies, Mesh Occluder Proxies, or Hidden (including P0-2a static interactables!)
+	var mesh_proxy_mat_cache: Dictionary = {} # oid -> {"proj": ShaderMaterial, "mask": Texture2D}
+
+	# 1) Configure existing scene meshes: Ground Proxies, Mask-Gated Mesh Occluder Proxies, or Hidden (including P0-2a static interactables!)
 	for top_ch: Node in zone_env_root.get_children():
 		if not (top_ch is Node3D) or top_ch == self:
 			continue
@@ -638,7 +647,19 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			or top_nm.contains("Embankment")
 		)
 		var is_mesh_proxy: bool = (not is_static_inter) and mesh_proxy_by_node_name.has(top_nm)
-		var occ_cat: String = str((mesh_proxy_by_node_name.get(top_nm, {}) as Dictionary).get("category", "")).to_lower() if is_mesh_proxy else ""
+		var mesh_occ_d: Dictionary = (mesh_proxy_by_node_name.get(top_nm, {}) as Dictionary) if is_mesh_proxy else {}
+		var occ_cat: String = str(mesh_occ_d.get("category", "")).to_lower() if is_mesh_proxy else ""
+		var mesh_proj_mat: ShaderMaterial = _shared_ground_mat
+		var mesh_mask_tex: Texture2D = null
+		if is_mesh_proxy and occ_cat != "bridge":
+			var m_oid: String = str(mesh_occ_d.get("id", top_nm))
+			if not mesh_proxy_mat_cache.has(m_oid):
+				var m_tex: Texture2D = _resolve_tex(str(mesh_occ_d.get("mask", "")), base_dir, overrides, false)
+				var p_mat: ShaderMaterial = _make_projection_material(m_tex, overlay_tex_map) if m_tex != null else _shared_ground_mat
+				mesh_proxy_mat_cache[m_oid] = {"proj": p_mat, "mask": m_tex}
+			var cached_m: Dictionary = mesh_proxy_mat_cache[m_oid] as Dictionary
+			mesh_proj_mat = cached_m["proj"] as ShaderMaterial
+			mesh_mask_tex = cached_m["mask"] as Texture2D
 
 		var stack: Array[Node] = [top_n3]
 		while not stack.is_empty():
@@ -660,22 +681,25 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 					if skip_helper:
 						mi.visible = false
 						continue
-					_kept_proj_meshes[mi.get_instance_id()] = true
+					var use_mat: ShaderMaterial = mesh_proj_mat if is_mesh_proxy else _shared_ground_mat
+					_kept_proj_meshes[mi.get_instance_id()] = use_mat
 					mi.visible = true
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					mi.layers = LAYER_MAIN_3D
-					mi.material_override = _shared_ground_mat
+					mi.material_override = use_mat
 					if is_mesh_proxy and occ_cat != "bridge":
-						_spawn_sil_black_clone(mi, null)
+						_spawn_sil_black_clone(mi, mesh_mask_tex)
 				else:
 					mi.visible = false
 
-	# 2) Spawn vertical Card Occluder Proxies (`"proxy": "card"`) along `baseline_px`
+	# 2) Spawn vertical Card Occluder Proxies (`"proxy": "card"` + solid `"wall"` baselines)
 	for occ_v2: Variant in occluders:
 		if not (occ_v2 is Dictionary):
 			continue
 		var occ2 := occ_v2 as Dictionary
-		if str(occ2.get("proxy", "card")) != "card":
+		var cat2: String = str(occ2.get("category", "")).to_lower()
+		var proxy2: String = str(occ2.get("proxy", "card"))
+		if proxy2 != "card" and cat2 != "wall":
 			continue
 		var oid2: String = str(occ2.get("id", "card"))
 		var mask_rel: String = str(occ2.get("mask", ""))
@@ -701,15 +725,17 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		if max_x <= min_x + 1.0:
 			continue
 
-		var cat2: String = str(occ2.get("category", "")).to_lower()
 		var id_low: String = oid2.to_lower()
-		var is_overhang: bool = (
-			cat2 == "tree" or cat2 == "bamboo" or cat2 == "pavilion"
-			or id_low.contains("tree") or id_low.contains("bamboo") or id_low.contains("pavilion")
-		)
-		var seg_bots: PackedFloat32Array = _compute_mask_segment_bottoms(mask_tex, min_x, max_x, 12) if not is_overhang else PackedFloat32Array()
+		var card_kind: String = "solid"
+		if cat2 == "bamboo" or id_low.contains("bamboo"):
+			card_kind = "bamboo"
+		elif cat2 == "tree" or id_low.contains("tree"):
+			card_kind = "tree"
+		elif cat2 == "pavilion" or id_low.contains("pavilion"):
+			card_kind = "overhang"
+		var seg_bots: PackedFloat32Array = _compute_mask_segment_bottoms(mask_tex, min_x, max_x, 24)
 
-		var card_mesh: ArrayMesh = _build_vertical_card_mesh(min_x, max_x, top_py, poly_pts, seg_bots)
+		var card_mesh: ArrayMesh = _build_vertical_card_mesh(min_x, max_x, top_py, poly_pts, seg_bots, card_kind)
 		var card_mi := MeshInstance3D.new()
 		card_mi.name = "PaintedCardProxy_" + oid2
 		card_mi.mesh = card_mesh
@@ -786,17 +812,30 @@ func _compute_mask_segment_bottoms(mask_tex: Texture2D, min_x: float, max_x: flo
 	var h: int = im.get_height()
 	for i: int in range(segs + 1):
 		var cx: float = lerpf(min_x, max_x, float(i) / float(segs))
-		var x0: int = clampi(int(floor(cx - 10.0)), 0, w - 1)
-		var x1: int = clampi(int(ceil(cx + 10.0)), 0, w - 1)
+		var x0: int = clampi(int(floor(cx - 7.0)), 0, w - 1)
+		var x1: int = clampi(int(ceil(cx + 7.0)), 0, w - 1)
 		var bot_y: int = -1
-		for x: int in range(x0, x1 + 1, 3):
-			for y: int in range(h - 1, 0, -3):
-				if im.get_pixel(x, y).r > 0.35:
+		for x: int in range(x0, x1 + 1, 2):
+			for y: int in range(h - 1, 0, -2):
+				if im.get_pixel(x, y).r > 0.48:
 					if y > bot_y:
 						bot_y = y
 					break
 		if bot_y >= 0:
 			out[i] = float(bot_y)
+	# Propagate nearest valid bottom so 3-px side margins on diagonal walls never snap to southern bbox y_max
+	var last_valid: float = -1.0
+	for i2: int in range(segs + 1):
+		if out[i2] > 0.0:
+			last_valid = out[i2]
+		elif last_valid > 0.0:
+			out[i2] = last_valid
+	last_valid = -1.0
+	for i3: int in range(segs, -1, -1):
+		if out[i3] > 0.0:
+			last_valid = out[i3]
+		elif last_valid > 0.0:
+			out[i3] = last_valid
 	return out
 
 
@@ -817,37 +856,77 @@ func _eval_polyline_y(poly: Array[Vector2], x_val: float) -> float:
 	return poly[last_i].y
 
 
+func _eval_card_baseline_y(
+	x_val: float,
+	seg_idx: int,
+	min_x: float,
+	max_x: float,
+	top_py: float,
+	poly_pts: Array[Vector2],
+	seg_bots: PackedFloat32Array,
+	card_kind: String
+) -> float:
+	var by: float = _eval_polyline_y(poly_pts, x_val)
+	var sb: float = seg_bots[seg_idx] if (seg_idx >= 0 and seg_idx < seg_bots.size()) else -1.0
+	if card_kind == "solid":
+		# Anchor 5.5 px inside painted ground-contact bottom edge so actor 3D back-hair/shoulder thickness never pokes behind a wall the actor stands in front of
+		if sb > 0.0:
+			by = minf(by, sb - 5.5)
+	elif card_kind == "bamboo" or card_kind == "tree":
+		var p_first: Vector2 = poly_pts[0]
+		var p_last: Vector2 = poly_pts[poly_pts.size() - 1]
+		var cx: float = 0.5 * (p_first.x + p_last.x)
+		var half_base: float = maxf(16.0, 0.5 * (p_last.x - p_first.x))
+		var by_trunk: float = _eval_polyline_y(poly_pts, cx)
+		var is_bamb: bool = (card_kind == "bamboo")
+		var by_core: float = by_trunk - (8.0 if is_bamb else 5.0)
+		var core_hw: float = maxf(18.0, half_base * 0.38) if is_bamb else maxf(26.0, half_base * 0.72)
+		var dx: float = absf(x_val - cx)
+		if dx <= core_hw:
+			by = by_core
+		else:
+			var wing_w: float = maxf(24.0, (max_x - (cx + core_hw)) if x_val >= cx else ((cx - core_hw) - min_x))
+			var t_lat: float = clampf((dx - core_hw) / wing_w, 0.0, 1.0)
+			by = by_core - ((84.0 if is_bamb else 44.0) * t_lat * t_lat)
+			var lat_thresh: float = 0.12 if is_bamb else 0.78
+			if t_lat > lat_thresh and sb > 0.0:
+				by = minf(by, sb - 4.0)
+	return maxf(top_py + 16.0, by)
+
+
 func _build_vertical_card_mesh(
 	min_x: float,
 	max_x: float,
 	top_py: float,
 	poly_pts: Array[Vector2],
-	seg_bots: PackedFloat32Array
+	seg_bots: PackedFloat32Array,
+	card_kind: String = "solid"
 ) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs: int = 12
+	var segs: int = 24
 	for i: int in range(segs):
 		var t0: float = float(i) / float(segs)
 		var t1: float = float(i + 1) / float(segs)
 		var x0: float = lerpf(min_x, max_x, t0)
 		var x1: float = lerpf(min_x, max_x, t1)
-		var by0: float = _eval_polyline_y(poly_pts, x0)
-		var by1: float = _eval_polyline_y(poly_pts, x1)
-		if seg_bots.size() == segs + 1:
-			if seg_bots[i] > 0.0:
-				by0 = minf(by0, seg_bots[i] + 6.0)
-			if seg_bots[i + 1] > 0.0:
-				by1 = minf(by1, seg_bots[i + 1] + 6.0)
+		var by0: float = _eval_card_baseline_y(x0, i, min_x, max_x, top_py, poly_pts, seg_bots, card_kind)
+		var by1: float = _eval_card_baseline_y(x1, i + 1, min_x, max_x, top_py, poly_pts, seg_bots, card_kind)
+		var sb0: float = seg_bots[i] if (i < seg_bots.size() and seg_bots[i] > 0.0) else by0
+		var sb1: float = seg_bots[i + 1] if ((i + 1) < seg_bots.size() and seg_bots[i + 1] > 0.0) else by1
 		var yg0: float = float(_stage.call("sample_ground_height", Vector2(x0, by0)))
 		var yg1: float = float(_stage.call("sample_ground_height", Vector2(x1, by1)))
-		# Spec 2.2 formula: height = (baseline_py - mask_top_py) * M / cos35
-		var h0: float = maxf(0.20, (by0 - top_py) * METERS_PER_PX / COS_PITCH)
-		var h1: float = maxf(0.20, (by1 - top_py) * METERS_PER_PX / COS_PITCH)
-		var p0_bot: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x0, by0), yg0) as Vector3
-		var p1_bot: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x1, by1), yg1) as Vector3
-		var p0_top: Vector3 = p0_bot + Vector3(0.0, h0, 0.0)
-		var p1_top: Vector3 = p1_bot + Vector3(0.0, h1, 0.0)
+		# Spec 2.2 formula: top reaches mask_top_py; bottom extends enough to cover sb + 4 px when by < sb
+		var h0: float = maxf(0.20, (by0 - top_py + 4.0) * METERS_PER_PX / COS_PITCH)
+		var h1: float = maxf(0.20, (by1 - top_py + 4.0) * METERS_PER_PX / COS_PITCH)
+		var drop0: float = maxf(0.0, (sb0 + 4.0 - by0) * METERS_PER_PX / COS_PITCH)
+		var drop1: float = maxf(0.0, (sb1 + 4.0 - by1) * METERS_PER_PX / COS_PITCH)
+		var p0_root: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x0, by0), yg0) as Vector3
+		var p1_root: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x1, by1), yg1) as Vector3
+		var p0_bot: Vector3 = p0_root - Vector3(0.0, drop0, 0.0)
+		var p1_bot: Vector3 = p1_root - Vector3(0.0, drop1, 0.0)
+		var p0_top: Vector3 = p0_root + Vector3(0.0, h0, 0.0)
+		var p1_top: Vector3 = p1_root + Vector3(0.0, h1, 0.0)
 
 		st.set_normal(Vector3.BACK)
 		st.add_vertex(p0_bot)
@@ -875,10 +954,11 @@ func set_active_mode(enable: bool) -> void:
 				continue
 			var mi: MeshInstance3D = mi_v as MeshInstance3D
 			if _kept_proj_meshes.has(mi.get_instance_id()):
+				var assigned_m: Variant = _kept_proj_meshes[mi.get_instance_id()]
 				mi.visible = true
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.layers = LAYER_MAIN_3D
-				mi.material_override = _shared_ground_mat
+				mi.material_override = (assigned_m as ShaderMaterial) if (assigned_m is ShaderMaterial) else _shared_ground_mat
 			else:
 				mi.visible = false
 		for pn: Node3D in _spawned_proxy_nodes:
@@ -1050,13 +1130,6 @@ func sync_party_actor_silhouette(a3: Node3D, is_party: bool, actor_visible: bool
 		return
 
 	var src_mi: MeshInstance3D = a3.get("body_mesh_inst") as MeshInstance3D
-	var trig_v: Variant = a3.get("tripo_rig")
-	if trig_v is Node and is_instance_valid(trig_v):
-		var lms_v: Variant = (trig_v as Node).get("lod_meshes")
-		if lms_v is Array and (lms_v as Array).size() > 1:
-			var coarse_mi: MeshInstance3D = (lms_v as Array)[(lms_v as Array).size() - 1] as MeshInstance3D
-			if coarse_mi != null and is_instance_valid(coarse_mi):
-				src_mi = coarse_mi
 	if src_mi == null or not is_instance_valid(src_mi) or src_mi.get_parent() == null:
 		return
 

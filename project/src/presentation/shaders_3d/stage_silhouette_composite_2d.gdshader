@@ -16,7 +16,8 @@ void fragment() {
 	if (silhouette_enabled) {
 		float full_m = texture(mask_full_tex, UV).r;
 		float vis_m = texture(mask_vis_tex, UV).r;
-		float occ = smoothstep(0.18, 0.62, full_m - vis_m);
+		// E1: Strictly per-pixel silhouette — zero bleed onto directly visible pixels (vis_m >= 0.46)
+		float occ = smoothstep(0.36, 0.74, full_m - vis_m) * (1.0 - smoothstep(0.20, 0.46, vis_m));
 		if (occ > 0.005) {
 			// Subtle edge rim on silhouette so limb contours stay legible over dark roof tiles
 			vec2 px = vec2(1.0) / vec2(textureSize(mask_full_tex, 0));
