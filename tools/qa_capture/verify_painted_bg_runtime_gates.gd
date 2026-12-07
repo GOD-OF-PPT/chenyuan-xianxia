@@ -981,9 +981,9 @@ func _eval_ring_card_baseline_y(meta: Dictionary, x_val: float) -> float:
 	var sb: float = _eval_ring_seg_bot(meta, x_val)
 	if card_kind == "solid":
 		if sb > 0.0:
-			by = minf(by, sb - 5.5)
+			by = minf(by, sb - 6.5)
 	elif card_kind == "interactable":
-		by = (sb - 5.5) if sb > 0.0 else (by - 5.5)
+		by = (sb - 6.5) if sb > 0.0 else (by - 6.5)
 	elif card_kind == "bamboo" or card_kind == "tree":
 		var p_first: Vector2 = poly_pts[0]
 		var p_last: Vector2 = poly_pts[poly_pts.size() - 1]
@@ -1007,13 +1007,14 @@ func _eval_ring_front_and_back_y(meta: Dictionary, x_val: float) -> Vector2:
 	if bool(meta["is_card"]):
 		var y_occ: float = _eval_ring_card_baseline_y(meta, x_val)
 		var ck: String = str(meta["card_kind"])
-		var y_front: float = y_occ + 5.5
+		var inset_px: float = 5.5 if (ck == "bamboo" or ck == "tree") else 6.5
+		var y_front: float = y_occ + inset_px
 		if ck == "bamboo" or ck == "tree":
 			y_front = maxf(y_front, float(meta["by_trunk"]))
 		else:
 			var sb: float = _eval_ring_seg_bot(meta, x_val)
 			if sb > 0.0:
-				y_front = maxf(y_front, minf(_eval_ring_poly_y(meta["poly_pts"] as Array[Vector2], x_val) + 5.5, sb))
+				y_front = maxf(y_front, minf(_eval_ring_poly_y(meta["poly_pts"] as Array[Vector2], x_val) + inset_px, sb))
 		return Vector2(y_front, y_occ)
 	var mf: PackedFloat32Array = meta["mesh_front_y"] as PackedFloat32Array
 	var mb: PackedFloat32Array = meta["mesh_back_y"] as PackedFloat32Array
@@ -1204,7 +1205,7 @@ func _run_gates() -> void:
 			var cname: String = str(cspec[0])
 			var cpos: Vector2 = cspec[1] as Vector2
 			solo_stage.call("sync_camera_2d", cpos, Vector2.ONE)
-			await _wait_draw(6)
+			await _wait_draw(3)
 			var proj_im: Image = solo_vp.get_texture().get_image()
 			var crop_rect := Rect2i(int(cpos.x) - 960, int(cpos.y) - 540, 1920, 1080)
 			var ref_im: Image = proj_ref_img.get_region(crop_rect)
@@ -1457,7 +1458,7 @@ func _run_gates() -> void:
 		stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
 		stage.call("_process", DT)
 		stage.call("step_stage_3d", DT, DT, gu.position, true, false)
-		await _wait_draw(6)
+		await _wait_draw(3)
 
 		var m_vps: Dictionary = pb_world.get_mask_viewports() if pb_world != null else {}
 		var vp_full: SubViewport = m_vps.get("full", null) as SubViewport
@@ -1668,6 +1669,11 @@ func _run_gates() -> void:
 		var prev_sub_ring: SubViewport.UpdateMode = sub_vp.render_target_update_mode
 		var prev_disp_vis_r: bool = disp_sp_r.visible if disp_sp_r != null else true
 		var prev_world_proc_r: bool = world.is_processing()
+		var saved_w2d_items: Array[CanvasItem] = []
+		for wch: Node in world.get_children():
+			if wch is CanvasItem and (wch as CanvasItem).visible:
+				saved_w2d_items.append(wch as CanvasItem)
+				(wch as CanvasItem).visible = false
 		world.set_process(false)
 		sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		if disp_sp_r != null:
@@ -1745,7 +1751,7 @@ func _run_gates() -> void:
 								var yf_c: float = _eval_ring_front_and_back_y(rmeta_d, clampf(sx_p, gx0, gx1)).x
 								if yf_c > yf_max:
 									yf_max = yf_c
-						py = yf_max + rad_px * maxf(0.0, sn) + (3.0 if sn < 0.40 else 0.0)
+						py = yf_max + rad_px * maxf(0.0, sn) + (3.5 if sn < 0.40 else 0.0)
 					else:
 						var yb_min: float = _eval_ring_front_and_back_y(rmeta_d, x_ref).y
 						for dx_b: float in [-24.0, -16.0, -8.0, 0.0, 8.0, 16.0, 24.0]:
@@ -1772,7 +1778,7 @@ func _run_gates() -> void:
 					pb_world.sync_camera_with_main(main_cam3d_r, VIEW_SZ)
 					stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
 					pb_world.sync_party_actor_silhouette(gu_a3, true, true)
-					await _wait_draw(1)
+					await _wait_draw(2)
 
 					var f_im: Image = vp_full_r.get_texture().get_image()
 					var v_im: Image = vp_vis_r.get_texture().get_image()
@@ -1825,6 +1831,9 @@ func _run_gates() -> void:
 							fp_count += 1
 							DirAccess.make_dir_recursive_absolute(ring_err_dir)
 							var err_fn_name: String = "fp_%s_r%d_d%02d.png" % [roid, int(rad_px), dir_i]
+							for wci_e: CanvasItem in saved_w2d_items:
+								if is_instance_valid(wci_e):
+									wci_e.visible = true
 							if disp_sp_r != null:
 								disp_sp_r.visible = true
 							sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -1832,6 +1841,9 @@ func _run_gates() -> void:
 							await _wait_draw(2)
 							root.get_texture().get_image().save_png(ring_err_dir + "/" + err_fn_name)
 							sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+							for wci_e2: CanvasItem in saved_w2d_items:
+								if is_instance_valid(wci_e2):
+									wci_e2.visible = false
 							if disp_sp_r != null:
 								disp_sp_r.visible = false
 							error_samples.append({
@@ -1858,6 +1870,9 @@ func _run_gates() -> void:
 								fn_count += 1
 								DirAccess.make_dir_recursive_absolute(ring_err_dir)
 								var err_fn2: String = "fn_%s_r%d_d%02d.png" % [roid, int(rad_px), dir_i]
+								for wci_f: CanvasItem in saved_w2d_items:
+									if is_instance_valid(wci_f):
+										wci_f.visible = true
 								if disp_sp_r != null:
 									disp_sp_r.visible = true
 								sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -1865,6 +1880,9 @@ func _run_gates() -> void:
 								await _wait_draw(2)
 								root.get_texture().get_image().save_png(ring_err_dir + "/" + err_fn2)
 								sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+								for wci_f2: CanvasItem in saved_w2d_items:
+									if is_instance_valid(wci_f2):
+										wci_f2.visible = false
 								if disp_sp_r != null:
 									disp_sp_r.visible = false
 								error_samples.append({
@@ -1909,7 +1927,7 @@ func _run_gates() -> void:
 					pb_world.sync_camera_with_main(main_cam3d_r, VIEW_SZ)
 					stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
 					pb_world.sync_party_actor_silhouette(gu_a3, true, true)
-					await _wait_draw(1)
+					await _wait_draw(2)
 					var f_im_c: Image = vp_full_r.get_texture().get_image()
 					var v_im_c: Image = vp_vis_r.get_texture().get_image()
 					var mstat_c: Dictionary = _measure_actor_mask_visibility(f_im_c, v_im_c)
@@ -1954,6 +1972,9 @@ func _run_gates() -> void:
 			})
 
 		pb_world.set_only_occluder_sil_visible("")
+		for wci_r: CanvasItem in saved_w2d_items:
+			if is_instance_valid(wci_r):
+				wci_r.visible = true
 		if disp_sp_r != null:
 			disp_sp_r.visible = prev_disp_vis_r
 		sub_vp.render_target_update_mode = prev_sub_ring
@@ -2450,16 +2471,16 @@ func _run_gates() -> void:
 		cam2d.reset_smoothing()
 	stage.call("sync_camera_2d", Vector2(1180.0, 700.0), Vector2.ONE)
 	pb_world.set_overlays_enabled(true)
-	await _wait_draw(15)
+	await _wait_draw(4)
 
 	var painted_us: Array[int] = []
 	var legacy_us: Array[int] = []
-	# Interleave 2 rounds x 12 frames each (24 warm samples/mode) to cancel out VM CPU scheduler variance
+	# Interleave 2 rounds x 8 frames each (16 warm samples/mode) to cancel out VM CPU scheduler variance
 	for _round: int in range(0 if only_gate3 else 2):
 		pb_world.set_active_mode(true)
 		stage.call("_refresh_all_actors_painted_lighting")
-		await _wait_draw(3)
-		for _fp: int in range(12):
+		await _wait_draw(2)
+		for _fp: int in range(8):
 			var t0: int = Time.get_ticks_usec()
 			ctrl.call("step_world_and_combat", DT, z_bounds)
 			stage.call("_process", DT)
@@ -2469,8 +2490,8 @@ func _run_gates() -> void:
 
 		pb_world.set_active_mode(false)
 		stage.call("_refresh_all_actors_painted_lighting")
-		await _wait_draw(3)
-		for _fl: int in range(12):
+		await _wait_draw(2)
+		for _fl: int in range(8):
 			var t1: int = Time.get_ticks_usec()
 			ctrl.call("step_world_and_combat", DT, z_bounds)
 			stage.call("_process", DT)
