@@ -282,7 +282,7 @@ void light() {
 				float k_exp = painted_exposure_gain;
 				float eff_gain = (k_exp >= 1.0)
 					? mix(1.0, k_exp, 1.0 - smoothstep(0.18, 0.54, m0))
-					: mix(0.92, k_exp, smoothstep(0.32, 0.76, m0));
+					: mix(0.82, k_exp, smoothstep(0.28, 0.74, m0));
 				vec3 base_srgb = alb_srgb * eff_gain;
 
 				// Scalar 3-band vertex-normal N·L toon ramp
@@ -291,18 +291,19 @@ void light() {
 				float toon_scalar = mix(mix(0.85, 0.99, band_mid), 1.07, band_lit);
 				float shadow_band_w = 1.0 - band_mid;
 
-				float loc_scalar = clamp(dot(painted_local_light, vec3(0.299, 0.587, 0.114)), 0.78, 1.22);
+				float raw_loc = dot(painted_local_light, vec3(0.299, 0.587, 0.114));
+				float loc_scalar = clamp(mix(1.0, raw_loc, 0.55), 0.84, 1.16);
 				vec3 lit_srgb = clamp(base_srgb * toon_scalar * loc_scalar, vec3(0.0), vec3(0.95));
 
-				// Mix shadow_tint ONLY on shadow band (band0) with weight 0.07 <= 0.30
+				// Mix shadow_tint ONLY on shadow band (band0) with weight 0.06 <= 0.30
 				float lit_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
 				float st_luma = max(0.05, dot(painted_shadow_tint, vec3(0.299, 0.587, 0.114)));
 				vec3 shd_tinted = clamp(painted_shadow_tint * (lit_luma / st_luma), vec3(0.0), vec3(0.95));
-				lit_srgb = mix(lit_srgb, shd_tinted, shadow_band_w * 0.07);
+				lit_srgb = mix(lit_srgb, shd_tinted, shadow_band_w * 0.06);
 
-				// Single-pass Song-Ming mineral saturation match (0.93x, zero black-lift fog, zero double LUT), then back to linear
+				// Single-pass Song-Ming mineral saturation match (0.94x, zero black-lift fog, zero double LUT), then back to linear
 				float fin_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
-				vec3 fin_srgb = clamp(mix(vec3(fin_luma), lit_srgb, 0.93), vec3(0.0), vec3(0.95));
+				vec3 fin_srgb = clamp(mix(vec3(fin_luma), lit_srgb, 0.94), vec3(0.0), vec3(0.95));
 				vec3 fin_linear = srgb_to_linear_ch(fin_srgb);
 				DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, fin_linear / max(ALBEDO, vec3(0.0004)));
 			}
