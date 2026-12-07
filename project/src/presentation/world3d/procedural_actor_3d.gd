@@ -302,6 +302,9 @@ func set_painted_zone_lighting(
 	elif quad_rig != null and is_instance_valid(quad_rig):
 		cmat = quad_rig.character_mat
 		omat = quad_rig.outline_mat
+	var emat: ShaderMaterial = null
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		emat = tripo_rig.eyeball_mat
 	if cmat != null:
 		cmat.set_shader_parameter("painted_light_active", active)
 		cmat.set_shader_parameter("painted_ambient_color", Vector3(amb_col.r, amb_col.g, amb_col.b))
@@ -311,7 +314,8 @@ func set_painted_zone_lighting(
 		var exp_shoulder: float = 0.85
 		match sprite_id:
 			"gu_changqing":
-				exp_gain = 2.60
+				# E2: Converge street primary robe ratio to ~0.71-0.73 calm deep cyan (深青色) matching companions
+				exp_gain = 2.26
 				exp_shoulder = 0.88
 			"shen_qinghe":
 				exp_gain = 0.92
@@ -335,6 +339,8 @@ func set_painted_zone_lighting(
 		cmat.set_shader_parameter("painted_exposure_shoulder", exp_shoulder)
 	if omat != null:
 		omat.set_shader_parameter("painted_light_active", active)
+	if emat != null:
+		emat.set_shader_parameter("painted_light_active", active)
 
 	if _contact_shadow_mat != null:
 		if active:

@@ -44,6 +44,7 @@ uniform vec3 painted_local_light = vec3(1.0, 1.0, 1.0);
 uniform float painted_target_sat : hint_range(0.08, 0.55) = 0.24;
 uniform float painted_exposure_gain : hint_range(0.5, 4.0) = 1.0;
 uniform float painted_exposure_shoulder : hint_range(0.0, 1.5) = 0.86;
+uniform float actor_root_z_m = 0.0;
 
 varying vec3 v_world_pos;
 varying vec3 v_head_rest_m;
