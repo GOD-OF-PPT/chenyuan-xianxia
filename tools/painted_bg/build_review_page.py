@@ -31,10 +31,18 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def resolve_git_sha7() -> str:
+REQUIRED_PAINTED_BG_BRANCHES = [
+    "codex/painted-bg-docs",
+    "codex/painted-bg-tools",
+    "codex/painted-bg-runtime",
+    "codex/painted-bg-tingyu-assets",
+]
+
+
+def resolve_git_sha7(rev: str = "HEAD") -> str:
     try:
         out = subprocess.check_output(
-            ["git", "rev-parse", "--short=7", "HEAD"],
+            ["git", "rev-parse", "--short=7", rev],
             cwd=str(REPO_ROOT),
             text=True,
         ).strip()
@@ -43,6 +51,41 @@ def resolve_git_sha7() -> str:
     except Exception:
         pass
     return "unknown"
+
+
+def verify_four_branch_ancestry(build_sha: str, gates_report_rel: str = "") -> dict[str, str]:
+    """Enforce §11 C3: build_sha MUST contain the latest commit of all 4 painted-bg branches."""
+    branch_shas: dict[str, str] = {}
+    missing: list[str] = []
+    for br in REQUIRED_PAINTED_BG_BRANCHES:
+        b_sha = resolve_git_sha7(br)
+        branch_shas[br] = b_sha
+        rc = subprocess.call(
+            ["git", "merge-base", "--is-ancestor", br, build_sha],
+            cwd=str(REPO_ROOT),
+        )
+        if rc != 0:
+            missing.append(f"{br}@{b_sha}")
+    if missing:
+        raise RuntimeError(
+            f"[build_review_page] ABORT: build_sha={build_sha} is missing commits from {missing}! "
+            "All 4 painted-bg branches MUST be merged before building R3/R4 review page."
+        )
+    if gates_report_rel:
+        gp = (REPO_ROOT / gates_report_rel).resolve()
+        if gp.exists():
+            gdoc = json.loads(gp.read_text(encoding="utf-8"))
+            g_sha = str(gdoc.get("build_sha", "")).strip()
+            if g_sha and g_sha != "unknown":
+                rc_diff = subprocess.call(
+                    ["git", "diff", "--quiet", g_sha, build_sha, "--", "project", "tools"],
+                    cwd=str(REPO_ROOT),
+                )
+                if rc_diff != 0:
+                    raise RuntimeError(
+                        f"[build_review_page] ABORT: project/ or tools/ changed between gates build_sha={g_sha} and page build_sha={build_sha}!"
+                    )
+    return branch_shas
 
 
 def stage_asset(src: Path, assets_dir: Path, dst_name: str | None = None, build_sha: str = "") -> tuple[str, str]:
@@ -68,12 +111,14 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str) -> str:
     cg = gdoc.get("character_readability_and_local_light_gate", {})
     ps = cg.get("party_street_integration", {})
     gc = cg.get("gu_courtyard_integration", {})
+    npc_d = cg.get("npc_peddler_cloth_check", {})
 
     rows_actor = [
-        ("顾长青 · 药庐门口街面", ps.get("gu_changqing", {})),
-        ("沈清禾 · 药庐门口街面", ps.get("shen_qinghe", {})),
-        ("裴昭 · 药庐门口街面", ps.get("pei_zhao", {})),
+        ("顾长青 · 药庐门口街面（深青色辨识色）", ps.get("gu_changqing", {})),
+        ("沈清禾 · 药庐门口街面（青绿医衫）", ps.get("shen_qinghe", {})),
+        ("裴昭 · 药庐门口街面（米白玄边劲装）", ps.get("pei_zhao", {})),
         ("顾长青 · 药庐外院夯土", gc),
+        ("货郎 NPC · 街面（零特例豁免）", npc_d),
     ]
     actor_trs = ""
     for label, d in rows_actor:
@@ -82,38 +127,30 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str) -> str:
         ratio = d.get("torso_to_ground_ratio", "-")
         tluma = d.get("torso_luma_255", "-")
         gluma = d.get("ground_luma_255", "-")
+        hue_drift = d.get("garment_hue_drift_deg", "-")
+        sat_ret = d.get("garment_sat_retention", "-")
+        sdiff_raw = d.get("sat_rel_diff_vs_raw", d.get("sat_rel_diff", 0.0))
+        sdiff_pct = f"{float(sdiff_raw) * 100.0:.1f}%" if isinstance(sdiff_raw, (int, float)) else "-"
         csat = d.get("char_primary_sat", "-")
-        bsat = d.get("backdrop_comparable_sat", "-")
-        sdiff = d.get("sat_rel_diff", 0.0)
-        sdiff_pct = f"{float(sdiff) * 100.0:.1f}%" if isinstance(sdiff, (int, float)) else "-"
+        rsat = d.get("raw_primary_sat", "-")
+        part_dluma = d.get("part_skin_vs_cloth_luma_diff_255", "-")
+        part_dhue = d.get("part_skin_vs_cloth_hue_diff_deg", "-")
         ocov = d.get("ink_outline_coverage", 0.0)
         ocov_pct = f"{float(ocov) * 100.0:.1f}%" if isinstance(ocov, (int, float)) else "-"
         cdrop = d.get("contact_shadow_drop_255", "-")
         ddrop = d.get("directional_shadow_drop_255", "-")
-        hue_std = d.get("cloth_hue_std_deg", "-")
-        camo_pct = d.get("cloth_camo_blotch_pct", 0.0)
-        camo_str = f"{float(camo_pct):.2f}% (色相标准差 {hue_std}°)" if hue_std != "-" else "-"
+        camo_pct = d.get("intra_zone_camo_blotch_pct", d.get("cloth_camo_blotch_pct", 0.0))
         pinholes = d.get("opaque_pinhole_px", 0)
+        p_ok = d.get("pass", True)
+        p_badge = "PASS" if p_ok else "FAIL"
         actor_trs += f"""
         <tr>
-          <td><strong>{label}</strong></td>
+          <td><strong>{label}</strong> <span class="badge">{p_badge}</span></td>
           <td><code>{ratio}</code>（躯干 {tluma} / 地面 {gluma}）</td>
-          <td><code>{sdiff_pct}</code>（角色 {csat} / 底图 {bsat}）</td>
-          <td><code>{ocov_pct}</code></td>
-          <td>接触影 <code>{cdrop}</code> / 方向影 <code>{ddrop}</code></td>
-          <td>迷彩碎斑 <code>{camo_str}</code> / 镂空噪点 <code>{pinholes} px</code></td>
-        </tr>"""
-
-    npc_d = cg.get("npc_peddler_cloth_check", {})
-    if npc_d:
-        actor_trs += f"""
-        <tr>
-          <td><strong>镇民/货郎 NPC · 灰麻布衣专项</strong></td>
-          <td><code>{npc_d.get('torso_to_ground_ratio', '-')}</code>（躯干 {npc_d.get('torso_luma_255', '-')} / 地面 {npc_d.get('ground_luma_255', '-')}）</td>
-          <td>天然低彩麻衣 <code>{npc_d.get('char_primary_sat', '-')}</code>（不强拉饱和）</td>
-          <td><code>{float(npc_d.get('ink_outline_coverage', 0.0)) * 100.0:.1f}%</code></td>
-          <td>接触影 <code>{npc_d.get('contact_shadow_drop_255', '-')}</code> / 方向影 <code>{npc_d.get('directional_shadow_drop_255', '-')}</code></td>
-          <td>迷彩碎斑 <code>{float(npc_d.get('cloth_camo_blotch_pct', 0.0)):.2f}%</code>（色相标准差 {npc_d.get('cloth_hue_std_deg', '-')}°）/ 镂空 <code>{npc_d.get('opaque_pinhole_px', 0)} px</code></td>
+          <td>色相差 <code>{hue_drift}°</code> | 饱和保留 <code>{sat_ret}×</code>（偏差 <code>{sdiff_pct}</code>，实测 {csat} / 原贴图 {rsat}）</td>
+          <td>脸衣明度差 <code>{part_dluma}</code> / 色相差 <code>{part_dhue}°</code></td>
+          <td>墨线 <code>{ocov_pct}</code> | 接触影 <code>{cdrop}</code> / 方向影 <code>{ddrop}</code></td>
+          <td>分区内碎斑 <code>{float(camo_pct):.2f}%</code> | 镂空 <code>{pinholes} px</code></td>
         </tr>"""
 
     al_summary = ""
@@ -122,39 +159,55 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str) -> str:
         adoc = json.loads((REPO_ROOT / ap_rel).read_text(encoding="utf-8"))
         asum = adoc.get("summary", {})
         al_summary = (
-            f"轮廓对齐（新白模五图 + R3.2 底图）：均值 <code>{asum.get('key_occluder_mean_edge_dist_px', '-')} px</code> (≤4) | "
+            f"轮廓对齐：均值 <code>{asum.get('key_occluder_mean_edge_dist_px', '-')} px</code> (≤4) | "
             f"P98 <code>{asum.get('key_occluder_p98_edge_dist_px', '-')} px</code> (≤12) | "
-            f"可行走路界 <code>{asum.get('walkable_boundary_dev_px', '-')} px</code> (≤6)"
+            f"可行走路界 <code>{asum.get('walkable_boundary_dev_px', '-')} px</code> (≤6) | "
+            f"2D 碰撞墙对新白模 <code>{asum.get('collision_2d_wall_vs_wb_px', '-')} px</code> (≤8)"
         )
 
     pm = gdoc.get("projection_math_gate", {})
     gr = gdoc.get("grounding_gate", {})
     pf = gdoc.get("performance_frame_time_gate", {})
+    cw = gdoc.get("folkhouses_6_collision_walk_gate", {})
+    cw_str = ""
+    if cw:
+        cw_str = (
+            f"6 栋移位民居碰撞实走：<code>{'PASS' if cw.get('pass') else 'FAIL'}</code>"
+            f"（穿入新屋 <code>{cw.get('house_penetration_count', 0)}</code> / 旧址空气墙阻挡 <code>{cw.get('phantom_airwall_blocks', 0)}</code> / 实走受试 <code>{cw.get('houses_tested', 0)} 栋</code>）"
+        )
     gate_sha = gdoc.get("build_sha", build_sha)
     return f"""
-      <h2 style="margin-top:20px;">手绘合成画面实测自动闸门数值表（合流构建 SHA: <code>{gate_sha}</code>，非白模占位图）</h2>
+      <h2 style="margin-top:20px;">手绘合成画面实测自动闸门数值表（门禁构建 SHA: <code>{gate_sha}</code>，页面合流 SHA: <code>{build_sha}</code>，全体角色零豁免）</h2>
       <div class="meta" style="margin-bottom:10px;">
         <span>投影误差：<code>{pm.get('worst_mean_err_255', '-')}/255</code> (≤2) / 边缘错位 <code>{pm.get('worst_edge_shift_px', '-')} px</code> (≤1)</span>
         <span>{al_summary}</span>
+        <span>{cw_str}</span>
         <span>石拱桥高度误差：<code>{gr.get('bridge_walk_sync_max_err_m', '-')} m</code> / 鞋底最低 <code>{gr.get('gu_sole_min_y_m', '-')} m</code></span>
         <span>软件 GL 帧时间回归：<code>{pf.get('delta_pct', '-')}%</code>（硬件 GPU 与 WebGL 实机帧率：<strong>未验证</strong>，待 R3 签收后 R4 实测）</span>
       </div>
       <table>
         <thead>
           <tr>
-            <th>实测对象（手绘合成画面）</th>
-            <th>AB-14 躯干/地面亮度比<br/><span style="font-weight:400;color:var(--muted);">门禁：[0.60, 0.85]</span></th>
-            <th>主色饱和度相对偏差<br/><span style="font-weight:400;color:var(--muted);">门禁：≤ ±20%</span></th>
-            <th>外轮廓深灰褐墨线<br/><span style="font-weight:400;color:var(--muted);">门禁：存在且连续</span></th>
-            <th>脚底接触影 / sun_dir 椭圆影压暗<br/><span style="font-weight:400;color:var(--muted);">门禁：明度差 ≥ 8/255</span></th>
-            <th>1:1 布料单色相 & 非剪影不透明检查<br/><span style="font-weight:400;color:var(--muted);">门禁：无迷彩碎斑 / 0 镂空噪点</span></th>
+            <th>实测对象（手绘合成画面 · 零豁免）</th>
+            <th>AB-14 躯干/地面比<br/><span style="font-weight:400;color:var(--muted);">门禁：[0.60, 0.85]</span></th>
+            <th>D1/D2 材质分区辨识色 & 饱和度保持<br/><span style="font-weight:400;color:var(--muted);">门禁：色相差 ≤12° | 保留 ≥0.80× (偏差 ≤±20%)</span></th>
+            <th>D1 部位可分辨（脸/手 vs 主衣）<br/><span style="font-weight:400;color:var(--muted);">门禁：明度差 ≥15/255 或 色相差 ≥20°</span></th>
+            <th>外轮廓墨线 & 接触/方向影压暗<br/><span style="font-weight:400;color:var(--muted);">门禁：墨线存在 | 阴影差 ≥8/255</span></th>
+            <th>单衣服分区内连续性 & 不透明<br/><span style="font-weight:400;color:var(--muted);">门禁：分区内碎斑 ≤2% | 0 镂空</span></th>
           </tr>
         </thead>
         <tbody>{actor_trs}</tbody>
       </table>"""
 
 
-def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | None, cli_build_sha: str = "") -> None:
+def build_page(
+    zone_id: str,
+    stage_label: str,
+    out_dir: Path,
+    spec_json: Path | None,
+    cli_build_sha: str = "",
+    skip_ancestor_check: bool = False,
+) -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     assets_dir = out_dir / "painted-bg-review-assets"
@@ -165,6 +218,13 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
         cfg = json.loads(spec_json.read_text(encoding="utf-8"))
 
     build_sha = (cli_build_sha or str(cfg.get("build_sha", "")) or resolve_git_sha7()).strip()
+    is_r3_or_r4 = stage_label.strip().upper().startswith(("R3", "R4"))
+    branch_ancestry_note = ""
+    if is_r3_or_r4 and not skip_ancestor_check:
+        b_shas = verify_four_branch_ancestry(build_sha, str(cfg.get("gates_report_path", "")))
+        branch_ancestry_note = " | 已验合流祖先: " + ", ".join(
+            f"{k.replace('codex/painted-bg-', '')}@{v}" for k, v in b_shas.items()
+        )
     status_badge_text = str(cfg.get("status_badge", "")).strip()
     if not status_badge_text:
         if stage_label.strip().upper().startswith("R3"):
@@ -495,7 +555,7 @@ def build_page(zone_id: str, stage_label: str, out_dir: Path, spec_json: Path | 
         <span>验证区域：<code>{zone_id}</code>（2400×1400 1:1 地图像素）</span>
         <span>主审机位：药庐门口 <code>(1180, 700)</code></span>
         <span>白模主光方向 <code>sun_dir</code>：<code>{sun_dir_default}</code>（左上 45° 暖天光）</span>
-        <span>生成提交 SHA：<code>{build_sha}</code>（<code>docs → tools → runtime → assets</code> 四分支合流）</span>
+        <span>生成提交 SHA：<code>{build_sha}</code>（<code>docs → tools → runtime → assets</code> 四分支合流{branch_ancestry_note}）</span>
         <span>{extra_notes}</span>
       </div>
     </header>
@@ -737,11 +797,12 @@ def main() -> int:
     ap.add_argument("--stage-label", default="R1 整镇构图稿")
     ap.add_argument("--spec-json", default="", help="Optional JSON listing candidate entries & notes")
     ap.add_argument("--build-sha", default="", help="Explicit converged 7-char build commit SHA")
+    ap.add_argument("--skip-ancestor-check", action="store_true", help="Skip 4-branch ancestor check (R0-R2 only)")
     ap.add_argument("--out-dir", required=True, help="Output staging directory")
     args = ap.parse_args()
 
     spec_p = Path(args.spec_json).resolve() if args.spec_json else None
-    build_page(args.zone, args.stage_label, Path(args.out_dir).resolve(), spec_p, args.build_sha)
+    build_page(args.zone, args.stage_label, Path(args.out_dir).resolve(), spec_p, args.build_sha, args.skip_ancestor_check)
     return 0
 
 
