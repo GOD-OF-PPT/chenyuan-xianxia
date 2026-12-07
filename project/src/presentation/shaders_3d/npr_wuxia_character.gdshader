@@ -280,8 +280,14 @@ void light() {
 				vec3 alb_srgb = linear_to_srgb_ch(ALBEDO);
 				float m0 = max(max(alb_srgb.r, alb_srgb.g), max(alb_srgb.b, 0.0001));
 				float k_exp = painted_exposure_gain;
+				float upper_garment_w = (1.0 - smoothstep(0.18, 0.54, m0))
+					* smoothstep(0.50, 0.64, v_head_rest_m.y)
+					* (1.0 - v_hair_mask)
+					* (1.0 - v_skin_any_mask)
+					* (1.0 - smoothstep(0.012, 0.035, alb_srgb.r - alb_srgb.b));
+				float base_dark_lift = mix(1.16, 1.0, smoothstep(0.18, 0.42, m0));
 				float eff_gain = (k_exp >= 1.0)
-					? mix(1.0, k_exp, 1.0 - smoothstep(0.18, 0.54, m0))
+					? mix(base_dark_lift, k_exp, upper_garment_w)
 					: mix(0.88, k_exp, smoothstep(0.28, 0.74, m0));
 				vec3 base_srgb = alb_srgb * eff_gain;
 
