@@ -79,6 +79,7 @@ func _run() -> void:
 	cs_n.set("sandbox_mode", true)
 	sm_n.set("reduced_motion", false)
 	(cs_n.get("read_dialogues") as Dictionary)["dlg_ch01_opening_rain"] = true
+	(cs_n.get("world_flags") as Dictionary)["met_shen_qinghe"] = true
 
 	var w_packed: PackedScene = load("res://src/presentation/world/qinglan_world.tscn") as PackedScene
 	var world: Node = w_packed.instantiate()
