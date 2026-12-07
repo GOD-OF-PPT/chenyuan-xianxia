@@ -307,29 +307,29 @@ func set_painted_zone_lighting(
 		cmat.set_shader_parameter("painted_ambient_color", Vector3(amb_col.r, amb_col.g, amb_col.b))
 		cmat.set_shader_parameter("painted_shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
 		cmat.set_shader_parameter("painted_target_sat", clampf(ref_sat, 0.14, 0.42))
-		var exp_gain: float = 1.05
+		var exp_gain: float = 1.04
 		var exp_shoulder: float = 0.85
 		match sprite_id:
 			"gu_changqing":
-				exp_gain = 2.63
+				exp_gain = 2.60
 				exp_shoulder = 0.88
 			"shen_qinghe":
-				exp_gain = 1.04
+				exp_gain = 1.03
 				exp_shoulder = 0.86
 			"pei_zhao":
-				exp_gain = 0.72
+				exp_gain = 0.60
 				exp_shoulder = 0.82
 			"npc_elder":
-				exp_gain = 1.05
+				exp_gain = 1.04
 				exp_shoulder = 0.82
 			"npc_peddler":
-				exp_gain = 1.05
+				exp_gain = 1.04
 				exp_shoulder = 0.84
 			"npc_steward_zhou":
-				exp_gain = 2.15
+				exp_gain = 1.95
 				exp_shoulder = 0.86
 			"enemy_rogue_cultivator":
-				exp_gain = 1.90
+				exp_gain = 1.75
 				exp_shoulder = 0.86
 		cmat.set_shader_parameter("painted_exposure_gain", exp_gain if active else 1.0)
 		cmat.set_shader_parameter("painted_exposure_shoulder", exp_shoulder)
