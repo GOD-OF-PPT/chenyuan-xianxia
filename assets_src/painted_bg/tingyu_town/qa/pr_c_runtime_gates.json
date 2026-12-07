@@ -1,6 +1,6 @@
 {
   "baseline_commit": "2613cc52",
-  "build_sha": "d4f2b05",
+  "build_sha": "b75f307",
   "character_readability_and_local_light_gate": {
     "gu_courtyard_integration": {
       "backdrop_comparable_sat": 0.283,
@@ -239,7 +239,7 @@
     "pass": true
   },
   "occluder_ring_scan_gate": {
-    "back_overlap_samples": 369,
+    "back_overlap_samples": 370,
     "diagnostic_map": "assets_src/painted_bg/tingyu_town/qa/pr_c_ring_scan_map.png",
     "directions_per_occluder": 16,
     "error_samples": [],
@@ -335,9 +335,9 @@
         "samples_tested": 32
       },
       {
-        "back_overlap_samples": 12,
+        "back_overlap_samples": 13,
         "category": "building",
-        "confirmed_occluded_samples": 12,
+        "confirmed_occluded_samples": 13,
         "false_negatives": 0,
         "false_positives": 0,
         "front_side_samples": 18,
@@ -500,7 +500,7 @@
         "id": "yaolu_herb_rack",
         "pass": true,
         "proxy": "card",
-        "samples_tested": 33
+        "samples_tested": 32
       },
       {
         "back_overlap_samples": 14,
@@ -639,7 +639,8 @@
       10,
       25
     ],
-    "total_samples": 982
+    "samples_tested": 981,
+    "total_samples": 981
   },
   "occlusion_8_checkpoints_gate": {
     "checkpoints": [
@@ -759,7 +760,7 @@
         "pass": true,
         "reached_waypoint": true,
         "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/06_wall_front_tight.png",
-        "target_baseline_y": 740.5,
+        "target_baseline_y": 740.6,
         "target_mask_overlap_ratio": 0.65,
         "target_mask_vp_overlap_px": 452,
         "visible_mask_px": 695,
@@ -782,7 +783,7 @@
         "pass": true,
         "reached_waypoint": true,
         "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/07_bamboo_side_tight.png",
-        "target_baseline_y": 1153,
+        "target_baseline_y": 1152.9,
         "target_mask_overlap_ratio": 0.346,
         "target_mask_vp_overlap_px": 182,
         "visible_mask_px": 526,
@@ -805,7 +806,7 @@
         "pass": true,
         "reached_waypoint": true,
         "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/08_willow_half_behind.png",
-        "target_baseline_y": 1147,
+        "target_baseline_y": 1146.8,
         "target_mask_overlap_ratio": 0.334,
         "target_mask_vp_overlap_px": 204,
         "visible_mask_px": 379,
@@ -817,11 +818,11 @@
   },
   "overall_pass": true,
   "performance_frame_time_gate": {
-    "delta_pct": -43.51,
-    "legacy_mean_frame_ms": 2413.94,
-    "painted_mean_frame_ms": 1363.55,
+    "delta_pct": -44.06,
+    "legacy_mean_frame_ms": 4663.33,
+    "painted_mean_frame_ms": 2608.81,
     "pass": true,
-    "samples_per_mode": 16,
+    "samples_per_mode": 10,
     "threshold_max_delta_pct": 10
   },
   "projection_math_gate": {
