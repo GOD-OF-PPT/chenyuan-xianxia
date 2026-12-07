@@ -282,7 +282,7 @@ void light() {
 				float k_exp = painted_exposure_gain;
 				float eff_gain = (k_exp >= 1.0)
 					? mix(1.0, k_exp, 1.0 - smoothstep(0.18, 0.54, m0))
-					: mix(0.82, k_exp, smoothstep(0.28, 0.74, m0));
+					: mix(0.88, k_exp, smoothstep(0.28, 0.74, m0));
 				vec3 base_srgb = alb_srgb * eff_gain;
 
 				// Scalar 3-band vertex-normal N·L toon ramp
