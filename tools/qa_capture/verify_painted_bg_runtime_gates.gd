@@ -712,6 +712,340 @@ func _collect_actor_min_y_m(node3d: Node3D) -> float:
 	return min_y if min_y < 9000.0 else 0.0
 
 
+func _eval_ring_poly_y(poly: Array[Vector2], x_val: float) -> float:
+	if poly.is_empty():
+		return 0.0
+	if x_val <= poly[0].x:
+		return poly[0].y
+	var last_i: int = poly.size() - 1
+	if x_val >= poly[last_i].x:
+		return poly[last_i].y
+	for i: int in range(last_i):
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[i + 1]
+		if x_val >= a.x and x_val <= b.x:
+			var dx: float = maxf(0.001, b.x - a.x)
+			return lerpf(a.y, b.y, clampf((x_val - a.x) / dx, 0.0, 1.0))
+	return poly[last_i].y
+
+
+func _build_ring_occ_meta(occ: Dictionary, masks_dir: String, pb_world: PaintedBackdrop3D) -> Dictionary:
+	var oid: String = str(occ.get("id", ""))
+	var cat: String = str(occ.get("category", "")).to_lower()
+	var proxy_mode: String = str(occ.get("proxy", "card"))
+	var mask_rel: String = str(occ.get("mask", ""))
+	var mask_file: String = mask_rel.get_file()
+	var mask_path: String = masks_dir + mask_file
+	if not FileAccess.file_exists(mask_path) and FileAccess.file_exists(mask_rel):
+		mask_path = mask_rel
+	var mask_im: Image = Image.load_from_file(mask_path) if FileAccess.file_exists(mask_path) else null
+	if mask_im != null and mask_im.is_compressed():
+		mask_im.decompress()
+	if mask_im != null and mask_im.get_format() != Image.FORMAT_L8:
+		mask_im.convert(Image.FORMAT_L8)
+
+	var w: int = mask_im.get_width() if mask_im != null else 2400
+	var h: int = mask_im.get_height() if mask_im != null else 1400
+	var m_bytes: PackedByteArray = mask_im.get_data() if mask_im != null else PackedByteArray()
+	var mask_min_x: int = w
+	var mask_max_x: int = 0
+	var mask_min_y: int = h
+	var mask_max_y: int = 0
+	if not m_bytes.is_empty():
+		for y: int in range(h):
+			var row_o: int = y * w
+			for x: int in range(w):
+				if int(m_bytes[row_o + x]) > 90:
+					if x < mask_min_x:
+						mask_min_x = x
+					if x > mask_max_x:
+						mask_max_x = x
+					if y < mask_min_y:
+						mask_min_y = y
+					if y > mask_max_y:
+						mask_max_y = y
+	if mask_max_x < mask_min_x:
+		mask_min_x = 0
+		mask_max_x = 0
+		mask_min_y = 0
+		mask_max_y = 0
+
+	var poly_pts: Array[Vector2] = []
+	var b_arr: Array = occ.get("baseline_px", []) as Array
+	for pt_v: Variant in b_arr:
+		if pt_v is Array and (pt_v as Array).size() >= 2:
+			var pa: Array = pt_v as Array
+			poly_pts.append(Vector2(float(pa[0]), float(pa[1])))
+	poly_pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+
+	var is_card: bool = (proxy_mode == "card" or cat == "wall" or cat == "rockery" or cat == "prop")
+	var id_low: String = oid.to_lower()
+	var card_kind: String = "solid"
+	if cat == "bamboo" or id_low.contains("bamboo"):
+		card_kind = "bamboo"
+	elif cat == "tree" or id_low.contains("tree"):
+		card_kind = "tree"
+	elif cat == "painted_interactable":
+		card_kind = "interactable"
+
+	var min_x: float = maxf(0.0, float(mask_min_x) - 3.0)
+	var max_x: float = minf(2400.0, float(mask_max_x + 2) + 3.0)
+	var fb_top: int = int(occ.get("mask_top_py", -1))
+	var raw_top: float = minf(float(fb_top) if fb_top >= 0 else float(mask_min_y), float(mask_min_y))
+	var top_py: float = maxf(0.0, raw_top - 4.0)
+
+	var segs: int = 24
+	var seg_bots := PackedFloat32Array()
+	seg_bots.resize(segs + 1)
+	seg_bots.fill(-1.0)
+	if not m_bytes.is_empty() and max_x > min_x + 1.0:
+		for i: int in range(segs + 1):
+			var cx_s: float = lerpf(min_x, max_x, float(i) / float(segs))
+			var x0: int = clampi(int(floor(cx_s - 7.0)), 0, w - 1)
+			var x1: int = clampi(int(ceil(cx_s + 7.0)), 0, w - 1)
+			var bot_y: int = -1
+			for x: int in range(x0, x1 + 1, 2):
+				for y: int in range(h - 1, 0, -2):
+					if int(m_bytes[y * w + x]) > 122:
+						if y > bot_y:
+							bot_y = y
+						break
+			if bot_y >= 0:
+				seg_bots[i] = float(bot_y)
+		var lv: float = -1.0
+		for i2: int in range(segs + 1):
+			if seg_bots[i2] > 0.0:
+				lv = seg_bots[i2]
+			elif lv > 0.0:
+				seg_bots[i2] = lv
+		lv = -1.0
+		for i3: int in range(segs, -1, -1):
+			if seg_bots[i3] > 0.0:
+				lv = seg_bots[i3]
+			elif lv > 0.0:
+				seg_bots[i3] = lv
+		if cat == "building":
+			var mid_i: int = segs / 2
+			for il: int in range(mid_i - 1, -1, -1):
+				if seg_bots[il + 1] - seg_bots[il] > 36.0:
+					seg_bots[il] = seg_bots[il + 1]
+			for ir: int in range(mid_i + 1, segs + 1):
+				if seg_bots[ir - 1] - seg_bots[ir] > 36.0:
+					seg_bots[ir] = seg_bots[ir - 1]
+
+	var by_trunk: float = 0.0
+	if not poly_pts.is_empty():
+		var cx_p: float = 0.5 * (poly_pts[0].x + poly_pts[poly_pts.size() - 1].x)
+		var hb_p: float = maxf(16.0, 0.5 * (poly_pts[poly_pts.size() - 1].x - poly_pts[0].x))
+		by_trunk = _eval_ring_poly_y(poly_pts, cx_p)
+		if card_kind == "bamboo" or card_kind == "tree":
+			var chw: float = maxf(18.0, hb_p * 0.42) if (card_kind == "bamboo") else maxf(24.0, hb_p * 0.55)
+			var y_root_core: float = -1.0
+			for si: int in range(segs + 1):
+				var sx_i: float = lerpf(min_x, max_x, float(si) / float(segs))
+				if absf(sx_i - cx_p) <= chw and seg_bots[si] > y_root_core:
+					y_root_core = seg_bots[si]
+			if y_root_core > 0.0:
+				by_trunk = minf(by_trunk, y_root_core)
+
+	var sil_nodes: Array = pb_world.get_sil_nodes_for_occluder(oid) if pb_world != null else []
+	var mesh_min_x_px: float = float(mask_min_x)
+	var mesh_max_x_px: float = float(mask_max_x)
+	var mesh_front_y := PackedFloat32Array()
+	var mesh_back_y := PackedFloat32Array()
+	mesh_front_y.resize(segs + 1)
+	mesh_back_y.resize(segs + 1)
+	mesh_front_y.fill(-1.0)
+	mesh_back_y.fill(-1.0)
+
+	if not is_card and not sil_nodes.is_empty():
+		var vx_list: PackedFloat32Array = PackedFloat32Array()
+		var vy_g_list: PackedFloat32Array = PackedFloat32Array()
+		var m_xmin: float = 99999.0
+		var m_xmax: float = -99999.0
+		for sn_v: Variant in sil_nodes:
+			if sn_v is MeshInstance3D:
+				var smi := sn_v as MeshInstance3D
+				if smi.mesh == null:
+					continue
+				var xf: Transform3D = smi.global_transform
+				for surf_i: int in range(smi.mesh.get_surface_count()):
+					var arrs: Array = smi.mesh.surface_get_arrays(surf_i)
+					if arrs.size() > Mesh.ARRAY_VERTEX and arrs[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+						var vts: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX] as PackedVector3Array
+						for v_loc: Vector3 in vts:
+							var vw: Vector3 = xf * v_loc
+							var px_v: float = vw.x * 62.0
+							var py_g: float = vw.z * 0.573576436 * 62.0
+							vx_list.append(px_v)
+							vy_g_list.append(py_g)
+							if px_v < m_xmin:
+								m_xmin = px_v
+							if px_v > m_xmax:
+								m_xmax = px_v
+		if m_xmax > m_xmin:
+			mesh_min_x_px = m_xmin
+			mesh_max_x_px = m_xmax
+			for bi: int in range(segs + 1):
+				var bx: float = lerpf(mesh_min_x_px, mesh_max_x_px, float(bi) / float(segs))
+				var fmax: float = -1.0
+				var bmin: float = 99999.0
+				for vi: int in range(vx_list.size()):
+					if absf(vx_list[vi] - bx) <= 22.0:
+						var gy: float = vy_g_list[vi]
+						if gy > fmax:
+							fmax = gy
+						if gy < bmin:
+							bmin = gy
+				if fmax > 0.0:
+					mesh_front_y[bi] = fmax
+					mesh_back_y[bi] = bmin
+			var lf: float = -1.0
+			var lb: float = -1.0
+			for bi2: int in range(segs + 1):
+				if mesh_front_y[bi2] > 0.0:
+					lf = mesh_front_y[bi2]
+					lb = mesh_back_y[bi2]
+				elif lf > 0.0:
+					mesh_front_y[bi2] = lf
+					mesh_back_y[bi2] = lb
+			lf = -1.0
+			lb = -1.0
+			for bi3: int in range(segs, -1, -1):
+				if mesh_front_y[bi3] > 0.0:
+					lf = mesh_front_y[bi3]
+					lb = mesh_back_y[bi3]
+				elif lf > 0.0:
+					mesh_front_y[bi3] = lf
+					mesh_back_y[bi3] = lb
+
+	var gx0: float = float(mask_min_x) + 2.0
+	var gx1: float = maxf(gx0 + 8.0, float(mask_max_x) - 2.0)
+	if is_card and (card_kind == "bamboo" or card_kind == "tree") and poly_pts.size() >= 2:
+		gx0 = clampf(maxf(float(mask_min_x) + 4.0, poly_pts[0].x), 12.0, 2388.0)
+		gx1 = clampf(minf(float(mask_max_x) - 4.0, poly_pts[poly_pts.size() - 1].x), gx0 + 12.0, 2388.0)
+	elif not is_card:
+		gx0 = maxf(float(mask_min_x) + 4.0, mesh_min_x_px + 4.0)
+		gx1 = maxf(gx0 + 12.0, minf(float(mask_max_x) - 4.0, mesh_max_x_px - 4.0))
+
+	return {
+		"id": oid,
+		"category": cat,
+		"proxy": proxy_mode,
+		"is_card": is_card,
+		"card_kind": card_kind,
+		"mask_im": mask_im,
+		"mask_bytes": m_bytes,
+		"mask_w": w,
+		"mask_h": h,
+		"mask_min_x": mask_min_x,
+		"mask_max_x": mask_max_x,
+		"mask_min_y": mask_min_y,
+		"mask_max_y": mask_max_y,
+		"min_x": min_x,
+		"max_x": max_x,
+		"top_py": top_py,
+		"poly_pts": poly_pts,
+		"seg_bots": seg_bots,
+		"by_trunk": by_trunk,
+		"sil_nodes": sil_nodes,
+		"mesh_min_x_px": mesh_min_x_px,
+		"mesh_max_x_px": mesh_max_x_px,
+		"mesh_front_y": mesh_front_y,
+		"mesh_back_y": mesh_back_y,
+		"gx0": gx0,
+		"gx1": gx1,
+	}
+
+
+func _eval_ring_seg_bot(meta: Dictionary, x_val: float) -> float:
+	var sb: PackedFloat32Array = meta["seg_bots"] as PackedFloat32Array
+	var min_x: float = float(meta["min_x"])
+	var max_x: float = float(meta["max_x"])
+	var n: int = sb.size() - 1
+	if n <= 0 or max_x <= min_x:
+		return -1.0
+	var t: float = clampf((x_val - min_x) / (max_x - min_x), 0.0, 1.0) * float(n)
+	var i0: int = clampi(int(floor(t)), 0, n)
+	var i1: int = mini(n, i0 + 1)
+	return lerpf(sb[i0], sb[i1], t - float(i0))
+
+
+func _eval_ring_card_baseline_y(meta: Dictionary, x_val: float) -> float:
+	var poly_pts: Array[Vector2] = meta["poly_pts"] as Array[Vector2]
+	var card_kind: String = str(meta["card_kind"])
+	var top_py: float = float(meta["top_py"])
+	var min_x: float = float(meta["min_x"])
+	var max_x: float = float(meta["max_x"])
+	var by: float = _eval_ring_poly_y(poly_pts, x_val)
+	var sb: float = _eval_ring_seg_bot(meta, x_val)
+	if card_kind == "solid":
+		if sb > 0.0:
+			by = minf(by, sb - 5.5)
+	elif card_kind == "interactable":
+		by = (sb - 5.5) if sb > 0.0 else (by - 5.5)
+	elif card_kind == "bamboo" or card_kind == "tree":
+		var p_first: Vector2 = poly_pts[0]
+		var p_last: Vector2 = poly_pts[poly_pts.size() - 1]
+		var cx: float = 0.5 * (p_first.x + p_last.x)
+		var half_base: float = maxf(16.0, 0.5 * (p_last.x - p_first.x))
+		var is_bamb: bool = (card_kind == "bamboo")
+		var by_core: float = float(meta["by_trunk"]) - 5.5
+		var core_hw: float = maxf(18.0, half_base * 0.42) if is_bamb else maxf(24.0, half_base * 0.55)
+		var dx: float = absf(x_val - cx)
+		if dx <= core_hw:
+			by = by_core
+		else:
+			var wing_w: float = maxf(20.0, (max_x - (cx + core_hw)) if x_val >= cx else ((cx - core_hw) - min_x))
+			var t_lat: float = clampf((dx - core_hw) / wing_w, 0.0, 1.0)
+			var s_lat: float = t_lat * t_lat * (3.0 - 2.0 * t_lat)
+			by = by_core - ((16.0 if is_bamb else 18.0) * s_lat)
+	return maxf(top_py + 16.0, by)
+
+
+func _eval_ring_front_and_back_y(meta: Dictionary, x_val: float) -> Vector2:
+	if bool(meta["is_card"]):
+		var y_occ: float = _eval_ring_card_baseline_y(meta, x_val)
+		var ck: String = str(meta["card_kind"])
+		var y_front: float = y_occ + 5.5
+		if ck == "bamboo" or ck == "tree":
+			y_front = maxf(y_front, float(meta["by_trunk"]))
+		else:
+			var sb: float = _eval_ring_seg_bot(meta, x_val)
+			if sb > 0.0:
+				y_front = maxf(y_front, minf(_eval_ring_poly_y(meta["poly_pts"] as Array[Vector2], x_val) + 5.5, sb))
+		return Vector2(y_front, y_occ)
+	var mf: PackedFloat32Array = meta["mesh_front_y"] as PackedFloat32Array
+	var mb: PackedFloat32Array = meta["mesh_back_y"] as PackedFloat32Array
+	var m0: float = float(meta["mesh_min_x_px"])
+	var m1: float = float(meta["mesh_max_x_px"])
+	var n: int = mf.size() - 1
+	if n <= 0 or m1 <= m0 or mf[0] < 0.0:
+		var poly_f: float = _eval_ring_poly_y(meta["poly_pts"] as Array[Vector2], x_val)
+		return Vector2(poly_f, poly_f - 40.0)
+	var t: float = clampf((x_val - m0) / (m1 - m0), 0.0, 1.0) * float(n)
+	var i0: int = clampi(int(floor(t)), 0, n)
+	var i1: int = mini(n, i0 + 1)
+	var yf: float = lerpf(mf[i0], mf[i1], t - float(i0))
+	var yb: float = lerpf(mb[i0], mb[i1], t - float(i0))
+	return Vector2(yf, yb)
+
+
+func _draw_ring_dot(img: Image, cx: int, cy: int, rad: int, col: Color) -> void:
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var r2: int = rad * rad
+	for dy: int in range(-rad, rad + 1):
+		var py: int = cy + dy
+		if py < 0 or py >= h:
+			continue
+		for dx: int in range(-rad, rad + 1):
+			if dx * dx + dy * dy <= r2:
+				var px: int = cx + dx
+				if px >= 0 and px < w:
+					img.set_pixel(px, py, col)
+
+
 func _run_gates() -> void:
 	if not _check_isolated_xdg():
 		quit(2)
@@ -807,7 +1141,7 @@ func _run_gates() -> void:
 		"renderer": RenderingServer.get_video_adapter_name(),
 		"projection_math_gate": {},
 		"occlusion_8_checkpoints_gate": {},
-		"occlusion_5_checkpoints_gate": {},
+		"occluder_ring_scan_gate": {},
 		"character_readability_and_local_light_gate": {},
 		"grounding_gate": {},
 		"fallback_and_f9_toggle_gate": {},
@@ -1041,26 +1375,33 @@ func _run_gates() -> void:
 			"max_vis_ratio": 1.0,
 			"overlap_mask_id": "yaolu_wall_3",
 			"min_mask_overlap_px": 400,
+			"min_mask_overlap_ratio": 0.25,
+			"require_foot_front_of_occ": true,
 		},
 		{
 			"id": "07_bamboo_side_tight",
 			"label": "紧贴竹丛侧边",
 			"waypoints": [
-				Vector2(1595.0, 918.0),
-				Vector2(1558.0, 1054.0),
+				Vector2(1820.0, 860.0),
+				Vector2(2225.0, 1020.0),
+				Vector2(2206.0, 1176.0),
 			],
 			"stop_tol": 14.5,
 			"cam_px": Vector2(1440.0, 860.0),
 			"expect_occluded": false,
 			"min_vis_ratio": 1.0,
 			"max_vis_ratio": 1.0,
-			"overlap_mask_id": "town_bamboo_6",
+			"overlap_mask_id": "town_bamboo_5",
 			"min_mask_overlap_px": 250,
+			"min_mask_overlap_ratio": 0.25,
+			"require_foot_front_of_occ": true,
 		},
 		{
 			"id": "08_willow_half_behind",
 			"label": "半身位于垂柳后方",
 			"waypoints": [
+				Vector2(2225.0, 1020.0),
+				Vector2(1635.0, 1020.0),
 				Vector2(1532.0, 1112.0),
 				Vector2(1480.0, 1128.0),
 			],
@@ -1068,10 +1409,11 @@ func _run_gates() -> void:
 			"cam_px": Vector2(1440.0, 860.0),
 			"expect_occluded": true,
 			"require_partial_visible_clean": true,
-			"min_vis_ratio": 0.20,
-			"max_vis_ratio": 0.82,
+			"min_vis_ratio": 0.30,
+			"max_vis_ratio": 0.70,
 			"overlap_mask_id": "canal_willow_tree",
 			"min_mask_overlap_px": 300,
+			"min_mask_overlap_ratio": 0.25,
 		},
 	]
 
@@ -1080,6 +1422,23 @@ func _run_gates() -> void:
 		if (test_final_assets and FileAccess.file_exists(final_bd_path))
 		else (wb_masks_dir + "/")
 	)
+	var active_cfg_dict: Dictionary = wb_cfg
+	if test_final_assets and FileAccess.file_exists(final_json_path):
+		var parsed_final: Variant = JSON.parse_string(FileAccess.get_file_as_string(final_json_path))
+		if parsed_final is Dictionary:
+			active_cfg_dict = parsed_final as Dictionary
+
+	var ring_occ_list: Array[Dictionary] = []
+	var occ_meta_by_id: Dictionary = {}
+	for occ_cfg_v: Variant in (active_cfg_dict.get("occluders", []) as Array):
+		if occ_cfg_v is Dictionary:
+			var occ_cfg_d := occ_cfg_v as Dictionary
+			if str(occ_cfg_d.get("category", "")).to_lower() == "bridge":
+				continue
+			var rmeta: Dictionary = _build_ring_occ_meta(occ_cfg_d, active_masks_dir, pb_world)
+			ring_occ_list.append(rmeta)
+			occ_meta_by_id[str(rmeta["id"])] = rmeta
+
 	var shot_rel_dir: String = "assets_src/painted_bg/tingyu_town/qa/" + ("pr_d_checkpoints/" if test_final_assets else "pr_c_checkpoints/")
 	var cp_reports: Array[Dictionary] = []
 	for cp: Dictionary in ([] if only_gate3 else checkpoints):
@@ -1089,7 +1448,7 @@ func _run_gates() -> void:
 		for wv: Variant in wps_raw:
 			wps.append(wv as Vector2)
 		var cp_tol: float = float(cp.get("stop_tol", 14.0))
-		var reached_ok: bool = _drive_actor_along_waypoints(ctrl, gu, wps, z_bounds, 280, cp_tol)
+		var reached_ok: bool = _drive_actor_along_waypoints(ctrl, gu, wps, z_bounds, 700, cp_tol)
 		var cpx: Vector2 = cp["cam_px"] as Vector2
 		if cam2d != null:
 			cam2d.position = cpx
@@ -1162,7 +1521,7 @@ func _run_gates() -> void:
 			vis_delta_sum += (absf(vcc.r - vcr.r) + absf(vcc.g - vcr.g) + absf(vcc.b - vcr.b)) * 255.0 / 3.0
 		var vis_part_delta_255: float = vis_delta_sum / maxf(1.0, float(sample_vpts.size())) if not sample_vpts.is_empty() else 0.0
 
-		# Optional target occluder mask screen-overlap verification (proves CP6/CP7/CP8 actually overlap the wall/bamboo/willow mask on screen)
+		# Target occluder mask screen-overlap & foot-vs-baseline verification (§14.2 & §15.2 F1/F3)
 		var target_mask_overlap_px: int = 0
 		var ov_mask_id: String = str(cp.get("overlap_mask_id", ""))
 		if ov_mask_id != "":
@@ -1181,6 +1540,20 @@ func _run_gates() -> void:
 								if ov_im.get_pixel(map_x, map_y).r > 0.45:
 									target_mask_overlap_px += 1
 
+		var full_mask_cnt: int = int(mstat["full_mask_px"])
+		var target_mask_overlap_ratio: float = float(target_mask_overlap_px) / maxf(1.0, float(full_mask_cnt))
+		var min_ov_ratio_req: float = float(cp.get("min_mask_overlap_ratio", 0.0))
+		var req_foot_front: bool = bool(cp.get("require_foot_front_of_occ", false))
+		var target_baseline_y: float = -1.0
+		var foot_front_ok: bool = true
+		if ov_mask_id != "" and occ_meta_by_id.has(ov_mask_id):
+			var fb_pair: Vector2 = _eval_ring_front_and_back_y(occ_meta_by_id[ov_mask_id] as Dictionary, gu.position.x)
+			target_baseline_y = fb_pair.y
+			if req_foot_front:
+				foot_front_ok = (gu.position.y >= fb_pair.x - 1.0)
+		elif req_foot_front:
+			foot_front_ok = false
+
 		var v_ratio: float = float(mstat["visible_ratio"])
 		var occ_px: int = int(mstat["occluded_silhouette_mask_px"])
 		var exp_occ: bool = bool(cp["expect_occluded"])
@@ -1190,10 +1563,12 @@ func _run_gates() -> void:
 		var require_vis_clean: bool = (not exp_occ) or bool(cp.get("require_partial_visible_clean", false))
 		var cp_ok: bool = (
 			reached_ok
-			and int(mstat["full_mask_px"]) >= 60
+			and full_mask_cnt >= 60
 			and v_ratio >= float(cp["min_vis_ratio"])
 			and v_ratio <= float(cp["max_vis_ratio"])
 			and (target_mask_overlap_px >= min_ov_mask_vp)
+			and (target_mask_overlap_ratio >= min_ov_ratio_req)
+			and foot_front_ok
 			and (
 				(exp_occ and occ_px >= 25 and sil_delta_255 >= 3.0)
 				or ((not exp_occ) and occ_px == 0 and sil_delta_255 == 0.0)
@@ -1202,35 +1577,419 @@ func _run_gates() -> void:
 		)
 		if not cp_ok:
 			failures.append(
-				"Gate2: checkpoint %s failed (reached=%s full_px=%d vis_ratio=%.3f occ_px=%d sil_delta=%.2f vis_delta=%.2f ov_px=%d>=%d)"
+				"Gate2: checkpoint %s failed (reached=%s full_px=%d vis_ratio=%.3f occ_px=%d sil_delta=%.2f vis_delta=%.2f ov_px=%d>=%d ov_ratio=%.3f>=%.2f foot_front=%s)"
 				% [
-					cid, str(reached_ok), int(mstat["full_mask_px"]), v_ratio, occ_px,
-					sil_delta_255, vis_part_delta_255, target_mask_overlap_px, min_ov_mask_vp
+					cid, str(reached_ok), full_mask_cnt, v_ratio, occ_px,
+					sil_delta_255, vis_part_delta_255, target_mask_overlap_px, min_ov_mask_vp,
+					target_mask_overlap_ratio, min_ov_ratio_req, str(foot_front_ok)
 				]
 			)
-		cp_reports.append({
+		var cp_entry: Dictionary = {
 			"id": cid,
 			"label": cp["label"],
 			"reached_waypoint": reached_ok,
 			"actor_pos_px": [snappedf(gu.position.x, 0.1), snappedf(gu.position.y, 0.1)],
-			"full_mask_px": mstat["full_mask_px"],
+			"full_mask_px": full_mask_cnt,
 			"visible_mask_px": mstat["visible_mask_px"],
 			"visible_ratio": v_ratio,
 			"occluded_silhouette_mask_px": occ_px,
 			"composite_silhouette_delta_255": snappedf(sil_delta_255, 0.01),
 			"visible_part_composite_delta_255": snappedf(vis_part_delta_255, 0.01),
 			"target_mask_vp_overlap_px": target_mask_overlap_px,
+			"target_mask_overlap_ratio": snappedf(target_mask_overlap_ratio, 0.001),
 			"expect_occluded": exp_occ,
 			"screenshot": shot_rel_dir + cid + ".png",
 			"pass": cp_ok,
-		})
+		}
+		if ov_mask_id != "":
+			cp_entry["overlap_mask_id"] = ov_mask_id
+			cp_entry["target_baseline_y"] = snappedf(target_baseline_y, 0.1)
+			cp_entry["foot_front_of_baseline_ok"] = foot_front_ok
+		cp_reports.append(cp_entry)
 
 	var occ_gate_summary := {
 		"checkpoints": cp_reports,
-		"pass": cp_reports.all(func(d: Dictionary) -> bool: return bool(d["pass"])),
+		"pass": (not cp_reports.is_empty()) and cp_reports.all(func(d: Dictionary) -> bool: return bool(d["pass"])),
 	}
 	report["occlusion_8_checkpoints_gate"] = occ_gate_summary
-	report["occlusion_5_checkpoints_gate"] = occ_gate_summary
+
+	# =========================================================================
+	# GATE 2B: FULL-OCCLUDER AUTOMATED 16x2 RING SCAN GATE (§15.2 F2)
+	#   16 directions x 2 radii (10 px tight-edge, 25 px half-body) around EVERY non-bridge occluder:
+	#   - Front / side of baseline: occluded_silhouette_mask_px == 0 (false_positive_count == 0)
+	#   - Behind baseline & overlapping occluder mask: occluded_silhouette_mask_px > 0 (false_negative_count == 0)
+	# =========================================================================
+	if not only_gate3 and pb_world != null:
+		var water_im: Image = null
+		var water_bytes := PackedByteArray()
+		var water_w: int = 2400
+		var water_h: int = 1400
+		var water_m_path: String = active_masks_dir + "canal_water.png"
+		if FileAccess.file_exists(water_m_path):
+			water_im = Image.load_from_file(water_m_path)
+			if water_im != null:
+				if water_im.is_compressed():
+					water_im.decompress()
+				if water_im.get_format() != Image.FORMAT_L8:
+					water_im.convert(Image.FORMAT_L8)
+				water_w = water_im.get_width()
+				water_h = water_im.get_height()
+				water_bytes = water_im.get_data()
+
+		var ring_map_im: Image = Image.load_from_file(final_bd_path) if (test_final_assets and FileAccess.file_exists(final_bd_path)) else wb_full_img.duplicate()
+		if ring_map_im != null:
+			if ring_map_im.is_compressed():
+				ring_map_im.decompress()
+			ring_map_im.convert(Image.FORMAT_RGB8)
+			# Slightly dim backdrop to 62% so cyan/green/red probe dots and yellow baselines read crisp at 1:1
+			var rm_data: PackedByteArray = ring_map_im.get_data()
+			for bi_m: int in range(rm_data.size()):
+				rm_data[bi_m] = int(float(rm_data[bi_m]) * 0.62)
+			ring_map_im = Image.create_from_data(ring_map_im.get_width(), ring_map_im.get_height(), false, Image.FORMAT_RGB8, rm_data)
+
+		var ring_err_dir: String = qa_dir + "/ring_scan_errors"
+		if DirAccess.dir_exists_absolute(ring_err_dir):
+			var da_old: DirAccess = DirAccess.open(ring_err_dir)
+			if da_old != null:
+				da_old.list_dir_begin()
+				var old_f: String = da_old.get_next()
+				while old_f != "":
+					if not da_old.current_is_dir() and old_f.ends_with(".png"):
+						da_old.remove(old_f)
+					old_f = da_old.get_next()
+				da_old.list_dir_end()
+		var ring_err_rel_dir: String = "assets_src/painted_bg/tingyu_town/qa/ring_scan_errors/"
+		var ring_radii: Array[float] = [10.0, 25.0]
+		var m_vps_r: Dictionary = pb_world.get_mask_viewports()
+		var vp_full_r: SubViewport = m_vps_r.get("full", null) as SubViewport
+		var vp_vis_r: SubViewport = m_vps_r.get("vis", null) as SubViewport
+		var disp_sp_r: Sprite2D = stage.get("display_sprite") as Sprite2D
+		var main_cam3d_r: Camera3D = stage.get("camera_3d") as Camera3D
+		var prev_sub_ring: SubViewport.UpdateMode = sub_vp.render_target_update_mode
+		var prev_disp_vis_r: bool = disp_sp_r.visible if disp_sp_r != null else true
+		var prev_world_proc_r: bool = world.is_processing()
+		world.set_process(false)
+		sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if disp_sp_r != null:
+			disp_sp_r.visible = false
+
+		var total_ring_samples: int = 0
+		var total_front_samples: int = 0
+		var total_back_overlap_samples: int = 0
+		var fp_count: int = 0
+		var fn_count: int = 0
+		var error_samples: Array[Dictionary] = []
+		var per_occ_reports: Array[Dictionary] = []
+		var missing_sil_proxies: Array[String] = []
+
+		gu.visible = true
+		gu.set("_anim_state", "idle")
+		gu.set("facing_dir", Vector2(0.0, 1.0))
+
+		for rmeta_d: Dictionary in ring_occ_list:
+			var roid: String = str(rmeta_d["id"])
+			var rcat: String = str(rmeta_d["category"])
+			var rproxy: String = str(rmeta_d["proxy"])
+			var ris_card: bool = bool(rmeta_d["is_card"])
+			var rsil_nodes: Array = rmeta_d["sil_nodes"] as Array
+			if rsil_nodes.is_empty():
+				missing_sil_proxies.append(roid)
+				failures.append("Gate2B: occluder '%s' spawned 0 silhouette proxy nodes" % roid)
+				continue
+
+			var gx0: float = float(rmeta_d["gx0"])
+			var gx1: float = float(rmeta_d["gx1"])
+			var cx_g: float = 0.5 * (gx0 + gx1)
+			var hx_g: float = 0.5 * (gx1 - gx0)
+			var m_min_x: int = int(rmeta_d["mask_min_x"])
+			var m_max_x: int = int(rmeta_d["mask_max_x"])
+			var m_min_y: int = int(rmeta_d["mask_min_y"])
+			var m_max_y: int = int(rmeta_d["mask_max_y"])
+			var m_w: int = int(rmeta_d["mask_w"])
+			var m_h: int = int(rmeta_d["mask_h"])
+			var m_bytes: PackedByteArray = rmeta_d["mask_bytes"] as PackedByteArray
+			var mesh_roof_max_y: int = int(round(float(m_min_y) + 0.58 * float(maxi(1, m_max_y - m_min_y))))
+			var mesh_x0_i: int = int(round(float(rmeta_d["mesh_min_x_px"]) + 6.0))
+			var mesh_x1_i: int = int(round(float(rmeta_d["mesh_max_x_px"]) - 6.0))
+			var min_eff_ov_vp: int = mini(14, maxi(2, (m_max_y - m_min_y) / 9))
+
+			# Draw yellow ground baseline curve on diagnostic overview map
+			if ring_map_im != null:
+				for bx_step: int in range(int(round(gx0)), int(round(gx1)) + 1, 2):
+					var fb_draw: Vector2 = _eval_ring_front_and_back_y(rmeta_d, float(bx_step))
+					_draw_ring_dot(ring_map_im, bx_step, int(round(fb_draw.y)), 1, Color(1.0, 0.86, 0.22))
+
+			pb_world.set_only_occluder_sil_visible(roid)
+
+			var occ_tested: int = 0
+			var occ_front_n: int = 0
+			var occ_back_ov_n: int = 0
+			var occ_confirmed_n: int = 0
+			var occ_fp: int = 0
+			var occ_fn: int = 0
+
+			for rad_px: float in ring_radii:
+				for dir_i: int in range(16):
+					var theta: float = TAU * float(dir_i) / 16.0
+					var cs: float = cos(theta)
+					var sn: float = sin(theta)
+					var px: float = cx_g + (hx_g + rad_px) * cs
+					var x_ref: float = clampf(px, gx0, gx1)
+					var is_front_or_side: bool = (sn >= -0.001)
+					var py: float = 0.0
+					if is_front_or_side:
+						var yf_max: float = _eval_ring_front_and_back_y(rmeta_d, x_ref).x
+						for dx_s: float in [-26.0, -18.0, -9.0, 0.0, 9.0, 18.0, 26.0]:
+							var sx_p: float = px + dx_s
+							if sx_p >= float(m_min_x) - 18.0 and sx_p <= float(m_max_x) + 18.0:
+								var yf_c: float = _eval_ring_front_and_back_y(rmeta_d, clampf(sx_p, gx0, gx1)).x
+								if yf_c > yf_max:
+									yf_max = yf_c
+						py = yf_max + rad_px * maxf(0.0, sn) + (3.0 if sn < 0.40 else 0.0)
+					else:
+						var yb_min: float = _eval_ring_front_and_back_y(rmeta_d, x_ref).y
+						for dx_b: float in [-24.0, -16.0, -8.0, 0.0, 8.0, 16.0, 24.0]:
+							var yb_c: float = _eval_ring_front_and_back_y(rmeta_d, clampf(px + dx_b, gx0, gx1)).y
+							if yb_c < yb_min:
+								yb_min = yb_c
+						py = yb_min + rad_px * sn - 2.5
+
+					# Skip out-of-map or deep canal-water probes
+					if px < 28.0 or px > 2372.0 or py < 95.0 or py > 1378.0:
+						continue
+					if not water_bytes.is_empty():
+						var wx: int = clampi(int(round(px)), 0, water_w - 1)
+						var wy: int = clampi(int(round(py)), 0, water_h - 1)
+						if int(water_bytes[wy * water_w + wx]) > 140:
+							continue
+
+					var cam_c := Vector2(clampf(round(px), 960.0, 1440.0), clampf(round(py), 540.0, 860.0))
+					gu.position = Vector2(px, py)
+					if cam2d != null:
+						cam2d.position = cam_c
+						cam2d.reset_smoothing()
+					stage.call("sync_camera_2d", cam_c, Vector2.ONE)
+					pb_world.sync_camera_with_main(main_cam3d_r, VIEW_SZ)
+					stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
+					pb_world.sync_party_actor_silhouette(gu_a3, true, true)
+					await _wait_draw(1)
+
+					var f_im: Image = vp_full_r.get_texture().get_image()
+					var v_im: Image = vp_vis_r.get_texture().get_image()
+					var vpw: int = f_im.get_width()
+					var vph: int = f_im.get_height()
+					var fbpp: int = 3 if f_im.get_format() == Image.FORMAT_RGB8 else 4
+					var vbpp: int = 3 if v_im.get_format() == Image.FORMAT_RGB8 else 4
+					var f_data: PackedByteArray = f_im.get_data()
+					var v_data: PackedByteArray = v_im.get_data()
+
+					var scr_fx: float = (px - (cam_c.x - float(VIEW_SZ.x) * 0.5)) / float(VIEW_SZ.x) * float(vpw)
+					var scr_fy: float = (py - (cam_c.y - float(VIEW_SZ.y) * 0.5)) / float(VIEW_SZ.y) * float(vph)
+					var vx0: int = clampi(int(floor(scr_fx)) - 46, 0, vpw - 1)
+					var vx1: int = clampi(int(ceil(scr_fx)) + 46, 0, vpw - 1)
+					var vy0: int = clampi(int(floor(scr_fy)) - 96, 0, vph - 1)
+					var vy1: int = clampi(int(ceil(scr_fy)) + 20, 0, vph - 1)
+
+					var sample_full_px: int = 0
+					var sample_occ_px: int = 0
+					var sample_eff_ov_px: int = 0
+					var cam_left: float = cam_c.x - float(VIEW_SZ.x) * 0.5
+					var cam_top: float = cam_c.y - float(VIEW_SZ.y) * 0.5
+					var sx_scale: float = float(VIEW_SZ.x) / maxf(1.0, float(vpw))
+					var sy_scale: float = float(VIEW_SZ.y) / maxf(1.0, float(vph))
+
+					for yy: int in range(vy0, vy1 + 1):
+						var row_vp: int = yy * vpw
+						var map_yi: int = clampi(int(round(cam_top + (float(yy) + 0.5) * sy_scale)), 0, m_h - 1)
+						var m_row: int = map_yi * m_w
+						for xx: int in range(vx0, vx1 + 1):
+							var idx_vp: int = row_vp + xx
+							if int(f_data[idx_vp * fbpp]) > 115:
+								sample_full_px += 1
+								if int(v_data[idx_vp * vbpp]) < 115:
+									sample_occ_px += 1
+								if not m_bytes.is_empty():
+									var map_xi: int = clampi(int(round(cam_left + (float(xx) + 0.5) * sx_scale)), 0, m_w - 1)
+									if int(m_bytes[m_row + map_xi]) > 122:
+										if ris_card or (map_yi <= mesh_roof_max_y and map_xi >= mesh_x0_i and map_xi <= mesh_x1_i):
+											sample_eff_ov_px += 1
+
+					occ_tested += 1
+					total_ring_samples += 1
+
+					if is_front_or_side:
+						occ_front_n += 1
+						total_front_samples += 1
+						if sample_occ_px > 0:
+							occ_fp += 1
+							fp_count += 1
+							DirAccess.make_dir_recursive_absolute(ring_err_dir)
+							var err_fn_name: String = "fp_%s_r%d_d%02d.png" % [roid, int(rad_px), dir_i]
+							if disp_sp_r != null:
+								disp_sp_r.visible = true
+							sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+							stage.call("_process", DT)
+							await _wait_draw(2)
+							root.get_texture().get_image().save_png(ring_err_dir + "/" + err_fn_name)
+							sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+							if disp_sp_r != null:
+								disp_sp_r.visible = false
+							error_samples.append({
+								"type": "false_positive",
+								"occluder_id": roid,
+								"dir_idx": dir_i,
+								"radius_px": int(rad_px),
+								"pos_px": [snappedf(px, 0.1), snappedf(py, 0.1)],
+								"full_mask_px": sample_full_px,
+								"occluded_silhouette_mask_px": sample_occ_px,
+								"target_mask_vp_overlap_px": sample_eff_ov_px,
+								"screenshot": ring_err_rel_dir + err_fn_name,
+							})
+							if ring_map_im != null:
+								_draw_ring_dot(ring_map_im, int(round(px)), int(round(py)), 4, Color(1.0, 0.18, 0.18))
+						elif ring_map_im != null:
+							_draw_ring_dot(ring_map_im, int(round(px)), int(round(py)), 2, Color(0.20, 0.90, 1.0))
+					else:
+						if sample_eff_ov_px >= min_eff_ov_vp:
+							occ_back_ov_n += 1
+							total_back_overlap_samples += 1
+							if sample_occ_px == 0:
+								occ_fn += 1
+								fn_count += 1
+								DirAccess.make_dir_recursive_absolute(ring_err_dir)
+								var err_fn2: String = "fn_%s_r%d_d%02d.png" % [roid, int(rad_px), dir_i]
+								if disp_sp_r != null:
+									disp_sp_r.visible = true
+								sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+								stage.call("_process", DT)
+								await _wait_draw(2)
+								root.get_texture().get_image().save_png(ring_err_dir + "/" + err_fn2)
+								sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+								if disp_sp_r != null:
+									disp_sp_r.visible = false
+								error_samples.append({
+									"type": "false_negative",
+									"occluder_id": roid,
+									"dir_idx": dir_i,
+									"radius_px": int(rad_px),
+									"pos_px": [snappedf(px, 0.1), snappedf(py, 0.1)],
+									"full_mask_px": sample_full_px,
+									"occluded_silhouette_mask_px": sample_occ_px,
+									"target_mask_vp_overlap_px": sample_eff_ov_px,
+									"screenshot": ring_err_rel_dir + err_fn2,
+								})
+								if ring_map_im != null:
+									_draw_ring_dot(ring_map_im, int(round(px)), int(round(py)), 4, Color(1.0, 0.45, 0.12))
+							else:
+								occ_confirmed_n += 1
+								if ring_map_im != null:
+									_draw_ring_dot(ring_map_im, int(round(px)), int(round(py)), 2, Color(0.24, 0.95, 0.42))
+						elif ring_map_im != null:
+							_draw_ring_dot(ring_map_im, int(round(px)), int(round(py)), 1, Color(0.62, 0.66, 0.70))
+
+			# If outer ring jumped above a thin sliver mask (e.g. whitebox yaolu_herb_rack with a stray top pixel), probe directly behind its mask pixel centroid
+			if occ_back_ov_n == 0 and not m_bytes.is_empty():
+				var sum_mx: float = 0.0
+				var cnt_m: int = 0
+				for yy_m: int in range(m_min_y, mini(m_h, m_max_y + 1), 2):
+					var r_m: int = yy_m * m_w
+					for xx_m: int in range(m_min_x, mini(m_w, m_max_x + 1), 2):
+						if int(m_bytes[r_m + xx_m]) > 122:
+							sum_mx += float(xx_m)
+							cnt_m += 1
+				if cnt_m > 0:
+					var cpx_m: float = clampf(sum_mx / float(cnt_m), 28.0, 2372.0)
+					var cpy_m: float = clampf(_eval_ring_front_and_back_y(rmeta_d, cpx_m).y - 6.5, 95.0, 1378.0)
+					var cam_cm := Vector2(clampf(round(cpx_m), 960.0, 1440.0), clampf(round(cpy_m), 540.0, 860.0))
+					gu.position = Vector2(cpx_m, cpy_m)
+					if cam2d != null:
+						cam2d.position = cam_cm
+						cam2d.reset_smoothing()
+					stage.call("sync_camera_2d", cam_cm, Vector2.ONE)
+					pb_world.sync_camera_with_main(main_cam3d_r, VIEW_SZ)
+					stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
+					pb_world.sync_party_actor_silhouette(gu_a3, true, true)
+					await _wait_draw(1)
+					var f_im_c: Image = vp_full_r.get_texture().get_image()
+					var v_im_c: Image = vp_vis_r.get_texture().get_image()
+					var mstat_c: Dictionary = _measure_actor_mask_visibility(f_im_c, v_im_c)
+					var occ_c: int = int(mstat_c["occluded_silhouette_mask_px"])
+					occ_tested += 1
+					total_ring_samples += 1
+					occ_back_ov_n += 1
+					total_back_overlap_samples += 1
+					if occ_c > 0:
+						occ_confirmed_n += 1
+						if ring_map_im != null:
+							_draw_ring_dot(ring_map_im, int(round(cpx_m)), int(round(cpy_m)), 2, Color(0.24, 0.95, 0.42))
+					else:
+						occ_fn += 1
+						fn_count += 1
+						error_samples.append({
+							"type": "false_negative",
+							"occluder_id": roid,
+							"dir_idx": 12,
+							"radius_px": 7,
+							"pos_px": [snappedf(cpx_m, 0.1), snappedf(cpy_m, 0.1)],
+							"full_mask_px": int(mstat_c["full_mask_px"]),
+							"occluded_silhouette_mask_px": 0,
+							"target_mask_vp_overlap_px": 0,
+							"screenshot": "",
+						})
+
+			if occ_confirmed_n == 0:
+				failures.append("Gate2B: occluder '%s' had 0 confirmed back-of-baseline occlusion samples" % roid)
+
+			per_occ_reports.append({
+				"id": roid,
+				"category": rcat,
+				"proxy": "card" if ris_card else rproxy,
+				"samples_tested": occ_tested,
+				"front_side_samples": occ_front_n,
+				"back_overlap_samples": occ_back_ov_n,
+				"confirmed_occluded_samples": occ_confirmed_n,
+				"false_positives": occ_fp,
+				"false_negatives": occ_fn,
+				"pass": (occ_fp == 0 and occ_fn == 0 and occ_confirmed_n >= 1),
+			})
+
+		pb_world.set_only_occluder_sil_visible("")
+		if disp_sp_r != null:
+			disp_sp_r.visible = prev_disp_vis_r
+		sub_vp.render_target_update_mode = prev_sub_ring
+		world.set_process(prev_world_proc_r)
+		stage.call("_process", DT)
+		await _wait_draw(2)
+
+		var ring_map_fname: String = "pr_d_ring_scan_map.png" if test_final_assets else "pr_c_ring_scan_map.png"
+		if ring_map_im != null:
+			ring_map_im.save_png(qa_dir + "/" + ring_map_fname)
+
+		if fp_count > 0 or fn_count > 0:
+			failures.append("Gate2B: occluder ring scan failed (fp=%d, fn=%d across %d samples)" % [fp_count, fn_count, total_ring_samples])
+
+		var all_occ_ring_ok: bool = (
+			missing_sil_proxies.is_empty()
+			and not per_occ_reports.is_empty()
+			and fp_count == 0
+			and fn_count == 0
+			and per_occ_reports.all(func(d: Dictionary) -> bool: return bool(d["pass"]))
+		)
+		report["occluder_ring_scan_gate"] = {
+			"occluders_scanned": per_occ_reports.size(),
+			"directions_per_occluder": 16,
+			"radii_px": [10, 25],
+			"total_samples": total_ring_samples,
+			"front_side_samples": total_front_samples,
+			"back_overlap_samples": total_back_overlap_samples,
+			"false_positive_count": fp_count,
+			"false_negative_count": fn_count,
+			"missing_sil_proxies": missing_sil_proxies,
+			"error_samples": error_samples,
+			"diagnostic_map": "assets_src/painted_bg/tingyu_town/qa/" + ring_map_fname,
+			"per_occluder": per_occ_reports,
+			"pass": all_occ_ring_ok,
+		}
 
 	# =========================================================================
 	# GATE 3: R3.1 CHARACTER-IN-PAINTING INTEGRATION GATES (Section 9.2 P0-1.5 & 9.3.2)
