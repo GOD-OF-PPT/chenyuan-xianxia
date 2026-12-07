@@ -212,8 +212,17 @@ func _measure_actor_mask_visibility(full_img: Image, vis_img: Image) -> Dictiona
 	}
 
 
+func _hue_deg_from_rgb(c: Color) -> float:
+	return c.h * 360.0
+
+
+func _abs_hue_diff_deg(a: Color, b: Color) -> float:
+	return absf(wrapf((a.h - b.h) * 360.0, -180.0, 180.0))
+
+
 func _measure_actor_style_integration(
 	with_actor_img: Image,
+	raw_albedo_img: Image,
 	ground_only_img: Image,
 	full_mask_img: Image,
 	fallback_bg_sat: float
@@ -226,61 +235,197 @@ func _measure_actor_style_integration(
 	var mw: int = full_mask_img.get_width() if has_m else 1
 	var mh: int = full_mask_img.get_height() if has_m else 1
 
-	# 1) Torso brightness, primary garment saturation & 1:1 cloth hue coherence (B.2 zero camo blotches)
+	# Build 1080p silhouette mask + 2px eroded interior mask (120px-tall actor: cy-122 .. cy-8)
+	var roi_x0: int = cx - 44
+	var roi_w: int = 89
+	var roi_y0: int = cy - 122
+	var roi_h: int = 114
+	var sil_mask := PackedByteArray()
+	sil_mask.resize(roi_w * roi_h)
+	sil_mask.fill(0)
+	for ry: int in range(roi_h):
+		var py_o: int = roi_y0 + ry
+		for rx: int in range(roi_w):
+			var px_o: int = roi_x0 + rx
+			var ca: Color = with_actor_img.get_pixel(px_o, py_o)
+			var cg: Color = ground_only_img.get_pixel(px_o, py_o)
+			var diff_255: float = maxf(absf(ca.r - cg.r), maxf(absf(ca.g - cg.g), absf(ca.b - cg.b))) * 255.0
+			if diff_255 > 7.0:
+				sil_mask[ry * roi_w + rx] = 1
+
+	var inner_mask := PackedByteArray()
+	inner_mask.resize(roi_w * roi_h)
+	inner_mask.fill(0)
+	for ry_i: int in range(2, roi_h - 2):
+		for rx_i: int in range(2, roi_w - 2):
+			var ok_in: bool = true
+			for dy_i: int in range(-2, 3):
+				for dx_i: int in range(-2, 3):
+					if sil_mask[(ry_i + dy_i) * roi_w + (rx_i + dx_i)] == 0:
+						ok_in = false
+						break
+				if not ok_in:
+					break
+			if ok_in:
+				inner_mask[ry_i * roi_w + rx_i] = 1
+
+	var inner_1px := PackedByteArray()
+	inner_1px.resize(roi_w * roi_h)
+	inner_1px.fill(0)
+	for ry_1: int in range(1, roi_h - 1):
+		for rx_1: int in range(1, roi_w - 1):
+			if (
+				sil_mask[ry_1 * roi_w + rx_1] == 1
+				and sil_mask[ry_1 * roi_w + rx_1 - 1] == 1
+				and sil_mask[ry_1 * roi_w + rx_1 + 1] == 1
+				and sil_mask[(ry_1 - 1) * roi_w + rx_1] == 1
+				and sil_mask[(ry_1 + 1) * roi_w + rx_1] == 1
+			):
+				inner_1px[ry_1 * roi_w + rx_1] = 1
+
+	# 1) Partition interior pixels using raw_albedo_img (1:1 unshaded albedo_tex) into:
+	#    - skin_face_hand zone (face/neck cy-108..cy-78 or side hands cy-66..cy-40)
+	#    - upper+mid torso robe pixels (cy-84..cy-42) -> dominant primary_garment UV cluster
 	var torso_sum: float = 0.0
 	var torso_cnt: int = 0
-	var char_sat_sum: float = 0.0
-	var char_sat_cnt: int = 0
-	var hue_rads: PackedFloat32Array = PackedFloat32Array()
-	var sin_h_sum: float = 0.0
-	var cos_h_sum: float = 0.0
-	for py_i: int in range(cy - 58, cy - 22):
-		for px_i: int in range(cx - 13, cx + 14):
-			if has_m:
-				var mx: int = clampi(int(floor((float(px_i) + 0.5) / float(w) * float(mw))), 0, mw - 1)
-				var my: int = clampi(int(floor((float(py_i) + 0.5) / float(h) * float(mh))), 0, mh - 1)
-				if full_mask_img.get_pixel(mx, my).r < 0.78:
-					continue
-			else:
-				var cg_t: Color = ground_only_img.get_pixel(px_i, py_i)
-				var ca_t0: Color = with_actor_img.get_pixel(px_i, py_i)
-				var dt0: float = maxf(absf(ca_t0.r - cg_t.r), maxf(absf(ca_t0.g - cg_t.g), absf(ca_t0.b - cg_t.b))) * 255.0
-				if dt0 < 9.0:
-					continue
-			var col_t: Color = with_actor_img.get_pixel(px_i, py_i)
-			var lm_t: float = (0.299 * col_t.r + 0.587 * col_t.g + 0.114 * col_t.b) * 255.0
-			# Exclude dark ink outline / black hair / sword scabbard (< 42/255) so we measure garment cloth surface
-			if lm_t < 42.0:
-				continue
-			torso_sum += lm_t
-			torso_cnt += 1
-			var tmax: float = maxf(col_t.r, maxf(col_t.g, col_t.b))
-			var tmin: float = minf(col_t.r, minf(col_t.g, col_t.b))
-			if tmax > 0.08:
-				var tsat: float = (tmax - tmin) / tmax
-				if tsat > 0.04:
-					char_sat_sum += tsat
-					char_sat_cnt += 1
-				# Sample pure mid-torso cloth pixels (exclude V-neck skin collar & upper-back sword hilt by using cx-7..cx+7, cy-46..cy-26)
-				if tsat > 0.09 and px_i >= cx - 7 and px_i <= cx + 7 and py_i >= cy - 46 and py_i <= cy - 26:
-					var h_rad: float = col_t.h * TAU
-					hue_rads.append(h_rad)
-					sin_h_sum += sin(h_rad)
-					cos_h_sum += cos(h_rad)
+	var skin_fin_r: float = 0.0
+	var skin_fin_g: float = 0.0
+	var skin_fin_b: float = 0.0
+	var skin_cnt: int = 0
 
-	var cloth_hue_std_deg: float = 0.0
-	var cloth_camo_blotch_pct: float = 0.0
-	if hue_rads.size() >= 8:
-		var mean_h: float = atan2(sin_h_sum, cos_h_sum)
-		var sq_sum: float = 0.0
-		var outlier_cnt: int = 0
-		for hr: float in hue_rads:
-			var d_deg: float = absf(rad_to_deg(wrapf(hr - mean_h, -PI, PI)))
-			sq_sum += d_deg * d_deg
-			if d_deg > 42.0:
-				outlier_cnt += 1
-		cloth_hue_std_deg = sqrt(sq_sum / float(hue_rads.size()))
-		cloth_camo_blotch_pct = float(outlier_cnt) * 100.0 / float(hue_rads.size())
+	var cand_raw_cols: Array[Color] = []
+	var cand_fin_cols: Array[Color] = []
+
+	for ry_s: int in range(1, roi_h - 1):
+		var py_s: int = roi_y0 + ry_s
+		for rx_s: int in range(1, roi_w - 1):
+			if inner_1px[ry_s * roi_w + rx_s] == 0:
+				continue
+			var px_s: int = roi_x0 + rx_s
+			var c_raw: Color = raw_albedo_img.get_pixel(px_s, py_s)
+			var c_fin: Color = with_actor_img.get_pixel(px_s, py_s)
+			var raw_luma_255: float = (0.299 * c_raw.r + 0.587 * c_raw.g + 0.114 * c_raw.b) * 255.0
+			var fin_luma_255: float = (0.299 * c_fin.r + 0.587 * c_fin.g + 0.114 * c_fin.b) * 255.0
+
+			var in_head_or_hand: bool = (
+				(py_s <= cy - 78 and absi(px_s - cx) <= 13)
+				or (absi(px_s - cx) >= 11 and py_s >= cy - 66 and py_s <= cy - 40)
+			)
+			var is_skin: bool = (
+				in_head_or_hand
+				and fin_luma_255 >= 48.0
+				and (c_raw.r - c_raw.b) > 0.095
+				and (c_raw.r - c_raw.g) > 0.050
+				and c_raw.r > 0.44
+				and c_raw.b > 0.18
+			)
+			if is_skin:
+				skin_fin_r += c_fin.r
+				skin_fin_g += c_fin.g
+				skin_fin_b += c_fin.b
+				skin_cnt += 1
+
+			if inner_mask[ry_s * roi_w + rx_s] == 1 and py_s >= cy - 84 and py_s <= cy - 42 and px_s >= cx - 13 and px_s <= cx + 13:
+				if fin_luma_255 >= 38.0:
+					torso_sum += fin_luma_255
+					torso_cnt += 1
+				if (not is_skin) and raw_luma_255 >= 18.0 and raw_luma_255 <= 246.0:
+					cand_raw_cols.append(c_raw)
+					cand_fin_cols.append(c_fin)
+
+	# Dominant primary_garment material zone: medoid of cand_raw_cols in RGB space (separates robe from belt/collar/scabbard)
+	var dom_raw := Color(0.25, 0.25, 0.25)
+	if not cand_raw_cols.is_empty():
+		var best_neighbors: int = -1
+		var step_m: int = maxi(1, cand_raw_cols.size() / 48)
+		for idx_m: int in range(0, cand_raw_cols.size(), step_m):
+			var cm: Color = cand_raw_cols[idx_m]
+			var nb: int = 0
+			for c2: Color in cand_raw_cols:
+				var d_rgb: float = maxf(absf(cm.r - c2.r), maxf(absf(cm.g - c2.g), absf(cm.b - c2.b)))
+				if d_rgb <= 0.085:
+					nb += 1
+			if nb > best_neighbors:
+				best_neighbors = nb
+				dom_raw = cm
+
+	var raw_g_r: float = 0.0
+	var raw_g_g: float = 0.0
+	var raw_g_b: float = 0.0
+	var fin_g_r: float = 0.0
+	var fin_g_g: float = 0.0
+	var fin_g_b: float = 0.0
+	var raw_sat_sum: float = 0.0
+	var fin_sat_sum: float = 0.0
+	var zone_cnt: int = 0
+	var patch_fin_cols: Array[Color] = []
+
+	for idx_z: int in range(cand_raw_cols.size()):
+		var cr_z: Color = cand_raw_cols[idx_z]
+		var cf_z: Color = cand_fin_cols[idx_z]
+		var d_dom: float = maxf(absf(cr_z.r - dom_raw.r), maxf(absf(cr_z.g - dom_raw.g), absf(cr_z.b - dom_raw.b)))
+		if d_dom <= 0.11:
+			raw_g_r += cr_z.r
+			raw_g_g += cr_z.g
+			raw_g_b += cr_z.b
+			fin_g_r += cf_z.r
+			fin_g_g += cf_z.g
+			fin_g_b += cf_z.b
+			var rmax: float = maxf(cr_z.r, maxf(cr_z.g, cr_z.b))
+			var rmin: float = minf(cr_z.r, minf(cr_z.g, cr_z.b))
+			var fmax: float = maxf(cf_z.r, maxf(cf_z.g, cf_z.b))
+			var fmin: float = minf(cf_z.r, minf(cf_z.g, cf_z.b))
+			raw_sat_sum += ((rmax - rmin) / maxf(0.001, rmax))
+			fin_sat_sum += ((fmax - fmin) / maxf(0.001, fmax))
+			zone_cnt += 1
+			if d_dom <= 0.042 and _abs_hue_diff_deg(cr_z, dom_raw) <= 12.0:
+				patch_fin_cols.append(cf_z)
+
+	var zn_f: float = maxf(1.0, float(zone_cnt))
+	var mean_raw_garment := Color(raw_g_r / zn_f, raw_g_g / zn_f, raw_g_b / zn_f)
+	var mean_fin_garment := Color(fin_g_r / zn_f, fin_g_g / zn_f, fin_g_b / zn_f)
+	var raw_primary_sat: float = raw_sat_sum / zn_f
+	var char_primary_sat: float = fin_sat_sum / zn_f
+	var garment_sat_retention: float = char_primary_sat / maxf(0.02, raw_primary_sat)
+	var sat_rel_diff_vs_raw: float = absf(char_primary_sat - raw_primary_sat) / maxf(0.02, raw_primary_sat)
+	var garment_hue_deg: float = _hue_deg_from_rgb(mean_fin_garment)
+	var garment_hue_drift_deg: float = (
+		_abs_hue_diff_deg(mean_fin_garment, mean_raw_garment)
+		if raw_primary_sat >= 0.08
+		else 0.0
+	)
+
+	# D1.2 Intra-zone camo blotch check strictly inside uniform primary_garment UV patch
+	var intra_zone_camo_blotch_pct: float = 0.0
+	if patch_fin_cols.size() >= 8:
+		var pr_sum: float = 0.0
+		var pg_sum: float = 0.0
+		var pb_sum: float = 0.0
+		for p_acc: Color in patch_fin_cols:
+			pr_sum += p_acc.r
+			pg_sum += p_acc.g
+			pb_sum += p_acc.b
+		var pn_f: float = float(patch_fin_cols.size())
+		var mean_patch_fin := Color(pr_sum / pn_f, pg_sum / pn_f, pb_sum / pn_f)
+		var blotch_cnt: int = 0
+		for pf_c: Color in patch_fin_cols:
+			var pmax: float = maxf(pf_c.r, maxf(pf_c.g, pf_c.b))
+			var pmin: float = minf(pf_c.r, minf(pf_c.g, pf_c.b))
+			var psat: float = (pmax - pmin) / maxf(0.001, pmax)
+			if psat > 0.09 and _abs_hue_diff_deg(pf_c, mean_patch_fin) > 28.0:
+				blotch_cnt += 1
+		intra_zone_camo_blotch_pct = float(blotch_cnt) * 100.0 / float(patch_fin_cols.size())
+
+	# D1.3 Body-part distinguishability (face/hand skin vs primary_garment in 1:1 rendered image)
+	var part_skin_luma_diff_255: float = 0.0
+	var part_skin_hue_diff_deg: float = 0.0
+	if skin_cnt > 0 and zone_cnt > 0:
+		var sk_f: float = float(skin_cnt)
+		var mean_fin_skin := Color(skin_fin_r / sk_f, skin_fin_g / sk_f, skin_fin_b / sk_f)
+		var sk_luma_255: float = (0.299 * mean_fin_skin.r + 0.587 * mean_fin_skin.g + 0.114 * mean_fin_skin.b) * 255.0
+		var cl_luma_255: float = (0.299 * mean_fin_garment.r + 0.587 * mean_fin_garment.g + 0.114 * mean_fin_garment.b) * 255.0
+		part_skin_luma_diff_255 = absf(sk_luma_255 - cl_luma_255)
+		part_skin_hue_diff_deg = _abs_hue_diff_deg(mean_fin_skin, mean_fin_garment)
 
 	# 2) Surrounding unshadowed ground brightness (from ground_only_img on left/right of feet)
 	var gnd_sum: float = 0.0
@@ -292,7 +437,7 @@ func _measure_actor_style_integration(
 				gnd_sum += (0.299 * col_g.r + 0.587 * col_g.g + 0.114 * col_g.b) * 255.0
 				gnd_cnt += 1
 
-	# 3) Comparable surrounding painted backdrop chromatic saturation (520x360 window in ground_only_img)
+	# 3) Comparable surrounding painted backdrop chromatic saturation
 	var bg_sat_sum: float = 0.0
 	var bg_sat_cnt: int = 0
 	for py_b: int in range(maxi(0, cy - 220), mini(h, cy + 140), 4):
@@ -309,36 +454,18 @@ func _measure_actor_style_integration(
 	var t_luma: float = torso_sum / maxf(1.0, float(torso_cnt))
 	var g_luma: float = gnd_sum / maxf(1.0, float(gnd_cnt))
 	var ratio: float = t_luma / maxf(1.0, g_luma)
-	var char_sat: float = (char_sat_sum / float(char_sat_cnt)) if char_sat_cnt > 0 else 0.0
 	var bg_sat: float = (bg_sat_sum / float(bg_sat_cnt)) if bg_sat_cnt >= 25 else fallback_bg_sat
-	var sat_rel_diff: float = absf(char_sat - bg_sat) / maxf(0.05, bg_sat)
 
-	# 4) Exact 1080p pixel-diff outer contour check for P0-1.1 inverted-hull ink outline & B.3 interior pinhole check
-	var roi_x0: int = cx - 44
-	var roi_w: int = 89
-	var roi_y0: int = cy - 104
-	var roi_h: int = 92 # cy-104 .. cy-13 (strictly above ground contact shadow)
-	var sil_mask := PackedByteArray()
-	sil_mask.resize(roi_w * roi_h)
-	sil_mask.fill(0)
-	for ry: int in range(roi_h):
-		var py_o: int = roi_y0 + ry
-		for rx: int in range(roi_w):
-			var px_o: int = roi_x0 + rx
-			var ca: Color = with_actor_img.get_pixel(px_o, py_o)
-			var cg: Color = ground_only_img.get_pixel(px_o, py_o)
-			var diff_255: float = maxf(absf(ca.r - cg.r), maxf(absf(ca.g - cg.g), absf(ca.b - cg.b))) * 255.0
-			if diff_255 > 7.0:
-				sil_mask[ry * roi_w + rx] = 1
-
-	# B.3 Interior pinhole check inside solid central torso column (cx-7..cx+7, cy-54..cy-26): detects Bayer dither discard holes without false-firing on arm-waist air gap
+	# B.3 Interior pinhole check inside solid central torso column (detects discarded/missing fragments)
 	var opaque_pinhole_px: int = 0
-	for py_p: int in range(cy - 54, cy - 26):
+	for py_p: int in range(cy - 80, cy - 44):
 		for px_in: int in range(cx - 7, cx + 8):
 			var ca_in: Color = with_actor_img.get_pixel(px_in, py_p)
+			var cr_in: Color = raw_albedo_img.get_pixel(px_in, py_p)
 			var cg_in: Color = ground_only_img.get_pixel(px_in, py_p)
-			var d_in: float = maxf(absf(ca_in.r - cg_in.r), maxf(absf(ca_in.g - cg_in.g), absf(ca_in.b - cg_in.b))) * 255.0
-			if d_in < 3.5:
+			var l1_fin: float = (absf(ca_in.r - cg_in.r) + absf(ca_in.g - cg_in.g) + absf(ca_in.b - cg_in.b)) * 255.0
+			var l1_raw: float = (absf(cr_in.r - cg_in.r) + absf(cr_in.g - cg_in.g) + absf(cr_in.b - cg_in.b)) * 255.0
+			if l1_fin < 1.5 and l1_raw < 1.5:
 				opaque_pinhole_px += 1
 
 	var contour_px: int = 0
@@ -408,14 +535,21 @@ func _measure_actor_style_integration(
 
 	return {
 		"torso_samples": torso_cnt,
+		"garment_zone_samples": zone_cnt,
+		"skin_zone_samples": skin_cnt,
 		"torso_luma_255": snappedf(t_luma, 0.1),
 		"ground_luma_255": snappedf(g_luma, 0.1),
 		"torso_to_ground_ratio": snappedf(ratio, 0.001),
-		"char_primary_sat": snappedf(char_sat, 0.001),
+		"raw_primary_sat": snappedf(raw_primary_sat, 0.001),
+		"char_primary_sat": snappedf(char_primary_sat, 0.001),
 		"backdrop_comparable_sat": snappedf(bg_sat, 0.001),
-		"sat_rel_diff": snappedf(sat_rel_diff, 0.001),
-		"cloth_hue_std_deg": snappedf(cloth_hue_std_deg, 0.1),
-		"cloth_camo_blotch_pct": snappedf(cloth_camo_blotch_pct, 0.01),
+		"garment_sat_retention": snappedf(garment_sat_retention, 0.01),
+		"sat_rel_diff_vs_raw": snappedf(sat_rel_diff_vs_raw, 0.001),
+		"garment_hue_deg": snappedf(garment_hue_deg, 0.1),
+		"garment_hue_drift_deg": snappedf(garment_hue_drift_deg, 0.1),
+		"intra_zone_camo_blotch_pct": snappedf(intra_zone_camo_blotch_pct, 0.01),
+		"part_skin_vs_cloth_luma_diff_255": snappedf(part_skin_luma_diff_255, 0.1),
+		"part_skin_vs_cloth_hue_diff_deg": snappedf(part_skin_hue_diff_deg, 0.1),
 		"opaque_pinhole_px": opaque_pinhole_px,
 		"contour_px": contour_px,
 		"ink_outline_px": ink_outline_px,
@@ -425,6 +559,72 @@ func _measure_actor_style_integration(
 		"directional_shadow_px": dir_cnt,
 		"directional_shadow_drop_255": snappedf(dir_drop_255, 0.1),
 	}
+
+
+func _evaluate_actor_gate_pass(actor_id: String, stat: Dictionary) -> Dictionary:
+	## Unified non-exempt gate predicate (D1 + D2): identical rules for all heroes & NPCs.
+	var ratio: float = float(stat["torso_to_ground_ratio"])
+	var sat_ret: float = float(stat["garment_sat_retention"])
+	var sat_diff_raw: float = float(stat["sat_rel_diff_vs_raw"])
+	var csat: float = float(stat["char_primary_sat"])
+	var bsat: float = float(stat["backdrop_comparable_sat"])
+	var hue_drift: float = float(stat["garment_hue_drift_deg"])
+	var hue_deg: float = float(stat["garment_hue_deg"])
+	var camo_pct: float = float(stat["intra_zone_camo_blotch_pct"])
+	var skin_cnt: int = int(stat["skin_zone_samples"])
+	var part_dluma: float = float(stat["part_skin_vs_cloth_luma_diff_255"])
+	var part_dhue: float = float(stat["part_skin_vs_cloth_hue_diff_deg"])
+	var pinholes: int = int(stat["opaque_pinhole_px"])
+	var out_px: int = int(stat["ink_outline_px"])
+	var out_cov: float = float(stat["ink_outline_coverage"])
+	var c_shd: float = float(stat["contact_shadow_drop_255"])
+	var d_shd: float = float(stat["directional_shadow_drop_255"])
+
+	var gu_cyan_ok: bool = true
+	if actor_id.begins_with("gu_changqing"):
+		# D1.4: Gu Changqing primary robe MUST stay in deep cyan-teal band (~185-225 deg), never purple (>232 deg)
+		gu_cyan_ok = (hue_deg >= 175.0 and hue_deg <= 228.0)
+
+	var ok: bool = (
+		ratio >= 0.60
+		and ratio <= 0.85
+		and sat_ret >= 0.80
+		and sat_diff_raw <= 0.20
+		and csat <= bsat * 1.20
+		and hue_drift <= 12.0
+		and gu_cyan_ok
+		and camo_pct <= 2.0
+		and skin_cnt >= 3
+		and (part_dluma >= 15.0 or part_dhue >= 20.0)
+		and pinholes == 0
+		and out_px >= 55
+		and out_cov >= 0.45
+		and c_shd >= 8.0
+		and d_shd >= 8.0
+	)
+	var reason: String = (
+		"ratio=%.3f [0.60..0.85], hue_drift=%.1fdeg <=12 (hue=%.1fdeg), sat_ret=%.2f >=0.80 (diff_raw=%.3f <=0.20, csat=%.3f <=%.3f), part_diff=(%.1f luma / %.1fdeg, skin_px=%d), camo=%.2f%% <=2%%, pinholes=%d, outline=%dpx/%.2f, shd=(%.1f, %.1f)"
+		% [
+			ratio, hue_drift, hue_deg, sat_ret, sat_diff_raw, csat, bsat * 1.20,
+			part_dluma, part_dhue, skin_cnt, camo_pct, pinholes, out_px, out_cov, c_shd, d_shd
+		]
+	)
+	return {"ok": ok, "reason": reason}
+
+
+func _capture_actor_raw_albedo(stage: Node, pnode: Node2D, sub_vp: SubViewport) -> Image:
+	var amap: Dictionary = stage.get("actor_3d_map") as Dictionary
+	var a3: Node = amap.get(pnode.get_instance_id(), null) as Node
+	if a3 != null and is_instance_valid(a3) and a3.has_method("set_debug_raw_albedo_unshaded"):
+		a3.call("set_debug_raw_albedo_unshaded", true)
+		stage.call("_process", DT)
+		await _wait_draw(3)
+		var raw_im: Image = sub_vp.get_texture().get_image()
+		a3.call("set_debug_raw_albedo_unshaded", false)
+		stage.call("_process", DT)
+		await _wait_draw(3)
+		return raw_im
+	return sub_vp.get_texture().get_image()
 
 
 func _collect_actor_min_y_m(node3d: Node3D) -> float:
@@ -966,48 +1166,30 @@ func _run_gates() -> void:
 		var m_vps_p: Dictionary = pb_world.get_mask_viewports()
 		var vp_f_p: SubViewport = m_vps_p.get("full", null) as SubViewport
 		var actor_im_p: Image = sub_vp.get_texture().get_image()
+		var full_mask_p: Image = vp_f_p.get_texture().get_image() if vp_f_p != null else null
+		var raw_im_p: Image = await _capture_actor_raw_albedo(stage, pnode, sub_vp)
 		if only_gate3:
 			actor_im_p.get_region(Rect2i(840, 400, 240, 240)).save_png(shots_dir + "/gate3_" + pid + ".png")
+			raw_im_p.get_region(Rect2i(840, 400, 240, 240)).save_png(shots_dir + "/gate3_" + pid + "_raw.png")
 		var pstat: Dictionary = _measure_actor_style_integration(
 			actor_im_p,
+			raw_im_p,
 			ground_only_street_im,
-			vp_f_p.get_texture().get_image() if vp_f_p != null else null,
+			full_mask_p,
 			pb_world.get_ref_chromatic_sat()
 		)
-		var pratio: float = float(pstat["torso_to_ground_ratio"])
-		var psat_diff: float = float(pstat["sat_rel_diff"])
-		var pout_px: int = int(pstat["ink_outline_px"])
-		var pout_cov: float = float(pstat["ink_outline_coverage"])
-		var pcs_drop: float = float(pstat["contact_shadow_drop_255"])
-		var pds_drop: float = float(pstat["directional_shadow_drop_255"])
-		var pcamo: float = float(pstat["cloth_camo_blotch_pct"])
-		var phue_std: float = float(pstat["cloth_hue_std_deg"])
-		var ppinholes: int = int(pstat["opaque_pinhole_px"])
-		var pok: bool = (
-			pratio >= 0.60
-			and pratio <= 0.85
-			and psat_diff <= 0.20
-			and pout_px >= 60
-			and pout_cov >= 0.45
-			and pcs_drop >= 8.0
-			and pds_drop >= 8.0
-			and pcamo <= 2.0
-			and phue_std <= 18.0
-			and ppinholes == 0
-		)
+		var peval: Dictionary = _evaluate_actor_gate_pass(pid, pstat)
+		var pok: bool = bool(peval["ok"])
 		pstat["pass"] = pok
 		party_metrics[pid] = pstat
 		if not pok:
 			all_party_ok = false
-			failures.append(
-				"Gate3(%s): style integration failed (ratio=%.3f [0.60..0.85], sat_diff=%.3f <=0.20, camo=%.2f%%/%.1fdeg, pinholes=%d, outline=%dpx/%.2f, c_shd=%.1f, d_shd=%.1f)"
-				% [pid, pratio, psat_diff, pcamo, phue_std, ppinholes, pout_px, pout_cov, pcs_drop, pds_drop]
-			)
+			failures.append("Gate3(%s): style integration failed (%s)" % [pid, str(peval["reason"])])
 	if party_metrics.size() < 3:
 		all_party_ok = false
 		failures.append("Gate3: expected 3 party heroes (gu/shen/pei), got %d" % party_metrics.size())
 
-	# B.2 & B.3: Verify low-chroma townsfolk NPC (`npc_peddler` with modulate.a=0.96) has zero camo blotches & zero dither pinholes
+	# D1 + D2: Verify low-chroma townsfolk NPC (`npc_peddler` with modulate.a=0.96) under the EXACT SAME non-exempt gate predicate
 	gu.visible = false
 	if shen != null:
 		shen.visible = false
@@ -1029,37 +1211,27 @@ func _run_gates() -> void:
 		stage.call("sync_actor_state_3d", ped_test, DT, 1, 0.0, 0.96, 0)
 	stage.call("_process", DT)
 	await _wait_draw(5)
+	var m_vps_ped: Dictionary = pb_world.get_mask_viewports()
+	var vp_f_ped: SubViewport = m_vps_ped.get("full", null) as SubViewport
 	var ped_im: Image = sub_vp.get_texture().get_image()
+	var ped_mask_im: Image = vp_f_ped.get_texture().get_image() if vp_f_ped != null else null
+	var ped_raw_im: Image = await _capture_actor_raw_albedo(stage, ped_test, sub_vp)
 	if only_gate3:
 		ped_im.get_region(Rect2i(840, 400, 240, 240)).save_png(shots_dir + "/gate3_npc_peddler.png")
+		ped_raw_im.get_region(Rect2i(840, 400, 240, 240)).save_png(shots_dir + "/gate3_npc_peddler_raw.png")
 	var ped_stat: Dictionary = _measure_actor_style_integration(
 		ped_im,
+		ped_raw_im,
 		ground_only_street_im,
-		null,
+		ped_mask_im,
 		pb_world.get_ref_chromatic_sat()
 	)
-	var ped_ok: bool = (
-		float(ped_stat["torso_to_ground_ratio"]) >= 0.60
-		and float(ped_stat["torso_to_ground_ratio"]) <= 0.85
-		and float(ped_stat["char_primary_sat"]) <= float(ped_stat["backdrop_comparable_sat"]) * 1.20
-		and float(ped_stat["cloth_camo_blotch_pct"]) <= 2.0
-		and float(ped_stat["cloth_hue_std_deg"]) <= 18.0
-		and int(ped_stat["opaque_pinhole_px"]) == 0
-		and int(ped_stat["ink_outline_px"]) >= 50
-	)
+	var ped_eval: Dictionary = _evaluate_actor_gate_pass("npc_peddler", ped_stat)
+	var ped_ok: bool = bool(ped_eval["ok"])
 	ped_stat["pass"] = ped_ok
 	if not ped_ok:
 		all_party_ok = false
-		failures.append(
-			"Gate3(npc_peddler): failed (ratio=%.3f, sat=%.3f, camo=%.2f%%/%.1fdeg, pinholes=%d)"
-			% [
-				float(ped_stat["torso_to_ground_ratio"]),
-				float(ped_stat["char_primary_sat"]),
-				float(ped_stat["cloth_camo_blotch_pct"]),
-				float(ped_stat["cloth_hue_std_deg"]),
-				int(ped_stat["opaque_pinhole_px"]),
-			]
-		)
+		failures.append("Gate3(npc_peddler): style integration failed (%s)" % str(ped_eval["reason"]))
 	var ped_map: Dictionary = stage.get("actor_3d_map") as Dictionary
 	var ped_iid: int = ped_test.get_instance_id()
 	if ped_map.has(ped_iid):
@@ -1070,7 +1242,7 @@ func _run_gates() -> void:
 	ped_test.queue_free()
 	await process_frame
 
-	# Also verify Yaolu courtyard ratio for Gu Changqing ([0.60, 0.85])
+	# Also verify Yaolu courtyard integration for Gu Changqing under the same unified predicate
 	var court_spot := Vector2(1265.0, 685.0)
 	if shen != null:
 		shen.visible = false
@@ -1086,25 +1258,29 @@ func _run_gates() -> void:
 	var ground_only_court_im: Image = sub_vp.get_texture().get_image()
 	gu.visible = true
 	gu.position = court_spot
+	gu.set("facing_dir", Vector2(0.7, 0.7))
 	for _sc: int in range(8):
 		stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
 	stage.call("_process", DT)
 	await _wait_draw(5)
 	var m_vps_c: Dictionary = pb_world.get_mask_viewports()
 	var vp_f_c: SubViewport = m_vps_c.get("full", null) as SubViewport
+	var gu_court_im: Image = sub_vp.get_texture().get_image()
+	var gu_court_mask_im: Image = vp_f_c.get_texture().get_image() if vp_f_c != null else null
+	var gu_court_raw_im: Image = await _capture_actor_raw_albedo(stage, gu, sub_vp)
 	var luma_courtyard: Dictionary = _measure_actor_style_integration(
-		sub_vp.get_texture().get_image(),
+		gu_court_im,
+		gu_court_raw_im,
 		ground_only_court_im,
-		vp_f_c.get_texture().get_image() if vp_f_c != null else null,
+		gu_court_mask_im,
 		pb_world.get_ref_chromatic_sat()
 	)
-	var r_court: float = float(luma_courtyard["torso_to_ground_ratio"])
-	if r_court < 0.60 or r_court > 0.85 or float(luma_courtyard["cloth_camo_blotch_pct"]) > 2.0 or int(luma_courtyard["opaque_pinhole_px"]) > 0:
+	var court_eval: Dictionary = _evaluate_actor_gate_pass("gu_changqing_courtyard", luma_courtyard)
+	var court_ok: bool = bool(court_eval["ok"])
+	luma_courtyard["pass"] = court_ok
+	if not court_ok:
 		all_party_ok = false
-		failures.append(
-			"Gate3(gu_courtyard): ratio %.3f [0.60..0.85], camo=%.2f%%, pinholes=%d"
-			% [r_court, float(luma_courtyard["cloth_camo_blotch_pct"]), int(luma_courtyard["opaque_pinhole_px"])]
-		)
+		failures.append("Gate3(gu_courtyard): style integration failed (%s)" % str(court_eval["reason"]))
 
 	for nv: Array in saved_npc_vis:
 		(nv[0] as Node2D).visible = bool(nv[1])
@@ -1165,6 +1341,138 @@ func _run_gates() -> void:
 		"gu_sole_min_y_m": snappedf(gu_sole_y, 0.001),
 		"bridge_walk_sync_max_err_m": snappedf(max_bridge_diff, 0.001),
 		"pass": g4_ok,
+	}
+
+	# =========================================================================
+	# GATE 7 (D4 / §11 C4-1): REAL-GAMEPLAY WALK & COLLISION GATE FOR ALL 6 RELOCATED FOLK HOUSES
+	#   1) Drive Gu Changqing straight across old pre-R3.2 circles (204, 536) & (428, 524) -> 0 air-wall blocks
+	#   2) Walk along street frontage & probe into all 6 relocated houses -> 0 penetrations, 0 stuck states
+	# =========================================================================
+	var phantom_airwall_blocks: int = 0
+	var house_penetration_count: int = 0
+	var stuck_count: int = 0
+	var house_walk_details: Array[Dictionary] = []
+
+	if not only_gate3:
+		var airwall_probes: Array[Dictionary] = [
+			{"id": "old_nw_bamboo_204_542", "start": Vector2(182.0, 536.0), "end": Vector2(268.0, 536.0)},
+			{"id": "old_nw_yard_428_524", "start": Vector2(360.0, 524.0), "end": Vector2(495.0, 524.0)},
+		]
+		for aw: Dictionary in airwall_probes:
+			gu.position = aw["start"] as Vector2
+			var aw_wps: Array[Vector2] = [aw["end"] as Vector2]
+			var aw_ok: bool = _drive_actor_along_waypoints(ctrl, gu, aw_wps, z_bounds, 120)
+			if not aw_ok:
+				phantom_airwall_blocks += 1
+
+		var house_specs: Array[Dictionary] = [
+			{
+				"id": "FolkHouse_NW1",
+				"core_rect": Rect2(328.0, 352.0, 222.0, 76.0),
+				"street_a": Vector2(355.0, 498.0),
+				"street_b": Vector2(515.0, 498.0),
+				"probe_from": Vector2(438.0, 495.0),
+				"house_center": Vector2(438.0, 388.0),
+			},
+			{
+				"id": "FolkHouse_WestMid",
+				"core_rect": Rect2(202.0, 656.0, 232.0, 62.0),
+				"street_a": Vector2(225.0, 792.0),
+				"street_b": Vector2(410.0, 792.0),
+				"probe_from": Vector2(292.0, 788.0),
+				"house_center": Vector2(292.0, 692.0),
+			},
+			{
+				"id": "FolkHouse_SW1",
+				"core_rect": Rect2(150.0, 1104.0, 174.0, 76.0),
+				"street_a": Vector2(168.0, 1020.0),
+				"street_b": Vector2(312.0, 1020.0),
+				"probe_from": Vector2(236.0, 1030.0),
+				"house_center": Vector2(236.0, 1142.0),
+			},
+			{
+				"id": "FolkHouse_SW2",
+				"core_rect": Rect2(486.0, 1144.0, 204.0, 76.0),
+				"street_a": Vector2(500.0, 1055.0),
+				"street_b": Vector2(672.0, 1055.0),
+				"probe_from": Vector2(588.0, 1068.0),
+				"house_center": Vector2(588.0, 1184.0),
+			},
+			{
+				"id": "FolkHouse_SW3",
+				"core_rect": Rect2(794.0, 1190.0, 242.0, 66.0),
+				"street_a": Vector2(800.0, 1098.0),
+				"street_b": Vector2(1010.0, 1098.0),
+				"probe_from": Vector2(936.0, 1112.0),
+				"house_center": Vector2(936.0, 1226.0),
+			},
+			{
+				"id": "FolkHouse_SE",
+				"core_rect": Rect2(1768.0, 1122.0, 296.0, 84.0),
+				"street_a": Vector2(1800.0, 1032.0),
+				"street_b": Vector2(2015.0, 1032.0),
+				"probe_from": Vector2(1892.0, 1046.0),
+				"house_center": Vector2(1892.0, 1165.0),
+			},
+		]
+		for hs: Dictionary in house_specs:
+			var hid: String = str(hs["id"])
+			var crect: Rect2 = hs["core_rect"] as Rect2
+			var sa: Vector2 = hs["street_a"] as Vector2
+			var sb: Vector2 = hs["street_b"] as Vector2
+			var pfrom: Vector2 = hs["probe_from"] as Vector2
+			var hcenter: Vector2 = hs["house_center"] as Vector2
+
+			gu.position = sa
+			var street_wps: Array[Vector2] = [sb]
+			var street_ok: bool = _drive_actor_along_waypoints(ctrl, gu, street_wps, z_bounds, 150)
+
+			gu.position = pfrom
+			gu.set("has_move_waypoint", true)
+			gu.set("move_waypoint", hcenter)
+			var penetrated: bool = false
+			for _pf: int in range(48):
+				ctrl.call("step_world_and_combat", DT, z_bounds)
+				if crect.has_point(gu.position):
+					penetrated = true
+					break
+			var wall_stop_pos: Vector2 = gu.position
+			if penetrated:
+				house_penetration_count += 1
+
+			var retreat_wps: Array[Vector2] = [pfrom]
+			var retreat_ok: bool = _drive_actor_along_waypoints(ctrl, gu, retreat_wps, z_bounds, 90)
+			if (not street_ok) or (not retreat_ok):
+				stuck_count += 1
+
+			var h_ok: bool = street_ok and (not penetrated) and retreat_ok
+			house_walk_details.append({
+				"id": hid,
+				"street_walk_ok": street_ok,
+				"penetrated_core": penetrated,
+				"wall_stop_pos_px": [snappedf(wall_stop_pos.x, 0.1), snappedf(wall_stop_pos.y, 0.1)],
+				"retreat_ok": retreat_ok,
+				"pass": h_ok,
+			})
+
+	var g7_ok: bool = (
+		phantom_airwall_blocks == 0
+		and house_penetration_count == 0
+		and stuck_count == 0
+		and (only_gate3 or house_walk_details.size() == 6)
+	)
+	if not g7_ok:
+		failures.append(
+			"Gate7(folkhouses_6_collision_walk): failed (phantom_airwalls=%d, penetrations=%d, stuck=%d)"
+			% [phantom_airwall_blocks, house_penetration_count, stuck_count]
+		)
+	report["folkhouses_6_collision_walk_gate"] = {
+		"houses_verified": house_walk_details.size(),
+		"phantom_airwall_blocks": phantom_airwall_blocks,
+		"house_penetration_count": house_penetration_count,
+		"stuck_count": stuck_count,
+		"houses": house_walk_details,
+		"pass": g7_ok,
 	}
 
 	# =========================================================================

@@ -552,15 +552,49 @@ func _assemble_tingyu_town() -> void:
 		Vector2(2038.0, 1218.0), Vector2(1782.0, 1202.0), Vector2(1692.0, 1082.0), Vector2(1498.0, 1022.0), Vector2(1288.0, 994.0)
 	]), "res://assets/world/tex_bluestone_wet.png")
 
-	# 2. 左街与东南宋明工笔粉墙黛瓦聚落（北街双宅 + 茶寮；南街采用飞檐楼阁、木格廊轩、徽派马头墙三款不同制式民居 + 东南竹篱小筑！）
-	_add_ysort_structure("res://assets/world/prop_folk_house_b.png", Vector2(204.0, 542.0), 52.0, true)
-	_add_ysort_structure("res://assets/world/prop_folk_house_a.png", Vector2(428.0, 524.0), 52.0, true)
-	_add_ysort_structure("res://assets/world/prop_folk_house_a.png", Vector2(226.0, 724.0), 58.0, true)
-	_add_ysort_structure("res://assets/world/prop_tea_pavilion.png", Vector2(576.0, 654.0), 68.0, true)
-	_add_ysort_structure("res://assets/world/prop_folk_roof_eave.png", Vector2(258.0, 1162.0), 64.0, true)
-	_add_ysort_structure("res://assets/world/prop_folk_house_c.png", Vector2(616.0, 1212.0), 60.0, true)
-	_add_ysort_structure("res://assets/world/prop_folk_house_south.png", Vector2(958.0, 1268.0), 62.0, true)
-	_add_ysort_structure("res://assets/world/prop_folk_house_c.png", Vector2(1892.0, 1188.0), 56.0, true)
+	# 2. 左街与东南宋明工笔粉墙黛瓦聚落（北街二层楼阁 NW1 + 西街硬山民居 WestMid + 茶寮；南岸三栋民居 SW1..SW3 + 东南民居 SE，2D 碰撞墙与新白模 1:1 同步！）
+	_add_ysort_structure("res://assets/world/prop_folk_house_b.png", Vector2(438.0, 412.0), 0.0, true)
+	_add_ysort_structure("res://assets/world/prop_folk_house_a.png", Vector2(292.0, 716.0), 0.0, true)
+	_add_ysort_structure("res://assets/world/prop_tea_pavilion.png", Vector2(576.0, 654.0), 0.0, true)
+	_add_ysort_structure("res://assets/world/prop_folk_roof_eave.png", Vector2(236.0, 1166.0), 0.0, true)
+	_add_ysort_structure("res://assets/world/prop_folk_house_c.png", Vector2(588.0, 1208.0), 0.0, true)
+	_add_ysort_structure("res://assets/world/prop_folk_house_south.png", Vector2(936.0, 1250.0), 0.0, true)
+	_add_ysort_structure("res://assets/world/prop_folk_house_c.png", Vector2(1892.0, 1188.0), 0.0, true)
+
+	# FolkHouse_NW1 (438, 388) ground-floor wall footprint
+	_append_wall_segment_obstacles(Vector2(316.0, 342.0), Vector2(562.0, 342.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(562.0, 342.0), Vector2(562.0, 438.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(562.0, 438.0), Vector2(316.0, 438.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(316.0, 438.0), Vector2(316.0, 342.0), 22.0, 24.0)
+	# FolkHouse_WestMid (292, 692) + right firewood shed
+	_append_wall_segment_obstacles(Vector2(190.0, 646.0), Vector2(446.0, 646.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(446.0, 646.0), Vector2(446.0, 728.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(446.0, 728.0), Vector2(190.0, 728.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(190.0, 728.0), Vector2(190.0, 646.0), 22.0, 24.0)
+	# TeaPavilion3D (576, 622) central wooden table obstacle (forecourt & street open)
+	_append_wall_segment_obstacles(Vector2(548.0, 616.0), Vector2(604.0, 616.0), 22.0, 24.0)
+	# FolkHouse_SW1 (236, 1142)
+	_append_wall_segment_obstacles(Vector2(138.0, 1094.0), Vector2(336.0, 1094.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(336.0, 1094.0), Vector2(336.0, 1190.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(336.0, 1190.0), Vector2(138.0, 1190.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(138.0, 1190.0), Vector2(138.0, 1094.0), 22.0, 24.0)
+	# FolkHouse_SW2 (588, 1184)
+	_append_wall_segment_obstacles(Vector2(474.0, 1134.0), Vector2(702.0, 1134.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(702.0, 1134.0), Vector2(702.0, 1230.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(702.0, 1230.0), Vector2(474.0, 1230.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(474.0, 1230.0), Vector2(474.0, 1134.0), 22.0, 24.0)
+	# FolkHouse_SW3 (936, 1226) + left firewood shed
+	_append_wall_segment_obstacles(Vector2(784.0, 1180.0), Vector2(1048.0, 1180.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(1048.0, 1180.0), Vector2(1048.0, 1264.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(1048.0, 1264.0), Vector2(784.0, 1264.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(784.0, 1264.0), Vector2(784.0, 1180.0), 22.0, 24.0)
+	# FolkHouse_SE (1892, 1165) + right firewood stack
+	_append_wall_segment_obstacles(Vector2(1756.0, 1112.0), Vector2(2076.0, 1112.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(2076.0, 1112.0), Vector2(2076.0, 1216.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(2076.0, 1216.0), Vector2(1756.0, 1216.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(1756.0, 1216.0), Vector2(1756.0, 1112.0), 22.0, 24.0)
+	# WaysideEarthShrine3D (1980, 315)
+	_append_wall_segment_obstacles(Vector2(1945.0, 295.0), Vector2(2015.0, 295.0), 24.0, 24.0)
 
 	# 3. 右侧全闭合真 35° 斜向围合式【济世药庐】院落（双青石台基 + 晒药竹匾药瓮 + 无缝粉墙搭接零竖向黑缝！）
 	_add_ground_decor_prop("res://assets/world/prop_yaolu_alchemy_terrace.png", Vector2(1406.0, 692.0), "YaoluAlchemyTerrace")
@@ -588,8 +622,8 @@ func _assemble_tingyu_town() -> void:
 	_append_wall_segment_obstacles(Vector2(916.0, 620.0), Vector2(1118.0, 518.0), 26.0, 24.0)
 	_append_wall_segment_obstacles(Vector2(916.0, 620.0), Vector2(1080.0, 702.0), 26.0, 24.0)
 	_append_wall_segment_obstacles(Vector2(1192.0, 758.0), Vector2(1336.0, 822.0), 26.0, 24.0)
-	_append_wall_segment_obstacles(Vector2(1336.0, 822.0), Vector2(1742.0, 607.0), 26.0, 24.0)
-	_append_wall_segment_obstacles(Vector2(1742.0, 607.0), Vector2(1532.0, 500.0), 26.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(1336.0, 822.0), Vector2(1724.0, 615.0), 26.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(1724.0, 615.0), Vector2(1532.0, 500.0), 26.0, 24.0)
 
 	# 4. 古樟树、江南竹篱水缸石灯小景、苔石花圃与净透翠竹簇（保留 Vector2(835, 595) 香樟门禁，右下增配实体翠竹呼应前景竹叶！）
 	_add_ground_decor_prop("res://assets/world/prop_town_garden_patch.png", Vector2(784.0, 1236.0), "SouthGardenPatch")
