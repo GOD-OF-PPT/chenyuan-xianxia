@@ -37,6 +37,7 @@ var _size_px: Vector2 = Vector2(2400.0, 1400.0)
 var _shared_ground_mat: ShaderMaterial = null
 var _all_proj_mats: Array[ShaderMaterial] = []
 var _spawned_proxy_nodes: Array[Node3D] = []
+var _sil_nodes_by_occ_id: Dictionary = {} # occ_id (String) -> Array[MeshInstance3D]
 var _saved_mesh_states: Array[Dictionary] = []
 
 # Saved legacy lighting/material state for instant KEY_F9 debug A/B toggle
@@ -612,8 +613,10 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		var proxy_mode: String = str(occ.get("proxy", "card"))
 		var occ_cat_cfg: String = str(occ.get("category", "")).to_lower()
 		var oid: String = str(occ.get("id", ""))
-		# E1: Solid walls use exact per-column painted ground-contact baseline cards (eliminates 3D coping +Z overhang false triggers)
-		if proxy_mode == "mesh" and occ_cat_cfg != "wall":
+		# Spec 2.2 / E1 / F2: Reserve 3D mesh proxies strictly for walk-through/walk-under structures (bridge, gatehouse, pavilion);
+		# solid walls, rockeries, and standing props use per-column painted ground-contact vertical cards.
+		var use_ground_card: bool = (occ_cat_cfg == "wall" or occ_cat_cfg == "rockery" or occ_cat_cfg == "prop")
+		if proxy_mode == "mesh" and not use_ground_card:
 			var nnames: Array = occ.get("node_names", []) as Array
 			for nn_v: Variant in nnames:
 				mesh_proxy_by_node_name[str(nn_v)] = occ
@@ -623,8 +626,6 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 				mesh_proxy_by_node_name["TingyuEntryPaifang"] = occ
 			elif oid == "wayside_earth_shrine":
 				mesh_proxy_by_node_name["WaysideEarthShrine3D"] = occ
-			elif oid == "north_exit_signpost":
-				mesh_proxy_by_node_name["NorthExitSignpost3D"] = occ
 			elif oid == "stone_arch_bridge":
 				mesh_proxy_by_node_name["TingyuStoneArchBridge"] = occ
 				mesh_proxy_by_node_name["TingyuStoneArchBridgeFallback"] = occ
@@ -649,15 +650,15 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		var is_mesh_proxy: bool = (not is_static_inter) and mesh_proxy_by_node_name.has(top_nm)
 		var mesh_occ_d: Dictionary = (mesh_proxy_by_node_name.get(top_nm, {}) as Dictionary) if is_mesh_proxy else {}
 		var occ_cat: String = str(mesh_occ_d.get("category", "")).to_lower() if is_mesh_proxy else ""
+		var mesh_occ_id: String = str(mesh_occ_d.get("id", top_nm)) if is_mesh_proxy else ""
 		var mesh_proj_mat: ShaderMaterial = _shared_ground_mat
 		var mesh_mask_tex: Texture2D = null
 		if is_mesh_proxy and occ_cat != "bridge":
-			var m_oid: String = str(mesh_occ_d.get("id", top_nm))
-			if not mesh_proxy_mat_cache.has(m_oid):
+			if not mesh_proxy_mat_cache.has(mesh_occ_id):
 				var m_tex: Texture2D = _resolve_tex(str(mesh_occ_d.get("mask", "")), base_dir, overrides, false)
 				var p_mat: ShaderMaterial = _make_projection_material(m_tex, overlay_tex_map) if m_tex != null else _shared_ground_mat
-				mesh_proxy_mat_cache[m_oid] = {"proj": p_mat, "mask": m_tex}
-			var cached_m: Dictionary = mesh_proxy_mat_cache[m_oid] as Dictionary
+				mesh_proxy_mat_cache[mesh_occ_id] = {"proj": p_mat, "mask": m_tex}
+			var cached_m: Dictionary = mesh_proxy_mat_cache[mesh_occ_id] as Dictionary
 			mesh_proj_mat = cached_m["proj"] as ShaderMaterial
 			mesh_mask_tex = cached_m["mask"] as Texture2D
 
@@ -688,18 +689,19 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 					mi.layers = LAYER_MAIN_3D
 					mi.material_override = use_mat
 					if is_mesh_proxy and occ_cat != "bridge":
-						_spawn_sil_black_clone(mi, mesh_mask_tex)
+						_spawn_sil_black_clone(mi, mesh_mask_tex, mesh_occ_id)
 				else:
 					mi.visible = false
 
-	# 2) Spawn vertical Card Occluder Proxies (`"proxy": "card"` + solid `"wall"` baselines)
+	# 2) Spawn vertical Card Occluder Proxies (`"proxy": "card"` + solid `"wall" / "rockery" / "prop"` baselines)
 	for occ_v2: Variant in occluders:
 		if not (occ_v2 is Dictionary):
 			continue
 		var occ2 := occ_v2 as Dictionary
 		var cat2: String = str(occ2.get("category", "")).to_lower()
 		var proxy2: String = str(occ2.get("proxy", "card"))
-		if proxy2 != "card" and cat2 != "wall":
+		var force_card2: bool = (cat2 == "wall" or cat2 == "rockery" or cat2 == "prop")
+		if proxy2 != "card" and not force_card2:
 			continue
 		var oid2: String = str(occ2.get("id", "card"))
 		var mask_rel: String = str(occ2.get("mask", ""))
@@ -731,9 +733,12 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			card_kind = "bamboo"
 		elif cat2 == "tree" or id_low.contains("tree"):
 			card_kind = "tree"
+		elif cat2 == "painted_interactable":
+			card_kind = "interactable"
 		elif cat2 == "pavilion" or id_low.contains("pavilion"):
 			card_kind = "overhang"
-		var seg_bots: PackedFloat32Array = _compute_mask_segment_bottoms(mask_tex, min_x, max_x, 24)
+		var smooth_gable: bool = (cat2 == "building")
+		var seg_bots: PackedFloat32Array = _compute_mask_segment_bottoms(mask_tex, min_x, max_x, 24, smooth_gable)
 
 		var card_mesh: ArrayMesh = _build_vertical_card_mesh(min_x, max_x, top_py, poly_pts, seg_bots, card_kind)
 		var card_mi := MeshInstance3D.new()
@@ -753,9 +758,18 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		sil_card.material_override = _make_sil_black_material(mask_tex)
 		add_child(sil_card)
 		_spawned_proxy_nodes.append(sil_card)
+		_register_sil_node_for_occ(oid2, sil_card)
 
 
-func _spawn_sil_black_clone(src_mi: MeshInstance3D, mask_tex: Texture2D) -> void:
+func _register_sil_node_for_occ(occ_id: String, sil_mi: MeshInstance3D) -> void:
+	if occ_id == "" or sil_mi == null:
+		return
+	if not _sil_nodes_by_occ_id.has(occ_id):
+		_sil_nodes_by_occ_id[occ_id] = []
+	(_sil_nodes_by_occ_id[occ_id] as Array).append(sil_mi)
+
+
+func _spawn_sil_black_clone(src_mi: MeshInstance3D, mask_tex: Texture2D, occ_id: String = "") -> void:
 	if src_mi.mesh == null:
 		return
 	var clone := MeshInstance3D.new()
@@ -767,6 +781,7 @@ func _spawn_sil_black_clone(src_mi: MeshInstance3D, mask_tex: Texture2D) -> void
 	add_child(clone)
 	clone.global_transform = src_mi.global_transform
 	_spawned_proxy_nodes.append(clone)
+	_register_sil_node_for_occ(occ_id, clone)
 
 
 func _compute_mask_pixel_bounds(mask_tex: Texture2D, fallback_top_py: int) -> Vector4:
@@ -799,7 +814,13 @@ func _compute_mask_pixel_bounds(mask_tex: Texture2D, fallback_top_py: int) -> Ve
 	return Vector4(float(min_x), minf(top_py, float(min_y)), float(max_x + 2), float(max_y + 2))
 
 
-func _compute_mask_segment_bottoms(mask_tex: Texture2D, min_x: float, max_x: float, segs: int) -> PackedFloat32Array:
+func _compute_mask_segment_bottoms(
+	mask_tex: Texture2D,
+	min_x: float,
+	max_x: float,
+	segs: int,
+	smooth_gable_eaves: bool = false
+) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(segs + 1)
 	out.fill(-1.0)
@@ -836,6 +857,16 @@ func _compute_mask_segment_bottoms(mask_tex: Texture2D, min_x: float, max_x: flo
 			last_valid = out[i3]
 		elif last_valid > 0.0:
 			out[i3] = last_valid
+	# TA-10 §7.2: On solid buildings, overhanging side gable roof eaves jump upward abruptly (>36 px in 1 seg)
+	# with no wall underneath; inherit adjacent wall ground baseline so actors walking behind side eaves stay occluded.
+	if smooth_gable_eaves and segs >= 4:
+		var mid_i: int = segs / 2
+		for il: int in range(mid_i - 1, -1, -1):
+			if out[il + 1] - out[il] > 36.0:
+				out[il] = out[il + 1]
+		for ir: int in range(mid_i + 1, segs + 1):
+			if out[ir - 1] - out[ir] > 36.0:
+				out[ir] = out[ir - 1]
 	return out
 
 
@@ -872,25 +903,39 @@ func _eval_card_baseline_y(
 		# Anchor 5.5 px inside painted ground-contact bottom edge so actor 3D back-hair/shoulder thickness never pokes behind a wall the actor stands in front of
 		if sb > 0.0:
 			by = minf(by, sb - 5.5)
+	elif card_kind == "interactable":
+		by = (sb - 5.5) if sb > 0.0 else (by - 5.5)
 	elif card_kind == "bamboo" or card_kind == "tree":
+		# TA-10 §7.2 / F2: First-principles circular/elliptical 3D crown ground centerline:
+		# transitions smoothly by at most 16-18 px from central root/culm ground contact to lateral crown diameter,
+		# NEVER clamping outer lateral canopy wings to elevated mid-air canopy bottoms sb(x).
 		var p_first: Vector2 = poly_pts[0]
 		var p_last: Vector2 = poly_pts[poly_pts.size() - 1]
 		var cx: float = 0.5 * (p_first.x + p_last.x)
 		var half_base: float = maxf(16.0, 0.5 * (p_last.x - p_first.x))
 		var by_trunk: float = _eval_polyline_y(poly_pts, cx)
 		var is_bamb: bool = (card_kind == "bamboo")
-		var by_core: float = by_trunk - (8.0 if is_bamb else 5.0)
-		var core_hw: float = maxf(18.0, half_base * 0.38) if is_bamb else maxf(26.0, half_base * 0.72)
+		var core_hw: float = maxf(18.0, half_base * 0.42) if is_bamb else maxf(24.0, half_base * 0.55)
+		# If the painted central trunk/culm base actually terminates north of whitebox center (e.g. culms rooted higher up on slope),
+		# respect the central root base without ever clamping lateral foliage wings to mid-air sb(x).
+		var n_sb: int = seg_bots.size()
+		if n_sb >= 2 and max_x > min_x + 1.0:
+			var y_root_core: float = -1.0
+			for si: int in range(n_sb):
+				var sx_i: float = lerpf(min_x, max_x, float(si) / float(n_sb - 1))
+				if absf(sx_i - cx) <= core_hw and seg_bots[si] > y_root_core:
+					y_root_core = seg_bots[si]
+			if y_root_core > 0.0:
+				by_trunk = minf(by_trunk, y_root_core)
+		var by_core: float = by_trunk - 5.5
 		var dx: float = absf(x_val - cx)
 		if dx <= core_hw:
 			by = by_core
 		else:
-			var wing_w: float = maxf(24.0, (max_x - (cx + core_hw)) if x_val >= cx else ((cx - core_hw) - min_x))
+			var wing_w: float = maxf(20.0, (max_x - (cx + core_hw)) if x_val >= cx else ((cx - core_hw) - min_x))
 			var t_lat: float = clampf((dx - core_hw) / wing_w, 0.0, 1.0)
-			by = by_core - ((84.0 if is_bamb else 44.0) * t_lat * t_lat)
-			var lat_thresh: float = 0.12 if is_bamb else 0.62
-			if t_lat > lat_thresh and sb > 0.0:
-				by = minf(by, sb - 4.0)
+			var s_lat: float = t_lat * t_lat * (3.0 - 2.0 * t_lat)
+			by = by_core - ((16.0 if is_bamb else 18.0) * s_lat)
 	return maxf(top_py + 16.0, by)
 
 
@@ -1192,6 +1237,21 @@ func get_mask_viewports() -> Dictionary:
 	return {"full": _vp_mask_full, "vis": _vp_mask_vis}
 
 
+func get_sil_nodes_for_occluder(occ_id: String) -> Array:
+	return (_sil_nodes_by_occ_id.get(occ_id, []) as Array).duplicate()
+
+
+func set_only_occluder_sil_visible(only_occ_id: String = "") -> void:
+	var show_all: bool = (only_occ_id == "")
+	for k_v: Variant in _sil_nodes_by_occ_id.keys():
+		var kid: String = str(k_v)
+		var vis_k: bool = is_active and (show_all or kid == only_occ_id)
+		var arr: Array = _sil_nodes_by_occ_id[k_v] as Array
+		for n_v: Variant in arr:
+			if is_instance_valid(n_v):
+				(n_v as Node3D).visible = vis_k
+
+
 func cleanup_painted_backdrop() -> void:
 	if is_loaded and is_active:
 		set_active_mode(false)
@@ -1209,6 +1269,7 @@ func cleanup_painted_backdrop() -> void:
 				pn.get_parent().remove_child(pn)
 			pn.queue_free()
 	_spawned_proxy_nodes.clear()
+	_sil_nodes_by_occ_id.clear()
 	_saved_mesh_states.clear()
 	_snapshotted_mesh_ids.clear()
 	_kept_proj_meshes.clear()
