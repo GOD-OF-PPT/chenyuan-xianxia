@@ -900,11 +900,11 @@ func _eval_card_baseline_y(
 	var by: float = _eval_polyline_y(poly_pts, x_val)
 	var sb: float = seg_bots[seg_idx] if (seg_idx >= 0 and seg_idx < seg_bots.size()) else -1.0
 	if card_kind == "solid":
-		# Anchor 5.5 px inside painted ground-contact bottom edge so actor 3D back-hair/shoulder thickness never pokes behind a wall the actor stands in front of
+		# Anchor 6.5 px inside painted ground-contact bottom edge so actor 3D back-hair/scabbard thickness never pokes behind a wall/building the actor stands in front of
 		if sb > 0.0:
-			by = minf(by, sb - 5.5)
+			by = minf(by, sb - 6.5)
 	elif card_kind == "interactable":
-		by = (sb - 5.5) if sb > 0.0 else (by - 5.5)
+		by = (sb - 6.5) if sb > 0.0 else (by - 6.5)
 	elif card_kind == "bamboo" or card_kind == "tree":
 		# TA-10 §7.2 / F2: First-principles circular/elliptical 3D crown ground centerline:
 		# transitions smoothly by at most 16-18 px from central root/culm ground contact to lateral crown diameter,
