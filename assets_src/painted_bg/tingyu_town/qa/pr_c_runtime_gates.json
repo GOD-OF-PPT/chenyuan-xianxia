@@ -1,6 +1,6 @@
 {
   "baseline_commit": "2613cc52",
-  "build_sha": "429fc90",
+  "build_sha": "d4f2b05",
   "character_readability_and_local_light_gate": {
     "gu_courtyard_integration": {
       "backdrop_comparable_sat": 0.283,
@@ -817,9 +817,9 @@
   },
   "overall_pass": true,
   "performance_frame_time_gate": {
-    "delta_pct": -43.65,
-    "legacy_mean_frame_ms": 2390.01,
-    "painted_mean_frame_ms": 1346.75,
+    "delta_pct": -43.51,
+    "legacy_mean_frame_ms": 2413.94,
+    "painted_mean_frame_ms": 1363.55,
     "pass": true,
     "samples_per_mode": 16,
     "threshold_max_delta_pct": 10
