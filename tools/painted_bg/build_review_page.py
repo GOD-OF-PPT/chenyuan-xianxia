@@ -100,12 +100,16 @@ def stage_asset(src: Path, assets_dir: Path, dst_name: str | None = None, build_
     return f"./painted-bg-review-assets/{final_name}", final_name
 
 
-def _render_gates_table_html(cfg: dict[str, Any], build_sha: str) -> str:
+def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2: bool = False) -> str:
     gp_rel = cfg.get("gates_report_path", "")
     if not gp_rel:
+        if enforce_e1_f2:
+            raise RuntimeError("[build_review_page] ABORT: E1/F2 未测! Missing gates_report_path in review spec.")
         return ""
     gp = (REPO_ROOT / gp_rel).resolve()
     if not gp.exists():
+        if enforce_e1_f2:
+            raise RuntimeError(f"[build_review_page] ABORT: E1/F2 未测! Missing gates report file: {gp}")
         return ""
     gdoc = json.loads(gp.read_text(encoding="utf-8"))
     cg = gdoc.get("character_readability_and_local_light_gate", {})
@@ -169,40 +173,64 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str) -> str:
     gr = gdoc.get("grounding_gate", {})
     pf = gdoc.get("performance_frame_time_gate", {})
     cw = gdoc.get("folkhouses_6_collision_walk_gate", {})
-    oc_g = gdoc.get("occlusion_8_checkpoints_gate") or gdoc.get("occlusion_5_checkpoints_gate") or {}
+    # F3: Strict anti-fallback — NEVER fall back to occlusion_5_checkpoints_gate!
+    oc_g = gdoc.get("occlusion_8_checkpoints_gate")
+    rs_g = gdoc.get("occluder_ring_scan_gate")
     cw_str = ""
     if cw:
         cw_str = (
             f"6 栋移位民居碰撞实走：<code>{'PASS' if cw.get('pass') else 'FAIL'}</code>"
             f"（穿入新屋 <code>{cw.get('house_penetration_count', 0)}</code> / 旧址空气墙阻挡 <code>{cw.get('phantom_airwall_blocks', 0)}</code> / 实走受试 <code>{cw.get('houses_tested', 0)} 栋</code>）"
         )
-    oc_str = ""
-    if oc_g:
-        cps = oc_g.get("checkpoints", [])
-        cp_by_id = {str(c.get("id", "")): c for c in cps if isinstance(c, dict)}
-        cp6 = cp_by_id.get("06_wall_front_tight", {})
-        cp7 = cp_by_id.get("07_bamboo_side_tight", {})
-        cp8 = cp_by_id.get("08_willow_half_behind", {})
-        edge_note = ""
-        if cp6 or cp7 or cp8:
-            edge_note = (
-                f" | 紧贴墙前误触发 <code>{cp6.get('occluded_silhouette_mask_px', '-')} px</code>"
-                f" · 紧贴竹侧误触发 <code>{cp7.get('occluded_silhouette_mask_px', '-')} px</code>"
-                f" · 垂柳半身遮挡可见比 <code>{cp8.get('visible_ratio', '-')}</code>"
-                f"（未挡区漂移 <code>{cp8.get('visible_part_composite_delta_255', '-')}/255</code>）"
+
+    cps = oc_g.get("checkpoints", []) if isinstance(oc_g, dict) else []
+    cp_by_id = {str(c.get("id", "")): c for c in cps if isinstance(c, dict)}
+    required_e1_ids = ("06_wall_front_tight", "07_bamboo_side_tight", "08_willow_half_behind")
+    has_full_e1 = isinstance(oc_g, dict) and len(cps) >= 8 and all(k in cp_by_id for k in required_e1_ids)
+    has_full_f2 = isinstance(rs_g, dict) and int(rs_g.get("occluders_scanned", 0)) > 0
+
+    if not has_full_e1:
+        oc_str = 'E1 遮挡与边缘零误触发：<span class="badge warn">E1 未测</span>'
+        if enforce_e1_f2:
+            raise RuntimeError(
+                "[build_review_page] ABORT: E1 未测! Missing occlusion_8_checkpoints_gate or checkpoints 06/07/08."
             )
+    else:
+        cp6 = cp_by_id["06_wall_front_tight"]
+        cp7 = cp_by_id["07_bamboo_side_tight"]
+        cp8 = cp_by_id["08_willow_half_behind"]
+        ov6_pct = f"{float(cp6.get('target_mask_overlap_ratio', 0.0)) * 100.0:.0f}%"
+        ov7_pct = f"{float(cp7.get('target_mask_overlap_ratio', 0.0)) * 100.0:.0f}%"
         oc_str = (
-            f"E1 遮挡与边缘零误触发（{len(cps)} 检查点）：<code>{'PASS' if oc_g.get('pass') else 'FAIL'}</code>"
-            f"{edge_note}"
+            f"E1/F1 遮挡与边缘零误触发（{len(cps)} 检查点）：<code>{'PASS' if oc_g.get('pass') else 'FAIL'}</code>"
+            f" | ⑥紧贴墙前误触发 <code>{cp6.get('occluded_silhouette_mask_px', '-')} px</code>（重叠 <code>{ov6_pct}</code>）"
+            f" · ⑦紧贴真竹丛侧误触发 <code>{cp7.get('occluded_silhouette_mask_px', '-')} px</code>（<code>{cp7.get('overlap_mask_id', '-')}</code> 重叠 <code>{ov7_pct}</code>）"
+            f" · ⑧垂柳半身遮挡可见比 <code>{cp8.get('visible_ratio', '-')}</code>"
+            f"（同帧未挡区漂移 <code>{cp8.get('visible_part_composite_delta_255', '-')}/255</code>）"
         )
+
+    if not has_full_f2:
+        rs_str = 'F2 全遮挡物 16×2 环形扫描：<span class="badge warn">F2 未测</span>'
+        if enforce_e1_f2:
+            raise RuntimeError(
+                "[build_review_page] ABORT: F2 未测! Missing occluder_ring_scan_gate in gates report."
+            )
+    else:
+        rs_str = (
+            f"F2 全遮挡物 16×2 环形扫描：<code>{'PASS' if rs_g.get('pass') else 'FAIL'}</code>"
+            f"（扫描遮挡物 <code>{rs_g.get('occluders_scanned', 0)} 个</code> / 有效环形点 <code>{rs_g.get('samples_tested', 0)} 处</code>："
+            f"误报 <code>{rs_g.get('false_positive_count', '-')}</code> · 漏报 <code>{rs_g.get('false_negative_count', '-')}</code>）"
+        )
+
     gate_sha = gdoc.get("build_sha", build_sha)
     return f"""
-      <h2 style="margin-top:20px;">手绘合成画面实测自动闸门数值表（门禁构建 SHA: <code>{gate_sha}</code>，页面合流 SHA: <code>{build_sha}</code>，全体角色零豁免）</h2>
+      <h2 id="gates-table" style="margin-top:20px;">手绘合成画面实测自动闸门数值表（门禁构建 SHA: <code>{gate_sha}</code>，页面合流 SHA: <code>{build_sha}</code>，全体角色零豁免）</h2>
       <div class="meta" style="margin-bottom:10px;">
         <span>投影误差：<code>{pm.get('worst_mean_err_255', '-')}/255</code> (≤2) / 边缘错位 <code>{pm.get('worst_edge_shift_px', '-')} px</code> (≤1)</span>
         <span>{al_summary}</span>
         <span>{cw_str}</span>
         <span>{oc_str}</span>
+        <span>{rs_str}</span>
         <span>石拱桥高度误差：<code>{gr.get('bridge_walk_sync_max_err_m', '-')} m</code> / 鞋底最低 <code>{gr.get('gu_sole_min_y_m', '-')} m</code></span>
         <span>软件 GL 帧时间回归：<code>{pf.get('delta_pct', '-')}%</code>（硬件 GPU 与 WebGL 实机帧率：<strong>未验证</strong>，待 R3 签收后 R4 实测）</span>
       </div>
@@ -302,7 +330,7 @@ def build_page(
             })
         r3_pairs = cfg.get("r3_pairs", [])
         closeups = cfg.get("closeups", [])
-        gates_tbl_html = _render_gates_table_html(cfg, build_sha)
+        gates_tbl_html = _render_gates_table_html(cfg, build_sha, enforce_e1_f2=(is_r3_or_r4 and not skip_ancestor_check))
         if r3_pairs:
             rows_html = ""
             for pr in r3_pairs:
@@ -343,22 +371,23 @@ def build_page(
             cu_html = ""
             if closeups:
                 cu_cards = ""
-                for cu in closeups:
+                for cu_idx, cu in enumerate(closeups):
                     cu_p = (REPO_ROOT / cu["path"]).resolve()
                     cu_url, cu_fname = stage_asset(cu_p, assets_dir, cu_p.name, build_sha)
                     cu_sha = sha256_file(cu_p)[:16]
+                    anchor_id = "f4-party-trio-2x" if "party_trio_2x" in cu_p.name else f"closeup-{cu_idx + 1}"
                     cu_cards += f"""
-                    <div class="card">
+                    <div id="{anchor_id}" class="card">
                       <img src="{cu_url}" style="aspect-ratio:auto;object-fit:contain;background:#0d0f0e;" alt="{cu['title']}" onclick="window.open(this.src,'_blank')" />
                       <div class="card-body">
                         <div class="card-title"><span>{cu['title']}</span><span class="badge">局部放大 · SHA {build_sha}</span></div>
                         <div>{cu.get('notes', '')}</div>
-                        <div class="hash">文件: {cu_fname} | 构建 SHA: {build_sha} | SHA-256: {cu_sha}…</div>
+                        <div class="hash">文件: <a href="{cu_url}" target="_blank" style="color:var(--accent);">{cu_fname}</a> | 构建 SHA: {build_sha} | SHA-256: {cu_sha}…</div>
                       </div>
                     </div>"""
-                cu_html = f'<h2 style="margin-top:18px;">2× / 1:1 局部放大无损核验（纯顶点法线色带零迷彩碎斑 / 强制不透明零镂空 / 墨线 / 椭圆投影 / 静止交互物入画）</h2><div class="grid">{cu_cards}</div>'
+                cu_html = f'<h2 id="closeups" style="margin-top:18px;">2× / 1:1 局部放大无损核验（F4 顾长青深青色确认 / F1 真竹丛遮罩与紧贴侧边 / F2 全遮挡物环形扫描 / D1–D3）</h2><div class="grid">{cu_cards}</div>'
             r3_pairs_html = f"""
-    <section class="panel">
+    <section id="r3-stills" class="panel">
       <h2>0. R3 游戏内 1080p 合成静帧并排核验（4 核心机位 + 2 边缘机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 合流构建 SHA <code>{build_sha}</code>）</h2>
       {rows_html}
       {cu_html}
@@ -579,11 +608,19 @@ def build_page(
         <span>生成提交 SHA：<code>{build_sha}</code>（<code>docs → tools → runtime → assets</code> 四分支合流{branch_ancestry_note}）</span>
         <span>{extra_notes}</span>
       </div>
+      <div class="controls" style="margin-top:12px; margin-bottom:0;">
+        <span style="font-size:13px; color:var(--muted);">快速定位：</span>
+        <button type="button" class="active" onclick="const el=document.getElementById('f4-party-trio-2x')||document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">🔍 查看顾长青 2× 放大图（F4 深青色确认）</button>
+        <button type="button" onclick="const el=document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🔎 查看全部 2× / 1:1 局部核验图（F1 真竹丛 & F2 环形扫描）</button>
+        <button type="button" onclick="const el=document.getElementById('gates-table'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">📊 零豁免门禁数值表</button>
+        <button type="button" onclick="const el=document.getElementById('fullmap-compare'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🖼️ 2400×1400 整镇对比滑块</button>
+        <button type="button" onclick="const el=document.getElementById('scorecard'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">✍️ 审核打分与签收表</button>
+      </div>
     </header>
 
     {r3_pairs_html}
 
-    <section class="panel">
+    <section id="fullmap-compare" class="panel">
       <h2>1. 整镇 2400×1400 前后对比滑块（支持切换对齐诊断图 & 1:1 药庐门口原尺寸滚动检视）</h2>
       <div class="controls">
         <label>左侧对照图：
@@ -623,7 +660,7 @@ def build_page(
       <div class="grid">{style_refs_html}</div>
     </section>
 
-    <section class="panel">
+    <section id="scorecard" class="panel">
       <h2>3. {stage_label} 审核人 1–5 分打分与签收表</h2>
       <table>
         <thead>

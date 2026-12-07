@@ -247,11 +247,43 @@ def main() -> int:
     water_union = np.zeros((1400, 2400), dtype=np.uint8)
 
     id_i16 = id_rgb.astype(np.int16)
+    zone_name = legend.get("zone_id", "tingyu_town")
+    is_painted_tingyu = (not args.skip_grabcut) and (zone_name == "tingyu_town")
+
+    # Pre-extract raw whitebox masks by object_id for F1 semantic crown merge & building subtraction
+    raw_by_id: dict[str, np.ndarray] = {}
+    for obj in legend.get("objects", []):
+        oid = obj["object_id"]
+        tgt = np.array(obj["id_rgb"], dtype=np.int16)[None, None, :]
+        raw_by_id[oid] = np.where(np.max(np.abs(id_i16 - tgt), axis=2) <= 2, 255, 0).astype(np.uint8)
+
+    # F1: On Tingyu Town's painted backdrop.png, whitebox `town_bamboo_6` was painted as the upper-east
+    # bough of `canal_willow_tree` (zero ground bamboo culms), and `yaolu_herb_rack` was not painted.
+    merged_into_parent: dict[str, str] = {"town_bamboo_6": "canal_willow_tree"} if is_painted_tingyu else {}
+    unpainted_props: set[str] = {"yaolu_herb_rack"} if is_painted_tingyu else set()
+
+    # Pass 1: Refine solid buildings & walls first so adjacent foliage masks never bleed onto roof eaves
+    refined_cache: dict[str, np.ndarray] = {}
+    building_wall_union = np.zeros((1400, 2400), dtype=np.uint8)
     for obj in legend.get("objects", []):
         oid = obj["object_id"]
         cat = obj.get("category", "")
-        tgt = np.array(obj["id_rgb"], dtype=np.int16)[None, None, :]
-        raw_mask = np.where(np.max(np.abs(id_i16 - tgt), axis=2) <= 2, 255, 0).astype(np.uint8)
+        if oid in merged_into_parent or oid in unpainted_props:
+            continue
+        if not obj.get("is_occluder", False):
+            continue
+        raw_m = raw_by_id[oid]
+        if int((raw_m > 0).sum()) < 40:
+            continue
+        if cat in {"building", "wall"}:
+            ref_m = raw_m if args.skip_grabcut else refine_mask_grabcut(bgr_full, raw_m)
+            refined_cache[oid] = ref_m
+            building_wall_union = np.maximum(building_wall_union, ref_m)
+
+    for obj in legend.get("objects", []):
+        oid = obj["object_id"]
+        cat = obj.get("category", "")
+        raw_mask = raw_by_id[oid].copy()
 
         if cat == "water":
             water_union = np.maximum(water_union, raw_mask)
@@ -263,8 +295,19 @@ def main() -> int:
                 canopy_part[y_cut:, :] = 0
                 canopy_union = np.maximum(canopy_union, canopy_part)
 
+        if oid in merged_into_parent or oid in unpainted_props:
+            stale_p = masks_dir / f"{oid}.png"
+            if stale_p.exists():
+                stale_p.unlink()
+            continue
+
         if not obj.get("is_occluder", False):
             continue
+
+        for child_oid, parent_oid in merged_into_parent.items():
+            if parent_oid == oid and child_oid in raw_by_id:
+                raw_mask = np.maximum(raw_mask, raw_by_id[child_oid])
+
         if int((raw_mask > 0).sum()) < 40:
             continue
 
@@ -272,7 +315,14 @@ def main() -> int:
         if cat in {"pavilion", "rockery", "prop"} and obj.get("node_names"):
             proxy_mode = "mesh"
 
-        final_mask = raw_mask if args.skip_grabcut else refine_mask_grabcut(bgr_full, raw_mask)
+        if oid in refined_cache:
+            final_mask = refined_cache[oid]
+        else:
+            final_mask = raw_mask if args.skip_grabcut else refine_mask_grabcut(bgr_full, raw_mask)
+            if is_painted_tingyu and cat in {"tree", "bamboo"}:
+                final_mask = final_mask.copy()
+                final_mask[building_wall_union > 127] = 0
+
         mask_fn = f"{oid}.png"
         Image.fromarray(final_mask, mode="L").save(masks_dir / mask_fn, format="PNG", optimize=True)
 
