@@ -928,6 +928,11 @@ func _run_gates() -> void:
 	var fx_ov_n: CanvasItem = world.get("_env_ground_fx_overlay") as CanvasItem
 	if fx_ov_n != null:
 		fx_ov_n.visible = false
+	var p_markers_v: Variant = world.get("_portal_markers")
+	if p_markers_v is Array:
+		for pm_v: Variant in (p_markers_v as Array):
+			if pm_v is CanvasItem:
+				(pm_v as CanvasItem).visible = false
 	ir_n.call("set_mode", 0)
 
 	var ctrl: Node = world.get("_combat_ctrl") as Node
@@ -1107,13 +1112,29 @@ func _run_gates() -> void:
 		comp_im.save_png(shot_path)
 		var disp_sp: Sprite2D = stage.get("display_sprite") as Sprite2D
 		var comp_mat: ShaderMaterial = (disp_sp.material as ShaderMaterial) if (disp_sp != null and disp_sp.material is ShaderMaterial) else null
+		var prev_world_pm: Node.ProcessMode = world.process_mode
+		var prev_sub_upd: SubViewport.UpdateMode = sub_vp.render_target_update_mode
+		var prev_full_upd: SubViewport.UpdateMode = vp_full.render_target_update_mode if vp_full != null else SubViewport.UPDATE_ALWAYS
+		var prev_vis_upd: SubViewport.UpdateMode = vp_vis.render_target_update_mode if vp_vis != null else SubViewport.UPDATE_ALWAYS
+		world.process_mode = Node.PROCESS_MODE_DISABLED
+		sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if vp_full != null:
+			vp_full.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if vp_vis != null:
+			vp_vis.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		if comp_mat != null:
 			comp_mat.set_shader_parameter("silhouette_enabled", false)
 			await _wait_draw(2)
 		var raw_sub_im: Image = root.get_texture().get_image()
 		if comp_mat != null:
 			comp_mat.set_shader_parameter("silhouette_enabled", true)
-			await _wait_draw(1)
+		sub_vp.render_target_update_mode = prev_sub_upd
+		if vp_full != null:
+			vp_full.render_target_update_mode = prev_full_upd
+		if vp_vis != null:
+			vp_vis.render_target_update_mode = prev_vis_upd
+		world.process_mode = prev_world_pm
+		await _wait_draw(1)
 
 		# Measure 2D composite silhouette pixel delta at occluded mask locations
 		var sil_delta_sum: float = 0.0

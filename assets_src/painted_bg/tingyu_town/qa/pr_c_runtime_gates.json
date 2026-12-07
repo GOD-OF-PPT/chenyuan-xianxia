@@ -1,6 +1,6 @@
 {
   "baseline_commit": "2613cc52",
-  "build_sha": "e97d427",
+  "build_sha": "00282a1",
   "character_readability_and_local_light_gate": {
     "gu_courtyard_integration": {
       "backdrop_comparable_sat": 0.283,
@@ -383,14 +383,14 @@
         "full_mask_px": 544,
         "id": "08_willow_half_behind",
         "label": "半身位于垂柳后方",
-        "occluded_silhouette_mask_px": 254,
+        "occluded_silhouette_mask_px": 180,
         "pass": true,
         "reached_waypoint": true,
         "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/08_willow_half_behind.png",
         "target_mask_vp_overlap_px": 230,
-        "visible_mask_px": 290,
+        "visible_mask_px": 364,
         "visible_part_composite_delta_255": 0,
-        "visible_ratio": 0.533
+        "visible_ratio": 0.669
       }
     ],
     "pass": true
@@ -540,23 +540,23 @@
         "full_mask_px": 544,
         "id": "08_willow_half_behind",
         "label": "半身位于垂柳后方",
-        "occluded_silhouette_mask_px": 254,
+        "occluded_silhouette_mask_px": 180,
         "pass": true,
         "reached_waypoint": true,
         "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/08_willow_half_behind.png",
         "target_mask_vp_overlap_px": 230,
-        "visible_mask_px": 290,
+        "visible_mask_px": 364,
         "visible_part_composite_delta_255": 0,
-        "visible_ratio": 0.533
+        "visible_ratio": 0.669
       }
     ],
     "pass": true
   },
   "overall_pass": true,
   "performance_frame_time_gate": {
-    "delta_pct": -44.29,
-    "legacy_mean_frame_ms": 2425.59,
-    "painted_mean_frame_ms": 1351.34,
+    "delta_pct": -45.5,
+    "legacy_mean_frame_ms": 2455.99,
+    "painted_mean_frame_ms": 1338.43,
     "pass": true,
     "samples_per_mode": 24,
     "threshold_max_delta_pct": 10
