@@ -1,6 +1,6 @@
 {
   "baseline_commit": "2613cc52",
-  "build_sha": "049b731",
+  "build_sha": "429fc90",
   "character_readability_and_local_light_gate": {
     "gu_courtyard_integration": {
       "backdrop_comparable_sat": 0.283,
@@ -245,7 +245,7 @@
     "error_samples": [],
     "false_negative_count": 0,
     "false_positive_count": 0,
-    "front_side_samples": 540,
+    "front_side_samples": 539,
     "missing_sil_proxies": [],
     "occluders_scanned": 32,
     "pass": true,
@@ -287,9 +287,9 @@
         "samples_tested": 32
       },
       {
-        "back_overlap_samples": 10,
+        "back_overlap_samples": 11,
         "category": "building",
-        "confirmed_occluded_samples": 10,
+        "confirmed_occluded_samples": 11,
         "false_negatives": 0,
         "false_positives": 0,
         "front_side_samples": 10,
@@ -304,11 +304,11 @@
         "confirmed_occluded_samples": 11,
         "false_negatives": 0,
         "false_positives": 0,
-        "front_side_samples": 4,
+        "front_side_samples": 3,
         "id": "folk_house_sw_3",
         "pass": true,
         "proxy": "card",
-        "samples_tested": 16
+        "samples_tested": 15
       },
       {
         "back_overlap_samples": 12,
@@ -407,9 +407,9 @@
         "samples_tested": 32
       },
       {
-        "back_overlap_samples": 10,
+        "back_overlap_samples": 9,
         "category": "wall",
-        "confirmed_occluded_samples": 10,
+        "confirmed_occluded_samples": 9,
         "false_negatives": 0,
         "false_positives": 0,
         "front_side_samples": 18,
@@ -639,7 +639,7 @@
       10,
       25
     ],
-    "total_samples": 983
+    "total_samples": 982
   },
   "occlusion_8_checkpoints_gate": {
     "checkpoints": [
@@ -759,7 +759,7 @@
         "pass": true,
         "reached_waypoint": true,
         "screenshot": "assets_src/painted_bg/tingyu_town/qa/pr_c_checkpoints/06_wall_front_tight.png",
-        "target_baseline_y": 741.5,
+        "target_baseline_y": 740.5,
         "target_mask_overlap_ratio": 0.65,
         "target_mask_vp_overlap_px": 452,
         "visible_mask_px": 695,
@@ -817,11 +817,11 @@
   },
   "overall_pass": true,
   "performance_frame_time_gate": {
-    "delta_pct": -43.69,
-    "legacy_mean_frame_ms": 2332.45,
-    "painted_mean_frame_ms": 1313.51,
+    "delta_pct": -43.65,
+    "legacy_mean_frame_ms": 2390.01,
+    "painted_mean_frame_ms": 1346.75,
     "pass": true,
-    "samples_per_mode": 24,
+    "samples_per_mode": 16,
     "threshold_max_delta_pct": 10
   },
   "projection_math_gate": {
