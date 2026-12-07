@@ -311,7 +311,7 @@ func set_painted_zone_lighting(
 		var exp_shoulder: float = 0.85
 		match sprite_id:
 			"gu_changqing":
-				exp_gain = 2.55
+				exp_gain = 2.60
 				exp_shoulder = 0.88
 			"shen_qinghe":
 				exp_gain = 0.92
