@@ -959,15 +959,14 @@ func _build_vertical_card_mesh(
 		var by1: float = _eval_card_baseline_y(x1, i + 1, min_x, max_x, top_py, poly_pts, seg_bots, card_kind)
 		var sb0: float = seg_bots[i] if (i < seg_bots.size() and seg_bots[i] > 0.0) else by0
 		var sb1: float = seg_bots[i + 1] if ((i + 1) < seg_bots.size() and seg_bots[i + 1] > 0.0) else by1
-		var yg0: float = float(_stage.call("sample_ground_height", Vector2(x0, by0)))
-		var yg1: float = float(_stage.call("sample_ground_height", Vector2(x1, by1)))
-		# Spec 2.2 formula: top reaches mask_top_py; bottom extends enough to cover sb + 4 px when by < sb
+		# Spec 2.1/2.2 projection formula: map_px.y = (z * SIN_PITCH - y * COS_PITCH) / METERS_PER_PX is referenced to y = 0.0;
+		# anchoring p0_root/p1_root at height_m = 0.0 guarantees top reaches top_py - 4 and bottom covers sb + 4 even on raised terraces.
 		var h0: float = maxf(0.20, (by0 - top_py + 4.0) * METERS_PER_PX / COS_PITCH)
 		var h1: float = maxf(0.20, (by1 - top_py + 4.0) * METERS_PER_PX / COS_PITCH)
 		var drop0: float = maxf(0.0, (sb0 + 4.0 - by0) * METERS_PER_PX / COS_PITCH)
 		var drop1: float = maxf(0.0, (sb1 + 4.0 - by1) * METERS_PER_PX / COS_PITCH)
-		var p0_root: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x0, by0), yg0) as Vector3
-		var p1_root: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x1, by1), yg1) as Vector3
+		var p0_root: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x0, by0), 0.0) as Vector3
+		var p1_root: Vector3 = _stage.call("pos_2d_to_3d", Vector2(x1, by1), 0.0) as Vector3
 		var p0_bot: Vector3 = p0_root - Vector3(0.0, drop0, 0.0)
 		var p1_bot: Vector3 = p1_root - Vector3(0.0, drop1, 0.0)
 		var p0_top: Vector3 = p0_root + Vector3(0.0, h0, 0.0)
