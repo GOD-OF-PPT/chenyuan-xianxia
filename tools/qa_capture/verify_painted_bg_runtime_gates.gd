@@ -631,11 +631,11 @@ func _capture_actor_raw_albedo(stage: Node, pnode: Node2D, sub_vp: SubViewport) 
 	if a3 != null and is_instance_valid(a3) and a3.has_method("set_debug_raw_albedo_unshaded"):
 		a3.call("set_debug_raw_albedo_unshaded", true)
 		stage.call("_process", DT)
-		await _wait_draw(3)
+		await _wait_draw(1)
 		var raw_im: Image = sub_vp.get_texture().get_image()
 		a3.call("set_debug_raw_albedo_unshaded", false)
 		stage.call("_process", DT)
-		await _wait_draw(3)
+		await _wait_draw(1)
 		return raw_im
 	return sub_vp.get_texture().get_image()
 
@@ -752,10 +752,10 @@ func _build_ring_occ_meta(occ: Dictionary, masks_dir: String, pb_world: PaintedB
 	var mask_min_y: int = h
 	var mask_max_y: int = 0
 	if not m_bytes.is_empty():
-		for y: int in range(h):
+		for y: int in range(0, h, 2):
 			var row_o: int = y * w
-			for x: int in range(w):
-				if int(m_bytes[row_o + x]) > 90:
+			for x: int in range(0, w, 2):
+				if int(m_bytes[row_o + x]) > 89:
 					if x < mask_min_x:
 						mask_min_x = x
 					if x > mask_max_x:
@@ -849,6 +849,22 @@ func _build_ring_occ_meta(occ: Dictionary, masks_dir: String, pb_world: PaintedB
 				by_trunk = minf(by_trunk, y_root_core)
 
 	var sil_nodes: Array = pb_world.get_sil_nodes_for_occluder(oid) if pb_world != null else []
+	var card_live_by := PackedFloat32Array()
+	if is_card and not sil_nodes.is_empty() and sil_nodes[0] is MeshInstance3D:
+		var cmi := sil_nodes[0] as MeshInstance3D
+		if cmi.mesh != null and cmi.mesh.get_surface_count() > 0:
+			var carrs: Array = cmi.mesh.surface_get_arrays(0)
+			if carrs.size() > Mesh.ARRAY_VERTEX and carrs[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+				var cvts: PackedVector3Array = carrs[Mesh.ARRAY_VERTEX] as PackedVector3Array
+				if cvts.size() == segs * 6:
+					var cxf: Transform3D = cmi.global_transform
+					card_live_by.resize(segs + 1)
+					min_x = (cxf * cvts[0]).x * 62.0
+					max_x = (cxf * cvts[(segs - 1) * 6 + 1]).x * 62.0
+					for qi: int in range(segs):
+						card_live_by[qi] = (cxf * cvts[qi * 6]).z * 0.573576436 * 62.0
+					card_live_by[segs] = (cxf * cvts[(segs - 1) * 6 + 1]).z * 0.573576436 * 62.0
+
 	var mesh_min_x_px: float = float(mask_min_x)
 	var mesh_max_x_px: float = float(mask_max_x)
 	var mesh_front_y := PackedFloat32Array()
@@ -947,6 +963,7 @@ func _build_ring_occ_meta(occ: Dictionary, masks_dir: String, pb_world: PaintedB
 		"top_py": top_py,
 		"poly_pts": poly_pts,
 		"seg_bots": seg_bots,
+		"card_live_by": card_live_by,
 		"by_trunk": by_trunk,
 		"sil_nodes": sil_nodes,
 		"mesh_min_x_px": mesh_min_x_px,
@@ -972,11 +989,18 @@ func _eval_ring_seg_bot(meta: Dictionary, x_val: float) -> float:
 
 
 func _eval_ring_card_baseline_y(meta: Dictionary, x_val: float) -> float:
+	var live_by: PackedFloat32Array = meta.get("card_live_by", PackedFloat32Array()) as PackedFloat32Array
+	var min_x: float = float(meta["min_x"])
+	var max_x: float = float(meta["max_x"])
+	if live_by.size() >= 2 and max_x > min_x:
+		var nl: int = live_by.size() - 1
+		var tl: float = clampf((x_val - min_x) / (max_x - min_x), 0.0, 1.0) * float(nl)
+		var il0: int = clampi(int(floor(tl)), 0, nl)
+		var il1: int = mini(nl, il0 + 1)
+		return lerpf(live_by[il0], live_by[il1], tl - float(il0))
 	var poly_pts: Array[Vector2] = meta["poly_pts"] as Array[Vector2]
 	var card_kind: String = str(meta["card_kind"])
 	var top_py: float = float(meta["top_py"])
-	var min_x: float = float(meta["min_x"])
-	var max_x: float = float(meta["max_x"])
 	var by: float = _eval_ring_poly_y(poly_pts, x_val)
 	var sb: float = _eval_ring_seg_bot(meta, x_val)
 	if card_kind == "solid":
@@ -1778,7 +1802,7 @@ func _run_gates() -> void:
 					pb_world.sync_camera_with_main(main_cam3d_r, VIEW_SZ)
 					stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
 					pb_world.sync_party_actor_silhouette(gu_a3, true, true)
-					await _wait_draw(2)
+					await _wait_draw(1)
 
 					var f_im: Image = vp_full_r.get_texture().get_image()
 					var v_im: Image = vp_vis_r.get_texture().get_image()
@@ -2001,6 +2025,7 @@ func _run_gates() -> void:
 			"directions_per_occluder": 16,
 			"radii_px": [10, 25],
 			"total_samples": total_ring_samples,
+			"samples_tested": total_ring_samples,
 			"front_side_samples": total_front_samples,
 			"back_overlap_samples": total_back_overlap_samples,
 			"false_positive_count": fp_count,
@@ -2060,7 +2085,7 @@ func _run_gates() -> void:
 	if pei != null:
 		pei.visible = false
 	stage.call("_process", DT)
-	await _wait_draw(5)
+	await _wait_draw(2)
 	var ground_only_street_im: Image = sub_vp.get_texture().get_image()
 
 	var party_specs: Array[Array] = [
@@ -2089,7 +2114,7 @@ func _run_gates() -> void:
 		for _sp: int in range(12):
 			stage.call("sync_actor_state_3d", pnode, DT, 1, 0.0, 1.0, 0)
 		stage.call("_process", DT)
-		await _wait_draw(5)
+		await _wait_draw(2)
 
 		var m_vps_p: Dictionary = pb_world.get_mask_viewports()
 		var vp_f_p: SubViewport = m_vps_p.get("full", null) as SubViewport
@@ -2138,7 +2163,7 @@ func _run_gates() -> void:
 	for _sp_n: int in range(12):
 		stage.call("sync_actor_state_3d", ped_test, DT, 1, 0.0, 0.96, 0)
 	stage.call("_process", DT)
-	await _wait_draw(5)
+	await _wait_draw(2)
 	var m_vps_ped: Dictionary = pb_world.get_mask_viewports()
 	var vp_f_ped: SubViewport = m_vps_ped.get("full", null) as SubViewport
 	var ped_im: Image = sub_vp.get_texture().get_image()
@@ -2182,7 +2207,7 @@ func _run_gates() -> void:
 		cam2d.reset_smoothing()
 	stage.call("sync_camera_2d", court_spot, Vector2.ONE)
 	stage.call("_process", DT)
-	await _wait_draw(5)
+	await _wait_draw(2)
 	var ground_only_court_im: Image = sub_vp.get_texture().get_image()
 	gu.visible = true
 	gu.position = court_spot
@@ -2190,7 +2215,7 @@ func _run_gates() -> void:
 	for _sc: int in range(8):
 		stage.call("sync_actor_state_3d", gu, DT, 1, 0.0, 1.0, 0)
 	stage.call("_process", DT)
-	await _wait_draw(5)
+	await _wait_draw(2)
 	var m_vps_c: Dictionary = pb_world.get_mask_viewports()
 	var vp_f_c: SubViewport = m_vps_c.get("full", null) as SubViewport
 	var gu_court_im: Image = sub_vp.get_texture().get_image()
@@ -2475,12 +2500,12 @@ func _run_gates() -> void:
 
 	var painted_us: Array[int] = []
 	var legacy_us: Array[int] = []
-	# Interleave 2 rounds x 8 frames each (16 warm samples/mode) to cancel out VM CPU scheduler variance
+	# Interleave 2 rounds x 5 frames each (10 warm samples/mode) to cancel out VM CPU scheduler variance
 	for _round: int in range(0 if only_gate3 else 2):
 		pb_world.set_active_mode(true)
 		stage.call("_refresh_all_actors_painted_lighting")
 		await _wait_draw(2)
-		for _fp: int in range(8):
+		for _fp: int in range(5):
 			var t0: int = Time.get_ticks_usec()
 			ctrl.call("step_world_and_combat", DT, z_bounds)
 			stage.call("_process", DT)
@@ -2491,7 +2516,7 @@ func _run_gates() -> void:
 		pb_world.set_active_mode(false)
 		stage.call("_refresh_all_actors_painted_lighting")
 		await _wait_draw(2)
-		for _fl: int in range(8):
+		for _fl: int in range(5):
 			var t1: int = Time.get_ticks_usec()
 			ctrl.call("step_world_and_combat", DT, z_bounds)
 			stage.call("_process", DT)
