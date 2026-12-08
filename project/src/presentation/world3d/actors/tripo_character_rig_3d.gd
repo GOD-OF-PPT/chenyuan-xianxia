@@ -1239,7 +1239,7 @@ func _apply_idle_hips_stabilization_and_breathing(lock_w: float) -> void:
 		var cur_hc: Vector3 = _char_pos(b_hips)
 		var blend_hc := Vector3(
 			lerpf(cur_hc.x, ref_hc.x, lock_w),
-			lerpf(cur_hc.y, ref_hc.y, 0.94 * lock_w),
+			lerpf(cur_hc.y, ref_hc.y, lock_w),
 			lerpf(cur_hc.z, ref_hc.z, lock_w)
 		)
 		var p_hp: int = skeleton.get_bone_parent(b_hips)
@@ -1249,7 +1249,7 @@ func _apply_idle_hips_stabilization_and_breathing(lock_w: float) -> void:
 		if ref.has("hips_q_c"):
 			var ref_hq: Quaternion = ref["hips_q_c"] as Quaternion
 			var cur_hq: Quaternion = _char_basis_ortho(b_hips).get_rotation_quaternion()
-			var out_hq: Quaternion = cur_hq.slerp(ref_hq, 0.88 * lock_w).normalized()
+			var out_hq: Quaternion = cur_hq.slerp(ref_hq, lock_w).normalized()
 			skeleton.set_bone_pose_rotation(b_hips, (hp_parent_b.inverse() * Basis(out_hq)).orthonormalized().get_rotation_quaternion())
 	var br1: float = deg_to_rad(0.42 * sin(_life_clock * 1.85) * lock_w)
 	var br2: float = deg_to_rad(0.62 * sin(_life_clock * 1.85 - 0.35) * lock_w)
@@ -1606,14 +1606,26 @@ func _apply_dynamic_ground_hull_clamp() -> void:
 	if _cur_anim_state_for_clamp == "idle" and _idle_lock_w > 0.001:
 		var raw_foot_y: float = (min_foot_y_char if min_foot_y_char < 1e8 else min_y_char) + ground_offset_y
 		var shift_m: float = (IDLE_SOLE_TARGET_M - raw_foot_y) * _idle_lock_w
-		if eff_min_y_char + shift_m < 0.0006:
+		if _idle_lock_w >= 0.999 and _idle_ref_cache.has(_active_idle_ref_key):
+			var iref: Dictionary = _idle_ref_cache[_active_idle_ref_key] as Dictionary
+			if not iref.has("sole_shift_m"):
+				var s0: float = IDLE_SOLE_TARGET_M - raw_foot_y
+				if raw_foot_y + s0 < 0.0006:
+					s0 = 0.0006 - raw_foot_y
+				iref["sole_shift_m"] = s0
+				iref["locked_sole_y_m"] = raw_foot_y + s0
+			shift_m = float(iref["sole_shift_m"])
+		elif eff_min_y_char + shift_m < 0.0006:
 			shift_m = 0.0006 - eff_min_y_char
 		if absf(shift_m) > 1e-6:
 			var p_hp_i: int = skeleton.get_bone_parent(b_hips)
 			var hp_parent_bi: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp_i).basis) if p_hp_i >= 0 else _skel_to_char.basis
 			var cur_hp_i: Vector3 = skeleton.get_bone_pose_position(b_hips)
 			skeleton.set_bone_pose_position(b_hips, cur_hp_i + hp_parent_bi.inverse() * Vector3(0.0, shift_m, 0.0))
-		_last_eff_sole_y_m = raw_foot_y + shift_m
+		if _idle_lock_w >= 0.999 and _idle_ref_cache.has(_active_idle_ref_key) and (_idle_ref_cache[_active_idle_ref_key] as Dictionary).has("locked_sole_y_m"):
+			_last_eff_sole_y_m = float((_idle_ref_cache[_active_idle_ref_key] as Dictionary)["locked_sole_y_m"])
+		else:
+			_last_eff_sole_y_m = raw_foot_y + shift_m
 	elif eff_min_y_char < MIN_GROUND_CLEARANCE_M:
 		var lift_m: float = MIN_GROUND_CLEARANCE_M - eff_min_y_char
 		var p_hp: int = skeleton.get_bone_parent(b_hips)
