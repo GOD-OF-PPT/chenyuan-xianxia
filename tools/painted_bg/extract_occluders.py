@@ -60,11 +60,11 @@ TINGYU_PAINTED_INTERACTABLES: list[dict[str, Any]] = [
     {
         "id": "yaolu_shop",
         "index": 3,
-        "center_px": [1234, 604],
-        "bbox_px": [1182, 562, 1278, 642],
-        "core_axes_px": [34, 24],
+        "center_px": [1228, 602],
+        "bbox_px": [1182, 560, 1276, 640],
+        "core_axes_px": [38, 25],
         "is_card_occluder": True,
-        "baseline_px": [[1185, 608], [1255, 637], [1273, 622]],
+        "baseline_px": [[1184, 604], [1254, 632], [1274, 614]],
     },
     {
         "id": "yaolu_discarded_pill",

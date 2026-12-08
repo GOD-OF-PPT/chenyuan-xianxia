@@ -1318,13 +1318,13 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 		return
 	var p3: Vector3 = pos_2d_to_3d(pos_2d, 0.0)
 	if id_str == "yaolu_shop" and _cur_zone_id == "tingyu_town":
-		p3 = pos_2d_to_3d(Vector2(1228.0, 616.0), 0.0)
+		p3 = pos_2d_to_3d(Vector2(1232.0, 616.0), 0.0)
 	var root_n: Node3D = Node3D.new()
 	root_n.name = "InteractProp3D_" + id_str
 	root_n.position = p3
 	if id_str == "yaolu_shop" and _cur_zone_id == "tingyu_town":
 		root_n.rotation_degrees.y = -36.0
-		root_n.scale = Vector3(0.58, 0.56, 0.58)
+		root_n.scale = Vector3(0.60, 0.57, 0.60)
 	zone_env_root.add_child(root_n)
 	interactable_3d_map[id_str] = root_n
 	if _headless_mode:

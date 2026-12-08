@@ -1037,7 +1037,7 @@ func _eval_card_baseline_y(
 	elif card_kind == "building":
 		by = by - 3.5
 	elif card_kind == "interactable":
-		by = (sb - 6.5) if sb > 0.0 else (by - 6.5)
+		by = minf(by, sb - 6.5) if sb > 0.0 else (by - 6.5)
 	elif card_kind == "bamboo" or card_kind == "tree":
 		# TA-10 §7.2 / F2: First-principles circular/elliptical 3D crown ground centerline:
 		# transitions smoothly by at most 16-18 px from central root/culm ground contact to lateral crown diameter,
