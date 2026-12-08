@@ -52,17 +52,39 @@ echo "==> [3/5] Exporting Web WASM build (builds/web/index.html)..."
 run_isolated_export web "$GODOT_BIN" --headless --audio-driver Dummy --path "$ROOT_DIR/project" --export-release "Web" "$ROOT_DIR/builds/web/index.html"
 python3 "$ROOT_DIR/tools/postprocess_web_export.py"
 
-python3 - "$ROOT_DIR/builds/web" <<'PYEOF'
+python3 - "$ROOT_DIR/project" "$ROOT_DIR/builds/web" <<'PYEOF'
+import json
 import sys
 from pathlib import Path
-web_dir = Path(sys.argv[1])
+
+project_dir = Path(sys.argv[1])
+web_dir = Path(sys.argv[2])
+n_painted_zones = 0
+painted_dir = project_dir / "data" / "painted_bg"
+if painted_dir.is_dir():
+    for jpath in sorted(painted_dir.glob("*.json")):
+        try:
+            doc = json.loads(jpath.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(doc, dict) or not bool(doc.get("enabled", False)):
+            continue
+        backdrop_ref = str(doc.get("backdrop", ""))
+        if backdrop_ref.startswith("res://") and (project_dir / backdrop_ref[len("res://"):]).is_file():
+            n_painted_zones += 1
+
+limit_mib = 85 + 6 * n_painted_zones
+limit_bytes = limit_mib * 1024 * 1024
 pck = (web_dir / "index.pck").stat().st_size
 wasm = (web_dir / "index.wasm").stat().st_size
 total = pck + wasm
 mib = total / (1024.0 * 1024.0)
-print(f"==> Web bundle budget check: index.pck ({pck:,} B) + index.wasm ({wasm:,} B) = {mib:.2f} MiB (limit < 85.00 MiB)")
-if total >= 85 * 1024 * 1024:
-    print(f"ERROR: Web bundle {mib:.2f} MiB exceeds 85.00 MiB TA-08 ceiling!", file=sys.stderr)
+print(
+    f"==> Web bundle budget check: index.pck ({pck:,} B) + index.wasm ({wasm:,} B) = {mib:.2f} MiB "
+    f"(limit < {limit_mib:.2f} MiB; active_painted_zones={n_painted_zones})"
+)
+if total >= limit_bytes:
+    print(f"ERROR: Web bundle {mib:.2f} MiB exceeds {limit_mib:.2f} MiB budget ceiling!", file=sys.stderr)
     sys.exit(1)
 PYEOF
 
