@@ -173,8 +173,9 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
     gr = gdoc.get("grounding_gate", {})
     pf = gdoc.get("performance_frame_time_gate", {})
     cw = gdoc.get("folkhouses_6_collision_walk_gate", {})
-    # F3: Strict anti-fallback — NEVER fall back to occlusion_5_checkpoints_gate!
+    # F3 / G1: Strict anti-fallback — NEVER fall back to self-referential scan or old 5-checkpoint gate!
     oc_g = gdoc.get("occlusion_8_checkpoints_gate")
+    g2_g = gdoc.get("g2_yaolu_main_hall_steps_gate")
     rs_g = gdoc.get("occluder_ring_scan_gate")
     cw_str = ""
     if cw:
@@ -187,7 +188,13 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
     cp_by_id = {str(c.get("id", "")): c for c in cps if isinstance(c, dict)}
     required_e1_ids = ("06_wall_front_tight", "07_bamboo_side_tight", "08_willow_half_behind")
     has_full_e1 = isinstance(oc_g, dict) and len(cps) >= 8 and all(k in cp_by_id for k in required_e1_ids)
-    has_full_f2 = isinstance(rs_g, dict) and int(rs_g.get("occluders_scanned", 0)) > 0
+    has_full_g2 = isinstance(g2_g, dict) and len(g2_g.get("samples", [])) >= 2
+    has_full_g1 = (
+        isinstance(rs_g, dict)
+        and int(rs_g.get("occluders_scanned", 0)) > 0
+        and str(rs_g.get("reference_mode", "")) == "legacy_3d_ab"
+        and "mismatch_count" in rs_g
+    )
 
     if not has_full_e1:
         oc_str = 'E1 遮挡与边缘零误触发：<span class="badge warn">E1 未测</span>'
@@ -201,25 +208,40 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
         cp8 = cp_by_id["08_willow_half_behind"]
         ov6_pct = f"{float(cp6.get('target_mask_overlap_ratio', 0.0)) * 100.0:.0f}%"
         ov7_pct = f"{float(cp7.get('target_mask_overlap_ratio', 0.0)) * 100.0:.0f}%"
+        g2_note = ""
+        if has_full_g2:
+            g2_note = (
+                f" · <strong>G2</strong> 正堂石阶 <code>(1260,578)/(1300,572)</code> 误触发 <code>{g2_g.get('max_occluded_px', 0)} px</code>"
+                f"（<code>{'PASS' if g2_g.get('pass') else 'FAIL'}</code>）"
+            )
         oc_str = (
-            f"E1/F1 遮挡与边缘零误触发（{len(cps)} 检查点）：<code>{'PASS' if oc_g.get('pass') else 'FAIL'}</code>"
+            f"E1/F1/G2 遮挡与台阶零误触发（{len(cps)} 检查点+台阶）：<code>{'PASS' if oc_g.get('pass') and (not has_full_g2 or g2_g.get('pass')) else 'FAIL'}</code>"
             f" | ⑥紧贴墙前误触发 <code>{cp6.get('occluded_silhouette_mask_px', '-')} px</code>（重叠 <code>{ov6_pct}</code>）"
             f" · ⑦紧贴真竹丛侧误触发 <code>{cp7.get('occluded_silhouette_mask_px', '-')} px</code>（<code>{cp7.get('overlap_mask_id', '-')}</code> 重叠 <code>{ov7_pct}</code>）"
             f" · ⑧垂柳半身遮挡可见比 <code>{cp8.get('visible_ratio', '-')}</code>"
             f"（同帧未挡区漂移 <code>{cp8.get('visible_part_composite_delta_255', '-')}/255</code>）"
+            + g2_note
         )
 
-    if not has_full_f2:
-        rs_str = 'F2 全遮挡物 16×2 环形扫描：<span class="badge warn">F2 未测</span>'
+    if not has_full_g2:
+        oc_str += ' | G2 正堂台阶：<span class="badge warn">G2 未测</span>'
         if enforce_e1_f2:
             raise RuntimeError(
-                "[build_review_page] ABORT: F2 未测! Missing occluder_ring_scan_gate in gates report."
+                "[build_review_page] ABORT: G2 未测! Missing g2_yaolu_main_hall_steps_gate in gates report."
+            )
+
+    if not has_full_g1:
+        rs_str = 'G1 独立 3D 基准环形扫描：<span class="badge warn">G1 未测</span>'
+        if enforce_e1_f2:
+            raise RuntimeError(
+                "[build_review_page] ABORT: G1 未测! Missing legacy_3d_ab occluder_ring_scan_gate in gates report."
             )
     else:
         rs_str = (
-            f"F2 全遮挡物 16×2 环形扫描：<code>{'PASS' if rs_g.get('pass') else 'FAIL'}</code>"
-            f"（扫描遮挡物 <code>{rs_g.get('occluders_scanned', 0)} 个</code> / 有效环形点 <code>{rs_g.get('samples_tested', 0)} 处</code>："
-            f"误报 <code>{rs_g.get('false_positive_count', '-')}</code> · 漏报 <code>{rs_g.get('false_negative_count', '-')}</code>）"
+            f"G1 独立 3D 基准（F9 开/关）16×2 环形扫描：<code>{'PASS' if rs_g.get('pass') else 'FAIL'}</code>"
+            f"（扫描遮挡物 <code>{rs_g.get('occluders_scanned', 0)} 个</code> / 2D 可走环形点 <code>{rs_g.get('walkable_samples_tested', rs_g.get('samples_tested', 0))} 处</code>"
+            f" [过滤碰撞墙内点 <code>{rs_g.get('blocked_by_2d_collision_skipped', 0)}</code>]："
+            f"8px 误差带均 IoU <code>{rs_g.get('mean_occluded_iou', '-')}</code> · 不一致点 <code>{rs_g.get('mismatch_count', '-')}</code>）"
         )
 
     gate_sha = gdoc.get("build_sha", build_sha)
@@ -385,7 +407,7 @@ def build_page(
                         <div class="hash">文件: <a href="{cu_url}" target="_blank" style="color:var(--accent);">{cu_fname}</a> | 构建 SHA: {build_sha} | SHA-256: {cu_sha}…</div>
                       </div>
                     </div>"""
-                cu_html = f'<h2 id="closeups" style="margin-top:18px;">2× / 1:1 局部放大无损核验（F4 顾长青深青色确认 / F1 真竹丛遮罩与紧贴侧边 / F2 全遮挡物环形扫描 / D1–D3）</h2><div class="grid">{cu_cards}</div>'
+                cu_html = f'<h2 id="closeups" style="margin-top:18px;">2× / 1:1 局部放大无损核验（F4 顾长青深青色确认 / G2 正堂台阶零误遮挡 / G1 独立 3D 基准环形扫描 / F1 真竹丛 / D1–D3）</h2><div class="grid">{cu_cards}</div>'
             r3_pairs_html = f"""
     <section id="r3-stills" class="panel">
       <h2>0. R3 游戏内 1080p 合成静帧并排核验（4 核心机位 + 2 边缘机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 合流构建 SHA <code>{build_sha}</code>）</h2>
@@ -611,7 +633,7 @@ def build_page(
       <div class="controls" style="margin-top:12px; margin-bottom:0;">
         <span style="font-size:13px; color:var(--muted);">快速定位：</span>
         <button type="button" class="active" onclick="const el=document.getElementById('f4-party-trio-2x')||document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">🔍 查看顾长青 2× 放大图（F4 深青色确认）</button>
-        <button type="button" onclick="const el=document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🔎 查看全部 2× / 1:1 局部核验图（F1 真竹丛 & F2 环形扫描）</button>
+        <button type="button" onclick="const el=document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🔎 查看全部 2× / 1:1 局部核验图（G2 正堂台阶 & G1 环形扫描）</button>
         <button type="button" onclick="const el=document.getElementById('gates-table'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">📊 零豁免门禁数值表</button>
         <button type="button" onclick="const el=document.getElementById('fullmap-compare'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🖼️ 2400×1400 整镇对比滑块</button>
         <button type="button" onclick="const el=document.getElementById('scorecard'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">✍️ 审核打分与签收表</button>
