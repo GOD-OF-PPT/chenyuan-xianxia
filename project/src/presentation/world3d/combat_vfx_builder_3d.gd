@@ -131,3 +131,57 @@ static func get_assist_burst_ring_mesh(is_pei: bool) -> ArrayMesh:
 	var mesh: ArrayMesh = st.commit()
 	_vfx_mesh_cache[ckey] = mesh
 	return mesh
+
+
+## 构建演武木人桩受击飞溅立体木屑棱片（冷杉木心浅赭色调）
+static func get_wood_chip_mesh() -> ArrayMesh:
+	if _vfx_mesh_cache.has("wood_chip_splinter"):
+		return _vfx_mesh_cache["wood_chip_splinter"] as ArrayMesh
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_light := Color(0.84, 0.67, 0.44, 1.0)
+	var col_dark := Color(0.58, 0.42, 0.24, 1.0)
+	var tip := Vector3(0.0, 0.015, 0.085)
+	var tail := Vector3(0.0, -0.008, -0.055)
+	var r0 := Vector3(-0.024, 0.010, 0.0)
+	var r1 := Vector3(0.024, 0.008, 0.012)
+	var top := Vector3(0.0, 0.022, 0.010)
+	ProceduralMeshLib3D.emit_oriented_tri(st, tip, r1, top, Vector2.ZERO, Vector2.RIGHT, Vector2.UP, Vector3(0.4, 0.8, 0.4).normalized(), Vector3(0.4, 0.8, 0.4).normalized(), Vector3(0.4, 0.8, 0.4).normalized(), col_light, col_light, col_light)
+	ProceduralMeshLib3D.emit_oriented_tri(st, tip, top, r0, Vector2.ZERO, Vector2.UP, Vector2.RIGHT, Vector3(-0.4, 0.8, 0.4).normalized(), Vector3(-0.4, 0.8, 0.4).normalized(), Vector3(-0.4, 0.8, 0.4).normalized(), col_light, col_light, col_dark)
+	ProceduralMeshLib3D.emit_oriented_tri(st, tail, top, r1, Vector2.ZERO, Vector2.UP, Vector2.RIGHT, Vector3(0.4, 0.7, -0.4).normalized(), Vector3(0.4, 0.7, -0.4).normalized(), Vector3(0.4, 0.7, -0.4).normalized(), col_dark, col_light, col_dark)
+	ProceduralMeshLib3D.emit_oriented_tri(st, tail, r0, top, Vector2.ZERO, Vector2.RIGHT, Vector2.UP, Vector3(-0.4, 0.7, -0.4).normalized(), Vector3(-0.4, 0.7, -0.4).normalized(), Vector3(-0.4, 0.7, -0.4).normalized(), col_dark, col_dark, col_light)
+	ProceduralMeshLib3D.emit_oriented_tri(st, tip, tail, r1, Vector2.ZERO, Vector2.UP, Vector2.RIGHT, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, col_dark, col_dark, col_dark)
+	ProceduralMeshLib3D.emit_oriented_tri(st, tip, r0, tail, Vector2.ZERO, Vector2.RIGHT, Vector2.UP, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, col_dark, col_dark, col_dark)
+	var mesh: ArrayMesh = st.commit()
+	_vfx_mesh_cache["wood_chip_splinter"] = mesh
+	return mesh
+
+
+## 构建干脆碰撞金橙火花菱刺网格
+static func get_spark_streak_mesh() -> ArrayMesh:
+	if _vfx_mesh_cache.has("wood_spark_streak"):
+		return _vfx_mesh_cache["wood_spark_streak"] as ArrayMesh
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_core := Color(1.0, 0.96, 0.78, 1.0)
+	var col_edge := Color(0.98, 0.62, 0.24, 1.0)
+	var p_f := Vector3(0.0, 0.0, 0.14)
+	var p_b := Vector3(0.0, 0.0, -0.06)
+	var p_l := Vector3(-0.018, 0.0, 0.0)
+	var p_r := Vector3(0.018, 0.0, 0.0)
+	var p_u := Vector3(0.0, 0.018, 0.0)
+	var p_d := Vector3(0.0, -0.018, 0.0)
+	for tri_v: Array in [
+		[p_f, p_r, p_u], [p_f, p_u, p_l], [p_f, p_l, p_d], [p_f, p_d, p_r],
+		[p_b, p_u, p_r], [p_b, p_l, p_u], [p_b, p_d, p_l], [p_b, p_r, p_d],
+	]:
+		var a: Vector3 = tri_v[0] as Vector3
+		var b: Vector3 = tri_v[1] as Vector3
+		var c: Vector3 = tri_v[2] as Vector3
+		var n: Vector3 = (b - a).cross(c - a).normalized()
+		if n.length_squared() < 0.001:
+			n = Vector3.UP
+		ProceduralMeshLib3D.emit_oriented_tri(st, a, b, c, Vector2.ZERO, Vector2.UP, Vector2.ONE, n, n, n, col_edge, col_core, col_core)
+	var mesh: ArrayMesh = st.commit()
+	_vfx_mesh_cache["wood_spark_streak"] = mesh
+	return mesh

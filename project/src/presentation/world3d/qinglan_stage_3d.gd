@@ -52,6 +52,7 @@ var active_projectiles: Array[Dictionary] = []
 var active_afterimages: Array[Dictionary] = []
 var active_assists: Array[Dictionary] = []
 var active_rings: Array[Dictionary] = []
+var active_dummy_chips: Array[Dictionary] = []
 
 var _anim_clock: float = 0.0
 var _cur_zone_id: String = ""
@@ -59,6 +60,7 @@ var _headless_mode: bool = false
 var total_slashes_spawned: int = 0
 var total_assists_spawned: int = 0
 var total_afterimages_spawned: int = 0
+var total_dummy_vfx_spawned: int = 0
 
 ## 地形起伏与可走桥面/石阶三维高度图（TA-09 / C7）
 var _terrain_roads: Array[Array] = []
@@ -1019,10 +1021,12 @@ func _build_tingyu_town_3d() -> void:
 		{"roof_style": "xie_shan", "stories": 2, "addon": "none", "door_offset_x": 0.0}
 	)
 	SongArchBuilder3D.spawn_song_hall(
-		zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(292.0, 692.0)),
-		Vector3(3.45, 2.42, 2.72), 3.0, 1.22, false, "",
-		{"roof_style": "ying_shan_matou", "stories": 1, "addon": "right_shed", "door_offset_x": -0.44}
+		zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(262.0, 692.0)),
+		Vector3(3.16, 2.42, 2.72), 3.0, 1.22, false, "",
+		{"roof_style": "ying_shan_matou", "stories": 1, "addon": "left_shed", "door_offset_x": 0.22}
 	)
+	SongArchBuilder3D.spawn_training_ground_pad_3d(zone_env_root, self)
+	SongArchBuilder3D.spawn_training_ground_fence_3d(zone_env_root, self)
 
 	var sw_h1: Dictionary = SongArchBuilder3D.spawn_song_hall(
 		zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(236.0, 1142.0)),
@@ -1651,6 +1655,73 @@ func spawn_flying_sword_3d(from_2d: Vector2, to_2d: Vector2, element: String = "
 	})
 
 
+func get_actor_3d_by_id(actor_id_str: String) -> ProceduralActor3D:
+	for iid_v: Variant in actor_3d_map.keys():
+		var obj: Object = instance_from_id(int(iid_v))
+		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
+		if is_instance_valid(obj) and is_instance_valid(a3) and str(obj.get("actor_id")) == actor_id_str:
+			return a3
+	return null
+
+
+func spawn_wood_dummy_hit_3d(pos_2d: Vector2, hit_dir_2d: Vector2, strength: float = 1.0, target_actor_id: String = "") -> void:
+	total_dummy_vfx_spawned += 1
+	var target_a3: ProceduralActor3D = get_actor_3d_by_id(target_actor_id) if target_actor_id != "" else null
+	if target_a3 == null:
+		var best_d: float = 48.0 * METERS_PER_PX
+		var hit_w3: Vector3 = pos_2d_to_3d(pos_2d, 0.0)
+		for a3_v: Variant in actor_3d_map.values():
+			if a3_v is ProceduralActor3D and is_instance_valid(a3_v):
+				var cand: ProceduralActor3D = a3_v as ProceduralActor3D
+				if cand.is_training_dummy:
+					var d_m: float = Vector2(cand.position.x - hit_w3.x, cand.position.z - hit_w3.z).length()
+					if d_m < best_d:
+						best_d = d_m
+						target_a3 = cand
+	if target_a3 != null:
+		target_a3.trigger_dummy_hit_impulse(hit_dir_2d, strength)
+
+	if vfx_root_3d == null or _headless_mode:
+		return
+
+	var base_3d: Vector3 = pos_2d_to_3d(pos_2d, sample_ground_height(pos_2d) + 0.92)
+	var d_n: Vector2 = hit_dir_2d.normalized() if hit_dir_2d.length_squared() > 0.001 else Vector2(0.0, -1.0)
+	var base_3d_dir := Vector3(d_n.x, 0.0, d_n.y / SIN_PITCH).normalized()
+
+	var chip_mesh: ArrayMesh = CombatVfxBuilder3D.get_wood_chip_mesh()
+	var spark_mesh: ArrayMesh = CombatVfxBuilder3D.get_spark_streak_mesh()
+	for ci: int in range(8):
+		var is_spark: bool = (ci >= 5)
+		var mi := MeshInstance3D.new()
+		mi.mesh = spark_mesh if is_spark else chip_mesh
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_color = Color(1.0, 0.88, 0.56, 0.96) if is_spark else Color(0.95, 0.86, 0.72, 0.96)
+		mi.material_override = mat
+		var ang: float = (float(ci) - 3.5) * 0.48 + sin(float(total_dummy_vfx_spawned) * 1.7 + float(ci)) * 0.28
+		var spray_xz := Vector3(
+			base_3d_dir.x * cos(ang) - base_3d_dir.z * sin(ang),
+			0.0,
+			base_3d_dir.x * sin(ang) + base_3d_dir.z * cos(ang)
+		).normalized()
+		var speed_xz: float = (2.6 + fposmod(float(ci) * 0.63 + float(total_dummy_vfx_spawned) * 0.37, 1.8)) * clampf(strength, 0.75, 1.45)
+		var vel_y: float = 2.1 + fposmod(float(ci) * 0.71, 1.9)
+		mi.position = base_3d + Vector3(0.0, (float(ci % 3) - 1.0) * 0.14, 0.0)
+		mi.scale = Vector3.ONE * (0.90 if is_spark else 1.15)
+		mi.rotation = Vector3(float(ci) * 0.9, float(ci) * 1.3, 0.0)
+		vfx_root_3d.add_child(mi)
+		active_dummy_chips.append({
+			"node": mi,
+			"mat": mat,
+			"vel": spray_xz * speed_xz + Vector3(0.0, vel_y, 0.0),
+			"spin": Vector3(6.5 - float(ci % 4) * 3.1, 7.2, 5.4),
+			"age": 0.0,
+			"dur": 0.28 if is_spark else 0.38,
+		})
+
+
 func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, lead_alive: bool, tactical_paused: bool) -> void:
 	if weather_particles_3d != null:
 		weather_particles_3d.speed_scale = 0.0 if tactical_paused else 1.0
@@ -1783,4 +1854,27 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 		else:
 			var sc: float = lerpf(0.35, 1.45, age_r / dur_r)
 			rnode.scale = Vector3(sc, 0.25 * (1.0 - age_r / dur_r), sc)
+		i -= 1
+
+	i = active_dummy_chips.size() - 1
+	while i >= 0:
+		var cd_chip: Dictionary = active_dummy_chips[i]
+		var cnode_m: MeshInstance3D = cd_chip["node"] as MeshInstance3D
+		var age_dc: float = float(cd_chip["age"]) + combat_delta
+		var dur_dc: float = float(cd_chip["dur"])
+		cd_chip["age"] = age_dc
+		if not is_instance_valid(cnode_m) or age_dc >= dur_dc:
+			if is_instance_valid(cnode_m):
+				cnode_m.queue_free()
+			active_dummy_chips.remove_at(i)
+		else:
+			var vel_dc: Vector3 = cd_chip["vel"] as Vector3
+			vel_dc.y -= 8.2 * combat_delta
+			cd_chip["vel"] = vel_dc
+			cnode_m.position += vel_dc * combat_delta
+			var sp_dc: Vector3 = cd_chip["spin"] as Vector3
+			cnode_m.rotation += sp_dc * combat_delta
+			var mat_dc: StandardMaterial3D = cd_chip.get("mat", null) as StandardMaterial3D
+			if mat_dc != null:
+				mat_dc.albedo_color.a = clampf(1.0 - (age_dc / dur_dc), 0.0, 1.0) * 0.96
 		i -= 1

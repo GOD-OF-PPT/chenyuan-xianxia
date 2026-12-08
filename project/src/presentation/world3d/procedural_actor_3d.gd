@@ -197,6 +197,26 @@ var _anim_clock: float = 0.0
 var _combo_stage: int = 1
 var _assist_leap_y: float = 0.0
 var _standing_height_m: float = 1.76
+var is_training_dummy: bool = false
+var _dummy_base_mesh: MeshInstance3D = null
+var _dummy_pivot: Node3D = null
+var _dummy_tilt_vec: Vector2 = Vector2.ZERO
+var _dummy_tilt_vel: Vector2 = Vector2.ZERO
+
+
+func trigger_dummy_hit_impulse(hit_dir_2d: Vector2, strength: float = 1.0) -> void:
+	if not is_training_dummy:
+		return
+	var d3 := Vector2(hit_dir_2d.x, hit_dir_2d.y / 0.573576436)
+	if d3.length_squared() < 0.0001:
+		d3 = Vector2(0.0, -1.0)
+	else:
+		d3 = d3.normalized()
+	_dummy_tilt_vel += d3 * (4.9 * clampf(strength, 0.5, 1.85))
+
+
+func get_dummy_tilt_deg() -> float:
+	return rad_to_deg(_dummy_tilt_vec.length())
 
 
 func _notification(what: int) -> void:
@@ -394,6 +414,10 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	sheathed_hilt_node = null
 	tripo_rig = null
 	quad_rig = null
+	_dummy_base_mesh = null
+	_dummy_pivot = null
+	_dummy_tilt_vec = Vector2.ZERO
+	_dummy_tilt_vel = Vector2.ZERO
 	actor_surface_mats.clear()
 	outline_surface_mats.clear()
 
@@ -407,16 +431,22 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 		out_w = 0.020
 	elif p_sprite_id == "gu_changqing":
 		out_w = 0.0028
+	elif p_sprite_id == "training_wooden_dummy":
+		out_w = 0.0036
 	outline_mat.set_shader_parameter("outline_width", out_w)
 
 	actor_mat = ShaderMaterial.new()
 	actor_mat.shader = actor_sh
 	actor_mat.next_pass = outline_mat
 
+	is_training_dummy = (p_sprite_id == "training_wooden_dummy")
 	is_boss_unit = (p_sprite_id == "boss_mist_wolf_king")
 	is_golem_unit = (p_sprite_id == "wood_golem" or p_sprite_id == "enemy_wood_golem")
 	var is_quad_beast: bool = is_boss_unit or p_sprite_id.contains("wolf") or p_sprite_id.contains("fox") or p_sprite_id.contains("turtle")
-	is_humanoid = HUMAN_PROFILES.has(p_sprite_id) or is_golem_unit or not is_quad_beast
+	is_humanoid = (not is_training_dummy) and (HUMAN_PROFILES.has(p_sprite_id) or is_golem_unit or not is_quad_beast)
+	if is_training_dummy:
+		_build_training_dummy_rig(p_scale_mult)
+		return
 	if DisplayServer.get_name() == "headless":
 		return
 
@@ -1371,6 +1401,9 @@ func step_pose_3d(
 		_cur_yaw = wrapf(_cur_yaw + clampf(yaw_diff, -max_turn_rad, max_turn_rad), -PI, PI)
 	else:
 		_cur_yaw = _target_yaw
+	if is_training_dummy:
+		_cur_yaw = 0.0
+		_target_yaw = 0.0
 	rotation.y = _cur_yaw
 
 	_anim_state = anim_state
@@ -1409,6 +1442,27 @@ func step_pose_3d(
 	if _sun_shadow_decal_root != null and is_instance_valid(_sun_shadow_decal_root):
 		_sun_shadow_decal_root.visible = _painted_light_active and (al_c > 0.001)
 		_sun_shadow_decal_root.rotation.y = _painted_sun_yaw - rotation.y
+
+	if is_training_dummy:
+		if combat_delta > 0.0:
+			var step_dt: float = minf(combat_delta, 0.05)
+			var accel: Vector2 = -140.0 * _dummy_tilt_vec - 11.5 * _dummy_tilt_vel
+			_dummy_tilt_vel += accel * step_dt
+			_dummy_tilt_vec += _dummy_tilt_vel * step_dt
+			var max_tilt: float = deg_to_rad(22.0)
+			if _dummy_tilt_vec.length() > max_tilt:
+				_dummy_tilt_vec = _dummy_tilt_vec.normalized() * max_tilt
+			if _dummy_tilt_vec.length() < 0.001 and _dummy_tilt_vel.length() < 0.004:
+				_dummy_tilt_vec = Vector2.ZERO
+				_dummy_tilt_vel = Vector2.ZERO
+		if _dummy_pivot != null and is_instance_valid(_dummy_pivot):
+			_dummy_pivot.rotation = Vector3(_dummy_tilt_vec.y, 0.0, -_dummy_tilt_vec.x)
+		var cast_sh: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if al_c > 0.001 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if body_mesh_inst != null and is_instance_valid(body_mesh_inst):
+			body_mesh_inst.cast_shadow = cast_sh
+		if _dummy_base_mesh != null and is_instance_valid(_dummy_base_mesh):
+			_dummy_base_mesh.cast_shadow = cast_sh
+		return
 
 	# Orbiting spirit swords behind Gu Changqing (strictly frozen when combat_delta == 0)
 	if _orbit_swords_root != null and not _orbit_sword_nodes.is_empty():
@@ -1476,7 +1530,7 @@ func _pose_humanoid(state: String, t: float, combo_idx: int) -> void:
 
 	if state == "idle":
 		var breath: float = sin(t * 2.4)
-		skeleton.set_bone_pose_position(1, Vector3(0.0, 0.90 + breath * 0.012, 0.0))
+		skeleton.set_bone_pose_position(1, Vector3(0.0, 0.90, 0.0))
 		var torso_yaw: float = -0.05 if peaceful_sheathed else -0.14
 		skeleton.set_bone_pose_rotation(2, Quaternion.from_euler(Vector3(breath * 0.025, torso_yaw, 0.0)))
 		skeleton.set_bone_pose_rotation(3, Quaternion.from_euler(Vector3(0.0, torso_yaw * 0.7, 0.0)))
@@ -1694,3 +1748,74 @@ static func _add_skinned_sleeve_limb(
 			var i3: int = i2 + 1
 			_emit_skinned_tri(st, verts[i0], verts[i1], verts[i2])
 			_emit_skinned_tri(st, verts[i1], verts[i3], verts[i2])
+
+
+func _build_training_dummy_rig(p_scale_mult: float) -> void:
+	_dummy_pivot = Node3D.new()
+	_dummy_pivot.name = "DummyHingePivot"
+	_dummy_pivot.position = Vector3(0.0, 0.22, 0.0)
+	add_child(_dummy_pivot)
+
+	chest_vfx_marker = Marker3D.new()
+	chest_vfx_marker.position = Vector3(0.0, 0.72, 0.0)
+	_dummy_pivot.add_child(chest_vfx_marker)
+
+	weapon_tip_marker = Marker3D.new()
+	weapon_tip_marker.position = Vector3(0.0, 1.05, 0.34)
+	_dummy_pivot.add_child(weapon_tip_marker)
+
+	scale = Vector3.ONE * p_scale_mult
+	_standing_height_m = 1.62 * p_scale_mult
+	if DisplayServer.get_name() == "headless":
+		return
+
+	# 1. Stationary octagonal bluestone base plinth & cast-iron collar socket
+	var base_st := SurfaceTool.new()
+	base_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_stone := Color(0.37, 0.40, 0.41, 0.85)
+	var col_stone_dark := Color(0.25, 0.28, 0.30, 0.85)
+	var col_iron := Color(0.18, 0.20, 0.22, 0.85)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(base_st, Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.16, 0.0), 0.35, 0.31, 8, col_stone_dark, col_stone)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(base_st, Vector3(0.0, 0.16, 0.0), Vector3(0.0, 0.24, 0.0), 0.20, 0.17, 8, col_iron, col_iron)
+	_dummy_base_mesh = MeshInstance3D.new()
+	_dummy_base_mesh.name = "DummyStoneBase3D"
+	_dummy_base_mesh.mesh = base_st.commit()
+	_dummy_base_mesh.material_override = actor_mat
+	_dummy_base_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(_dummy_base_mesh)
+
+	# 2. Hinged seasoned cedar post, braided hemp target wrap, 3 staggered cross-arms, and brass crown cap
+	var post_st := SurfaceTool.new()
+	post_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_cedar := Color(0.46, 0.30, 0.18, 0.85)
+	var col_cedar_dark := Color(0.32, 0.20, 0.12, 0.85)
+	var col_hemp := Color(0.66, 0.56, 0.37, 0.85)
+	var col_hemp_rib := Color(0.54, 0.44, 0.28, 0.85)
+	var col_brass := Color(0.68, 0.54, 0.26, 0.85)
+
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, -0.02, 0.0), Vector3(0.0, 1.38, 0.0), 0.132, 0.124, 10, col_cedar_dark, col_cedar)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, 1.38, 0.0), Vector3(0.0, 1.44, 0.0), 0.142, 0.105, 10, col_cedar_dark, col_brass)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, 1.44, 0.0), Vector3(0.0, 1.49, 0.0), 0.075, 0.028, 8, col_brass, col_brass)
+
+	# Braided hemp target pad bands around chest height (y = 0.44..0.86)
+	for ri: int in range(5):
+		var y0: float = 0.44 + float(ri) * 0.084
+		var y1: float = y0 + 0.078
+		var rc: Color = col_hemp if (ri % 2 == 0) else col_hemp_rib
+		ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, y0, 0.0), Vector3(0.0, y1, 0.0), 0.148, 0.146, 10, rc, rc)
+
+	# Three staggered Wing-Chun/Song cross-arms & lower sweeping leg bar pointing forward (+Z)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(-0.07, 1.02, 0.04), Vector3(-0.22, 0.99, 0.44), 0.042, 0.028, 8, col_cedar_dark, col_cedar)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.07, 0.92, 0.04), Vector3(0.22, 0.89, 0.44), 0.042, 0.028, 8, col_cedar_dark, col_cedar)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, 0.68, 0.06), Vector3(0.0, 0.72, 0.42), 0.040, 0.028, 8, col_cedar_dark, col_cedar)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(-0.02, 0.24, 0.05), Vector3(0.04, 0.06, 0.36), 0.046, 0.032, 8, col_cedar_dark, col_cedar)
+
+	body_mesh_inst = MeshInstance3D.new()
+	body_mesh_inst.name = "DummyPostBody3D"
+	body_mesh_inst.mesh = post_st.commit()
+	body_mesh_inst.material_override = actor_mat
+	body_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_dummy_pivot.add_child(body_mesh_inst)
+
+	_spawn_actor_contact_disc(0.46, 0.86, Vector3.ZERO)
+	_spawn_actor_sun_shadow_decal(0.32, -0.08, 1.08)

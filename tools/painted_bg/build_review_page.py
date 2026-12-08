@@ -88,6 +88,71 @@ def verify_four_branch_ancestry(build_sha: str, gates_report_rel: str = "") -> d
     return branch_shas
 
 
+def verify_r3_capture_manifest(
+    zone_id: str,
+    cfg: dict[str, Any],
+    build_sha: str,
+    gdoc: dict[str, Any],
+) -> str:
+    """Enforce H2: EVERY displayed R3 still and closeup must match current-build r3_capture_manifest.json SHA-256."""
+    man_rel = str(cfg.get("capture_manifest_path") or f"assets_src/painted_bg/{zone_id}/qa/r3_capture_manifest.json")
+    man_p = (REPO_ROOT / man_rel).resolve()
+    if not man_p.exists():
+        raise RuntimeError(
+            f"[build_review_page] ABORT (H2): Missing capture manifest {man_p}. "
+            "Run build_r3_closeups.py from fresh captures before building review page."
+        )
+    mdoc = json.loads(man_p.read_text(encoding="utf-8"))
+    m_sha = str(mdoc.get("build_sha", "")).strip()
+    g_sha = str(gdoc.get("build_sha", "")).strip() if isinstance(gdoc, dict) else ""
+    if not m_sha or m_sha == "unknown":
+        raise RuntimeError(f"[build_review_page] ABORT (H2): Invalid build_sha in {man_p}")
+    for label_sha, cmp_sha in [("manifest", m_sha), ("gates", g_sha)]:
+        if cmp_sha and cmp_sha != "unknown" and cmp_sha != build_sha:
+            rc_diff = subprocess.call(
+                ["git", "diff", "--quiet", cmp_sha, build_sha, "--", "project", "tools"],
+                cwd=str(REPO_ROOT),
+            )
+            if rc_diff != 0:
+                raise RuntimeError(
+                    f"[build_review_page] ABORT (H2): {label_sha} build_sha={cmp_sha} mismatches page build_sha={build_sha}!"
+                )
+    artifacts = mdoc.get("artifacts", {})
+    if not isinstance(artifacts, dict) or not artifacts:
+        raise RuntimeError(f"[build_review_page] ABORT (H2): Empty artifacts map in {man_p}")
+
+    checked = 0
+    required_paths: list[str] = []
+    for pr in cfg.get("r3_pairs", []):
+        if isinstance(pr, dict):
+            if pr.get("painted_path"):
+                required_paths.append(str(pr["painted_path"]))
+            if pr.get("legacy_path"):
+                required_paths.append(str(pr["legacy_path"]))
+    for cu in cfg.get("closeups", []):
+        if isinstance(cu, dict) and cu.get("path"):
+            required_paths.append(str(cu["path"]))
+
+    for rel_str in required_paths:
+        src_p = (REPO_ROOT / rel_str).resolve()
+        if not src_p.exists():
+            raise RuntimeError(f"[build_review_page] ABORT (H2): Missing R3 review image: {rel_str}")
+        rel_norm = str(src_p.relative_to(REPO_ROOT))
+        entry = artifacts.get(rel_norm)
+        if not isinstance(entry, dict):
+            raise RuntimeError(
+                f"[build_review_page] ABORT (H2): Un-manifested/stale R3 image not in {man_rel}: {rel_norm}"
+            )
+        live_sha = sha256_file(src_p)
+        exp_sha = str(entry.get("sha256", ""))
+        if live_sha != exp_sha:
+            raise RuntimeError(
+                f"[build_review_page] ABORT (H2): SHA-256 mismatch for {rel_norm} (live={live_sha[:12]} vs manifest={exp_sha[:12]})!"
+            )
+        checked += 1
+    return f" | H2 清单已逐张核验 {checked} 张 ({m_sha})"
+
+
 def stage_asset(src: Path, assets_dir: Path, dst_name: str | None = None, build_sha: str = "") -> tuple[str, str]:
     raw_name = dst_name or src.name
     p = Path(raw_name)
@@ -173,14 +238,16 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
     gr = gdoc.get("grounding_gate", {})
     pf = gdoc.get("performance_frame_time_gate", {})
     cw = gdoc.get("folkhouses_6_collision_walk_gate", {})
-    # F3 / G1: Strict anti-fallback — NEVER fall back to self-referential scan or old 5-checkpoint gate!
+    ig_g = gdoc.get("idle_grounding_stability_gate")
+    tg_g = gdoc.get("training_ground_dummy_gate")
+    # F3 / G1 / H1: Strict anti-fallback — NEVER fall back to self-referential scan or old 5-checkpoint gate!
     oc_g = gdoc.get("occlusion_8_checkpoints_gate")
     g2_g = gdoc.get("g2_yaolu_main_hall_steps_gate")
     rs_g = gdoc.get("occluder_ring_scan_gate")
     cw_str = ""
     if cw:
         cw_str = (
-            f"6 栋移位民居碰撞实走：<code>{'PASS' if cw.get('pass') else 'FAIL'}</code>"
+            f"6 栋移位与修整民居碰撞实走：<code>{'PASS' if cw.get('pass') else 'FAIL'}</code>"
             f"（穿入新屋 <code>{cw.get('house_penetration_count', 0)}</code> / 旧址空气墙阻挡 <code>{cw.get('phantom_airwall_blocks', 0)}</code> / 实走受试 <code>{cw.get('houses_tested', 0)} 栋</code>）"
         )
 
@@ -195,6 +262,8 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
         and str(rs_g.get("reference_mode", "")) == "legacy_3d_ab"
         and "mismatch_count" in rs_g
     )
+    has_full_ig = isinstance(ig_g, dict) and int(ig_g.get("frames_sampled", 0)) >= 120
+    has_full_tg = isinstance(tg_g, dict) and int(tg_g.get("dummy_count", 0)) == 3
 
     if not has_full_e1:
         oc_str = 'E1 遮挡与边缘零误触发：<span class="badge warn">E1 未测</span>'
@@ -208,6 +277,7 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
         cp8 = cp_by_id["08_willow_half_behind"]
         ov6_pct = f"{float(cp6.get('target_mask_overlap_ratio', 0.0)) * 100.0:.0f}%"
         ov7_pct = f"{float(cp7.get('target_mask_overlap_ratio', 0.0)) * 100.0:.0f}%"
+        pinhole8 = int(cp8.get("botany_silhouette_pinhole_px", 0))
         g2_note = ""
         if has_full_g2:
             g2_note = (
@@ -215,11 +285,11 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
                 f"（<code>{'PASS' if g2_g.get('pass') else 'FAIL'}</code>）"
             )
         oc_str = (
-            f"E1/F1/G2 遮挡与台阶零误触发（{len(cps)} 检查点+台阶）：<code>{'PASS' if oc_g.get('pass') and (not has_full_g2 or g2_g.get('pass')) else 'FAIL'}</code>"
+            f"E1/F1/G2/H1 遮挡与台阶零误触发（{len(cps)} 检查点+台阶）：<code>{'PASS' if oc_g.get('pass') and (not has_full_g2 or g2_g.get('pass')) else 'FAIL'}</code>"
             f" | ⑥紧贴墙前误触发 <code>{cp6.get('occluded_silhouette_mask_px', '-')} px</code>（重叠 <code>{ov6_pct}</code>）"
-            f" · ⑦紧贴真竹丛侧误触发 <code>{cp7.get('occluded_silhouette_mask_px', '-')} px</code>（<code>{cp7.get('overlap_mask_id', '-')}</code> 重叠 <code>{ov7_pct}</code>）"
+            f" · ⑦紧贴真竹丛侧误触发 <code>{cp7.get('occluded_silhouette_mask_px', '-')} px</code>（<code>{cp7.get('overlap_mask_id', '-')}</code> 坐标 <code>{cp7.get('pos_px', '-')}</code> 重叠 <code>{ov7_pct}</code>）"
             f" · ⑧垂柳半身遮挡可见比 <code>{cp8.get('visible_ratio', '-')}</code>"
-            f"（同帧未挡区漂移 <code>{cp8.get('visible_part_composite_delta_255', '-')}/255</code>）"
+            f"（H1 内部碎洞 <code>{pinhole8} px</code> · 未挡区漂移 <code>{cp8.get('visible_part_composite_delta_255', '-')}/255</code>）"
             + g2_note
         )
 
@@ -231,17 +301,44 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
             )
 
     if not has_full_g1:
-        rs_str = 'G1 独立 3D 基准环形扫描：<span class="badge warn">G1 未测</span>'
+        rs_str = 'G1/H1 独立 3D 基准环形扫描：<span class="badge warn">G1 未测</span>'
         if enforce_e1_f2:
             raise RuntimeError(
                 "[build_review_page] ABORT: G1 未测! Missing legacy_3d_ab occluder_ring_scan_gate in gates report."
             )
     else:
+        bot_note = ""
+        if "botany_card_occluders_scanned" in rs_g:
+            bot_note = (
+                f" + 树竹 card 双真值 <code>{rs_g.get('botany_card_occluders_scanned', 0)} 个</code>"
+                f"（均 IoU <code>{rs_g.get('botany_card_mean_iou', '-')}</code> / 碎洞 <code>{rs_g.get('botany_max_pinhole_pct', 0)}%</code>）"
+            )
         rs_str = (
-            f"G1 独立 3D 基准（F9 开/关）16×2 环形扫描：<code>{'PASS' if rs_g.get('pass') else 'FAIL'}</code>"
+            f"G1/H1 独立基准（F9 实心 <code>legacy_3d_ab</code>{bot_note}）16×2 环形扫描：<code>{'PASS' if rs_g.get('pass') else 'FAIL'}</code>"
             f"（扫描遮挡物 <code>{rs_g.get('occluders_scanned', 0)} 个</code> / 2D 可走环形点 <code>{rs_g.get('walkable_samples_tested', rs_g.get('samples_tested', 0))} 处</code>"
             f" [过滤碰撞墙内点 <code>{rs_g.get('blocked_by_2d_collision_skipped', 0)}</code>]："
             f"8px 误差带均 IoU <code>{rs_g.get('mean_occluded_iou', '-')}</code> · 不一致点 <code>{rs_g.get('mismatch_count', '-')}</code>）"
+        )
+
+    if not has_full_ig:
+        ig_str = '静止 <code>idle</code> 双足锁地：<span class="badge warn">idle 未测</span>'
+        if enforce_e1_f2:
+            raise RuntimeError("[build_review_page] ABORT: Missing idle_grounding_stability_gate in gates report.")
+    else:
+        ig_str = (
+            f"静止 <code>idle</code> 锁地稳定性（{ig_g.get('frames_sampled', 240)} 帧）：<code>{'PASS' if ig_g.get('pass') else 'FAIL'}</code>"
+            f"（最大 XZ 漂移 <code>{ig_g.get('worst_xz_drift_mm', '-')} mm</code> ≤3.0 · 最大 Y 起伏 <code>{ig_g.get('worst_y_fluct_mm', '-')} mm</code> ≤3.0 · 鞋底范围 <code>{ig_g.get('sole_min_y_range_mm', '-')} mm</code> ∈[0,6]）"
+        )
+
+    if not has_full_tg:
+        tg_str = '西北演武木人桩：<span class="badge warn">演武未测</span>'
+        if enforce_e1_f2:
+            raise RuntimeError("[build_review_page] ABORT: Missing training_ground_dummy_gate in gates report.")
+    else:
+        tg_str = (
+            f"西北演武空地 3 尊木人桩：<code>{'PASS' if tg_g.get('pass') else 'FAIL'}</code>"
+            f"（打击 <code>{tg_g.get('hits_verified', 0)}</code> · <code>in_combat={tg_g.get('in_combat_during_practice', False)}</code>"
+            f" · 零存档/养成污染 <code>{tg_g.get('zero_save_pollution', False)}</code>）"
         )
 
     gate_sha = gdoc.get("build_sha", build_sha)
@@ -253,8 +350,10 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
         <span>{cw_str}</span>
         <span>{oc_str}</span>
         <span>{rs_str}</span>
+        <span>{ig_str}</span>
+        <span>{tg_str}</span>
         <span>石拱桥高度误差：<code>{gr.get('bridge_walk_sync_max_err_m', '-')} m</code> / 鞋底最低 <code>{gr.get('gu_sole_min_y_m', '-')} m</code></span>
-        <span>软件 GL 帧时间回归：<code>{pf.get('delta_pct', '-')}%</code>（硬件 GPU 与 WebGL 实机帧率：<strong>未验证</strong>，待 R3 签收后 R4 实测）</span>
+        <span>软件 GL 帧时间回归：<code>{pf.get('delta_pct', '-')}%</code>（硬件 GPU 与 WebGL 实机帧率：<strong>待审核人实机验证</strong>，未测不标通过）</span>
       </div>
       <table>
         <thead>
@@ -291,11 +390,17 @@ def build_page(
     build_sha = (cli_build_sha or str(cfg.get("build_sha", "")) or resolve_git_sha7()).strip()
     is_r3_or_r4 = stage_label.strip().upper().startswith(("R3", "R4"))
     branch_ancestry_note = ""
+    manifest_note = ""
     if is_r3_or_r4 and not skip_ancestor_check:
-        b_shas = verify_four_branch_ancestry(build_sha, str(cfg.get("gates_report_path", "")))
+        gp_rel_top = str(cfg.get("gates_report_path", ""))
+        b_shas = verify_four_branch_ancestry(build_sha, gp_rel_top)
         branch_ancestry_note = " | 已验合流祖先: " + ", ".join(
             f"{k.replace('codex/painted-bg-', '')}@{v}" for k, v in b_shas.items()
         )
+        gdoc_top: dict[str, Any] = {}
+        if gp_rel_top and (REPO_ROOT / gp_rel_top).exists():
+            gdoc_top = json.loads((REPO_ROOT / gp_rel_top).read_text(encoding="utf-8"))
+        manifest_note = verify_r3_capture_manifest(zone_id, cfg, build_sha, gdoc_top)
     status_badge_text = str(cfg.get("status_badge", "")).strip()
     if not status_badge_text:
         if stage_label.strip().upper().startswith("R3"):
@@ -407,7 +512,7 @@ def build_page(
                         <div class="hash">文件: <a href="{cu_url}" target="_blank" style="color:var(--accent);">{cu_fname}</a> | 构建 SHA: {build_sha} | SHA-256: {cu_sha}…</div>
                       </div>
                     </div>"""
-                cu_html = f'<h2 id="closeups" style="margin-top:18px;">2× / 1:1 局部放大无损核验（F4 顾长青深青色确认 / G2 正堂台阶零误遮挡 / G1 独立 3D 基准环形扫描 / F1 真竹丛 / D1–D3）</h2><div class="grid">{cu_cards}</div>'
+                cu_html = f'<h2 id="closeups" style="margin-top:18px;">2× / 1:1 局部放大与前后对照无损核验（H1 树竹 card 无碎洞 / H2 同批次清单 / 西北双屋修整 / 演武木人桩 / 静止 idle 锁地 / G1·G2·F4）</h2><div class="grid">{cu_cards}</div>'
             r3_pairs_html = f"""
     <section id="r3-stills" class="panel">
       <h2>0. R3 游戏内 1080p 合成静帧并排核验（4 核心机位 + 2 边缘机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 合流构建 SHA <code>{build_sha}</code>）</h2>
@@ -627,13 +732,13 @@ def build_page(
         <span>验证区域：<code>{zone_id}</code>（2400×1400 1:1 地图像素）</span>
         <span>主审机位：药庐门口 <code>(1180, 700)</code></span>
         <span>白模主光方向 <code>sun_dir</code>：<code>{sun_dir_default}</code>（左上 45° 暖天光）</span>
-        <span>生成提交 SHA：<code>{build_sha}</code>（<code>docs → tools → runtime → assets</code> 四分支合流{branch_ancestry_note}）</span>
+        <span>生成提交 SHA：<code>{build_sha}</code>（<code>docs → tools → runtime → assets</code> 四分支合流{branch_ancestry_note}{manifest_note}）</span>
         <span>{extra_notes}</span>
       </div>
       <div class="controls" style="margin-top:12px; margin-bottom:0;">
         <span style="font-size:13px; color:var(--muted);">快速定位：</span>
         <button type="button" class="active" onclick="const el=document.getElementById('f4-party-trio-2x')||document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">🔍 查看顾长青 2× 放大图（F4 深青色确认）</button>
-        <button type="button" onclick="const el=document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🔎 查看全部 2× / 1:1 局部核验图（G2 正堂台阶 & G1 环形扫描）</button>
+        <button type="button" onclick="const el=document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🔎 查看全部 2× / 1:1 前后对照与核验图（H1/NW/演武/idle）</button>
         <button type="button" onclick="const el=document.getElementById('gates-table'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">📊 零豁免门禁数值表</button>
         <button type="button" onclick="const el=document.getElementById('fullmap-compare'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🖼️ 2400×1400 整镇对比滑块</button>
         <button type="button" onclick="const el=document.getElementById('scorecard'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">✍️ 审核打分与签收表</button>
