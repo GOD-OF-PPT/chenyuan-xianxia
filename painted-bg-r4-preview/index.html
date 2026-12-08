@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>尘缘问道 · R4 手绘背景实机试玩预览 (77865f9)</title>
+		<title>尘缘问道 · R4 手绘背景实机试玩预览 (18364bc)</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -96,7 +96,7 @@ body {
 
 		<div id="status">
 			<div id="status-title">《尘缘问道》</div>
-			<div id="status-sub">R4 独立实机试玩预览 · 听雨镇手绘背景合成（构建 77865f9 · 存档物理隔离）</div>
+			<div id="status-sub">R4 独立实机试玩预览 · 听雨镇手绘背景合成（构建 18364bc · 存档物理隔离）</div>
 			<div id="status-bar-bg"><div id="status-bar-fill"></div></div>
 			<div id="status-detail">正在连接云端画卷分片...</div>
 			<div id="status-notice"></div>
@@ -187,7 +187,7 @@ body {
 
 	async function fetchOneChunk(part, preferGz) {
 		const useGz = preferGz && Boolean(part.has_gz) && typeof DecompressionStream !== 'undefined' && part.gz_size < part.size * 0.75;
-		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=77865f9_0605f468';
+		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=18364bc_48601003';
 		for (let attempt = 1; attempt <= 4; attempt++) {
 			try {
 				const resp = await origFetch(url);
@@ -262,7 +262,7 @@ body {
 	};
 })();
 		</script>
-		<script src="index.js?b=77865f9_0605f468"></script>
+		<script src="index.js?b=18364bc_48601003"></script>
 		<script>
 async function probeIndexedDBAvailable() {
 	if (!window.__IDB_GETTER_OK__) return false;
@@ -385,7 +385,7 @@ async function probeWasmCspAllowed() {
 		"ensureCrossOriginIsolationHeaders": false,
 		"executable": "index",
 		"experimentalVK": false,
-		"fileSizes": {"index.pck": 59168848, "index.wasm": 35376909},
+		"fileSizes": {"index.pck": 59090000, "index.wasm": 35376909},
 		"focusCanvas": true,
 		"gdextensionLibs": [],
 		"persistentPaths": []
@@ -447,7 +447,7 @@ async function probeWasmCspAllowed() {
 </style>
 <div id="r4-tele-pill">
   <div class="r4-row">
-    <span>R4 实机预览 <code>77865f9</code> (门禁 <code>47cbad5</code>) <span id="r4-mode-badge" class="r4-mode">模式: init</span></span>
+    <span>R4 实机预览 <code>18364bc</code> (门禁 <code>f004d6e</code>) <span id="r4-mode-badge" class="r4-mode">模式: init</span></span>
     <span style="display:flex;gap:5px;">
       <button type="button" id="r4-copy-btn">复制 R4 实测 JSON</button>
       <button type="button" class="sec" id="r4-fold-btn">收起</button>
@@ -595,8 +595,8 @@ async function probeWasmCspAllowed() {
       const secsSinceSwitch = Math.max(0, (performance.now() - modeSwitchAt) / 1000.0);
       const payload = {
         stage: 'R4_web_hardware_gpu_telemetry',
-        build_sha: '77865f9',
-        code_gate_sha: '47cbad5',
+        build_sha: '18364bc',
+        code_gate_sha: 'f004d6e',
         render_mode: currentRenderMode,
         zone_id: currentZoneId,
         seconds_since_mode_switch: Number(secsSinceSwitch.toFixed(2)),
