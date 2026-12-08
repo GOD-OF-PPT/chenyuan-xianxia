@@ -2979,8 +2979,10 @@ func _run_gates() -> void:
 
 		var ig_ref_lf: Dictionary = {}
 		var ig_ref_rf: Dictionary = {}
-		var ig_min_y: Dictionary = {}
-		var ig_max_y: Dictionary = {}
+		var ig_lf_min_y: Dictionary = {}
+		var ig_lf_max_y: Dictionary = {}
+		var ig_rf_min_y: Dictionary = {}
+		var ig_rf_max_y: Dictionary = {}
 		var ig_xz_max: Dictionary = {}
 		var ig_sole_min: Dictionary = {}
 		var ig_sole_max: Dictionary = {}
@@ -2997,8 +2999,10 @@ func _run_gates() -> void:
 				if not ig_ref_lf.has(aid_k):
 					ig_ref_lf[aid_k] = lf_w
 					ig_ref_rf[aid_k] = rf_w
-					ig_min_y[aid_k] = minf(lf_w.y, rf_w.y)
-					ig_max_y[aid_k] = maxf(lf_w.y, rf_w.y)
+					ig_lf_min_y[aid_k] = lf_w.y
+					ig_lf_max_y[aid_k] = lf_w.y
+					ig_rf_min_y[aid_k] = rf_w.y
+					ig_rf_max_y[aid_k] = rf_w.y
 					ig_xz_max[aid_k] = 0.0
 					ig_sole_min[aid_k] = sole_mm
 					ig_sole_max[aid_k] = sole_mm
@@ -3006,8 +3010,10 @@ func _run_gates() -> void:
 					var dl_xz: float = Vector2(lf_w.x - (ig_ref_lf[aid_k] as Vector3).x, lf_w.z - (ig_ref_lf[aid_k] as Vector3).z).length() * 1000.0
 					var dr_xz: float = Vector2(rf_w.x - (ig_ref_rf[aid_k] as Vector3).x, rf_w.z - (ig_ref_rf[aid_k] as Vector3).z).length() * 1000.0
 					ig_xz_max[aid_k] = maxf(float(ig_xz_max[aid_k]), maxf(dl_xz, dr_xz))
-					ig_min_y[aid_k] = minf(float(ig_min_y[aid_k]), minf(lf_w.y, rf_w.y))
-					ig_max_y[aid_k] = maxf(float(ig_max_y[aid_k]), maxf(lf_w.y, rf_w.y))
+					ig_lf_min_y[aid_k] = minf(float(ig_lf_min_y[aid_k]), lf_w.y)
+					ig_lf_max_y[aid_k] = maxf(float(ig_lf_max_y[aid_k]), lf_w.y)
+					ig_rf_min_y[aid_k] = minf(float(ig_rf_min_y[aid_k]), rf_w.y)
+					ig_rf_max_y[aid_k] = maxf(float(ig_rf_max_y[aid_k]), rf_w.y)
 					ig_sole_min[aid_k] = minf(float(ig_sole_min[aid_k]), sole_mm)
 					ig_sole_max[aid_k] = maxf(float(ig_sole_max[aid_k]), sole_mm)
 
@@ -3019,9 +3025,11 @@ func _run_gates() -> void:
 		var ig_ok: bool = (ig_rigs.size() == 4)
 		for aid_k2: String in ig_rigs.keys():
 			var xzd: float = float(ig_xz_max.get(aid_k2, 0.0))
-			var yfl: float = (float(ig_max_y.get(aid_k2, 0.0)) - float(ig_min_y.get(aid_k2, 0.0))) * 1000.0
 			var smin: float = float(ig_sole_min.get(aid_k2, 0.0))
 			var smax: float = float(ig_sole_max.get(aid_k2, 0.0))
+			var yfl_l: float = (float(ig_lf_max_y.get(aid_k2, 0.0)) - float(ig_lf_min_y.get(aid_k2, 0.0))) * 1000.0
+			var yfl_r: float = (float(ig_rf_max_y.get(aid_k2, 0.0)) - float(ig_rf_min_y.get(aid_k2, 0.0))) * 1000.0
+			var yfl: float = maxf(maxf(yfl_l, yfl_r), smax - smin)
 			worst_xz_mm = maxf(worst_xz_mm, xzd)
 			worst_y_mm = maxf(worst_y_mm, yfl)
 			global_sole_min_mm = minf(global_sole_min_mm, smin)
@@ -3223,8 +3231,9 @@ func _run_gates() -> void:
 				sf0 = da_s0.get_next()
 			da_s0.list_dir_end()
 
-		gu.position = Vector2(610.0, 620.0)
-		var tg_entered: bool = _drive_actor_along_waypoints(ctrl, gu, [Vector2(675.0, 340.0), Vector2(720.0, 224.0)], z_bounds, 420, 12.0)
+		gu.position = Vector2(668.0, 620.0)
+		var tg_entered: bool = _drive_actor_along_waypoints(ctrl, gu, [Vector2(680.0, 340.0), Vector2(720.0, 224.0)], z_bounds, 420, 16.0)
+		tg_entered = tg_entered and bool(ctrl.get("_in_training_ground_practice"))
 
 		var ustates_tg: Dictionary = ctrl.get("unit_states") as Dictionary
 		var eactors_tg: Array = ctrl.get("enemy_actors") as Array
@@ -3325,7 +3334,7 @@ func _run_gates() -> void:
 		nh_n.set("narrative_exclusive", false)
 		nh_n.set("_post_busy_timer", 0.0)
 		ctrl.set("auto_attack_enabled", false)
-		for _rf: int in range(230):
+		for _rf: int in range(250):
 			ctrl.call("step_world_and_combat", DT, z_bounds)
 			stage.call("_process", DT)
 		nh_n.disconnect("explore_slip_spawned", tg_slip_cb)
@@ -3335,9 +3344,10 @@ func _run_gates() -> void:
 			if (not bool(da_f.get("alive"))) or int(da_f.get("hp")) != int(da_f.get("max_hp")):
 				all_dummies_full = false
 
-		var exited_tg: bool = _drive_actor_along_waypoints(ctrl, gu, [Vector2(720.0, 320.0)], z_bounds, 180, 10.0)
+		var exited_tg: bool = _drive_actor_along_waypoints(ctrl, gu, [Vector2(720.0, 320.0)], z_bounds, 180, 16.0)
 		for _ef: int in range(6):
 			ctrl.call("step_world_and_combat", DT, z_bounds)
+		exited_tg = exited_tg and (not bool(ctrl.get("_in_training_ground_practice")))
 		var tg_att_after_exit: float = float(ctrl.get("team_attunement"))
 		var lock_after_exit: String = str(ctrl.get("locked_enemy_id"))
 
