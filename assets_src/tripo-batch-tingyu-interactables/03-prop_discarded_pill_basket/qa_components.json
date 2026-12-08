@@ -1,0 +1,22 @@
+{
+  "file": "prop_discarded_pill_basket_source.glb",
+  "weld_tolerance_m": 1e-06,
+  "connected_component_count": 1,
+  "components": [
+    {
+      "triangles": 56676,
+      "vertices": 42934,
+      "min": [
+        -0.5,
+        0.0,
+        -0.364709734916687
+      ],
+      "max": [
+        0.5,
+        0.6814137101173401,
+        0.364709734916687
+      ]
+    }
+  ],
+  "note": "Position-welded triangleconnectivity;intentionalinsetaccessoriesmayformseparateparts. Physicalsemanticcontactmustalsobeviewed."
+}

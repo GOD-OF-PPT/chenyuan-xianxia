@@ -1,0 +1,17 @@
+{
+  "source_sha256": "32ff29e64a090bf673fe8eb18f550590e74295e6ea263f9b9b2e3f75aa6409ee",
+  "download_sha256": "32ff29e64a090bf673fe8eb18f550590e74295e6ea263f9b9b2e3f75aa6409ee",
+  "bytes_identical": true,
+  "original_download_path": "tingyu_A_prop_yaolu_counter_source.glb",
+  "archived_source_file": "prop_yaolu_counter_source.glb",
+  "checked_at": "2026-12-05T12:11:49.757708+00:00",
+  "source_metadata": {
+    "asset": {
+      "version": "2.0",
+      "generator": "Tripo"
+    },
+    "aigc_present": false,
+    "produce_id_present": false,
+    "action": "Preserved original bytes; missing vendor fields not injected."
+  }
+}

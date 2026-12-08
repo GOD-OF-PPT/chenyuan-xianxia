@@ -1,0 +1,66 @@
+{
+  "original_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an overturned weathered wooden medicine dregs bucket and cracked stoneware pot with dark purple-brown herbal residue, on a plain neutral middle-grey studio background. Compact grounded prop (0.88m wide, 0.58m tall): an old iron-hooped dark pine wooden bucket tipped onto its side with congealed dark ochre-plum toxic medicinal dregs and a stained dark coarse cloth bundle tucked beside a chipped ceramic medicine jar, all connected as one solid contiguous piece with a flat bottom footprint. Muted realistic Song-dynasty dark wood, rusted iron hoop, coarse pottery, and dried dark dregs (strictly NO bright neon purple/green slime), 4K PBR textures, soft even studio lighting, no smoke, no extra floor slab or pedestal.",
+  "global_negative_prompt": "anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture",
+  "actual_reference_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an overturned weathered wooden medicine dregs bucket and cracked stoneware pot with dark purple-brown herbal residue, on a plain neutral middle-grey studio background. Compact grounded prop (0.88m wide, 0.58m tall): an old iron-hooped dark pine wooden bucket tipped onto its side with congealed dark ochre-plum toxic medicinal dregs and a stained dark coarse cloth bundle tucked beside a chipped ceramic medicine jar, all connected as one solid contiguous piece with a flat bottom footprint. Muted realistic Song-dynasty dark wood, rusted iron hoop, coarse pottery, and dried dark dregs (strictly NO bright neon purple/green slime), 4K PBR textures, soft even studio lighting, no smoke, no extra floor slab or pedestal. Keep the entire overturned wooden bucket, every iron hoop, complete cracked chipped stoneware medicine jar, stained dark coarse cloth bundle and all congealed dried herbal dregs fully inside the image with generous neutral-grey margins. The bucket lies on its side with its open mouth visible; the cracked jar and cloth bundle touch the bucket and dried residue so the whole asset forms one compact contiguous cluster on a common flat bottom contact plane. Show dry solid dark ochre-plum and brown residue, muted realistic materials, no luminous wet slime, no separate loose or floating pieces. No extra floor patch or support pedestal. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture.",
+  "reference_attempts": [
+    {
+      "attempt": 1,
+      "image_task_id": "d6a96e10-b8e8-4c01-b77b-389774f2b16d",
+      "actual_prompt": "Single isolated 3D game interactive prop, 35-degree isometric 3/4 front view of an overturned weathered wooden medicine dregs bucket and cracked stoneware pot with dark purple-brown herbal residue, on a plain neutral middle-grey studio background. Compact grounded prop (0.88m wide, 0.58m tall): an old iron-hooped dark pine wooden bucket tipped onto its side with congealed dark ochre-plum toxic medicinal dregs and a stained dark coarse cloth bundle tucked beside a chipped ceramic medicine jar, all connected as one solid contiguous piece with a flat bottom footprint. Muted realistic Song-dynasty dark wood, rusted iron hoop, coarse pottery, and dried dark dregs (strictly NO bright neon purple/green slime), 4K PBR textures, soft even studio lighting, no smoke, no extra floor slab or pedestal. Keep the entire overturned wooden bucket, every iron hoop, complete cracked chipped stoneware medicine jar, stained dark coarse cloth bundle and all congealed dried herbal dregs fully inside the image with generous neutral-grey margins. The bucket lies on its side with its open mouth visible; the cracked jar and cloth bundle touch the bucket and dried residue so the whole asset forms one compact contiguous cluster on a common flat bottom contact plane. Show dry solid dark ochre-plum and brown residue, muted realistic materials, no luminous wet slime, no separate loose or floating pieces. No extra floor patch or support pedestal. Avoid: anime, chibi, cartoon, stylized low-poly, collage, multiple views, turnaround sheet, split screen, text, watermark, signature, display pedestal, museum stand, circular turntable base, floating parts, extra terrain floor slab, harsh cast shadows, neon fluorescent colors, glowing sci-fi cyan or purple, glossy plastic surface, human figures, hands, blurry texture.",
+      "credits_actual": 0,
+      "original_reference": "rejected_attempt01/reference_original.png",
+      "result": "Model QA: three separate residue fragments retained in otherwise connected group; rejected by controller because all residue must connect."
+    },
+    {
+      "attempt": 2,
+      "image_task_id": "43534e4e-c96a-4661-81a3-061da1ee36f0",
+      "method": "GPTImage2.5editoforiginaltaskd6a96e10",
+      "actual_edit_prompt": "Preserve exactly the same single compact ancient Chinese medicine-dregs prop: the tipped weathered iron-hooped dark-pine wooden bucket with visible open mouth, the chipped cracked coarse ceramic medicine jar touching its side, the tied stained dark coarse cloth bundle, their relative arrangement, dark brown/ochre-plum residue, realistic PBR materials, full-object framing and neutral middle-grey background. Correct ONLY physical connectivity of the herbal residue: eliminate ALL isolated crumbs, chips and separate specks. Gather every small residue fragment into a single dense continuous three-dimensional congealed herbal-residue mass that visibly touches and joins the bucket mouth, the jar base and the cloth bundle. Every outer residue lobe must connect to the main mass through a clearly visible thick organic bridge, no narrow point contacts, no air gaps, no detached flecks anywhere. All three main objects and ALL residue are one solid contiguous connected cluster with a flat grounded footprint. Do not add a rectangular floor patch, pavement, terrain slab, display pedestal or artificial platform to join them; connections must consist only of the natural irregular thick congealed medicinal residue. Keep dry muted dark ochre-plum/brown solids, no neon purple/green, no luminous or wet slime, no smoke, no floating parts, no text, no human. Keep the complete bucket, jar, cloth and every residue edge inside the frame with generous grey margins.",
+      "credits_actual": 0,
+      "original_file": "reference_attempt02_original.webp",
+      "original_sha256": "754469bc98cc43c4a638515af0683c7bd4a648c1ad011cb602263d219507a654",
+      "result": "accepted reference: no isolated residue pieces; continuous thick organic coagulated residue joins bucket mouth,jarbase,cloth; no display slab",
+      "native_dimensions_px": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "model_attempts": [
+    {
+      "attempt": 1,
+      "model_task_id": "bcba2034-c520-4a18-8aa9-11cd1500749e",
+      "credits_actual": 70,
+      "source_file": "rejected_attempt01/prop_corrupt_sludge_barrel_source.glb",
+      "source_sha256": "81a532298f4f022b629a897f8482a8d0446eed613f14914e73905ea30d18c9c0",
+      "triangles": 58752,
+      "connected_components": [
+        58492,
+        104,
+        100,
+        56
+      ],
+      "result": "rejected: three independent 4-5cm residue pieces break all-connected contract",
+      "qa": "rejected_attempt01/qa_connectivity.json"
+    },
+    {
+      "attempt": 2,
+      "model_task_id": "2b44ca6a-5619-49d1-9795-178ce7811e3d",
+      "input_image_task_id": "43534e4e-c96a-4661-81a3-061da1ee36f0",
+      "credits_actual": 70,
+      "model": "H3.5PreviewUltra",
+      "face_limit": 60000,
+      "texture": "4KPBRDelight",
+      "status": "passed_generator_QA_pending_controller",
+      "requested_download_filename": "tingyu_A_prop_corrupt_sludge_barrel_attempt02_source.glb",
+      "source_file": "prop_corrupt_sludge_barrel_attempt02_source.glb",
+      "source_sha256": "14ccaa3cc6280b8c39fd6d3ac70afcff5a0141276d3a9694d3561ea81136a457",
+      "triangles": 59544,
+      "connected_components": 1,
+      "qa_directory": "attempt02_qa",
+      "result": "All59544 triangles in one component; zero open/nonmanifold edges and eight actual views passed."
+    }
+  ],
+  "actual_reference_edit_prompt": "Preserve exactly the same single compact ancient Chinese medicine-dregs prop: the tipped weathered iron-hooped dark-pine wooden bucket with visible open mouth, the chipped cracked coarse ceramic medicine jar touching its side, the tied stained dark coarse cloth bundle, their relative arrangement, dark brown/ochre-plum residue, realistic PBR materials, full-object framing and neutral middle-grey background. Correct ONLY physical connectivity of the herbal residue: eliminate ALL isolated crumbs, chips and separate specks. Gather every small residue fragment into a single dense continuous three-dimensional congealed herbal-residue mass that visibly touches and joins the bucket mouth, the jar base and the cloth bundle. Every outer residue lobe must connect to the main mass through a clearly visible thick organic bridge, no narrow point contacts, no air gaps, no detached flecks anywhere. All three main objects and ALL residue are one solid contiguous connected cluster with a flat grounded footprint. Do not add a rectangular floor patch, pavement, terrain slab, display pedestal or artificial platform to join them; connections must consist only of the natural irregular thick congealed medicinal residue. Keep dry muted dark ochre-plum/brown solids, no neon purple/green, no luminous or wet slime, no smoke, no floating parts, no text, no human. Keep the complete bucket, jar, cloth and every residue edge inside the frame with generous grey margins.",
+  "input_sha256": "bb1429d797005a40ea291acc6afb4808a887656d12a2395d5e838fe9e4691af8"
+}

@@ -1,0 +1,18 @@
+{
+  "file": "prop_spirit_herb_node_source.glb",
+  "original_download": "tingyu_B_prop_spirit_herb_node_source.glb",
+  "bytes": 16947772,
+  "sha256": "a28c4c74275ed267416fde9702e8072f26e402361c9ab0d0b8bf189230722e17",
+  "byte_identical_to_original_download": true,
+  "glb_magic": "glTF",
+  "glb_version": 2,
+  "declared_length_matches": true,
+  "asset_metadata": {
+    "version": "2.0",
+    "generator": "Tripo"
+  },
+  "AIGC_metadata_present": false,
+  "AIGC_metadata_preserved_without_edit": true,
+  "ProduceID": null,
+  "note": "If original exporter omitsAIGCmetadata,this isrecorded ratherthanadded/forged. Source bytes never altered."
+}

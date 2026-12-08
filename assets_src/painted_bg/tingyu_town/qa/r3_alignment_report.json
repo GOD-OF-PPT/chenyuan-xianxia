@@ -1,0 +1,228 @@
+{
+  "painted_path": "project/assets/painted_bg/tingyu_town/backdrop.png",
+  "overall_pass": true,
+  "failures": [],
+  "summary": {
+    "key_occluder_mean_edge_dist_px": 1.01,
+    "key_occluder_p98_edge_dist_px": 6.59,
+    "walkable_boundary_dev_px": 0.78,
+    "collision_2d_wall_vs_wb_px": 0.57,
+    "collision_2d_wall_max_vs_wb_px": 18.2,
+    "yaolu_gate_open_ok": true,
+    "yaolu_gate_luma": 126.7,
+    "yaolu_street_luma": 129.2,
+    "yaolu_gate_red_excess": 6.0
+  },
+  "per_object": [
+    {
+      "object_id": "stone_arch_bridge",
+      "category": "bridge",
+      "contour_px": 1980,
+      "mean_edge_dist_px": 0.51,
+      "p98_edge_dist_px": 2.0,
+      "max_edge_dist_px": 3.6,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "folk_house_nw_1",
+      "category": "building",
+      "contour_px": 3448,
+      "mean_edge_dist_px": 0.32,
+      "p98_edge_dist_px": 1.4,
+      "max_edge_dist_px": 2.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "folk_house_west_mid",
+      "category": "building",
+      "contour_px": 2781,
+      "mean_edge_dist_px": 0.42,
+      "p98_edge_dist_px": 2.0,
+      "max_edge_dist_px": 2.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "training_ground_fence",
+      "category": "wall",
+      "contour_px": 3145,
+      "mean_edge_dist_px": 0.32,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 1.4,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "folk_house_sw_1",
+      "category": "building",
+      "contour_px": 4404,
+      "mean_edge_dist_px": 0.56,
+      "p98_edge_dist_px": 2.0,
+      "max_edge_dist_px": 3.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "folk_house_sw_2",
+      "category": "building",
+      "contour_px": 3435,
+      "mean_edge_dist_px": 0.55,
+      "p98_edge_dist_px": 4.0,
+      "max_edge_dist_px": 7.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "folk_house_sw_3",
+      "category": "building",
+      "contour_px": 3235,
+      "mean_edge_dist_px": 2.56,
+      "p98_edge_dist_px": 13.0,
+      "max_edge_dist_px": 14.98,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": false
+    },
+    {
+      "object_id": "folk_house_se",
+      "category": "building",
+      "contour_px": 6331,
+      "mean_edge_dist_px": 2.48,
+      "p98_edge_dist_px": 25.78,
+      "max_edge_dist_px": 37.56,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": false
+    },
+    {
+      "object_id": "tea_pavilion_3d",
+      "category": "pavilion",
+      "contour_px": 4566,
+      "mean_edge_dist_px": 0.8,
+      "p98_edge_dist_px": 4.0,
+      "max_edge_dist_px": 9.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "wayside_earth_shrine",
+      "category": "building",
+      "contour_px": 2978,
+      "mean_edge_dist_px": 2.26,
+      "p98_edge_dist_px": 14.59,
+      "max_edge_dist_px": 18.39,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": false
+    },
+    {
+      "object_id": "ancient_camphor_tree",
+      "category": "tree",
+      "contour_px": 18399,
+      "mean_edge_dist_px": 0.76,
+      "p98_edge_dist_px": 3.61,
+      "max_edge_dist_px": 9.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "east_willow_tree",
+      "category": "tree",
+      "contour_px": 19903,
+      "mean_edge_dist_px": 1.52,
+      "p98_edge_dist_px": 9.59,
+      "max_edge_dist_px": 18.39,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "canal_willow_tree",
+      "category": "tree",
+      "contour_px": 17853,
+      "mean_edge_dist_px": 0.8,
+      "p98_edge_dist_px": 4.39,
+      "max_edge_dist_px": 14.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "yaolu_main_hall",
+      "category": "building",
+      "contour_px": 6804,
+      "mean_edge_dist_px": 0.53,
+      "p98_edge_dist_px": 2.8,
+      "max_edge_dist_px": 9.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "yaolu_wall_0",
+      "category": "wall",
+      "contour_px": 1322,
+      "mean_edge_dist_px": 0.48,
+      "p98_edge_dist_px": 2.0,
+      "max_edge_dist_px": 3.6,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "yaolu_wall_1",
+      "category": "wall",
+      "contour_px": 1911,
+      "mean_edge_dist_px": 0.64,
+      "p98_edge_dist_px": 2.8,
+      "max_edge_dist_px": 4.39,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "yaolu_gatehouse",
+      "category": "gatehouse",
+      "contour_px": 3726,
+      "mean_edge_dist_px": 0.58,
+      "p98_edge_dist_px": 3.6,
+      "max_edge_dist_px": 7.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "yaolu_wall_2",
+      "category": "wall",
+      "contour_px": 1483,
+      "mean_edge_dist_px": 0.84,
+      "p98_edge_dist_px": 3.0,
+      "max_edge_dist_px": 4.39,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "yaolu_wall_3",
+      "category": "wall",
+      "contour_px": 3520,
+      "mean_edge_dist_px": 0.99,
+      "p98_edge_dist_px": 3.6,
+      "max_edge_dist_px": 5.6,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "yaolu_wall_4",
+      "category": "wall",
+      "contour_px": 1551,
+      "mean_edge_dist_px": 0.48,
+      "p98_edge_dist_px": 2.0,
+      "max_edge_dist_px": 4.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "yaolu_alchemy_pavilion",
+      "category": "pavilion",
+      "contour_px": 4048,
+      "mean_edge_dist_px": 0.79,
+      "p98_edge_dist_px": 3.6,
+      "max_edge_dist_px": 7.19,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    }
+  ]
+}

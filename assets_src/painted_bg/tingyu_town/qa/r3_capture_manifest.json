@@ -1,0 +1,204 @@
+{
+  "zone_id": "tingyu_town",
+  "build_sha": "f004d6e",
+  "gates_build_sha": "f004d6e",
+  "generated_at_utc": "2026-12-08T09:18:54Z",
+  "source_files": {
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_01_yaolu_entrance_painted.png": "981aab22259afd3256f57612b001d5af303bc979212060c4d75ba1b984237da3",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_01_yaolu_entrance_legacy.png": "4893f8db6f351958203c3dcda14553af75982168f4adec833fabcfe63dc072af",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_02_yaolu_courtyard_painted.png": "bc7f01804e87b2470ba132ad1c616aa761b9495952d372c86db50238cafa23d4",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_02_yaolu_courtyard_legacy.png": "5ebe4e38c56443abc38f23df6020d95fea7a7e0da0e615038c58c20bcdc8b290",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_03_canal_bridge_painted.png": "94ad86b0ffe855df0599dcdfdd5dc21b1395aea9e747436396e360b87c527c3a",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_03_canal_bridge_legacy.png": "558d41be8e5e56af964ee8276ee17d2e3fcb5458bca660d85f07e51e9535a4b3",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_04_archway_silhouette_painted.png": "9f80fbe9b0882c1cfa36b5c1f5ce1fb2a932650abd936bfb422236ecc3681dac",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_04_archway_silhouette_legacy.png": "a3aba9b50bda8488cf099a5a3b09d6433fd18b46fbb1402f897870fb443e0133",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_05_north_exit_painted.png": "12002a94cf93db4031637b7751c3736f6fb822e0eb8bf294992fb01aba96dd11",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_05_north_exit_legacy.png": "314d7cc08bf7869bdcd8ad3bbfb3048d01f44465252b7a374807b06b32b030d0",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_06_east_fields_painted.png": "b0eebb998575fb1c59ac653ef916920bc21078d6fbbbdc8fae8c7571e5981949",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_06_east_fields_legacy.png": "6cc58e78f444804fab3b8d3059dd57e85a88bed025176fab05ea1df14c66a26a",
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_02_interactables_highlight_2x.png": "41ad380ca3d6d01935868394b62ffe5f09279d514523fd8f1ff0a61f0f8cfdd1",
+    "assets_src/painted_bg/tingyu_town/qa/pr_d_checkpoints/06_wall_front_tight.png": "1216127ae4b6441a3cae4b0702abeb897aed0b8aca8c8a1ce36874b61144c46e",
+    "assets_src/painted_bg/tingyu_town/qa/pr_d_checkpoints/07_bamboo_side_tight.png": "030de3b6e1e0123a10adb57e3856418e8bd8f2d83fa402d8631d8b03d7fa3e1d",
+    "assets_src/painted_bg/tingyu_town/qa/pr_d_checkpoints/08_willow_half_behind.png": "e5c4f2aaf862931026ccd492db17396505d86a4b5829ab37cfbec4b70a6ce27e",
+    "project/assets/painted_bg/tingyu_town/backdrop.png": "0a4239843041bbf5e70bcb39dd926390d9ce071ce7ac1c68cba1ce3a1179be05",
+    "project/assets/painted_bg/tingyu_town/masks/town_bamboo_5.png": "6f573226d672387cf866fa9305b31abac6b3ea9a5ba02fadad4f4c292601aab6",
+    "assets_src/painted_bg/tingyu_town/qa/pr_d_ring_scan_map.png": "5de4af31b773dc3be336d7ba892b7f587ff5014730a3c22e4731ae2c5ef2bc06",
+    "assets_src/painted_bg/tingyu_town/qa/pr_d_checkpoints/g2_hall_step_1260_578_painted.png": "7377b8b6c66e05b1e768799d122bc47a31eb84b9e6907cfd7b7d3d0f256de98b",
+    "assets_src/painted_bg/tingyu_town/qa/pr_d_checkpoints/g2_hall_step_1300_572_painted.png": "6c269ae9133248ba345e431810a6078ca2e8036954dcb66e90a490bc0927e885",
+    "assets_src/painted_bg/tingyu_town/qa/before_refs/before_h1_08_willow_half_behind.png": "f92f129d385b9b5b4b6444cef9af37759e1f137559e090510df9f1a9f06ae549",
+    "assets_src/painted_bg/tingyu_town/qa/pr_d_checkpoints/04_behind_camphor.png": "83f397041852bc42dde5ac36a05df934b863b4e4e1b78c623cd80862bf7177d6",
+    "assets_src/painted_bg/tingyu_town/qa/before_refs/before_nw_houses_backdrop.png": "7200bb7441298e4ca0f83cbfac609492dd9ec929b1b3a2cfbc5ed92f38d6413a",
+    "assets_src/painted_bg/tingyu_town/whitebox/color.png": "a6879186b31e696de6495a052d2fc0576a19ab2e46feb89d8fff6362a3496e0d",
+    "assets_src/painted_bg/tingyu_town/qa/pr_d_checkpoints/11_training_ground_dummies.png": "2c829e7898dc35397ffc6c98d468f8738bfeae87cf221d4192a0b2337f053d16"
+  },
+  "artifacts": {
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_01_yaolu_entrance_painted.png": {
+      "sha256": "981aab22259afd3256f57612b001d5af303bc979212060c4d75ba1b984237da3",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_01_yaolu_entrance_legacy.png": {
+      "sha256": "4893f8db6f351958203c3dcda14553af75982168f4adec833fabcfe63dc072af",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_02_yaolu_courtyard_painted.png": {
+      "sha256": "bc7f01804e87b2470ba132ad1c616aa761b9495952d372c86db50238cafa23d4",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_02_yaolu_courtyard_legacy.png": {
+      "sha256": "5ebe4e38c56443abc38f23df6020d95fea7a7e0da0e615038c58c20bcdc8b290",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_03_canal_bridge_painted.png": {
+      "sha256": "94ad86b0ffe855df0599dcdfdd5dc21b1395aea9e747436396e360b87c527c3a",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_03_canal_bridge_legacy.png": {
+      "sha256": "558d41be8e5e56af964ee8276ee17d2e3fcb5458bca660d85f07e51e9535a4b3",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_04_archway_silhouette_painted.png": {
+      "sha256": "9f80fbe9b0882c1cfa36b5c1f5ce1fb2a932650abd936bfb422236ecc3681dac",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_04_archway_silhouette_legacy.png": {
+      "sha256": "a3aba9b50bda8488cf099a5a3b09d6433fd18b46fbb1402f897870fb443e0133",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_05_north_exit_painted.png": {
+      "sha256": "12002a94cf93db4031637b7751c3736f6fb822e0eb8bf294992fb01aba96dd11",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_05_north_exit_legacy.png": {
+      "sha256": "314d7cc08bf7869bdcd8ad3bbfb3048d01f44465252b7a374807b06b32b030d0",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_06_east_fields_painted.png": {
+      "sha256": "b0eebb998575fb1c59ac653ef916920bc21078d6fbbbdc8fae8c7571e5981949",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_06_east_fields_legacy.png": {
+      "sha256": "6cc58e78f444804fab3b8d3059dd57e85a88bed025176fab05ea1df14c66a26a",
+      "width": 1920,
+      "height": 1080,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_01_party_trio_2x.png": {
+      "sha256": "3500d069694f9c114cb761028c1a4094955bb60cfe1d5dac648bdb400f9dc187",
+      "width": 640,
+      "height": 440,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_05_npc_and_party_1x.png": {
+      "sha256": "c117b37a07ff0be970a086d23697999eb0c69907357361d55659eb4350f0e974",
+      "width": 620,
+      "height": 310,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_02_interactables_highlight_2x.png": {
+      "sha256": "41ad380ca3d6d01935868394b62ffe5f09279d514523fd8f1ff0a61f0f8cfdd1",
+      "width": 1040,
+      "height": 520,
+      "generator": "capture_painted_bg_r3_r4.gd"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_03_arch_bridge_2x.png": {
+      "sha256": "646dd517cf02fad04cf4804141dde7bb83d2f038c0bd80fa5b2077b4de9f9bcf",
+      "width": 520,
+      "height": 800,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_04_opaque_stele_2x.png": {
+      "sha256": "510ff685e421c4361a9d78dffe14841d3e64a2ead7cbfba8bb9e06fbc5af20ce",
+      "width": 480,
+      "height": 480,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_06_se_house_1x.png": {
+      "sha256": "2900983f3675226e7fa7577c83b708cfcff45ea876afdc8f9f7916fc637df225",
+      "width": 680,
+      "height": 520,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_07_e1_wall_front_1x.png": {
+      "sha256": "450c4cb4f067aefd35fd6abf58edbfa4961b433271261efbfa7826a3286cd09a",
+      "width": 560,
+      "height": 406,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_08_e1_bamboo_side_1x.png": {
+      "sha256": "7f9562ac903b84c7a1c2f8a1ca52fb8d6d5f1c9ba331531871933556dfa81ebf",
+      "width": 560,
+      "height": 466,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_09_e1_willow_half_1x.png": {
+      "sha256": "3131ab0f658dd6ac135ae336a5dbea3c887b444bb98d3f68bb256f9efac1b30b",
+      "width": 560,
+      "height": 466,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_10_f1_bamboo_mask_overlay_1x.png": {
+      "sha256": "f9c42e3ce98a18e5d3c445819db8d714552cddb26fbbf837afc56138bcd254c1",
+      "width": 458,
+      "height": 546,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_11_f2_ring_scan_map_1x.png": {
+      "sha256": "1dece50ea1b11e87f4f86d754bd43d6e3fb2dc229d6d7a754c10f7e49ebcf95e",
+      "width": 1200,
+      "height": 746,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_12_g2_hall_steps_1x.png": {
+      "sha256": "346a02a0ba9f920f823e51bba56349203999a86a654b077a84288ecdd18ece76",
+      "width": 1036,
+      "height": 454,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_13_h1_botany_silhouette_ab_1x.png": {
+      "sha256": "19ab8d3a51c026ffdfe637b2a5225ffa45d4d242881fdc380656e75d6a6c017f",
+      "width": 996,
+      "height": 474,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_14_nw_roofs_before_after_1x.png": {
+      "sha256": "7d00ca04fa43f087aa080b58f9a811d2d37480a7022034d6c69aebe52e1e9b37",
+      "width": 1276,
+      "height": 754,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_15_training_ground_dummies_1x.png": {
+      "sha256": "10f7249e3f7744420711ef2766d8421ad98fff3e209d71219d5d71573449ef23",
+      "width": 760,
+      "height": 526,
+      "generator": "build_r3_closeups.py"
+    },
+    "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_16_idle_grounding_stability_1x.png": {
+      "sha256": "f145223217e849c6dff0a329e0651ad1ddc75dafd3b07b9f4618fefcd3f75f72",
+      "width": 1016,
+      "height": 314,
+      "generator": "build_r3_closeups.py"
+    }
+  }
+}

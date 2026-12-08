@@ -1,0 +1,29 @@
+{
+  "file": "prop_corrupt_sludge_barrel_source.glb",
+  "bounds_coordinate_space": "World after original scene transforms; unmodified source units",
+  "bounds_min": [
+    -0.5,
+    0.0,
+    -0.39412790536880493
+  ],
+  "bounds_max": [
+    0.5,
+    0.5529360771179199,
+    0.39412790536880493
+  ],
+  "size_xyz": [
+    1.0,
+    0.5529360771179199,
+    0.7882558107376099
+  ],
+  "position_weld_tolerance": 1e-06,
+  "triangles": 59544,
+  "boundary_edges": 0,
+  "nonmanifold_edges": 0,
+  "near_zero_area_triangles": 0,
+  "connected_components": 1,
+  "component_vertex_counts_descending": [
+    29714
+  ],
+  "interpretation": "Topology evidence supports rendered underside/part-contact assessment. Distinct touching props or decorative holes require visual review; not an automatic one-component requirement. Target game dimensions are not baked into source."
+}
