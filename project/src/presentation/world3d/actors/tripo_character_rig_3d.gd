@@ -1192,6 +1192,12 @@ func _ensure_idle_ref_pose(ref_key: String, peaceful_flag: bool) -> void:
 	for bi: int in range(bcnt):
 		saved_rots[bi] = skeleton.get_bone_pose_rotation(bi)
 	var b_hips: int = _bidx("Hips")
+	var saved_anc: Array = []
+	if b_hips >= 0:
+		var ap_s: int = skeleton.get_bone_parent(b_hips)
+		while ap_s >= 0:
+			saved_anc.append([ap_s, skeleton.get_bone_pose_position(ap_s), skeleton.get_bone_pose_rotation(ap_s)])
+			ap_s = skeleton.get_bone_parent(ap_s)
 	var saved_hips: Vector3 = skeleton.get_bone_pose_position(b_hips) if b_hips >= 0 else Vector3.ZERO
 	var saved_ll: bool = left_foot_locked
 	var saved_rl: bool = right_foot_locked
@@ -1199,9 +1205,17 @@ func _ensure_idle_ref_pose(ref_key: String, peaceful_flag: bool) -> void:
 	skeleton.reset_bone_poses()
 	_sample_clean_animation("idle", 0.0, 1, peaceful_flag)
 	var ref_d: Dictionary = {}
+	var anc_poses: Array = []
 	if b_hips >= 0:
+		var ap_r: int = skeleton.get_bone_parent(b_hips)
+		while ap_r >= 0:
+			anc_poses.append([ap_r, skeleton.get_bone_pose_position(ap_r), skeleton.get_bone_pose_rotation(ap_r)])
+			ap_r = skeleton.get_bone_parent(ap_r)
+		anc_poses.reverse()
+		ref_d["anc_poses"] = anc_poses
 		ref_d["hips_c"] = _char_pos(b_hips)
 		ref_d["hips_q_c"] = _char_basis_ortho(b_hips).get_rotation_quaternion()
+	var solved_leg_rots: Dictionary = {}
 	for side: int in range(2):
 		var tag: String = "l" if side == 0 else "r"
 		var b_up: int = _bidx("LeftUpLeg" if side == 0 else "RightUpLeg")
@@ -1215,12 +1229,30 @@ func _ensure_idle_ref_pose(ref_key: String, peaceful_flag: bool) -> void:
 			var knee_v: Vector3 = p_lo - (p_up + p_ft) * 0.5
 			if knee_v.length_squared() < 1e-6:
 				knee_v = Vector3.BACK
+			var ref_ft_b: Basis = _char_basis_ortho(b_ft)
+			var ref_pole: Vector3 = knee_v.normalized()
+			var ref_toe_q: Quaternion = skeleton.get_bone_pose_rotation(b_toe) if b_toe >= 0 else Quaternion.IDENTITY
 			ref_d[tag + "_ft_c"] = p_ft
-			ref_d[tag + "_ft_b"] = _char_basis_ortho(b_ft)
-			ref_d[tag + "_pole_c"] = knee_v.normalized()
-			ref_d[tag + "_toe_q"] = skeleton.get_bone_pose_rotation(b_toe) if b_toe >= 0 else Quaternion.IDENTITY
+			ref_d[tag + "_ft_b"] = ref_ft_b
+			ref_d[tag + "_pole_c"] = ref_pole
+			ref_d[tag + "_toe_q"] = ref_toe_q
+			_solve_two_bone_limb_ik_char(b_up, b_lo, b_ft, p_ft, ref_pole, 14.0)
+			var lo_bc: Basis = _char_basis_ortho(b_lo)
+			skeleton.set_bone_pose_rotation(b_ft, (lo_bc.inverse() * ref_ft_b).orthonormalized().get_rotation_quaternion())
+			if b_toe >= 0:
+				skeleton.set_bone_pose_rotation(b_toe, ref_toe_q)
+			solved_leg_rots[b_up] = skeleton.get_bone_pose_rotation(b_up)
+			solved_leg_rots[b_lo] = skeleton.get_bone_pose_rotation(b_lo)
+			solved_leg_rots[b_ft] = skeleton.get_bone_pose_rotation(b_ft)
+			if b_toe >= 0:
+				solved_leg_rots[b_toe] = skeleton.get_bone_pose_rotation(b_toe)
+	ref_d["solved_leg_rots"] = solved_leg_rots
 	_idle_ref_cache[ref_key] = ref_d
 
+	for anc_v: Variant in saved_anc:
+		var aa: Array = anc_v as Array
+		skeleton.set_bone_pose_position(int(aa[0]), aa[1] as Vector3)
+		skeleton.set_bone_pose_rotation(int(aa[0]), aa[2] as Quaternion)
 	for bi2: int in range(bcnt):
 		skeleton.set_bone_pose_rotation(bi2, saved_rots[bi2])
 	if b_hips >= 0:
@@ -1233,6 +1265,12 @@ func _apply_idle_hips_stabilization_and_breathing(lock_w: float) -> void:
 	if skeleton == null or not _idle_ref_cache.has(_active_idle_ref_key):
 		return
 	var ref: Dictionary = _idle_ref_cache[_active_idle_ref_key] as Dictionary
+	var anc_list: Array = ref.get("anc_poses", []) as Array
+	for anc_v: Variant in anc_list:
+		var aa: Array = anc_v as Array
+		var abi: int = int(aa[0])
+		skeleton.set_bone_pose_position(abi, skeleton.get_bone_pose_position(abi).lerp(aa[1] as Vector3, lock_w))
+		skeleton.set_bone_pose_rotation(abi, skeleton.get_bone_pose_rotation(abi).slerp(aa[2] as Quaternion, lock_w).normalized())
 	var b_hips: int = _bidx("Hips")
 	if b_hips >= 0 and ref.has("hips_c"):
 		var ref_hc: Vector3 = ref["hips_c"] as Vector3
@@ -1243,14 +1281,15 @@ func _apply_idle_hips_stabilization_and_breathing(lock_w: float) -> void:
 			lerpf(cur_hc.z, ref_hc.z, lock_w)
 		)
 		var p_hp: int = skeleton.get_bone_parent(b_hips)
-		var hp_parent_b: Basis = _char_basis_ortho(p_hp) if p_hp >= 0 else _skel_to_char.basis.orthonormalized()
+		var hp_parent_scaled_b: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp).basis) if p_hp >= 0 else _skel_to_char.basis
+		var hp_parent_ortho_b: Basis = _char_basis_ortho(p_hp) if p_hp >= 0 else _skel_to_char.basis.orthonormalized()
 		var cur_hp_local: Vector3 = skeleton.get_bone_pose_position(b_hips)
-		skeleton.set_bone_pose_position(b_hips, cur_hp_local + hp_parent_b.inverse() * (blend_hc - cur_hc))
+		skeleton.set_bone_pose_position(b_hips, cur_hp_local + hp_parent_scaled_b.inverse() * (blend_hc - cur_hc))
 		if ref.has("hips_q_c"):
 			var ref_hq: Quaternion = ref["hips_q_c"] as Quaternion
 			var cur_hq: Quaternion = _char_basis_ortho(b_hips).get_rotation_quaternion()
 			var out_hq: Quaternion = cur_hq.slerp(ref_hq, lock_w).normalized()
-			skeleton.set_bone_pose_rotation(b_hips, (hp_parent_b.inverse() * Basis(out_hq)).orthonormalized().get_rotation_quaternion())
+			skeleton.set_bone_pose_rotation(b_hips, (hp_parent_ortho_b.inverse() * Basis(out_hq)).orthonormalized().get_rotation_quaternion())
 	var br1: float = deg_to_rad(0.42 * sin(_life_clock * 1.85) * lock_w)
 	var br2: float = deg_to_rad(0.62 * sin(_life_clock * 1.85 - 0.35) * lock_w)
 	_rot_bone_char_axis("Spine1", Vector3.RIGHT, br1)
@@ -1433,6 +1472,8 @@ func _apply_idle_dual_foot_lock_ik(lock_w: float) -> void:
 	if skeleton == null or not _idle_ref_cache.has(_active_idle_ref_key):
 		return
 	var ref: Dictionary = _idle_ref_cache[_active_idle_ref_key] as Dictionary
+	var solved_rots: Dictionary = ref.get("solved_leg_rots", {}) as Dictionary
+	var sq_w: float = lock_w * lock_w
 	for side: int in range(2):
 		var tag: String = "l" if side == 0 else "r"
 		var b_up: int = _bidx("LeftUpLeg" if side == 0 else "RightUpLeg")
@@ -1455,6 +1496,11 @@ func _apply_idle_dual_foot_lock_ik(lock_w: float) -> void:
 			var ref_toe_q: Quaternion = ref[tag + "_toe_q"] as Quaternion
 			var cur_toe_q: Quaternion = skeleton.get_bone_pose_rotation(b_toe)
 			skeleton.set_bone_pose_rotation(b_toe, cur_toe_q.slerp(ref_toe_q, lock_w).normalized())
+		if sq_w > 0.001 and not solved_rots.is_empty():
+			for bi_leg: int in [b_up, b_lo, b_ft, b_toe]:
+				if bi_leg >= 0 and solved_rots.has(bi_leg):
+					var cq_l: Quaternion = skeleton.get_bone_pose_rotation(bi_leg)
+					skeleton.set_bone_pose_rotation(bi_leg, cq_l.slerp(solved_rots[bi_leg] as Quaternion, sq_w).normalized())
 
 
 func _apply_world_stance_foot_lock_ik(anim_state: String, combat_delta: float) -> void:

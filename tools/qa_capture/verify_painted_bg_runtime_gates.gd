@@ -3418,12 +3418,14 @@ func _run_gates() -> void:
 	# GATE 5: FALLBACK (`qinglan_pass`) & `KEY_F9` DEBUG TOGGLE (InputRouter + NotifyHub)
 	# =========================================================================
 	var key_conflict: String = str(ir_n.call("check_key_conflict", "skill_1", KEY_F9))
-	var slips: Array[String] = []
-	var slip_cb: Callable = func(payload: Dictionary) -> void: slips.append(str(payload.get("title", "")))
-	nh_n.connect("explore_slip_spawned", slip_cb)
 	nh_n.set("combat_active", false)
 	nh_n.set("narrative_exclusive", false)
 	nh_n.set("_post_busy_timer", 0.0)
+	nh_n.call("_process", 5.0)
+	nh_n.call("_process", 5.0)
+	var slips: Array[String] = []
+	var slip_cb: Callable = func(payload: Dictionary) -> void: slips.append(str(payload.get("title", "")))
+	nh_n.connect("explore_slip_spawned", slip_cb)
 
 	var ev_f9_1 := InputEventKey.new()
 	ev_f9_1.keycode = KEY_F9
