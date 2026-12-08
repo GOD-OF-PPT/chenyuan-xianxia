@@ -56,7 +56,7 @@
     {
       "id": "folk_house_nw_1",
       "category": "building",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "FolkHouse_NW1"
       ],
@@ -64,59 +64,191 @@
       "mask_top_py": 95,
       "baseline_px": [
         [
-          257,
-          473.5
+          264.0,
+          443.7
         ],
         [
-          619,
-          473.5
+          292.9,
+          443.7
+        ],
+        [
+          321.8,
+          443.7
+        ],
+        [
+          350.8,
+          437.3
+        ],
+        [
+          379.7,
+          436.4
+        ],
+        [
+          408.6,
+          438.3
+        ],
+        [
+          437.5,
+          437.5
+        ],
+        [
+          466.4,
+          436.6
+        ],
+        [
+          495.3,
+          438.7
+        ],
+        [
+          524.2,
+          432.1
+        ],
+        [
+          553.2,
+          436.6
+        ],
+        [
+          582.1,
+          436.6
+        ],
+        [
+          611.0,
+          436.6
         ]
       ]
     },
     {
       "id": "folk_house_west_mid",
       "category": "building",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "FolkHouse_WestMid"
       ],
       "mask": "masks/folk_house_west_mid.png",
-      "mask_top_py": 449,
+      "mask_top_py": 447,
       "baseline_px": [
         [
-          162,
-          773.5
+          166.0,
+          747.3
         ],
         [
-          489,
-          773.5
+          192.5,
+          747.3
+        ],
+        [
+          219.0,
+          741.8
+        ],
+        [
+          245.5,
+          739.7
+        ],
+        [
+          272.0,
+          738.9
+        ],
+        [
+          298.5,
+          738.1
+        ],
+        [
+          325.0,
+          736.9
+        ],
+        [
+          351.5,
+          736.2
+        ],
+        [
+          378.0,
+          735.2
+        ],
+        [
+          404.5,
+          740.9
+        ],
+        [
+          431.0,
+          724.3
+        ],
+        [
+          457.5,
+          723.4
+        ],
+        [
+          484.0,
+          724.0
         ]
       ]
     },
     {
       "id": "folk_house_sw_1",
       "category": "building",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "FolkHouse_SW1"
       ],
       "mask": "masks/folk_house_sw_1.png",
-      "mask_top_py": 905,
+      "mask_top_py": 900,
       "baseline_px": [
         [
-          82.5,
-          1234
+          89.0,
+          1230.5
         ],
         [
-          389.5,
-          1234
+          113.4,
+          1230.5
+        ],
+        [
+          137.8,
+          1230.5
+        ],
+        [
+          162.2,
+          1230.7
+        ],
+        [
+          186.7,
+          1231.8
+        ],
+        [
+          211.1,
+          1232.2
+        ],
+        [
+          235.5,
+          1233.9
+        ],
+        [
+          259.9,
+          1234.9
+        ],
+        [
+          284.3,
+          1235.9
+        ],
+        [
+          308.8,
+          1237.8
+        ],
+        [
+          333.2,
+          1237.8
+        ],
+        [
+          357.6,
+          1237.8
+        ],
+        [
+          382.0,
+          1237.8
         ]
       ]
     },
     {
       "id": "folk_house_sw_2",
       "category": "building",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "FolkHouse_SW2"
       ],
@@ -124,52 +256,184 @@
       "mask_top_py": 893,
       "baseline_px": [
         [
-          424.5,
-          1271
+          430.0,
+          1239.5
         ],
         [
-          751.5,
-          1271
+          456.3,
+          1239.5
+        ],
+        [
+          482.7,
+          1236.0
+        ],
+        [
+          509.0,
+          1233.0
+        ],
+        [
+          535.3,
+          1250.0
+        ],
+        [
+          561.7,
+          1238.2
+        ],
+        [
+          588.0,
+          1239.4
+        ],
+        [
+          614.3,
+          1242.9
+        ],
+        [
+          640.7,
+          1238.9
+        ],
+        [
+          667.0,
+          1240.1
+        ],
+        [
+          693.3,
+          1250.2
+        ],
+        [
+          719.7,
+          1250.2
+        ],
+        [
+          746.0,
+          1250.2
         ]
       ]
     },
     {
       "id": "folk_house_sw_3",
       "category": "building",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "FolkHouse_SW3"
       ],
       "mask": "masks/folk_house_sw_3.png",
-      "mask_top_py": 992,
+      "mask_top_py": 985,
       "baseline_px": [
         [
-          725,
-          1311
+          730.0,
+          1262.3
         ],
         [
-          1110,
-          1311
+          761.1,
+          1261.2
+        ],
+        [
+          792.2,
+          1262.6
+        ],
+        [
+          823.2,
+          1276.4
+        ],
+        [
+          854.3,
+          1287.4
+        ],
+        [
+          885.4,
+          1276.9
+        ],
+        [
+          916.5,
+          1278.3
+        ],
+        [
+          947.6,
+          1293.2
+        ],
+        [
+          978.7,
+          1286.3
+        ],
+        [
+          1009.8,
+          1287.6
+        ],
+        [
+          1040.8,
+          1292.4
+        ],
+        [
+          1071.9,
+          1292.4
+        ],
+        [
+          1103.0,
+          1292.4
         ]
       ]
     },
     {
       "id": "folk_house_se",
       "category": "building",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "FolkHouse_SE"
       ],
       "mask": "masks/folk_house_se.png",
-      "mask_top_py": 907,
+      "mask_top_py": 897,
       "baseline_px": [
         [
-          1688,
-          1269
+          1695.0,
+          1212.6
         ],
         [
-          2122.5,
-          1269
+          1729.8,
+          1212.6
+        ],
+        [
+          1764.7,
+          1212.6
+        ],
+        [
+          1799.5,
+          1218.2
+        ],
+        [
+          1834.3,
+          1221.0
+        ],
+        [
+          1869.2,
+          1224.4
+        ],
+        [
+          1904.0,
+          1227.4
+        ],
+        [
+          1938.8,
+          1230.4
+        ],
+        [
+          1973.7,
+          1230.5
+        ],
+        [
+          2008.5,
+          1238.3
+        ],
+        [
+          2043.3,
+          1227.3
+        ],
+        [
+          2078.2,
+          1230.3
+        ],
+        [
+          2113.0,
+          1230.3
         ]
       ]
     },
@@ -181,7 +445,7 @@
         "TeaPavilion3D"
       ],
       "mask": "masks/tea_pavilion_3d.png",
-      "mask_top_py": 410,
+      "mask_top_py": 407,
       "baseline_px": [
         [
           401,
@@ -196,7 +460,7 @@
     {
       "id": "wayside_earth_shrine",
       "category": "building",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "WaysideEarthShrine3D"
       ],
@@ -204,12 +468,56 @@
       "mask_top_py": 170,
       "baseline_px": [
         [
-          1895,
-          355
+          1901.0,
+          293.9
         ],
         [
-          2065,
-          355
+          1914.1,
+          310.6
+        ],
+        [
+          1927.2,
+          339.8
+        ],
+        [
+          1940.2,
+          334.9
+        ],
+        [
+          1953.3,
+          333.6
+        ],
+        [
+          1966.4,
+          332.1
+        ],
+        [
+          1979.5,
+          337.6
+        ],
+        [
+          1992.6,
+          340.5
+        ],
+        [
+          2005.7,
+          339.6
+        ],
+        [
+          2018.8,
+          338.6
+        ],
+        [
+          2031.8,
+          339.5
+        ],
+        [
+          2044.9,
+          337.4
+        ],
+        [
+          2058.0,
+          342.6
         ]
       ]
     },
@@ -221,7 +529,7 @@
         "NorthExitSignpost3D"
       ],
       "mask": "masks/north_exit_signpost.png",
-      "mask_top_py": 359,
+      "mask_top_py": 358,
       "baseline_px": [
         [
           2141.5,
@@ -236,7 +544,7 @@
     {
       "id": "ancient_camphor_tree",
       "category": "tree",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "AncientCamphorTree3D"
       ],
@@ -256,7 +564,7 @@
     {
       "id": "east_willow_tree",
       "category": "tree",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "EastWillowTree3D"
       ],
@@ -276,12 +584,13 @@
     {
       "id": "canal_willow_tree",
       "category": "tree",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
-        "CanalWillowTree3D"
+        "CanalWillowTree3D",
+        "TownBamboo_6"
       ],
       "mask": "masks/canal_willow_tree.png",
-      "mask_top_py": 817,
+      "mask_top_py": 811,
       "baseline_px": [
         [
           1328.5,
@@ -296,20 +605,64 @@
     {
       "id": "yaolu_main_hall",
       "category": "building",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "YaoluMainHall3D"
       ],
       "mask": "masks/yaolu_main_hall.png",
-      "mask_top_py": 146,
+      "mask_top_py": 130,
       "baseline_px": [
         [
-          946.5,
-          642.5
+          962.0,
+          570.1
         ],
         [
-          1544,
-          642.5
+          1009.3,
+          570.1
+        ],
+        [
+          1056.7,
+          570.1
+        ],
+        [
+          1104.0,
+          595.8
+        ],
+        [
+          1151.3,
+          555.8
+        ],
+        [
+          1198.7,
+          545.6
+        ],
+        [
+          1246.0,
+          529.6
+        ],
+        [
+          1293.3,
+          517.1
+        ],
+        [
+          1340.7,
+          510.9
+        ],
+        [
+          1388.0,
+          494.7
+        ],
+        [
+          1435.3,
+          494.7
+        ],
+        [
+          1482.7,
+          494.7
+        ],
+        [
+          1530.0,
+          494.7
         ]
       ]
     },
@@ -318,10 +671,10 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@14"
+        "YaoluWall_0"
       ],
       "mask": "masks/yaolu_wall_0.png",
-      "mask_top_py": 442,
+      "mask_top_py": 441,
       "baseline_px": [
         [
           899.5,
@@ -338,10 +691,10 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@15"
+        "YaoluWall_1"
       ],
       "mask": "masks/yaolu_wall_1.png",
-      "mask_top_py": 508,
+      "mask_top_py": 506,
       "baseline_px": [
         [
           899.5,
@@ -378,10 +731,10 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@25"
+        "YaoluWall_2"
       ],
       "mask": "masks/yaolu_wall_2.png",
-      "mask_top_py": 651,
+      "mask_top_py": 646,
       "baseline_px": [
         [
           1178,
@@ -398,10 +751,10 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@26"
+        "YaoluWall_3"
       ],
       "mask": "masks/yaolu_wall_3.png",
-      "mask_top_py": 497,
+      "mask_top_py": 493,
       "baseline_px": [
         [
           1319,
@@ -418,10 +771,10 @@
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "@MeshInstance3D@27"
+        "YaoluWall_4"
       ],
       "mask": "masks/yaolu_wall_4.png",
-      "mask_top_py": 465,
+      "mask_top_py": 461,
       "baseline_px": [
         [
           1515.5,
@@ -456,12 +809,12 @@
     {
       "id": "town_bamboo_0",
       "category": "bamboo",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "TownBamboo_0"
       ],
       "mask": "masks/town_bamboo_0.png",
-      "mask_top_py": 133,
+      "mask_top_py": 131,
       "baseline_px": [
         [
           86.5,
@@ -476,12 +829,12 @@
     {
       "id": "town_bamboo_1",
       "category": "bamboo",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "TownBamboo_1"
       ],
       "mask": "masks/town_bamboo_1.png",
-      "mask_top_py": 914,
+      "mask_top_py": 898,
       "baseline_px": [
         [
           -7,
@@ -496,7 +849,7 @@
     {
       "id": "town_bamboo_2",
       "category": "bamboo",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "TownBamboo_2"
       ],
@@ -516,12 +869,12 @@
     {
       "id": "town_bamboo_3",
       "category": "bamboo",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "TownBamboo_3"
       ],
       "mask": "masks/town_bamboo_3.png",
-      "mask_top_py": 146,
+      "mask_top_py": 138,
       "baseline_px": [
         [
           1621,
@@ -536,12 +889,12 @@
     {
       "id": "town_bamboo_4",
       "category": "bamboo",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "TownBamboo_4"
       ],
       "mask": "masks/town_bamboo_4.png",
-      "mask_top_py": 598,
+      "mask_top_py": 592,
       "baseline_px": [
         [
           2084,
@@ -556,12 +909,12 @@
     {
       "id": "town_bamboo_5",
       "category": "bamboo",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "TownBamboo_5"
       ],
       "mask": "masks/town_bamboo_5.png",
-      "mask_top_py": 884,
+      "mask_top_py": 877,
       "baseline_px": [
         [
           2104.5,
@@ -576,12 +929,12 @@
     {
       "id": "town_bamboo_7",
       "category": "bamboo",
-      "proxy": "card",
+      "proxy": "mesh",
       "node_names": [
         "TownBamboo_7"
       ],
       "mask": "masks/town_bamboo_7.png",
-      "mask_top_py": 228,
+      "mask_top_py": 227,
       "baseline_px": [
         [
           699.5,
@@ -601,7 +954,7 @@
         "TownGardenRock1"
       ],
       "mask": "masks/town_garden_rock_1.png",
-      "mask_top_py": 1141,
+      "mask_top_py": 1105,
       "baseline_px": [
         [
           1132,
@@ -621,7 +974,7 @@
         "TownGardenRock2"
       ],
       "mask": "masks/town_garden_rock_2.png",
-      "mask_top_py": 553,
+      "mask_top_py": 550,
       "baseline_px": [
         [
           1682,
