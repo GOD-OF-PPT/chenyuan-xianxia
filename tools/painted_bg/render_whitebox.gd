@@ -382,6 +382,11 @@ void fragment() {
 	water_mat.roughness = 0.95
 	water_mat.metallic_specular = 0.0
 
+	var loam_mat := StandardMaterial3D.new()
+	loam_mat.albedo_color = Color(0.56, 0.50, 0.42)
+	loam_mat.roughness = 1.0
+	loam_mat.metallic_specular = 0.0
+
 	var vcol_mat := StandardMaterial3D.new()
 	vcol_mat.vertex_color_use_as_albedo = true
 	vcol_mat.albedo_color = Color.WHITE
@@ -416,6 +421,8 @@ void fragment() {
 					mi.material_override = fmat
 				elif top_nm.begins_with("TerrainBluestoneChunk"):
 					mi.material_override = terrain_mat
+				elif top_nm.begins_with("TrainingGroundPad"):
+					mi.material_override = loam_mat
 				elif top_nm.contains("Water"):
 					mi.material_override = water_mat
 				elif top_nm.begins_with("YaoluMainHall") or top_nm.begins_with("RuinedMountainTemple"):
@@ -474,6 +481,10 @@ func _classify_top_node(top_nm: String, wall_counter: int) -> Dictionary:
 		return {"object_id": oid, "category": "rockery", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.begins_with("YaoluHerbDryingRack"):
 		return {"object_id": "yaolu_herb_rack", "category": "prop", "proxy": "mesh", "is_occluder": true}
+	elif top_nm.begins_with("TrainingGroundPad"):
+		return {"object_id": "terrain_ground", "category": "ground", "proxy": "ground", "is_occluder": false}
+	elif top_nm.begins_with("TrainingGroundFence"):
+		return {"object_id": "training_ground_fence", "category": "wall", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.contains("Wall") or top_nm.begins_with("@MeshInstance3D") or top_nm.begins_with("MeshInstance3D"):
 		return {"object_id": "yaolu_wall_%d" % wall_counter, "category": "wall", "proxy": "mesh", "is_occluder": true}
 	return {"object_id": oid, "category": category, "proxy": proxy, "is_occluder": is_occ}

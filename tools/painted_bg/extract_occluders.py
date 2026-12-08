@@ -464,9 +464,10 @@ def main() -> int:
     merged_into_parent: dict[str, str] = {"town_bamboo_6": "canal_willow_tree"} if is_painted_tingyu else {}
     unpainted_props: set[str] = {"yaolu_herb_rack"} if is_painted_tingyu else set()
 
-    # Pass 1: Refine solid buildings & walls first (applying G2 walkable step/plinth subtraction)
+    # Pass 1: Refine solid buildings, walls, gatehouses & pavilions first (applying G2 walkable step/plinth subtraction)
     refined_cache: dict[str, np.ndarray] = {}
     baseline_cache: dict[str, list[list[float]]] = {}
+    solid_occluder_union = np.zeros((1400, 2400), dtype=np.uint8)
     for obj in legend.get("objects", []):
         oid = obj["object_id"]
         cat = obj.get("category", "")
@@ -477,12 +478,14 @@ def main() -> int:
         raw_m = raw_by_id[oid]
         if int((raw_m > 0).sum()) < 40:
             continue
-        if cat in {"building", "wall"}:
+        if cat in {"building", "wall", "gatehouse", "pavilion"}:
             ref_m = raw_m if args.skip_grabcut else np.maximum(refine_mask_grabcut(bgr_full, raw_m), raw_m)
             base_poly = obj.get("baseline_px", [[0, 0], [0, 0]])
-            ref_m, base_poly = subtract_walkable_steps_and_plinths(oid, cat, ref_m, raw_m, h_3d, z_px, base_poly)
+            if cat in {"building", "wall"}:
+                ref_m, base_poly = subtract_walkable_steps_and_plinths(oid, cat, ref_m, raw_m, h_3d, z_px, base_poly)
+                baseline_cache[oid] = base_poly
             refined_cache[oid] = ref_m
-            baseline_cache[oid] = base_poly
+            solid_occluder_union = np.maximum(solid_occluder_union, ref_m)
 
     # Map oid -> node_names for forwarding merged children (e.g. TownBamboo_6 -> canal_willow_tree)
     raw_node_names_by_id: dict[str, list[str]] = {
@@ -497,13 +500,6 @@ def main() -> int:
 
         if cat == "water":
             water_union = np.maximum(water_union, raw_mask)
-        if cat in {"tree", "bamboo"}:
-            ys_t, _ = np.where(raw_mask > 0)
-            if len(ys_t) > 0:
-                y_cut = int(ys_t.min() + 0.78 * (ys_t.max() - ys_t.min()))
-                canopy_part = raw_mask.copy()
-                canopy_part[y_cut:, :] = 0
-                canopy_union = np.maximum(canopy_union, canopy_part)
 
         if oid in merged_into_parent or oid in unpainted_props:
             stale_p = masks_dir / f"{oid}.png"
@@ -529,9 +525,13 @@ def main() -> int:
         if int((raw_mask > 0).sum()) < 40:
             continue
 
+        # H1: Trees & bamboo MUST use clean painted-mask `"card"` proxies (never perforated 3D foliage cutout cards),
+        # while solid structures retain `"mesh"` + G2 elevation subtraction.
         proxy_mode = obj.get("default_proxy", "card")
-        if (
-            cat in {"building", "pavilion", "gatehouse", "bridge", "wall", "tree", "bamboo", "rockery", "prop"}
+        if cat in {"tree", "bamboo"}:
+            proxy_mode = "card"
+        elif (
+            cat in {"building", "pavilion", "gatehouse", "bridge", "wall", "rockery", "prop"}
             and len(node_names) > 0
         ):
             proxy_mode = "mesh"
@@ -540,8 +540,40 @@ def main() -> int:
             final_mask = refined_cache[oid]
             use_baseline = baseline_cache.get(oid, obj.get("baseline_px", [[0, 0], [0, 0]]))
         else:
-            final_mask = raw_mask if args.skip_grabcut else np.maximum(refine_mask_grabcut(bgr_full, raw_mask), raw_mask)
+            raw_for_refine = raw_mask.copy()
+            if cat in {"tree", "bamboo"}:
+                # Close leaf-cutout pinholes from whitebox foliage alpha before GrabCut
+                k_botany_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+                closed_botany = cv2.morphologyEx(raw_for_refine, cv2.MORPH_CLOSE, k_botany_close)
+                contours_b, hierarchy_b = cv2.findContours(closed_botany, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+                if hierarchy_b is not None:
+                    for c_idx, cnt_b in enumerate(contours_b):
+                        if hierarchy_b[0][c_idx][3] >= 0 and cv2.contourArea(cnt_b) <= 3600.0:
+                            cv2.drawContours(closed_botany, [cnt_b], -1, 255, -1)
+                raw_for_refine = closed_botany
+            final_mask = raw_for_refine if args.skip_grabcut else np.maximum(refine_mask_grabcut(bgr_full, raw_for_refine), raw_for_refine)
+            if cat in {"tree", "bamboo"}:
+                k_hole = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+                final_mask = cv2.morphologyEx(final_mask, cv2.MORPH_CLOSE, k_hole)
+                # Fill any remaining interior pinholes inside canopy/culm silhouettes
+                cnts_f, hier_f = cv2.findContours(final_mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+                if hier_f is not None:
+                    for c_idx, cnt_f in enumerate(cnts_f):
+                        if hier_f[0][c_idx][3] >= 0 and cv2.contourArea(cnt_f) <= 3600.0:
+                            cv2.drawContours(final_mask, [cnt_f], -1, 255, -1)
+                # Subtract adjacent solid building/wall/gatehouse/pavilion mask bleed outside foreground raw whitebox
+                final_mask[(solid_occluder_union > 127) & (raw_mask == 0)] = 0
             use_baseline = obj.get("baseline_px", [[0, 0], [0, 0]])
+
+        if cat in {"tree", "bamboo"}:
+            ys_t, _ = np.where(final_mask > 127)
+            if len(ys_t) > 0:
+                y_cut = int(ys_t.min() + 0.70 * (ys_t.max() - ys_t.min()))
+                canopy_part = final_mask.copy()
+                canopy_part[y_cut:, :] = 0
+                canopy_part[solid_occluder_union > 127] = 0
+                canopy_part[95:240, 615:825] = 0  # Keep NW training ground clear of foliage sway
+                canopy_union = np.maximum(canopy_union, canopy_part)
 
         mask_fn = f"{oid}.png"
         Image.fromarray(final_mask, mode="L").save(masks_dir / mask_fn, format="PNG", optimize=True)
