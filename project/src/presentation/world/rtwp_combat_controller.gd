@@ -63,7 +63,7 @@ const TRAINING_GROUND_RECT: Rect2 = Rect2(596.0, 92.0, 248.0, 164.0)
 var dummy_total_hits_received: int = 0
 var _in_training_ground_practice: bool = false
 var _pre_practice_snap: Dictionary = {}
-var _last_dummy_reset_slip_ms: int = -99999
+var _dummy_reset_slip_cd_sec: float = 0.0
 var _prev_ctrl_pos_for_follow: Vector2 = Vector2(-99999.0, -99999.0)
 
 
@@ -231,6 +231,7 @@ func reset_for_zone(p_ysort: Node2D, p_ground_vfx: CombatVfxOverlay, p_sky_vfx: 
 	dummy_total_hits_received = 0
 	_in_training_ground_practice = false
 	_pre_practice_snap.clear()
+	_dummy_reset_slip_cd_sec = 0.0
 	_prev_ctrl_pos_for_follow = Vector2(-99999.0, -99999.0)
 
 
@@ -1176,6 +1177,7 @@ func _step_global_timers(dt: float) -> void:
 		out_of_combat_sec = 0.0
 	else:
 		out_of_combat_sec += dt
+	_dummy_reset_slip_cd_sec = maxf(0.0, _dummy_reset_slip_cd_sec - dt)
 
 	var in_tg: bool = _is_ctrl_in_training_ground()
 	if in_tg and not _in_training_ground_practice:
@@ -1743,11 +1745,9 @@ func _reset_training_dummy(eu: Dictionary, ea: BattleActor, emit_slip: bool) -> 
 	ea.mother_seal_element = ""
 	eu["dummy_damaged"] = false
 	eu["dummy_idle_reset_sec"] = 0.0
-	if emit_slip:
-		var now_ms: int = Time.get_ticks_msec()
-		if now_ms - _last_dummy_reset_slip_ms >= 4000:
-			_last_dummy_reset_slip_ms = now_ms
-			NotifyHub.push_explore_slip(DataDB.loc("NOTIFY_DUMMY_RESET_TITLE"), DataDB.loc("NOTIFY_DUMMY_RESET_DESC"), "explore")
+	if emit_slip and _dummy_reset_slip_cd_sec <= 0.0:
+		_dummy_reset_slip_cd_sec = 3.0
+		NotifyHub.push_explore_slip(DataDB.loc("NOTIFY_DUMMY_RESET_TITLE"), DataDB.loc("NOTIFY_DUMMY_RESET_DESC"), "explore")
 
 
 func _step_enemy_units(dt: float, zone_bounds: Rect2) -> void:
