@@ -1,0 +1,111 @@
+{
+  "zone_id": "qinglan_pass",
+  "build_sha": "9f77a86",
+  "gates_build_sha": "9f77a86",
+  "generated_at_utc": "2026-12-08T14:35:01Z",
+  "source_files": {
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_01_nw_camphor_rescue_legacy.png": "d5a5fa122400454cf98812a504d48d83c5961af742107225fa0799783f6071fa",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_01_nw_camphor_rescue_painted.png": "4f1f31b18955177a4e7e188f8ac4948f9bc93102324f835492d83676f14c19fa",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_02_west_bridge_los_combat_legacy.png": "a623d489c7034c341ca7bfcd2f2653786e92e7bbf913916611aa925a07998028",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_02_west_bridge_los_combat_painted.png": "6a3788dd9080a6b302e14833b55eafa93d1d9c539a77e3ff423e99a13b039233",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_03_east_bridge_waterfall_vista_legacy.png": "ce14ae535d2ee0d7be74a3ef76e13603ee7e94e5d350a30648f9d1511de3a4d8",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_03_east_bridge_waterfall_vista_painted.png": "e0e7162a3503db7503e5a5b46166ee575c232f3594e4e3d5a0d3c380fc9dbd3e",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_04_temple_courtyard_stele_legacy.png": "fb9b35494074ab09a0e048847c3cbec0adc36467addc52322014d060d34ee76c",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_04_temple_courtyard_stele_painted.png": "567cd4b1cc53f716aa4fab874b615f861a9ca3e856642d0355a7a97f087d0f2d",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_05_h1_camphor_silhouette_legacy.png": "89e3b30b696b67da3bc753161384a1f6d09488109a535ac218db5b3b95a4780f",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_05_h1_camphor_silhouette_painted.png": "b3b426930584296602c9e356b69fa3053402da5b788792b8314c19feb3770771",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_01_temple_party_stele_2x.png": "207901eed4b00bac56b07f92a01bba2f7125498e03352eed9713e808a4506982",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_02_h1_camphor_silhouette_2x.png": "42291a66e96509ce295b62fef3624435933608cd59a7c770926cd974268bbb1c",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_03_h1_bamboo_silhouette_2x.png": "d952bc82c8c72f53d2cbb759a7bb8dd6ae7d2d471b32721d0b5bf8a43961272a",
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_04_bridge_waterfall_2x.png": "dff705955fe01b58eab7350276d9cf88c2d191cb99988128cc77f2d347a9c5de",
+    "project/assets/painted_bg/qinglan_pass/backdrop.png": "47714b5cbdeb22b913b239b16d99132770290d3da1eb6f816f890f34e78bb799",
+    "project/data/painted_bg/qinglan_pass.json": "91a81eb23aedded06990d7247f79cea5b53983d1978fd557b04139e68172a393",
+    "assets_src/painted_bg/qinglan_pass/whitebox/color.png": "5054e28e7f1507f43857b3cb8a49f7e0ec405912f238ede219526efbfbe1688c"
+  },
+  "artifacts": {
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_01_nw_camphor_rescue_legacy.png": {
+      "sha256": "d5a5fa122400454cf98812a504d48d83c5961af742107225fa0799783f6071fa",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_01_nw_camphor_rescue_painted.png": {
+      "sha256": "4f1f31b18955177a4e7e188f8ac4948f9bc93102324f835492d83676f14c19fa",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_02_west_bridge_los_combat_legacy.png": {
+      "sha256": "a623d489c7034c341ca7bfcd2f2653786e92e7bbf913916611aa925a07998028",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_02_west_bridge_los_combat_painted.png": {
+      "sha256": "6a3788dd9080a6b302e14833b55eafa93d1d9c539a77e3ff423e99a13b039233",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_03_east_bridge_waterfall_vista_legacy.png": {
+      "sha256": "ce14ae535d2ee0d7be74a3ef76e13603ee7e94e5d350a30648f9d1511de3a4d8",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_03_east_bridge_waterfall_vista_painted.png": {
+      "sha256": "e0e7162a3503db7503e5a5b46166ee575c232f3594e4e3d5a0d3c380fc9dbd3e",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_04_temple_courtyard_stele_legacy.png": {
+      "sha256": "fb9b35494074ab09a0e048847c3cbec0adc36467addc52322014d060d34ee76c",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_04_temple_courtyard_stele_painted.png": {
+      "sha256": "567cd4b1cc53f716aa4fab874b615f861a9ca3e856642d0355a7a97f087d0f2d",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_05_h1_camphor_silhouette_legacy.png": {
+      "sha256": "89e3b30b696b67da3bc753161384a1f6d09488109a535ac218db5b3b95a4780f",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_05_h1_camphor_silhouette_painted.png": {
+      "sha256": "b3b426930584296602c9e356b69fa3053402da5b788792b8314c19feb3770771",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_01_temple_party_stele_2x.png": {
+      "sha256": "207901eed4b00bac56b07f92a01bba2f7125498e03352eed9713e808a4506982",
+      "width": 880,
+      "height": 540,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_02_h1_camphor_silhouette_2x.png": {
+      "sha256": "42291a66e96509ce295b62fef3624435933608cd59a7c770926cd974268bbb1c",
+      "width": 720,
+      "height": 480,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_03_h1_bamboo_silhouette_2x.png": {
+      "sha256": "d952bc82c8c72f53d2cbb759a7bb8dd6ae7d2d471b32721d0b5bf8a43961272a",
+      "width": 720,
+      "height": 480,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    },
+    "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_04_bridge_waterfall_2x.png": {
+      "sha256": "dff705955fe01b58eab7350276d9cf88c2d191cb99988128cc77f2d347a9c5de",
+      "width": 920,
+      "height": 600,
+      "generator": "verify_and_capture_qinglan_pass_r3.gd"
+    }
+  }
+}
