@@ -6,7 +6,7 @@
     "key_occluder_mean_edge_dist_px": 1.07,
     "key_occluder_p98_edge_dist_px": 6.4,
     "walkable_boundary_dev_px": 0.83,
-    "collision_2d_wall_vs_wb_px": 0.39,
+    "collision_2d_wall_vs_wb_px": 0.38,
     "collision_2d_wall_max_vs_wb_px": 12.0,
     "yaolu_gate_open_ok": true,
     "yaolu_gate_luma": 126.7,
