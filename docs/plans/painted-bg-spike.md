@@ -211,7 +211,7 @@ project/data/painted_bg/tingyu_town.json
 }
 ```
 
-导入设置：绘制图按无损方式导入，开启 mipmap，线性过滤。单个区域的包体增量 ≤ 6 MB，PR 中报告实测值。
+导入设置：绘制图按无损方式导入，开启 mipmap，线性过滤。单个区域的包体增量 ≤ 6 MB（双模式 `F9` 同包共存验证期 Web `.pck + .wasm` 总包上限按 `85 MiB` 单模式基线 + 每启用手绘区域 `6.0 MiB` 增量校验，无手绘区域时仍严格 `< 85 MiB`），PR 中报告实测值。
 
 ---
 
@@ -245,7 +245,7 @@ project/data/painted_bg/tingyu_town.json
 | 墨线与接触/方向阴影可见 | 在手绘合成画面上采样角色外轮廓环带与脚下/`sun_dir` 投影区明度 | 存在深灰褐反向外壳描边像素；**阴影区与未遮蔽地面明度差 ≥ `8/255`** |
 | 接地 | 阶段 1 的鞋底高度误差闸门 | 不退化 |
 | 性能 | 在同一机位比较帧时间（软件 GL 仅作回归参考，硬件 GPU 与 WebGL 实测帧时间于 R4 单独记录，未测前标"未验证"） | 不比当前 `2613cc52` 差超过 10% |
-| 包体 | 导出后比较 pck 大小 | 单区域增量 ≤ 6 MB |
+| 包体 | 导出后比较 pck 与 Web 总包大小 | 单区域增量 ≤ 6 MB（双模式 `F9` 同包期 Web `.pck + .wasm < 85 + 6×启用区数 MiB`，无启用手绘区时严格 `< 85 MiB`） |
 | 回归、四分支合流 SHA 与防回退门禁（F3 / G1） | `python3 tools/run_all_checks.py`、`python3 tools/manifest_guard.py --check`、现有 E2E；`build_review_page.py` 自动执行 `git merge-base --is-ancestor` 校验四分支合流、禁止回退旧 5 检查点或自检闭环扫描数据（缺 `occlusion_8_checkpoints_gate`、`g2_yaolu_main_hall_steps_gate` 或 `occluder_ring_scan_gate.reference_mode != "legacy_3d_ab"` 即显示 `"E1/G1 未测"` 并报错阻断发布）且全部图片带 `_<sha7>` 后缀 | 全部通过 |
 
 ### 6.2 合规

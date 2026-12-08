@@ -208,9 +208,26 @@ def main() -> None:
     if not (wasm_p.is_file() and pck_p.is_file() and js_p.is_file()):
         raise RuntimeError("Missing builds/web/index.{wasm,pck,js}")
 
+    project_dir = Path(__file__).resolve().parents[2] / "project"
+    n_painted_zones = 0
+    painted_dir = project_dir / "data" / "painted_bg"
+    if painted_dir.is_dir():
+        for jpath in sorted(painted_dir.glob("*.json")):
+            try:
+                doc = json.loads(jpath.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if not isinstance(doc, dict) or not bool(doc.get("enabled", False)):
+                continue
+            backdrop_ref = str(doc.get("backdrop", ""))
+            if backdrop_ref.startswith("res://") and (project_dir / backdrop_ref[len("res://"):]).is_file():
+                n_painted_zones += 1
+    limit_mib = 85 + 6 * n_painted_zones
     total_web_bytes = wasm_p.stat().st_size + pck_p.stat().st_size + js_p.stat().st_size + (web_dir / "index.html").stat().st_size
-    if total_web_bytes >= 85 * 1024 * 1024:
-        raise RuntimeError(f"Web bundle {total_web_bytes} >= 85 MiB ceiling!")
+    if total_web_bytes >= limit_mib * 1024 * 1024:
+        raise RuntimeError(
+            f"Web bundle {total_web_bytes} >= {limit_mib} MiB ceiling (active_painted_zones={n_painted_zones})!"
+        )
 
     chunks_dir = gh_dir / "chunks"
     if chunks_dir.exists():
