@@ -564,7 +564,7 @@ void fragment() {
 		if not top_n3.visible:
 			continue
 		var cls: Dictionary = _classify_top_node(top_n3.name, wall_idx)
-		if str(cls["category"]) == "wall":
+		if str(cls["object_id"]).begins_with("yaolu_wall_"):
 			wall_idx += 1
 		var oid: String = str(cls["object_id"])
 		if not grouped.has(oid):
