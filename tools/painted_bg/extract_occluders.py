@@ -472,6 +472,66 @@ def clamp_int(v: int, lo: int, hi: int) -> int:
     return max(lo, min(hi, v))
 
 
+def precompute_card_mask_bounds_and_segbots(
+    mask_u8: np.ndarray,
+    fallback_top_py: int,
+    size_x: float = 2400.0,
+    smooth_gable: bool = False,
+) -> tuple[list[float], list[float]]:
+    """Precompute exact runtime mask_bounds_px & 25-sample seg_bots offline so PaintedBackdrop3D skips GPU readback."""
+    h, w = mask_u8.shape
+    sub = mask_u8[0:h:2, 0:w:2] > 89
+    ys, xs = np.where(sub)
+    if len(xs) == 0:
+        return [0.0, max(0.0, float(fallback_top_py)), 0.0, 0.0], [-1.0] * 25
+    min_x = int(xs.min()) * 2
+    max_x = int(xs.max()) * 2
+    min_y = int(ys.min()) * 2
+    max_y = int(ys.max()) * 2
+    top_py = float(fallback_top_py) if fallback_top_py >= 0 else float(min_y)
+    bounds = [float(min_x), min(top_py, float(min_y)), float(max_x + 2), float(max_y + 2)]
+
+    mx0 = max(0.0, bounds[0] - 3.0)
+    mx1 = min(size_x, bounds[2] + 3.0)
+    segs = 24
+    out = [-1.0] * (segs + 1)
+    for i in range(segs + 1):
+        cx = mx0 + (mx1 - mx0) * (float(i) / float(segs))
+        x0 = clamp_int(int(math.floor(cx - 7.0)), 0, w - 1)
+        x1 = clamp_int(int(math.ceil(cx + 7.0)), 0, w - 1)
+        bot_y = -1
+        for x in range(x0, x1 + 1, 2):
+            col = mask_u8[h - 1 : 0 : -2, x]
+            hits = np.where(col > 122)[0]
+            if len(hits) > 0:
+                y_hit = (h - 1) - int(hits[0]) * 2
+                if y_hit > bot_y:
+                    bot_y = y_hit
+        if bot_y >= 0:
+            out[i] = float(bot_y)
+    last_v = -1.0
+    for i in range(segs + 1):
+        if out[i] > 0.0:
+            last_v = out[i]
+        elif last_v > 0.0:
+            out[i] = last_v
+    last_v = -1.0
+    for i in range(segs, -1, -1):
+        if out[i] > 0.0:
+            last_v = out[i]
+        elif last_v > 0.0:
+            out[i] = last_v
+    if smooth_gable and segs >= 4:
+        mid_i = segs // 2
+        for il in range(mid_i - 1, -1, -1):
+            if out[il + 1] - out[il] > 36.0:
+                out[il] = out[il + 1]
+        for ir in range(mid_i + 1, segs + 1):
+            if out[ir - 1] - out[ir] > 36.0:
+                out[ir] = out[ir - 1]
+    return bounds, out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Extract occluder, interactable & overlay masks + zone JSON config")
     ap.add_argument("--backdrop", required=True, help="Path to 2400x1400 backdrop PNG")
@@ -656,6 +716,10 @@ def main() -> int:
             "mask_top_py": mask_top_py,
             "baseline_px": use_baseline,
         }
+        if proxy_mode == "card" or cat in ("tree", "bamboo", "painted_interactable"):
+            mb_c, sb_c = precompute_card_mask_bounds_and_segbots(final_mask, mask_top_py, 2400.0, cat == "building")
+            entry["mask_bounds_px"] = mb_c
+            entry["mask_seg_bots_24"] = sb_c
         occluders_json.append(entry)
 
     interactables_json: list[dict[str, Any]] = []
@@ -697,6 +761,7 @@ def main() -> int:
             if bool(ispec.get("is_card_occluder", False)):
                 ys_i, _ = np.where(imask > 127)
                 top_py_i = int(ys_i.min()) if len(ys_i) > 0 else int(ispec["bbox_px"][1])
+                mb_i, sb_i = precompute_card_mask_bounds_and_segbots(imask, top_py_i, 2400.0, False)
                 occluders_json.append(
                     {
                         "id": f"painted_{iid}",
@@ -706,6 +771,8 @@ def main() -> int:
                         "mask": f"{args.masks_rel_prefix}{imask_fn}",
                         "mask_top_py": top_py_i,
                         "baseline_px": ispec["baseline_px"],
+                        "mask_bounds_px": mb_i,
+                        "mask_seg_bots_24": sb_i,
                     }
                 )
 
