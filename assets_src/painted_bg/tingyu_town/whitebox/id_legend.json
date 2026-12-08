@@ -34,13 +34,14 @@
         "TerrainBluestoneChunk_0_1",
         "TerrainBluestoneChunk_1_1",
         "TerrainBluestoneChunk_2_1",
-        "TerrainBluestoneChunk_3_1"
+        "TerrainBluestoneChunk_3_1",
+        "TrainingGroundPad3D"
       ],
       "object_id": "terrain_ground",
       "world_aabb": {
         "max": [
           40.645,
-          0.055,
+          0.061,
           42.743
         ],
         "min": [
@@ -49,7 +50,7 @@
           -3.374
         ]
       },
-      "pixel_count": 1612132,
+      "pixel_count": 1618983,
       "bbox_px": [
         0,
         0,
@@ -291,11 +292,11 @@
     {
       "baseline_px": [
         [
-          257,
+          269.5,
           473.5
         ],
         [
-          619,
+          606.5,
           473.5
         ]
       ],
@@ -315,34 +316,34 @@
       "object_id": "folk_house_nw_1",
       "world_aabb": {
         "max": [
-          9.98,
-          5.695,
+          9.786,
+          5.386,
           13.312
         ],
         "min": [
-          4.149,
+          4.343,
           0,
-          8.639
+          8.693
         ]
       },
-      "pixel_count": 98295,
+      "pixel_count": 92581,
       "bbox_px": [
-        264,
-        95,
-        611,
-        469
+        269,
+        100,
+        606,
+        470
       ],
-      "mask_top_py": 95
+      "mask_top_py": 100
     },
     {
       "baseline_px": [
         [
-          162,
-          773.5
+          76,
+          775.5
         ],
         [
-          489,
-          773.5
+          383,
+          775.5
         ]
       ],
       "category": "building",
@@ -361,24 +362,70 @@
       "object_id": "folk_house_west_mid",
       "world_aabb": {
         "max": [
-          7.886,
+          6.175,
           4.463,
-          21.758
+          21.809
         ],
         "min": [
-          2.616,
+          1.227,
           0,
-          17.47
+          17.477
         ]
       },
-      "pixel_count": 79596,
+      "pixel_count": 75475,
       "bbox_px": [
-        166,
+        78,
         447,
-        484,
-        771
+        378,
+        770
       ],
       "mask_top_py": 447
+    },
+    {
+      "baseline_px": [
+        [
+          618.5,
+          207
+        ],
+        [
+          821.5,
+          207
+        ]
+      ],
+      "category": "wall",
+      "default_proxy": "mesh",
+      "id_hex": "#bcaf97",
+      "id_index": 9,
+      "id_rgb": [
+        188,
+        175,
+        151
+      ],
+      "is_occluder": true,
+      "node_names": [
+        "TrainingGroundFence3D"
+      ],
+      "object_id": "training_ground_fence",
+      "world_aabb": {
+        "max": [
+          13.251,
+          0.981,
+          5.827
+        ],
+        "min": [
+          9.975,
+          -0.052,
+          2.947
+        ]
+      },
+      "pixel_count": 6033,
+      "bbox_px": [
+        618,
+        58,
+        821,
+        204
+      ],
+      "mask_top_py": 58
     },
     {
       "baseline_px": [
@@ -393,12 +440,12 @@
       ],
       "category": "building",
       "default_proxy": "card",
-      "id_hex": "#bcaf97",
-      "id_index": 9,
+      "id_hex": "#044b63",
+      "id_index": 10,
       "id_rgb": [
-        188,
-        175,
-        151
+        4,
+        75,
+        99
       ],
       "is_occluder": true,
       "node_names": [
@@ -429,22 +476,22 @@
     {
       "baseline_px": [
         [
-          424.5,
+          439.5,
           1271
         ],
         [
-          751.5,
+          736.5,
           1271
         ]
       ],
       "category": "building",
       "default_proxy": "card",
-      "id_hex": "#044b63",
-      "id_index": 10,
+      "id_hex": "#53e22e",
+      "id_index": 11,
       "id_rgb": [
-        4,
-        75,
-        99
+        83,
+        226,
+        46
       ],
       "is_occluder": true,
       "node_names": [
@@ -453,21 +500,21 @@
       "object_id": "folk_house_sw_2",
       "world_aabb": {
         "max": [
-          12.121,
+          11.88,
           5.34,
           35.736
         ],
         "min": [
-          6.847,
+          7.087,
           0,
-          31.048
+          31.146
         ]
       },
-      "pixel_count": 87579,
+      "pixel_count": 85658,
       "bbox_px": [
-        431,
+        440,
         893,
-        744,
+        735,
         1266
       ],
       "mask_top_py": 893
@@ -485,12 +532,12 @@
       ],
       "category": "building",
       "default_proxy": "card",
-      "id_hex": "#53e22e",
-      "id_index": 11,
+      "id_hex": "#9c7ef6",
+      "id_index": 12,
       "id_rgb": [
-        83,
-        226,
-        46
+        156,
+        126,
+        246
       ],
       "is_occluder": true,
       "node_names": [
@@ -521,7 +568,7 @@
     {
       "baseline_px": [
         [
-          1688,
+          1700.5,
           1269
         ],
         [
@@ -531,12 +578,12 @@
       ],
       "category": "building",
       "default_proxy": "card",
-      "id_hex": "#9c7ef6",
-      "id_index": 12,
+      "id_hex": "#e517c2",
+      "id_index": 13,
       "id_rgb": [
-        156,
-        126,
-        246
+        229,
+        23,
+        194
       ],
       "is_occluder": true,
       "node_names": [
@@ -546,23 +593,23 @@
       "world_aabb": {
         "max": [
           34.237,
-          5.026,
+          4.724,
           35.689
         ],
         "min": [
-          27.229,
+          27.425,
           0,
-          30.067
+          30.138
         ]
       },
-      "pixel_count": 105250,
+      "pixel_count": 99876,
       "bbox_px": [
-        1695,
-        897,
+        1701,
+        899,
         2117,
         1257
       ],
-      "mask_top_py": 897
+      "mask_top_py": 899
     },
     {
       "baseline_px": [
@@ -577,12 +624,12 @@
       ],
       "category": "pavilion",
       "default_proxy": "mesh",
-      "id_hex": "#e517c2",
-      "id_index": 13,
+      "id_hex": "#32b18e",
+      "id_index": 14,
       "id_rgb": [
-        229,
-        23,
-        194
+        50,
+        177,
+        142
       ],
       "is_occluder": true,
       "node_names": [
@@ -601,7 +648,7 @@
           15.099
         ]
       },
-      "pixel_count": 66098,
+      "pixel_count": 70092,
       "bbox_px": [
         417,
         407,
@@ -623,12 +670,12 @@
       ],
       "category": "building",
       "default_proxy": "card",
-      "id_hex": "#32b18e",
-      "id_index": 14,
+      "id_hex": "#7c4d5a",
+      "id_index": 15,
       "id_rgb": [
-        50,
-        177,
-        142
+        124,
+        77,
+        90
       ],
       "is_occluder": true,
       "node_names": [
@@ -669,12 +716,12 @@
       ],
       "category": "prop",
       "default_proxy": "mesh",
-      "id_hex": "#7c4d5a",
-      "id_index": 15,
+      "id_hex": "#c5e424",
+      "id_index": 16,
       "id_rgb": [
-        124,
-        77,
-        90
+        197,
+        228,
+        36
       ],
       "is_occluder": true,
       "node_names": [
@@ -715,12 +762,12 @@
       ],
       "category": "tree",
       "default_proxy": "card",
-      "id_hex": "#c5e424",
-      "id_index": 16,
+      "id_hex": "#0f80ed",
+      "id_index": 17,
       "id_rgb": [
-        197,
-        228,
-        36
+        15,
+        128,
+        237
       ],
       "is_occluder": true,
       "node_names": [
@@ -761,12 +808,12 @@
       ],
       "category": "tree",
       "default_proxy": "card",
-      "id_hex": "#0f80ed",
-      "id_index": 17,
+      "id_hex": "#5c19b9",
+      "id_index": 18,
       "id_rgb": [
-        15,
-        128,
-        237
+        92,
+        25,
+        185
       ],
       "is_occluder": true,
       "node_names": [
@@ -807,12 +854,12 @@
       ],
       "category": "tree",
       "default_proxy": "card",
-      "id_hex": "#5c19b9",
-      "id_index": 18,
+      "id_hex": "#a5b385",
+      "id_index": 19,
       "id_rgb": [
-        92,
-        25,
-        185
+        165,
+        179,
+        133
       ],
       "is_occluder": true,
       "node_names": [
@@ -853,12 +900,12 @@
       ],
       "category": "building",
       "default_proxy": "card",
-      "id_hex": "#a5b385",
-      "id_index": 19,
+      "id_hex": "#ee4f51",
+      "id_index": 20,
       "id_rgb": [
-        165,
-        179,
-        133
+        238,
+        79,
+        81
       ],
       "is_occluder": true,
       "node_names": [
@@ -899,18 +946,18 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#ee4f51",
-      "id_index": 20,
+      "id_hex": "#3ce61a",
+      "id_index": 21,
       "id_rgb": [
-        238,
-        79,
-        81
+        60,
+        230,
+        26
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@14"
+        "YaoluWall_0"
       ],
-      "object_id": "yaolu_wall_0",
+      "object_id": "yaolu_wall_1",
       "world_aabb": {
         "max": [
           18.3,
@@ -923,7 +970,7 @@
           14.283
         ]
       },
-      "pixel_count": 8859,
+      "pixel_count": 8873,
       "bbox_px": [
         902,
         441,
@@ -945,18 +992,18 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#3ce61a",
-      "id_index": 21,
+      "id_hex": "#8582e4",
+      "id_index": 22,
       "id_rgb": [
-        60,
-        230,
-        26
+        133,
+        130,
+        228
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@15"
+        "YaoluWall_1"
       ],
-      "object_id": "yaolu_wall_1",
+      "object_id": "yaolu_wall_2",
       "world_aabb": {
         "max": [
           17.654,
@@ -969,7 +1016,7 @@
           17.151
         ]
       },
-      "pixel_count": 18978,
+      "pixel_count": 18964,
       "bbox_px": [
         900,
         506,
@@ -991,12 +1038,12 @@
       ],
       "category": "gatehouse",
       "default_proxy": "mesh",
-      "id_hex": "#8582e4",
-      "id_index": 22,
+      "id_hex": "#ce1cb0",
+      "id_index": 23,
       "id_rgb": [
-        133,
-        130,
-        228
+        206,
+        28,
+        176
       ],
       "is_occluder": true,
       "node_names": [
@@ -1037,18 +1084,18 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#ce1cb0",
-      "id_index": 23,
+      "id_hex": "#19b57c",
+      "id_index": 24,
       "id_rgb": [
-        206,
-        28,
-        176
+        25,
+        181,
+        124
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@25"
+        "YaoluWall_2"
       ],
-      "object_id": "yaolu_wall_2",
+      "object_id": "yaolu_wall_3",
       "world_aabb": {
         "max": [
           21.807,
@@ -1083,18 +1130,18 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#19b57c",
-      "id_index": 24,
+      "id_hex": "#655148",
+      "id_index": 25,
       "id_rgb": [
-        25,
-        181,
-        124
+        101,
+        81,
+        72
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@26"
+        "YaoluWall_3"
       ],
-      "object_id": "yaolu_wall_3",
+      "object_id": "yaolu_wall_4",
       "world_aabb": {
         "max": [
           28.368,
@@ -1107,7 +1154,7 @@
           16.789
         ]
       },
-      "pixel_count": 48597,
+      "pixel_count": 48601,
       "bbox_px": [
         1329,
         493,
@@ -1129,18 +1176,18 @@
       ],
       "category": "wall",
       "default_proxy": "mesh",
-      "id_hex": "#655148",
-      "id_index": 25,
+      "id_hex": "#aee810",
+      "id_index": 26,
       "id_rgb": [
-        101,
-        81,
-        72
+        174,
+        232,
+        16
       ],
       "is_occluder": true,
       "node_names": [
-        "@MeshInstance3D@27"
+        "YaoluWall_4"
       ],
-      "object_id": "yaolu_wall_4",
+      "object_id": "yaolu_wall_5",
       "world_aabb": {
         "max": [
           28.365,
@@ -1153,7 +1200,7 @@
           13.778
         ]
       },
-      "pixel_count": 8162,
+      "pixel_count": 8158,
       "bbox_px": [
         1537,
         461,
@@ -1175,12 +1222,12 @@
       ],
       "category": "pavilion",
       "default_proxy": "mesh",
-      "id_hex": "#aee810",
-      "id_index": 26,
+      "id_hex": "#f784db",
+      "id_index": 27,
       "id_rgb": [
-        174,
-        232,
-        16
+        247,
+        132,
+        219
       ],
       "is_occluder": true,
       "node_names": [
@@ -1221,12 +1268,12 @@
       ],
       "category": "prop",
       "default_proxy": "mesh",
-      "id_hex": "#f784db",
-      "id_index": 27,
+      "id_hex": "#451ea7",
+      "id_index": 28,
       "id_rgb": [
-        247,
-        132,
-        219
+        69,
+        30,
+        167
       ],
       "is_occluder": true,
       "node_names": [
@@ -1267,12 +1314,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#451ea7",
-      "id_index": 28,
+      "id_hex": "#8eb773",
+      "id_index": 29,
       "id_rgb": [
-        69,
-        30,
-        167
+        142,
+        183,
+        115
       ],
       "is_occluder": true,
       "node_names": [
@@ -1313,12 +1360,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#8eb773",
-      "id_index": 29,
+      "id_hex": "#d7533f",
+      "id_index": 30,
       "id_rgb": [
-        142,
-        183,
-        115
+        215,
+        83,
+        63
       ],
       "is_occluder": true,
       "node_names": [
@@ -1359,12 +1406,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#d7533f",
-      "id_index": 30,
+      "id_hex": "#23ea05",
+      "id_index": 31,
       "id_rgb": [
-        215,
-        83,
-        63
+        35,
+        234,
+        5
       ],
       "is_occluder": true,
       "node_names": [
@@ -1405,12 +1452,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#23ea05",
-      "id_index": 31,
+      "id_hex": "#6e86d2",
+      "id_index": 32,
       "id_rgb": [
-        35,
-        234,
-        5
+        110,
+        134,
+        210
       ],
       "is_occluder": true,
       "node_names": [
@@ -1451,12 +1498,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#6e86d2",
-      "id_index": 32,
+      "id_hex": "#b7209e",
+      "id_index": 33,
       "id_rgb": [
-        110,
-        134,
-        210
+        183,
+        32,
+        158
       ],
       "is_occluder": true,
       "node_names": [
@@ -1497,12 +1544,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#b7209e",
-      "id_index": 33,
+      "id_hex": "#00b96a",
+      "id_index": 34,
       "id_rgb": [
-        183,
-        32,
-        158
+        0,
+        185,
+        106
       ],
       "is_occluder": true,
       "node_names": [
@@ -1521,7 +1568,7 @@
           29.543
         ]
       },
-      "pixel_count": 30891,
+      "pixel_count": 31143,
       "bbox_px": [
         2025,
         877,
@@ -1543,12 +1590,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#00b96a",
-      "id_index": 34,
+      "id_hex": "#4e5535",
+      "id_index": 35,
       "id_rgb": [
-        0,
-        185,
-        106
+        78,
+        85,
+        53
       ],
       "is_occluder": true,
       "node_names": [
@@ -1589,12 +1636,12 @@
       ],
       "category": "bamboo",
       "default_proxy": "card",
-      "id_hex": "#4e5535",
-      "id_index": 35,
+      "id_hex": "#97ecfd",
+      "id_index": 36,
       "id_rgb": [
-        78,
-        85,
-        53
+        151,
+        236,
+        253
       ],
       "is_occluder": true,
       "node_names": [
@@ -1635,12 +1682,12 @@
       ],
       "category": "rockery",
       "default_proxy": "mesh",
-      "id_hex": "#97ecfd",
-      "id_index": 36,
+      "id_hex": "#e088c9",
+      "id_index": 37,
       "id_rgb": [
-        151,
-        236,
-        253
+        224,
+        136,
+        201
       ],
       "is_occluder": true,
       "node_names": [
@@ -1681,12 +1728,12 @@
       ],
       "category": "rockery",
       "default_proxy": "mesh",
-      "id_hex": "#e088c9",
-      "id_index": 37,
+      "id_hex": "#2d2295",
+      "id_index": 38,
       "id_rgb": [
-        224,
-        136,
-        201
+        45,
+        34,
+        149
       ],
       "is_occluder": true,
       "node_names": [
@@ -1727,12 +1774,12 @@
       ],
       "category": "rockery",
       "default_proxy": "mesh",
-      "id_hex": "#2d2295",
-      "id_index": 38,
+      "id_hex": "#77bb61",
+      "id_index": 39,
       "id_rgb": [
-        45,
-        34,
-        149
+        119,
+        187,
+        97
       ],
       "is_occluder": true,
       "node_names": [
