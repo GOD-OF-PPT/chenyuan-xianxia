@@ -215,7 +215,7 @@ def stitch_multiband(
         id_i16 = id_img_rgb.astype(np.int16)
         wmask = np.zeros((canvas_h, canvas_w), dtype=np.uint8)
         for obj in legend_objects:
-            if obj.get("category") == "water":
+            if obj.get("category") == "water" and obj.get("object_id") != "pass_ravine_water":
                 tgt = np.array(obj["id_rgb"], dtype=np.int16)[None, None, :]
                 wmask |= np.where(np.max(np.abs(id_i16 - tgt), axis=2) <= 2, 255, 0).astype(np.uint8)
         if int((wmask > 0).sum()) > 500:
