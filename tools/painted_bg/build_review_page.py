@@ -183,6 +183,49 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
             raise RuntimeError(f"[build_review_page] ABORT: E1/F2 未测! Missing gates report file: {gp}")
         return ""
     gdoc = json.loads(gp.read_text(encoding="utf-8"))
+    if str(gdoc.get("zone_id", "")) == "qinglan_pass":
+        pm = gdoc.get("projection_math_gate", {})
+        oc = gdoc.get("occlusion_h1_g2_gate", {})
+        ab = gdoc.get("ab14_readability_gate", {})
+        gr = gdoc.get("grounding_and_idle_gate", {})
+        lv = gdoc.get("live_interactables_and_f9_gate", {})
+        pf = gdoc.get("performance_frame_time_gate", {})
+        ck_rows = ""
+        for ck in oc.get("checkpoints", []):
+            ck_rows += (
+                f"<tr><td><strong>{ck.get('id')}</strong> <span class=\"badge\">{'PASS' if ck.get('pass') else 'FAIL'}</span></td>"
+                f"<td><code>{ck.get('pos_px')}</code></td>"
+                f"<td>预期遮挡: <code>{ck.get('expect_occ')}</code> | 实测遮挡 <code>{ck.get('occ_px')} px</code> | 可见比 <code>{ck.get('visible_ratio')}</code> | H1 内部碎洞 <code>{ck.get('pinhole_px')} px</code></td></tr>"
+            )
+        ab_rows = ""
+        for anm, ad in (ab.get("actors", {}) or {}).items():
+            ab_rows += (
+                f"<tr><td><strong>{anm}</strong> <span class=\"badge\">{'PASS' if ad.get('pass') else 'FAIL'}</span></td>"
+                f"<td>躯干/地面亮度比 <code>{ad.get('torso_to_ground_ratio')}</code>（躯干 {ad.get('torso_luma_255')} / 地面 {ad.get('ground_luma_255')}）</td>"
+                f"<td>脚下局部光照采样 <code>{ad.get('local_light_mult')}</code>（门禁 [0.70, 1.30]）</td></tr>"
+            )
+        g_samples = ", ".join(
+            f"{s.get('spot')}: {s.get('err_m')}m" for s in (gr.get("samples", []) or [])
+        )
+        return f"""
+      <div id="gates-table" style="margin-top:18px;border:1px solid var(--border);border-radius:8px;padding:12px 14px;background:#171a19;">
+        <h3 style="margin:0 0 8px 0;font-size:15px;">青岚山道 R3 运行时技术门禁实测表（构建 SHA: <code>{build_sha}</code> · 全部门禁: <span class="badge">{'PASS' if gdoc.get('all_gates_pass') else 'FAIL'}</span>）</h3>
+        <div style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px;">
+          <div>• <strong>Gate 1 投影数学（含 -5.8m 断崖 G3）</strong>：<code>{'PASS' if pm.get('pass') else 'FAIL'}</code>（3 机位最差像素误差 <code>{pm.get('worst_mean_err_255')}/255</code> ≤2.5，边缘偏移 <code>{pm.get('worst_edge_shift_px')} px</code> ≤1.0）</div>
+          <div>• <strong>Gate 4 接地、双栈桥与 240 帧待机锁足</strong>：<code>{'PASS' if gr.get('pass') else 'FAIL'}</code>（240 帧脚部最大漂移 <code>{gr.get('idle_240f_max_drift_mm')} mm</code> ≤2.0 mm；采样：<code>{g_samples}</code>）</div>
+          <div>• <strong>Gate 5 活体 3D 交互与 F9 对称切换</strong>：<code>{'PASS' if lv.get('pass') else 'FAIL'}</code>（受瘴幼兽 3D 可见: <code>{lv.get('injured_beast_live_3d_visible')}</code> · 赤阳火芝 3D 可见: <code>{lv.get('herb_pass_1_live_3d_visible')}</code> · 引灵古碑手绘态隐藏旧 3D: <code>{lv.get('stele_3d_hidden_in_painted')}</code> · F9 对称还原: <code>{lv.get('f9_toggle_symmetric')}</code>）</div>
+          <div>• <strong>Gate 6 1080p 帧耗时性能</strong>：<code>{'PASS' if pf.get('pass') else 'FAIL'}</code>（手绘 <code>{pf.get('painted_ms')} ms</code> vs 旧版 <code>{pf.get('legacy_ms')} ms</code>，增幅 <code>{pf.get('delta_pct')}%</code> ≤+10%）</div>
+        </div>
+        <table style="margin-bottom:10px;">
+          <thead><tr><th>Gate 2 遮挡 / H1 树竹无碎洞 / G2 破庙台阶 / 古碑检查点</th><th>坐标 (px)</th><th>实测数值</th></tr></thead>
+          <tbody>{ck_rows}</tbody>
+        </table>
+        <table>
+          <thead><tr><th>Gate 3 AB-14 角色进画可读性</th><th>躯干/地面亮度比 (≥0.60)</th><th>脚下局部光照探针 ([0.70, 1.30])</th></tr></thead>
+          <tbody>{ab_rows}</tbody>
+        </table>
+      </div>"""
+
     cg = gdoc.get("character_readability_and_local_light_gate", {})
     ps = cg.get("party_street_integration", {})
     gc = cg.get("gu_courtyard_integration", {})
@@ -399,12 +442,13 @@ def build_page(
     is_r3_or_r4 = stage_label.strip().upper().startswith(("R3", "R4"))
     branch_ancestry_note = ""
     manifest_note = ""
-    if is_r3_or_r4 and not skip_ancestor_check:
+    if is_r3_or_r4:
         gp_rel_top = str(cfg.get("gates_report_path", ""))
-        b_shas = verify_four_branch_ancestry(build_sha, gp_rel_top)
-        branch_ancestry_note = " | 已验合流祖先: " + ", ".join(
-            f"{k.replace('codex/painted-bg-', '')}@{v}" for k, v in b_shas.items()
-        )
+        if not skip_ancestor_check:
+            b_shas = verify_four_branch_ancestry(build_sha, gp_rel_top)
+            branch_ancestry_note = " | 已验合流祖先: " + ", ".join(
+                f"{k.replace('codex/painted-bg-', '')}@{v}" for k, v in b_shas.items()
+            )
         gdoc_top: dict[str, Any] = {}
         if gp_rel_top and (REPO_ROOT / gp_rel_top).exists():
             gdoc_top = json.loads((REPO_ROOT / gp_rel_top).read_text(encoding="utf-8"))
@@ -529,10 +573,18 @@ def build_page(
                         <div class="hash">文件: <a href="{cu_url}" target="_blank" style="color:var(--accent);">{cu_fname}</a> | 构建 SHA: {build_sha} | SHA-256: {cu_sha}…</div>
                       </div>
                     </div>"""
-                cu_html = f'<h2 id="closeups" style="margin-top:18px;">2× / 1:1 局部放大与前后对照无损核验（H1 树竹 card 无碎洞 / H2 同批次清单 / 西北双屋修整 / 演武木人桩 / 静止 idle 锁地 / G1·G2·F4）</h2><div class="grid">{cu_cards}</div>'
+                cu_title = cfg.get(
+                    "closeups_section_title",
+                    "2× / 1:1 局部放大与前后对照无损核验（H1 树竹 card 无碎洞 / H2 同批次清单 / 西北双屋修整 / 演武木人桩 / 静止 idle 锁地 / G1·G2·F4）",
+                )
+                cu_html = f'<h2 id="closeups" style="margin-top:18px;">{cu_title}</h2><div class="grid">{cu_cards}</div>'
+            r3_sec_title = cfg.get(
+                "r3_section_title",
+                f"0. R3 游戏内 1080p 合成静帧并排核验（4 核心机位 + 2 边缘机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 合流构建 SHA <code>{build_sha}</code>）",
+            ).replace("{build_sha}", build_sha)
             r3_pairs_html = f"""
     <section id="r3-stills" class="panel">
-      <h2>0. R3 游戏内 1080p 合成静帧并排核验（4 核心机位 + 2 边缘机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 合流构建 SHA <code>{build_sha}</code>）</h2>
+      <h2>{r3_sec_title}</h2>
       {rows_html}
       {cu_html}
       {gates_tbl_html}

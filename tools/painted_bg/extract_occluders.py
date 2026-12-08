@@ -101,6 +101,32 @@ TINGYU_PAINTED_INTERACTABLES: list[dict[str, Any]] = [
     },
 ]
 
+# Zone 2 (qinglan_pass) lantern flicker spots (measured directly from backdrop_graded_r2.png)
+QINGLAN_PASS_FLICKER_SPOTS_PX: list[tuple[int, int, int, str]] = [
+    (844, 800, 30, "pass_lantern_west"),
+    (1540, 638, 30, "pass_lantern_east"),
+    (1667, 385, 34, "temple_lantern_1"),
+    (1822, 405, 32, "temple_lantern_2"),
+    (1946, 411, 32, "temple_lantern_3"),
+    (2103, 399, 34, "temple_lantern_4"),
+]
+
+# Zone 2 (qinglan_pass) permanent static interactable painted into backdrop (opaque lotus stele)
+QINGLAN_PASS_PAINTED_INTERACTABLES: list[dict[str, Any]] = [
+    {
+        "id": "stele_temple_courtyard",
+        "index": 1,
+        "center_px": [1695, 563],
+        "bbox_px": [1663, 508, 1728, 618],
+        "core_axes_px": [26, 48],
+        "is_card_occluder": True,
+        "baseline_px": [[1664, 614], [1728, 614]],
+        "diff_patch_before": "assets_src/painted_bg/qinglan_pass/gen/r2_patches/stele_patch_input.png",
+        "diff_patch_after": "assets_src/painted_bg/qinglan_pass/gen/r2_patches/stele_patch_v02.png",
+        "diff_patch_origin": [1480, 420],
+    },
+]
+
 
 def refine_mask_grabcut(
     bgr_full: np.ndarray,
@@ -164,6 +190,36 @@ def extract_painted_interactable_mask(bgr_full: np.ndarray, spec: dict[str, Any]
     """Extract clean silhouette mask of a painted static interactable inside its gameplay bbox."""
     h, w = bgr_full.shape[:2]
     bx0, by0, bx1, by1 = [int(v) for v in spec["bbox_px"]]
+    if spec.get("diff_patch_before") and spec.get("diff_patch_after"):
+        repo_root = Path(__file__).resolve().parents[2]
+        pb = repo_root / str(spec["diff_patch_before"])
+        pa = repo_root / str(spec["diff_patch_after"])
+        if pb.is_file() and pa.is_file():
+            ox, oy = [int(v) for v in spec.get("diff_patch_origin", [0, 0])]
+            arr_b = np.asarray(Image.open(pb).convert("RGB"), dtype=np.float32)
+            arr_a = np.asarray(Image.open(pa).convert("RGB"), dtype=np.float32)
+            lx0, ly0 = max(0, bx0 - ox), max(0, by0 - oy)
+            lx1, ly1 = min(arr_b.shape[1], bx1 - ox), min(arr_b.shape[0], by1 - oy)
+            sub_b = arr_b[ly0:ly1, lx0:lx1]
+            sub_a = arr_a[ly0:ly1, lx0:lx1]
+            d = np.linalg.norm(sub_b - sub_a, axis=2)
+            is_shadow = (sub_a[:, :, 1] > sub_a[:, :, 2] + 8) & (sub_a.mean(axis=2) < sub_b.mean(axis=2) - 8) & (d < 52)
+            fg = ((d > 26.0) & (~is_shadow)).astype(np.uint8) * 255
+            fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+            fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+            nl, labels, stats, _ = cv2.connectedComponentsWithStats(fg)
+            if nl > 1:
+                best = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+                fg = (labels == best).astype(np.uint8) * 255
+            cnts, hier = cv2.findContours(fg, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+            if hier is not None:
+                for ci, c in enumerate(cnts):
+                    if hier[0][ci][3] >= 0:
+                        cv2.drawContours(fg, [c], -1, 255, -1)
+            out = np.zeros((h, w), dtype=np.uint8)
+            out[oy + ly0 : oy + ly1, ox + lx0 : ox + lx1] = fg
+            return out
+
     cx, cy = [int(v) for v in spec["center_px"]]
     ax, ay = [int(v) for v in spec["core_axes_px"]]
 
@@ -278,6 +334,10 @@ def subtract_walkable_steps_and_plinths(
         wall_wb = (raw_wb_u8 > 127) & (h_3d >= 0.60) & (h_3d <= 2.35)
         low_wb = (raw_wb_u8 > 127) & (h_3d < 0.60)
         low_contact_max_h = 0.92
+    elif oid == "ruined_mountain_temple":
+        wall_wb = (raw_wb_u8 > 127) & (h_3d >= 0.56) & (h_3d <= 2.35)
+        low_wb = (raw_wb_u8 > 127) & (h_3d < 0.56)
+        low_contact_max_h = 0.90
 
     low_contact = (raw_wb_u8 > 127) & (h_3d <= low_contact_max_h)
     grounded_cols_x: list[int] = []
@@ -461,8 +521,14 @@ def main() -> int:
 
     # F1: On Tingyu Town's painted backdrop.png, whitebox `town_bamboo_6` was painted as the upper-east
     # bough of `canal_willow_tree` (zero ground bamboo culms), and `yaolu_herb_rack` was not painted.
+    # On Qinglan Pass's painted backdrop.png, `pass_temple_sword_mound` east of the temple was left open mossy grass.
+    is_painted_qinglan = (not args.skip_grabcut) and (zone_name == "qinglan_pass")
     merged_into_parent: dict[str, str] = {"town_bamboo_6": "canal_willow_tree"} if is_painted_tingyu else {}
-    unpainted_props: set[str] = {"yaolu_herb_rack"} if is_painted_tingyu else set()
+    unpainted_props: set[str] = (
+        {"yaolu_herb_rack"}
+        if is_painted_tingyu
+        else ({"pass_temple_sword_mound"} if is_painted_qinglan else set())
+    )
 
     # Pass 1: Refine solid buildings, walls, gatehouses & pavilions first (applying G2 walkable step/plinth subtraction)
     refined_cache: dict[str, np.ndarray] = {}
@@ -498,7 +564,7 @@ def main() -> int:
         cat = obj.get("category", "")
         raw_mask = raw_by_id[oid].copy()
 
-        if cat == "water":
+        if cat in {"water", "waterfall"}:
             water_union = np.maximum(water_union, raw_mask)
 
         if oid in merged_into_parent or oid in unpainted_props:
@@ -572,7 +638,8 @@ def main() -> int:
                 canopy_part = final_mask.copy()
                 canopy_part[y_cut:, :] = 0
                 canopy_part[solid_occluder_union > 127] = 0
-                canopy_part[95:240, 615:825] = 0  # Keep NW training ground clear of foliage sway
+                if zone_name == "tingyu_town":
+                    canopy_part[95:240, 615:825] = 0  # Keep NW training ground clear of foliage sway
                 canopy_union = np.maximum(canopy_union, canopy_part)
 
         mask_fn = f"{oid}.png"
@@ -593,11 +660,16 @@ def main() -> int:
 
     interactables_json: list[dict[str, Any]] = []
     interact_lut_rel = ""
-    if args.include_painted_interactables and legend.get("zone_id", "tingyu_town") == "tingyu_town":
+    zone_inter_specs = (
+        TINGYU_PAINTED_INTERACTABLES
+        if zone_name == "tingyu_town"
+        else (QINGLAN_PASS_PAINTED_INTERACTABLES if zone_name == "qinglan_pass" else [])
+    )
+    if args.include_painted_interactables and zone_inter_specs:
         lut_rgb = np.zeros((1400, 2400, 3), dtype=np.uint8)
         k_outer = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
         k_inner = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-        for ispec in TINGYU_PAINTED_INTERACTABLES:
+        for ispec in zone_inter_specs:
             iid = str(ispec["id"])
             idx_val = int(ispec["index"])
             imask = extract_painted_interactable_mask(bgr_full, ispec)
@@ -650,7 +722,8 @@ def main() -> int:
     flicker_mask = np.zeros((1400, 2400), dtype=np.float32)
     yy, xx = np.mgrid[0:1400, 0:2400]
     light_ids: list[str] = []
-    for lx, ly, rad, lid in TINGYU_FLICKER_SPOTS_PX:
+    flicker_spots = QINGLAN_PASS_FLICKER_SPOTS_PX if zone_name == "qinglan_pass" else TINGYU_FLICKER_SPOTS_PX
+    for lx, ly, rad, lid in flicker_spots:
         d2 = (xx - lx) ** 2 + (yy - ly) ** 2
         spot = np.exp(-d2 / (2.0 * (rad * 0.55) ** 2))
         flicker_mask = np.maximum(flicker_mask, spot)

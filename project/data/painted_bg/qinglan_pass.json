@@ -1,0 +1,615 @@
+{
+  "zone_id": "qinglan_pass",
+  "enabled": true,
+  "backdrop": "res://assets/painted_bg/qinglan_pass/backdrop.png",
+  "origin_px": [
+    0,
+    0
+  ],
+  "size_px": [
+    2400,
+    1400
+  ],
+  "light": {
+    "sun_dir": [
+      0.4557,
+      -0.7547,
+      0.4719
+    ],
+    "sun_color": [
+      1.0,
+      0.93,
+      0.8
+    ],
+    "ambient_color": [
+      0.38,
+      0.54,
+      0.68
+    ],
+    "shadow_tint": [
+      0.42,
+      0.47,
+      0.52
+    ]
+  },
+  "occluders": [
+    {
+      "id": "pass_plank_bridge_west",
+      "category": "bridge",
+      "proxy": "mesh",
+      "node_names": [
+        "PassPlankBridgeWest"
+      ],
+      "mask": "masks/pass_plank_bridge_west.png",
+      "mask_top_py": 676,
+      "baseline_px": [
+        [
+          822,
+          865
+        ],
+        [
+          1161.5,
+          865
+        ]
+      ]
+    },
+    {
+      "id": "pass_plank_bridge_east",
+      "category": "bridge",
+      "proxy": "mesh",
+      "node_names": [
+        "PassPlankBridgeEast"
+      ],
+      "mask": "masks/pass_plank_bridge_east.png",
+      "mask_top_py": 542,
+      "baseline_px": [
+        [
+          1239.5,
+          723
+        ],
+        [
+          1564,
+          723
+        ]
+      ]
+    },
+    {
+      "id": "pass_beast_camphor_tree",
+      "category": "tree",
+      "proxy": "card",
+      "node_names": [
+        "PassBeastCamphorTree3D"
+      ],
+      "mask": "masks/pass_beast_camphor_tree.png",
+      "mask_top_py": 77,
+      "baseline_px": [
+        [
+          472.5,
+          416
+        ],
+        [
+          590.5,
+          416
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_0",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_0"
+      ],
+      "mask": "masks/pass_bamboo_sea_0.png",
+      "mask_top_py": 525,
+      "baseline_px": [
+        [
+          146,
+          813.5
+        ],
+        [
+          264,
+          813.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_1",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_1"
+      ],
+      "mask": "masks/pass_bamboo_sea_1.png",
+      "mask_top_py": 501,
+      "baseline_px": [
+        [
+          361,
+          787.5
+        ],
+        [
+          479,
+          787.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_2",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_2"
+      ],
+      "mask": "masks/pass_bamboo_sea_2.png",
+      "mask_top_py": 257,
+      "baseline_px": [
+        [
+          547.5,
+          564.5
+        ],
+        [
+          665.5,
+          564.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_3",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_3"
+      ],
+      "mask": "masks/pass_bamboo_sea_3.png",
+      "mask_top_py": 319,
+      "baseline_px": [
+        [
+          825,
+          608
+        ],
+        [
+          943,
+          608
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_4",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_4"
+      ],
+      "mask": "masks/pass_bamboo_sea_4.png",
+      "mask_top_py": 588,
+      "baseline_px": [
+        [
+          1014,
+          876.5
+        ],
+        [
+          1132,
+          876.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_5",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_5"
+      ],
+      "mask": "masks/pass_bamboo_sea_5.png",
+      "mask_top_py": 639,
+      "baseline_px": [
+        [
+          1163.5,
+          929.5
+        ],
+        [
+          1281,
+          929.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_6",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_6"
+      ],
+      "mask": "masks/pass_bamboo_sea_6.png",
+      "mask_top_py": 204,
+      "baseline_px": [
+        [
+          1465.5,
+          497
+        ],
+        [
+          1583.5,
+          497
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_7",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_7"
+      ],
+      "mask": "masks/pass_bamboo_sea_7.png",
+      "mask_top_py": 180,
+      "baseline_px": [
+        [
+          2047.5,
+          485
+        ],
+        [
+          2165,
+          485
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_8",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_8"
+      ],
+      "mask": "masks/pass_bamboo_sea_8.png",
+      "mask_top_py": 851,
+      "baseline_px": [
+        [
+          272.5,
+          1127
+        ],
+        [
+          390,
+          1127
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_9",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_9"
+      ],
+      "mask": "masks/pass_bamboo_sea_9.png",
+      "mask_top_py": 822,
+      "baseline_px": [
+        [
+          667,
+          1077
+        ],
+        [
+          784.5,
+          1077
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_10",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_10"
+      ],
+      "mask": "masks/pass_bamboo_sea_10.png",
+      "mask_top_py": 237,
+      "baseline_px": [
+        [
+          1093.5,
+          523.5
+        ],
+        [
+          1211.5,
+          523.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_bamboo_sea_11",
+      "category": "bamboo",
+      "proxy": "card",
+      "node_names": [
+        "PassBambooSea_11"
+      ],
+      "mask": "masks/pass_bamboo_sea_11.png",
+      "mask_top_py": 166,
+      "baseline_px": [
+        [
+          1637.5,
+          462.5
+        ],
+        [
+          1755.5,
+          462.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_trail_lantern_west",
+      "category": "prop",
+      "proxy": "mesh",
+      "node_names": [
+        "PassTrailLanternWest"
+      ],
+      "mask": "masks/pass_trail_lantern_west.png",
+      "mask_top_py": 769,
+      "baseline_px": [
+        [
+          814.5,
+          881.5
+        ],
+        [
+          869.5,
+          881.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_trail_lantern_east",
+      "category": "prop",
+      "proxy": "mesh",
+      "node_names": [
+        "PassTrailLanternEast"
+      ],
+      "mask": "masks/pass_trail_lantern_east.png",
+      "mask_top_py": 596,
+      "baseline_px": [
+        [
+          1517.5,
+          708.5
+        ],
+        [
+          1572.5,
+          708.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_lo_s_cliff_rock_1",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "PassLoSCliffRock1"
+      ],
+      "mask": "masks/pass_lo_s_cliff_rock_1.png",
+      "mask_top_py": 568,
+      "baseline_px": [
+        [
+          586.5,
+          771.5
+        ],
+        [
+          886,
+          771.5
+        ]
+      ]
+    },
+    {
+      "id": "pass_lo_s_cliff_rock_2",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "PassLoSCliffRock2"
+      ],
+      "mask": "masks/pass_lo_s_cliff_rock_2.png",
+      "mask_top_py": 395,
+      "baseline_px": [
+        [
+          1120,
+          590
+        ],
+        [
+          1416,
+          590
+        ]
+      ]
+    },
+    {
+      "id": "pass_chasm_cliff_1",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "PassChasmCliff1"
+      ],
+      "mask": "masks/pass_chasm_cliff_1.png",
+      "mask_top_py": 858,
+      "baseline_px": [
+        [
+          1146.5,
+          1027
+        ],
+        [
+          1354.5,
+          1027
+        ]
+      ]
+    },
+    {
+      "id": "pass_chasm_cliff_2",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "PassChasmCliff2"
+      ],
+      "mask": "masks/pass_chasm_cliff_2.png",
+      "mask_top_py": 796,
+      "baseline_px": [
+        [
+          1460,
+          990
+        ],
+        [
+          1772,
+          990
+        ]
+      ]
+    },
+    {
+      "id": "pass_vista_sword_peak",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "PassVistaSwordPeak"
+      ],
+      "mask": "masks/pass_vista_sword_peak.png",
+      "mask_top_py": 960,
+      "baseline_px": [
+        [
+          1603.5,
+          1208.5
+        ],
+        [
+          2083,
+          1208.5
+        ]
+      ]
+    },
+    {
+      "id": "ruined_mountain_temple",
+      "category": "building",
+      "proxy": "mesh",
+      "node_names": [
+        "RuinedMountainTemple3D"
+      ],
+      "mask": "masks/ruined_mountain_temple.png",
+      "mask_top_py": 128,
+      "baseline_px": [
+        [
+          1632.0,
+          564.4
+        ],
+        [
+          1675.2,
+          564.4
+        ],
+        [
+          1718.3,
+          566.3
+        ],
+        [
+          1761.5,
+          567.9
+        ],
+        [
+          1804.7,
+          537.6
+        ],
+        [
+          1847.8,
+          539.7
+        ],
+        [
+          1891.0,
+          568.6
+        ],
+        [
+          1934.2,
+          542.5
+        ],
+        [
+          1977.3,
+          580.9
+        ],
+        [
+          2020.5,
+          576.9
+        ],
+        [
+          2063.7,
+          577.3
+        ],
+        [
+          2106.8,
+          579.8
+        ],
+        [
+          2150.0,
+          579.8
+        ]
+      ]
+    },
+    {
+      "id": "qinglan_pass_wall_0",
+      "category": "wall",
+      "proxy": "mesh",
+      "node_names": [
+        "@MeshInstance3D@17"
+      ],
+      "mask": "masks/qinglan_pass_wall_0.png",
+      "mask_top_py": 384,
+      "baseline_px": [
+        [
+          1592,
+          564
+        ],
+        [
+          1713,
+          564
+        ]
+      ]
+    },
+    {
+      "id": "painted_stele_temple_courtyard",
+      "category": "painted_interactable",
+      "proxy": "card",
+      "node_names": [],
+      "mask": "masks/interact_stele_temple_courtyard.png",
+      "mask_top_py": 508,
+      "baseline_px": [
+        [
+          1664,
+          614
+        ],
+        [
+          1728,
+          614
+        ]
+      ]
+    }
+  ],
+  "overlays": [
+    {
+      "type": "water",
+      "mask": "masks/canal_water.png"
+    },
+    {
+      "type": "flicker",
+      "mask": "masks/lanterns.png",
+      "light_ids": [
+        "pass_lantern_west",
+        "pass_lantern_east",
+        "temple_lantern_1",
+        "temple_lantern_2",
+        "temple_lantern_3",
+        "temple_lantern_4"
+      ]
+    },
+    {
+      "type": "sway",
+      "mask": "masks/canopy.png"
+    }
+  ],
+  "interact_lut": "masks/interact_id_lut.png",
+  "interactables": [
+    {
+      "id": "stele_temple_courtyard",
+      "index": 1,
+      "mask": "masks/interact_stele_temple_courtyard.png",
+      "bbox_px": [
+        1663,
+        508,
+        1728,
+        618
+      ]
+    }
+  ]
+}

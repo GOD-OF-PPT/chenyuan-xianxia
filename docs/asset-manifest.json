@@ -4362,6 +4362,316 @@
       "creation_method": "tools/build_v070_cinematic_textures.py (Multi-channel NumPy/SciPy heightfield/AO/TBN normal baking & PIL 2D vector curves) | Spec: 512x512 Layered Reed Thatch & Bamboo Binding Poles Albedo + Height",
       "generated_date": "2026-12-02",
       "license": "Original Procedural & Vector Multi-Channel Material Synthesis (CC0 / First-Party Commercial)"
+    },
+    {
+      "path": "assets_src/painted_bg/qinglan_pass/final_src/backdrop_graded_r2.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/final_src/backdrop_master.png",
+      "category": "painted_bg_source_master",
+      "dimensions": "2400x1400",
+      "sha256": "47714b5cbdeb22b913b239b16d99132770290d3da1eb6f816f890f34e78bb799",
+      "creation_method": "Gemini Image Generation (generate_image 4:3 context-padded 1120x840->960x840 x 6 tiles + opaque lotus stele patch, prompt prompts_v2.0_r2_tiles.md) + tools/painted_bg/stitch_and_grade.py + tools/build_step2_assets.py::apply_song_ming_lut(warmth=1.0, sat_scale=0.88)",
+      "generated_date": "2026-12-08",
+      "license": "AI-Assisted First-Party Original Asset (Owned Whitebox + R0 Approved Style Reference Only, Zero Third-Party Inputs, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/backdrop.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/final_src/backdrop_graded_r2.png",
+      "category": "painted_bg_runtime_backdrop",
+      "dimensions": "2400x1400",
+      "sha256": "47714b5cbdeb22b913b239b16d99132770290d3da1eb6f816f890f34e78bb799",
+      "creation_method": "Promoted from R2 approved assets_src/painted_bg/qinglan_pass/final_src/backdrop_graded_r2.png",
+      "generated_date": "2026-12-08",
+      "license": "AI-Assisted First-Party Original Asset (Owned Whitebox + R0 Approved Style Reference Only, Zero Third-Party Inputs, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/canal_water.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "42f77873256fae67d5aa09cd8b245e14308e71167ce230eb42544609a2bc4133",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/canopy.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "17c7a794cf224f700b62297cea06ae2c297341a8f9279ea35206881e239586e5",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/interact_id_lut.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "912f48c5597e9b5282f13e01e80588ecb95f65e104913eb83c8545cb0b3cfd83",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/interact_stele_temple_courtyard.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "614bb905de4a8223a77f82bfdd07976665c2443f806142cbee5cd7d1fda62020",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/lanterns.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "1fda57cfb7ba09fcc1b732035c7753582bb6282dbad4fc003203b471a3548b64",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_0.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "568c2344ed04602fbfe89c6aafa873ba96d0bf4fc98111d69108a6e1a0552c4d",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_1.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "bd4a333fbd49c41e4c3b6b3742174a58cf4f9ee2e8d1ffbb537cbacbf79641b0",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_10.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "44be74b0fef99baeb8c536ccb8d804667e7264d625db38012fc5f5194403a179",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_11.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "661d133f2a6332b8e62a2743dbf68d453a5b1107b671675f868eda8cb23fed56",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_2.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "7df7c5024ef471fbf9e1eb03f48e3b8323a5b0aa1ab9bb560b008b270e50728d",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_3.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "78d0344817ccc1c8b235f72bdf92f84ca0f7d3d351ee68acf2c748e543fefe3d",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_4.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "0c3c028c3a14e6e9707bd3a6d20d6b075a78c6671afaa7646da6d439a14d201f",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_5.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "365308e216227084d4bc0f9e46e08b551506d4463cfdf7d27046a98f397d5196",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_6.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "f5fee3afca4ebf9b5e742b19eeae819f7a57383d98da2153df1c703228fc0539",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_7.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "2911926679ac7801e4c9031c6c18e27c0b4de65e4ad833c896699a23f522c874",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_8.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "bb8dc9d880ed234507c10f42f79a6b5dd24addc9827774f3bc274cb06e27cd3c",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_bamboo_sea_9.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "935d242d3c8f937d0a51bcc7a7ab995c4b539b83723f465c40c728cf564271c0",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_beast_camphor_tree.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "8e6543fb19637f9aefadaad4db494e9f0f162c2637e24e76d5b740fb69099c14",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_chasm_cliff_1.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "3803a175445d10f4d173cc32814bacc3d3028034d132de3c7640fce0d605d9e7",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_chasm_cliff_2.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "fffe1b79740233a2dd25a59c57520400e470c33cb093afc8ced00500356a9eac",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_lo_s_cliff_rock_1.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "49d7736a6a60cc3ef50ada31440e9ab281187f4a12f36dc0c7c5260f1bf9ebfc",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_lo_s_cliff_rock_2.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "64b34076d8d0663bc415a0bbe12c5e2bc3f3c4ef7c3b88a7adf646ca505dc468",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_plank_bridge_east.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "1e09869a1bcb10315113d4b3c356dcb131aab0230a0f15578d45ad26fd1b1059",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_plank_bridge_west.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "9f0ceaecebf850819211ce8f7f00663827e20cdae946f13f3f61291fa5be9740",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_trail_lantern_east.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "ec8aa14fa47748059296163e7554938ed7bd9942c24abab65cc11a6f74fca8b9",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_trail_lantern_west.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "7d606368cf17859ad0d1fc3eaa346332496385832b877e3ab3ca821d5e9f4590",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/pass_vista_sword_peak.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "8e1d3f6a405f9b6278aceda29ee964d6a84d1cf3647d65a4a2d6e05b7be9bff5",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/qinglan_pass_wall_0.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "6e3e4427e15b6c07b7cdbf488bd6825212cf555ce49131161d15c04ac23ea8b8",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/qinglan_pass/masks/ruined_mountain_temple.png",
+      "source_path": "assets_src/painted_bg/qinglan_pass/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "ce42200c17dd55b014631427203729a98b764e25e7fd4ba76ff8229e4c5d336a",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
     }
   ],
   "version": "0.9.0"

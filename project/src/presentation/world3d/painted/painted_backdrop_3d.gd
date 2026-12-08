@@ -420,6 +420,14 @@ func _build_local_light_probe(tex: Texture2D) -> void:
 		Vector2(1460.0, 855.0),
 		Vector2(1940.0, 680.0),
 	]
+	if zone_id == "qinglan_pass":
+		road_pts = [
+			Vector2(360.0, 960.0),
+			Vector2(660.0, 895.0),
+			Vector2(1180.0, 725.0),
+			Vector2(1760.0, 635.0),
+			Vector2(2060.0, 625.0),
+		]
 	var r_lumas: Array[float] = []
 	var rr: float = 0.0
 	var rg: float = 0.0
@@ -599,9 +607,13 @@ func _snapshot_mesh(mi: MeshInstance3D) -> void:
 	})
 
 
+func _is_live_3d_interactable_name(nm: String) -> bool:
+	return nm == "InteractProp3D_injured_beast" or nm == "InteractProp3D_herb_pass_1"
+
+
 func _is_static_interactable_or_disc_top_node(top_n3: Node3D) -> bool:
 	var nm: String = top_n3.name
-	if nm == "InteractProp3D_injured_beast":
+	if _is_live_3d_interactable_name(nm):
 		return false
 	if (
 		nm.begins_with("YaoluBronzeCauldron")
@@ -622,7 +634,7 @@ func _is_static_interactable_or_disc_top_node(top_n3: Node3D) -> bool:
 func register_static_interactable_node(root_n: Node3D) -> void:
 	if not is_loaded or root_n == null or not is_instance_valid(root_n):
 		return
-	if root_n.name == "InteractProp3D_injured_beast":
+	if _is_live_3d_interactable_name(root_n.name):
 		return
 	var stack: Array[Node] = [root_n]
 	while not stack.is_empty():
@@ -667,9 +679,10 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			var nnames: Array = occ.get("node_names", []) as Array
 			for nn_v: Variant in nnames:
 				mesh_proxy_by_node_name[str(nn_v)] = occ
-			if occ_cat_cfg == "wall" and oid.begins_with("yaolu_wall_"):
-				var w_suf: String = oid.trim_prefix("yaolu_wall_")
-				mesh_proxy_by_node_name["YaoluWall_" + w_suf] = occ
+			if occ_cat_cfg == "wall" and (oid.begins_with("yaolu_wall_") or oid.begins_with("qinglan_pass_wall_")):
+				var w_suf: String = oid.trim_prefix("yaolu_wall_") if oid.begins_with("yaolu_wall_") else oid.trim_prefix("qinglan_pass_wall_")
+				if oid.begins_with("yaolu_wall_"):
+					mesh_proxy_by_node_name["YaoluWall_" + w_suf] = occ
 				var w_idx: int = int(w_suf) if w_suf.is_valid_int() else -1
 				if w_idx >= 0 and w_idx < wall_nodes_ordered.size():
 					mesh_proxy_by_node_name[wall_nodes_ordered[w_idx].name] = occ
@@ -691,7 +704,7 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		if not (top_ch is Node3D) or top_ch == self:
 			continue
 		var top_n3 := top_ch as Node3D
-		if top_n3.name == "InteractProp3D_injured_beast":
+		if _is_live_3d_interactable_name(top_n3.name):
 			continue
 
 		var top_nm: String = top_n3.name
@@ -712,6 +725,8 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		if is_mesh_proxy:
 			if top_nm == "YaoluMainHall3D":
 				min_wy = 0.58
+			elif top_nm == "RuinedMountainTemple3D":
+				min_wy = 0.92
 			elif (
 				top_nm.begins_with("FolkHouse_")
 				or top_nm == "WaysideEarthShrine3D"

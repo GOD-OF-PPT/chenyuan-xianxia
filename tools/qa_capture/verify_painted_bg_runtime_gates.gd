@@ -1589,12 +1589,12 @@ func _run_gates() -> void:
 			"pass": (max_cam_err_255 <= 2.0 and max_cam_edge_px <= 1.0 and ok_override),
 		}
 
-		# Also verify missing-zone fallback on `qinglan_pass` before freeing solo_stage (Gate 5a)
+		# Also verify missing-zone fallback on un-painted Zone 3 (`cangmu_cave`) before freeing solo_stage (Gate 5a)
 		var crisis_cb: Callable = func(_payload: Dictionary) -> void: crisis_count[0] += 1
 		nh_n.connect("crisis_alert_requested", crisis_cb)
-		solo_stage.call("build_zone_3d", "qinglan_pass", empty_lights)
+		solo_stage.call("build_zone_3d", "cangmu_cave", empty_lights)
 		qinglan_pb_active = bool(solo_stage.call("is_painted_backdrop_active"))
-		qinglan_try_ret = bool(solo_stage.call("try_load_zone_painted_backdrop", "qinglan_pass"))
+		qinglan_try_ret = bool(solo_stage.call("try_load_zone_painted_backdrop", "cangmu_cave"))
 		nh_n.disconnect("crisis_alert_requested", crisis_cb)
 
 		solo_stage.free()
