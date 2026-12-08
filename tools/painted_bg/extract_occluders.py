@@ -250,9 +250,10 @@ def subtract_walkable_steps_and_plinths(
     mask_u8: np.ndarray,
     raw_wb_u8: np.ndarray,
     h_3d: np.ndarray | None,
+    z_px: np.ndarray | None,
     orig_baseline: list[Any],
 ) -> tuple[np.ndarray, list[list[float]]]:
-    """G2: Exclude walkable steps, staircases, thresholds, and low plinths from vertical building card masks."""
+    """G2/G3: Exclude walkable steps/plinths from masks and derive elevation-corrected ground baseline."""
     if h_3d is None or cat != "building":
         return mask_u8, orig_baseline
 
@@ -273,6 +274,9 @@ def subtract_walkable_steps_and_plinths(
         wall_wb = (raw_wb_u8 > 127) & (h_3d >= 0.42) & (h_3d <= 2.10)
         low_wb = (raw_wb_u8 > 127) & (h_3d < 0.42)
 
+    low_contact = (raw_wb_u8 > 127) & (h_3d <= 0.82)
+    grounded_cols_x: list[int] = []
+    grounded_cols_y: list[int] = []
     wall_cols_x: list[int] = []
     wall_cols_y: list[int] = []
     for x in range(x0, x1 + 1):
@@ -280,6 +284,13 @@ def subtract_walkable_steps_and_plinths(
         if len(wy) >= 2:
             wall_cols_x.append(x)
             wall_cols_y.append(int(wy.max()))
+            if bool(np.any(low_contact[:, x])):
+                grounded_cols_x.append(x)
+                grounded_cols_y.append(int(wy.max()))
+
+    if len(grounded_cols_x) >= 6:
+        wall_cols_x = grounded_cols_x
+        wall_cols_y = grounded_cols_y
 
     if len(wall_cols_x) < 6:
         return out, orig_baseline
@@ -334,7 +345,7 @@ def subtract_walkable_steps_and_plinths(
                 cleaned[labels == lbl] = 255
         out = cleaned
 
-    # Build multi-point baseline_px strictly matching the trimmed wall/pillar bottom contour
+    # Build multi-point baseline_px anchored on G3 elevation-aware z_px = y_screen + 50.79 * h
     ys_new, xs_new = np.where(out > 127)
     if len(xs_new) == 0:
         return mask_u8, orig_baseline
@@ -343,21 +354,43 @@ def subtract_walkable_steps_and_plinths(
     nx1 = int(xs_new.max())
     n_pts = 13
     seg_x = np.linspace(float(nx0), float(nx1), n_pts)
-    poly_y: list[float] = []
+    mid_wall_mask = (raw_wb_u8 > 127) & (h_3d >= 0.85) & (h_3d <= 1.95)
+    z_samples: list[float | None] = []
     for sx in seg_x:
         ix0 = max(0, int(round(sx)) - 5)
         ix1 = min(w - 1, int(round(sx)) + 5)
-        col_bots: list[int] = []
-        for cx_i in range(ix0, ix1 + 1):
-            yc_i = np.where(out[:, cx_i] > 127)[0]
-            if len(yc_i) > 0:
-                col_bots.append(int(yc_i.max()))
-        if col_bots:
-            poly_y.append(float(np.median(col_bots)))
-        else:
-            poly_y.append(float(round(cut_y_by_x[clamp_int(int(round(sx)), x0, x1)])))
+        if z_px is not None:
+            sub_mid = mid_wall_mask[:, ix0 : ix1 + 1]
+            if int(sub_mid.sum()) >= 4:
+                z_vals = z_px[:, ix0 : ix1 + 1][sub_mid]
+                z_samples.append(float(np.percentile(z_vals, 92)))
+                continue
+        z_samples.append(None)
 
-    # Smooth outward under side gable eaves so raised eaves never pull ground baseline north
+    valid_z_idx = [i for i, zv in enumerate(z_samples) if zv is not None]
+    if len(valid_z_idx) >= 2:
+        interp_z = np.interp(
+            seg_x,
+            seg_x[valid_z_idx],
+            np.array([float(z_samples[i]) for i in valid_z_idx], dtype=np.float64),
+        )
+        poly_y: list[float] = [float(v) for v in interp_z]
+    else:
+        poly_y = []
+        for sx in seg_x:
+            ix0 = max(0, int(round(sx)) - 5)
+            ix1 = min(w - 1, int(round(sx)) + 5)
+            col_bots: list[int] = []
+            for cx_i in range(ix0, ix1 + 1):
+                yc_i = np.where(out[:, cx_i] > 127)[0]
+                if len(yc_i) > 0:
+                    col_bots.append(int(yc_i.max()))
+            if col_bots:
+                poly_y.append(float(np.median(col_bots)))
+            else:
+                poly_y.append(float(round(cut_y_by_x[clamp_int(int(round(sx)), x0, x1)])))
+
+    # Smooth outward under side gable overhangs if any sharp > 32 px jump remains
     mid = len(poly_y) // 2
     for il in range(mid - 1, -1, -1):
         if poly_y[il + 1] - poly_y[il] > 32.0:
@@ -419,7 +452,7 @@ def main() -> int:
         tgt = np.array(obj["id_rgb"], dtype=np.int16)[None, None, :]
         raw_by_id[oid] = np.where(np.max(np.abs(id_i16 - tgt), axis=2) <= 2, 255, 0).astype(np.uint8)
 
-    h_3d, _z_px = load_wb_elevation_and_z(wb_dir, raw_by_id)
+    h_3d, z_px = load_wb_elevation_and_z(wb_dir, raw_by_id)
 
     # F1: On Tingyu Town's painted backdrop.png, whitebox `town_bamboo_6` was painted as the upper-east
     # bough of `canal_willow_tree` (zero ground bamboo culms), and `yaolu_herb_rack` was not painted.
@@ -429,7 +462,6 @@ def main() -> int:
     # Pass 1: Refine solid buildings & walls first (applying G2 walkable step/plinth subtraction)
     refined_cache: dict[str, np.ndarray] = {}
     baseline_cache: dict[str, list[list[float]]] = {}
-    building_wall_union = np.zeros((1400, 2400), dtype=np.uint8)
     for obj in legend.get("objects", []):
         oid = obj["object_id"]
         cat = obj.get("category", "")
@@ -441,12 +473,17 @@ def main() -> int:
         if int((raw_m > 0).sum()) < 40:
             continue
         if cat in {"building", "wall"}:
-            ref_m = raw_m if args.skip_grabcut else refine_mask_grabcut(bgr_full, raw_m)
+            ref_m = raw_m if args.skip_grabcut else np.maximum(refine_mask_grabcut(bgr_full, raw_m), raw_m)
             base_poly = obj.get("baseline_px", [[0, 0], [0, 0]])
-            ref_m, base_poly = subtract_walkable_steps_and_plinths(oid, cat, ref_m, raw_m, h_3d, base_poly)
+            ref_m, base_poly = subtract_walkable_steps_and_plinths(oid, cat, ref_m, raw_m, h_3d, z_px, base_poly)
             refined_cache[oid] = ref_m
             baseline_cache[oid] = base_poly
-            building_wall_union = np.maximum(building_wall_union, ref_m)
+
+    # Map oid -> node_names for forwarding merged children (e.g. TownBamboo_6 -> canal_willow_tree)
+    raw_node_names_by_id: dict[str, list[str]] = {
+        str(o.get("object_id", "")): [str(n) for n in o.get("node_names", [])]
+        for o in legend.get("objects", [])
+    }
 
     for obj in legend.get("objects", []):
         oid = obj["object_id"]
@@ -472,25 +509,33 @@ def main() -> int:
         if not obj.get("is_occluder", False):
             continue
 
+        node_names: list[str] = [str(n) for n in obj.get("node_names", [])]
+        if oid.startswith("yaolu_wall_"):
+            wall_idx = oid.split("_")[-1]
+            node_names = [f"YaoluWall_{wall_idx}"]
+
         for child_oid, parent_oid in merged_into_parent.items():
             if parent_oid == oid and child_oid in raw_by_id:
                 raw_mask = np.maximum(raw_mask, raw_by_id[child_oid])
+                for cn in raw_node_names_by_id.get(child_oid, []):
+                    if cn not in node_names:
+                        node_names.append(cn)
 
         if int((raw_mask > 0).sum()) < 40:
             continue
 
         proxy_mode = obj.get("default_proxy", "card")
-        if cat in {"pavilion", "rockery", "prop"} and obj.get("node_names"):
+        if (
+            cat in {"building", "pavilion", "gatehouse", "bridge", "wall", "tree", "bamboo", "rockery", "prop"}
+            and len(node_names) > 0
+        ):
             proxy_mode = "mesh"
 
         if oid in refined_cache:
             final_mask = refined_cache[oid]
             use_baseline = baseline_cache.get(oid, obj.get("baseline_px", [[0, 0], [0, 0]]))
         else:
-            final_mask = raw_mask if args.skip_grabcut else refine_mask_grabcut(bgr_full, raw_mask)
-            if is_painted_tingyu and cat in {"tree", "bamboo"}:
-                final_mask = final_mask.copy()
-                final_mask[building_wall_union > 127] = 0
+            final_mask = raw_mask if args.skip_grabcut else np.maximum(refine_mask_grabcut(bgr_full, raw_mask), raw_mask)
             use_baseline = obj.get("baseline_px", [[0, 0], [0, 0]])
 
         mask_fn = f"{oid}.png"
@@ -502,7 +547,7 @@ def main() -> int:
             "id": oid,
             "category": cat,
             "proxy": proxy_mode,
-            "node_names": obj.get("node_names", []),
+            "node_names": node_names,
             "mask": f"{args.masks_rel_prefix}{mask_fn}",
             "mask_top_py": mask_top_py,
             "baseline_px": use_baseline,
