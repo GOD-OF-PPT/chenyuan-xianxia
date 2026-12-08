@@ -660,9 +660,9 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		var proxy_mode: String = str(occ.get("proxy", "card"))
 		var occ_cat_cfg: String = str(occ.get("category", "")).to_lower()
 		var oid: String = str(occ.get("id", ""))
-		# Spec 2.2 / G1 / G2: Only pure painted_interactable props (no 3D node) force card proxies;
-		# all aligned multi-depth 3D architecture/botany with proxy="mesh" bind directly to their zone_env_root nodes.
-		var use_ground_card: bool = (occ_cat_cfg == "painted_interactable")
+		# Spec 2.2 / G1 / H1: Pure painted_interactable props and all botany (`tree` / `bamboo`) force clean painted-mask `"card"` proxies,
+		# never perforated 3D foliage cutout cards; solid structures retain `"mesh"` proxies.
+		var use_ground_card: bool = (occ_cat_cfg == "painted_interactable" or occ_cat_cfg == "tree" or occ_cat_cfg == "bamboo")
 		if proxy_mode == "mesh" and not use_ground_card:
 			var nnames: Array = occ.get("node_names", []) as Array
 			for nn_v: Variant in nnames:
@@ -698,6 +698,7 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		var is_static_inter: bool = _is_static_interactable_or_disc_top_node(top_n3)
 		var is_ground_or_water: bool = (not is_static_inter) and (
 			top_nm.begins_with("TerrainBluestoneChunk")
+			or top_nm.begins_with("TrainingGroundPad")
 			or top_nm.contains("Water")
 			or top_nm.contains("Embankment")
 		)
@@ -822,7 +823,7 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		var occ2 := occ_v2 as Dictionary
 		var cat2: String = str(occ2.get("category", "")).to_lower()
 		var proxy2: String = str(occ2.get("proxy", "card"))
-		var force_card2: bool = (cat2 == "painted_interactable")
+		var force_card2: bool = (cat2 == "painted_interactable" or cat2 == "tree" or cat2 == "bamboo")
 		if proxy2 != "card" and not force_card2:
 			continue
 		var oid2: String = str(occ2.get("id", "card"))
@@ -1382,6 +1383,17 @@ func set_only_occluder_sil_visible(only_occ_id: String = "") -> void:
 		for n_v: Variant in arr:
 			if is_instance_valid(n_v):
 				(n_v as Node3D).visible = vis_k
+
+
+func set_botany_sil_visible(enable: bool, botany_ids: Dictionary) -> void:
+	for k_v: Variant in botany_ids.keys():
+		var kid: String = str(k_v)
+		if not _sil_nodes_by_occ_id.has(kid):
+			continue
+		var arr: Array = _sil_nodes_by_occ_id[kid] as Array
+		for n_v: Variant in arr:
+			if is_instance_valid(n_v):
+				(n_v as Node3D).visible = is_active and enable
 
 
 func cleanup_painted_backdrop() -> void:

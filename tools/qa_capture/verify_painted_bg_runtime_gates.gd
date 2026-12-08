@@ -1270,6 +1270,10 @@ void fragment() {
 			var top_nm: String = top_n3.name
 			if (
 				top_nm.begins_with("TerrainBluestoneChunk")
+				or top_nm.begins_with("TrainingGroundPad")
+				or top_nm.begins_with("TownBamboo_")
+				or top_nm.contains("CamphorTree")
+				or top_nm.contains("WillowTree")
 				or top_nm.contains("Water")
 				or top_nm.contains("Embankment")
 				or top_nm.begins_with("TingyuStoneArchBridge")
@@ -1703,6 +1707,8 @@ func _run_gates() -> void:
 			"expect_occluded": true,
 			"min_vis_ratio": 0.0,
 			"max_vis_ratio": 0.35,
+			"overlap_mask_id": "ancient_camphor_tree",
+			"check_botany_pinholes": true,
 		},
 		{
 			"id": "05_courtyard_wall_front",
@@ -1739,8 +1745,8 @@ func _run_gates() -> void:
 			"label": "紧贴竹丛侧边",
 			"waypoints": [
 				Vector2(1820.0, 860.0),
-				Vector2(2225.0, 1020.0),
-				Vector2(2185.0, 1222.0),
+				Vector2(2236.0, 1166.0),
+				Vector2(2192.0, 1164.0),
 			],
 			"stop_tol": 14.5,
 			"cam_px": Vector2(1440.0, 860.0),
@@ -1758,13 +1764,14 @@ func _run_gates() -> void:
 			"waypoints": [
 				Vector2(2225.0, 1020.0),
 				Vector2(1635.0, 1020.0),
-				Vector2(1532.0, 1112.0),
-				Vector2(1446.0, 1126.0),
+				Vector2(1556.0, 1132.0),
+				Vector2(1500.0, 1132.0),
 			],
 			"stop_tol": 14.5,
 			"cam_px": Vector2(1440.0, 860.0),
 			"expect_occluded": true,
 			"require_partial_visible_clean": true,
+			"check_botany_pinholes": true,
 			"min_vis_ratio": 0.30,
 			"max_vis_ratio": 0.70,
 			"overlap_mask_id": "canal_willow_tree",
@@ -1912,6 +1919,39 @@ func _run_gates() -> void:
 		elif req_foot_front:
 			foot_front_ok = false
 
+		var botany_silhouette_pinhole_px: int = 0
+		if bool(cp.get("check_botany_pinholes", false)) and ov_mask_id != "" and occ_meta_by_id.has(ov_mask_id):
+			var ov_m_im: Image = (occ_meta_by_id[ov_mask_id] as Dictionary).get("mask_im", null) as Image
+			if ov_m_im != null and not ov_m_im.is_empty():
+				var cam_rb: Vector2 = cpx.round()
+				var fw_b: int = full_im.get_width()
+				var fh_b: int = full_im.get_height()
+				var mw_pb: int = ov_m_im.get_width()
+				var mh_pb: int = ov_m_im.get_height()
+				for my_b: int in range(2, fh_b - 2):
+					for mx_b: int in range(2, fw_b - 2):
+						if (
+							full_im.get_pixel(mx_b, my_b).r > 0.85
+							and full_im.get_pixel(mx_b - 2, my_b).r > 0.75
+							and full_im.get_pixel(mx_b + 2, my_b).r > 0.75
+							and full_im.get_pixel(mx_b, my_b - 2).r > 0.75
+							and full_im.get_pixel(mx_b, my_b + 2).r > 0.75
+						):
+							var sxb: float = (float(mx_b) + 0.5) / mw * float(VIEW_SZ.x)
+							var syb: float = (float(my_b) + 0.5) / mh * float(VIEW_SZ.y)
+							var mxb: int = clampi(int(round(cam_rb.x - float(VIEW_SZ.x) * 0.5 + sxb)), 4, mw_pb - 5)
+							var myb: int = clampi(int(round(cam_rb.y - float(VIEW_SZ.y) * 0.5 + syb)), 4, mh_pb - 5)
+							if (
+								float(myb) <= target_baseline_y - 8.0
+								and ov_m_im.get_pixel(mxb, myb).r > 0.80
+								and ov_m_im.get_pixel(mxb - 4, myb).r > 0.80
+								and ov_m_im.get_pixel(mxb + 4, myb).r > 0.80
+								and ov_m_im.get_pixel(mxb, myb - 4).r > 0.80
+								and ov_m_im.get_pixel(mxb, myb + 4).r > 0.80
+							):
+								if vis_im.get_pixel(mx_b, my_b).r > 0.45:
+									botany_silhouette_pinhole_px += 1
+
 		var v_ratio: float = float(mstat["visible_ratio"])
 		var occ_px: int = int(mstat["occluded_silhouette_mask_px"])
 		var exp_occ: bool = bool(cp["expect_occluded"])
@@ -1927,6 +1967,7 @@ func _run_gates() -> void:
 			and (target_mask_overlap_px >= min_ov_mask_vp)
 			and (target_mask_overlap_ratio >= min_ov_ratio_req)
 			and foot_front_ok
+			and ((not bool(cp.get("check_botany_pinholes", false))) or botany_silhouette_pinhole_px == 0)
 			and (
 				(exp_occ and occ_px >= 25 and sil_delta_255 >= 3.0)
 				or ((not exp_occ) and occ_px == 0 and sil_delta_255 == 0.0)
@@ -1935,11 +1976,11 @@ func _run_gates() -> void:
 		)
 		if not cp_ok:
 			failures.append(
-				"Gate2: checkpoint %s failed (reached=%s full_px=%d vis_ratio=%.3f occ_px=%d sil_delta=%.2f vis_delta=%.2f ov_px=%d>=%d ov_ratio=%.3f>=%.2f foot_front=%s)"
+				"Gate2: checkpoint %s failed (reached=%s full_px=%d vis_ratio=%.3f occ_px=%d sil_delta=%.2f vis_delta=%.2f ov_px=%d>=%d ov_ratio=%.3f>=%.2f foot_front=%s pinhole=%d)"
 				% [
 					cid, str(reached_ok), full_mask_cnt, v_ratio, occ_px,
 					sil_delta_255, vis_part_delta_255, target_mask_overlap_px, min_ov_mask_vp,
-					target_mask_overlap_ratio, min_ov_ratio_req, str(foot_front_ok)
+					target_mask_overlap_ratio, min_ov_ratio_req, str(foot_front_ok), botany_silhouette_pinhole_px
 				]
 			)
 		var cp_entry: Dictionary = {
@@ -1947,10 +1988,13 @@ func _run_gates() -> void:
 			"label": cp["label"],
 			"reached_waypoint": reached_ok,
 			"actor_pos_px": [snappedf(gu.position.x, 0.1), snappedf(gu.position.y, 0.1)],
+			"pos_px": [snappedf(gu.position.x, 0.1), snappedf(gu.position.y, 0.1)],
+			"cam_px": [snappedf(cpx.x, 0.1), snappedf(cpx.y, 0.1)],
 			"full_mask_px": full_mask_cnt,
 			"visible_mask_px": mstat["visible_mask_px"],
 			"visible_ratio": v_ratio,
 			"occluded_silhouette_mask_px": occ_px,
+			"botany_silhouette_pinhole_px": botany_silhouette_pinhole_px,
 			"composite_silhouette_delta_255": snappedf(sil_delta_255, 0.01),
 			"visible_part_composite_delta_255": snappedf(vis_part_delta_255, 0.01),
 			"target_mask_vp_overlap_px": target_mask_overlap_px,
@@ -2221,6 +2265,19 @@ func _run_gates() -> void:
 					disk_dy.append(ddy)
 		var disk_n: int = disk_dx.size()
 
+		var BotanyFlag := {}
+		var botany_occ_ids: Dictionary = {}
+		for rm_chk: Dictionary in ring_occ_list:
+			var rcat_chk: String = str(rm_chk["category"]).to_lower()
+			if rcat_chk == "tree" or rcat_chk == "bamboo":
+				botany_occ_ids[str(rm_chk["id"])] = true
+		BotanyFlag["ready"] = true
+		var solid_occ_cnt: int = 0
+		var botany_occ_cnt: int = 0
+		var botany_iou_sum: float = 0.0
+		var botany_iou_n: int = 0
+		var botany_max_pinhole_pct: float = 0.0
+
 		for rmeta_d: Dictionary in ring_occ_list:
 			var roid: String = str(rmeta_d["id"])
 			var rcat: String = str(rmeta_d["category"])
@@ -2232,6 +2289,19 @@ func _run_gates() -> void:
 				failures.append("Gate2B: occluder '%s' spawned 0 silhouette proxy nodes" % roid)
 				continue
 
+			var rcat_low: String = rcat.to_lower()
+			var is_botany_card: bool = ris_card and (rcat_low == "tree" or rcat_low == "bamboo")
+			if is_botany_card:
+				botany_occ_cnt += 1
+				pb_world.set_only_occluder_sil_visible(roid)
+			else:
+				solid_occ_cnt += 1
+				pb_world.set_only_occluder_sil_visible("")
+				pb_world.set_botany_sil_visible(false, botany_occ_ids)
+
+			var m_bytes_b: PackedByteArray = rmeta_d.get("mask_bytes", PackedByteArray()) as PackedByteArray
+			var mw_b: int = int(rmeta_d.get("mask_w", 2400))
+			var mh_b: int = int(rmeta_d.get("mask_h", 1400))
 			var gx0: float = float(rmeta_d["gx0"])
 			var gx1: float = float(rmeta_d["gx1"])
 			var cx_g: float = 0.5 * (gx0 + gx1)
@@ -2274,7 +2344,7 @@ func _run_gates() -> void:
 							var yb_c: float = _eval_ring_front_and_back_y(rmeta_d, clampf(px + dx_b, gx0, gx1)).y
 							if yb_c < yb_min:
 								yb_min = yb_c
-						py = yb_min + rad_px * sn - 2.5
+						py = yb_min + rad_px * sn - (6.5 if is_botany_card else 2.5)
 
 					# 2D Walkability filter (zero wall-interior teleports or outward snaps into neighbors)
 					var cand_pt := Vector2(px, py)
@@ -2328,6 +2398,8 @@ func _run_gates() -> void:
 					l_mask.resize(roi_sz)
 					l_mask.fill(0)
 					var sample_full_px: int = 0
+					var core_bot_total: int = 0
+					var core_bot_pinhole: int = 0
 
 					for ry_r: int in range(rh):
 						var yy: int = vy0 + ry_r
@@ -2336,11 +2408,37 @@ func _run_gates() -> void:
 						for rx_r: int in range(rw):
 							var xx: int = vx0 + rx_r
 							var idx_vp: int = row_vp + xx
-							if int(f_data[idx_vp * fbpp]) > 115:
+							var f_val: int = int(f_data[idx_vp * fbpp])
+							if f_val > 115:
 								sample_full_px += 1
-								if int(v_data[idx_vp * vbpp]) < 115:
+								var v_val: int = int(v_data[idx_vp * vbpp])
+								if v_val < 115:
 									p_mask[row_roi + rx_r] = 1
-								if int(l_data[idx_vp * lbpp]) < 115:
+								if is_botany_card:
+									if (not is_front_or_side) and (not m_bytes_b.is_empty()):
+										var scr_px_b: float = (float(xx) + 0.5) / float(vpw) * float(VIEW_SZ.x)
+										var scr_py_b: float = (float(yy) + 0.5) / float(vph) * float(VIEW_SZ.y)
+										var map_xb: int = clampi(int(round(cam_c.x - float(VIEW_SZ.x) * 0.5 + scr_px_b)), 0, mw_b - 1)
+										var map_yb: int = clampi(int(round(cam_c.y - float(VIEW_SZ.y) * 0.5 + scr_py_b)), 0, mh_b - 1)
+										var bl_b: float = _eval_ring_card_baseline_y(rmeta_d, float(map_xb))
+										var mv_b: int = int(m_bytes_b[map_yb * mw_b + map_xb])
+										if mv_b > 97 and float(map_yb) <= bl_b:
+											l_mask[row_roi + rx_r] = 1
+											if (
+												f_val > 210
+												and float(map_yb) <= bl_b - 6.0
+												and mv_b > 200
+												and map_xb >= 3 and map_xb < mw_b - 3
+												and map_yb >= 3 and map_yb < mh_b - 3
+												and int(m_bytes_b[map_yb * mw_b + (map_xb - 3)]) > 200
+												and int(m_bytes_b[map_yb * mw_b + (map_xb + 3)]) > 200
+												and int(m_bytes_b[(map_yb - 3) * mw_b + map_xb]) > 200
+												and int(m_bytes_b[(map_yb + 3) * mw_b + map_xb]) > 200
+											):
+												core_bot_total += 1
+												if v_val >= 115:
+													core_bot_pinhole += 1
+								elif int(l_data[idx_vp * lbpp]) < 115:
 									l_mask[row_roi + rx_r] = 1
 
 					# 4 vp-px radius == 8 px tolerance band at 1920x1080 (exact lazy boundary evaluation)
@@ -2387,7 +2485,20 @@ func _run_gates() -> void:
 					var tol_diff_vp: int = excess_painted_vp + missing_painted_vp
 					var tol_diff_1080p: int = tol_diff_vp * 4
 					var tol_iou: float = 1.0 if union_vp == 0 else float(maxi(0, union_vp - tol_diff_vp)) / float(union_vp)
-					var sample_ok: bool = (tol_iou >= 0.80) or (tol_diff_1080p <= 40)
+					var pinhole_pct: float = (float(core_bot_pinhole) * 100.0 / float(core_bot_total)) if core_bot_total >= 10 else 0.0
+					if is_botany_card and (not is_front_or_side) and core_bot_total >= 10:
+						botany_max_pinhole_pct = maxf(botany_max_pinhole_pct, pinhole_pct)
+					var sample_ok: bool = false
+					if is_botany_card:
+						if is_front_or_side:
+							sample_ok = (tol_diff_1080p <= 16)
+						else:
+							sample_ok = ((tol_iou >= 0.85) or (tol_diff_1080p <= 40)) and (pinhole_pct <= 2.0)
+							if union_vp > 0:
+								botany_iou_sum += tol_iou
+								botany_iou_n += 1
+					else:
+						sample_ok = (tol_iou >= 0.80) or (tol_diff_1080p <= 40)
 
 					occ_tested += 1
 					total_ring_samples += 1
@@ -2425,7 +2536,11 @@ func _run_gates() -> void:
 							await _wait_draw(2)
 							root.get_texture().get_image().save_png(ring_err_dir + "/" + base_fn + "_legacy.png")
 							pb_world.set_active_mode(true)
-							pb_world.set_only_occluder_sil_visible("")
+							if is_botany_card:
+								pb_world.set_only_occluder_sil_visible(roid)
+							else:
+								pb_world.set_only_occluder_sil_visible("")
+								pb_world.set_botany_sil_visible(false, botany_occ_ids)
 							stage.call("_refresh_all_actors_painted_lighting")
 							sub_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 							for wci_e2: CanvasItem in saved_w2d_items:
@@ -2437,6 +2552,7 @@ func _run_gates() -> void:
 							l_shot_rel = ring_err_rel_dir + base_fn + "_legacy.png"
 						mismatch_samples.append({
 							"occluder_id": roid,
+							"oracle": "botany_card_dual" if is_botany_card else "legacy_3d_ab",
 							"dir_idx": dir_i,
 							"radius_px": int(rad_px),
 							"pos_px": [snappedf(px, 0.1), snappedf(py, 0.1)],
@@ -2449,6 +2565,7 @@ func _run_gates() -> void:
 							"missing_painted_vp_px": missing_painted_vp,
 							"tol_diff_1080p_px": tol_diff_1080p,
 							"tol_iou": snappedf(tol_iou, 0.001),
+							"pinhole_pct": snappedf(pinhole_pct, 0.01),
 							"painted_screenshot": p_shot_rel,
 							"legacy_screenshot": l_shot_rel,
 						})
@@ -2465,6 +2582,7 @@ func _run_gates() -> void:
 				"id": roid,
 				"category": rcat,
 				"proxy": "card" if ris_card else rproxy,
+				"oracle": "botany_card_dual" if is_botany_card else "legacy_3d_ab",
 				"walkable_samples_tested": occ_tested,
 				"samples_tested": occ_tested,
 				"blocked_2d_skipped": occ_skipped_2d,
@@ -2482,6 +2600,7 @@ func _run_gates() -> void:
 			main_cam3d_r.cull_mask = prev_main_cam_mask_r
 
 		pb_world.set_only_occluder_sil_visible("")
+		pb_world.set_botany_sil_visible(true, botany_occ_ids)
 		for wci_r: CanvasItem in saved_w2d_items:
 			if is_instance_valid(wci_r):
 				wci_r.visible = true
@@ -2509,10 +2628,16 @@ func _run_gates() -> void:
 			and not per_occ_reports.is_empty()
 			and mismatch_count == 0
 			and total_ring_samples > 0
+			and botany_max_pinhole_pct <= 2.0
 			and per_occ_reports.all(func(d: Dictionary) -> bool: return bool(d["pass"]))
 		)
+		var bot_mean_iou: float = 1.0 if botany_iou_n == 0 else (botany_iou_sum / float(botany_iou_n))
 		report["occluder_ring_scan_gate"] = {
 			"reference_mode": "legacy_3d_ab",
+			"solid_occluders_scanned": solid_occ_cnt,
+			"botany_card_occluders_scanned": botany_occ_cnt,
+			"botany_card_mean_iou": snappedf(bot_mean_iou, 0.001),
+			"botany_max_pinhole_pct": snappedf(botany_max_pinhole_pct, 0.01),
 			"tolerance_band_1080p_px": 8,
 			"iou_threshold": 0.80,
 			"max_diff_1080p_px_fallback": 40,
@@ -2796,6 +2921,152 @@ func _run_gates() -> void:
 	}
 
 	# =========================================================================
+	# GATE 4B: IDLE DUAL-FOOT GROUND-LOCK & ZERO FOOT-DRIFT STABILITY (240 FRAMES @ 60Hz)
+	# =========================================================================
+	if not only_gate3:
+		var prev_assist_ig: bool = bool(ctrl.get("assist_companion_mode"))
+		ctrl.call("set_assist_companion_mode", false)
+		var ig_ped_ba: Node2D = (load("res://src/presentation/actors/battle_actor.gd") as GDScript).new() as Node2D
+		ysort_r.add_child(ig_ped_ba)
+		ig_ped_ba.call("setup_actor", "qa_ig_peddler", "npc", "货郎站桩", "npc_peddler", 0.96)
+		ig_ped_ba.position = Vector2(1204.0, 805.0)
+		ig_ped_ba.set("use_3d_stage", true)
+		ig_ped_ba.set("stage_3d_ref", stage)
+		if ig_ped_ba.get("_sprite") != null:
+			(ig_ped_ba.get("_sprite") as CanvasItem).visible = false
+		stage.call("ensure_actor_3d", ig_ped_ba, 0.96)
+
+		var ig_spots: Array[Array] = [
+			["gu_changqing", gu, Vector2(1085.0, 805.0), Vector2(0.7, 0.7)],
+			["shen_qinghe", shen, Vector2(1056.0, 760.0), Vector2(0.65, 0.75)],
+			["pei_zhao", pei, Vector2(1018.0, 778.0), Vector2(0.72, 0.69)],
+			["npc_peddler", ig_ped_ba, Vector2(1204.0, 805.0), Vector2(-0.65, 0.75)],
+		]
+		var ig_rigs: Dictionary = {}
+		var ustates_ig: Dictionary = ctrl.get("unit_states") as Dictionary
+		for ig_sp: Array in ig_spots:
+			var aid_i: String = str(ig_sp[0])
+			var ba_i: Node2D = ig_sp[1] as Node2D
+			if ba_i == null:
+				continue
+			ba_i.visible = true
+			ba_i.set("is_assist_standby", false)
+			ba_i.set("has_move_waypoint", false)
+			ba_i.position = ig_sp[2] as Vector2
+			ba_i.call("set_facing", ig_sp[3] as Vector2)
+			ba_i.set("_anim_state", "idle")
+			if ustates_ig.has(aid_i):
+				var u_i: Dictionary = ustates_ig[aid_i] as Dictionary
+				u_i["is_following"] = false
+				u_i["follow_back_dir"] = -(gu.get("facing_dir") as Vector2).normalized()
+			var a3_i: Node3D = stage.call("ensure_actor_3d", ba_i, 0.96 if aid_i == "npc_peddler" else 1.0) as Node3D
+			var rig_i: Node = a3_i.get("tripo_rig") as Node if a3_i != null else null
+			if rig_i != null:
+				ig_rigs[aid_i] = [ba_i, rig_i]
+
+		ctrl.set("_prev_ctrl_pos_for_follow", gu.position)
+		if cam2d != null:
+			cam2d.position = Vector2(1120.0, 760.0)
+			cam2d.reset_smoothing()
+		stage.call("sync_camera_2d", Vector2(1120.0, 760.0), Vector2.ONE)
+		pb_world.set_active_mode(true)
+		stage.call("_refresh_all_actors_painted_lighting")
+
+		for _ig_w: int in range(32):
+			ctrl.call("step_world_and_combat", DT, z_bounds)
+			stage.call("sync_actor_state_3d", ig_ped_ba, DT, 1, 0.0, 0.96, 0)
+			stage.call("_process", DT)
+
+		var ig_ref_lf: Dictionary = {}
+		var ig_ref_rf: Dictionary = {}
+		var ig_min_y: Dictionary = {}
+		var ig_max_y: Dictionary = {}
+		var ig_xz_max: Dictionary = {}
+		var ig_sole_min: Dictionary = {}
+		var ig_sole_max: Dictionary = {}
+		for _ig_f: int in range(240):
+			ctrl.call("step_world_and_combat", DT, z_bounds)
+			stage.call("sync_actor_state_3d", ig_ped_ba, DT, 1, 0.0, 0.96, 0)
+			stage.call("_process", DT)
+			for aid_k: String in ig_rigs.keys():
+				var rig_k: Node = (ig_rigs[aid_k] as Array)[1] as Node
+				var tel: Dictionary = rig_k.call("sample_foot_sole_telemetry_world") as Dictionary
+				var lf_w: Vector3 = tel["left_foot_world"] as Vector3
+				var rf_w: Vector3 = tel["right_foot_world"] as Vector3
+				var sole_mm: float = float(tel["sole_min_y_m"]) * 1000.0
+				if not ig_ref_lf.has(aid_k):
+					ig_ref_lf[aid_k] = lf_w
+					ig_ref_rf[aid_k] = rf_w
+					ig_min_y[aid_k] = minf(lf_w.y, rf_w.y)
+					ig_max_y[aid_k] = maxf(lf_w.y, rf_w.y)
+					ig_xz_max[aid_k] = 0.0
+					ig_sole_min[aid_k] = sole_mm
+					ig_sole_max[aid_k] = sole_mm
+				else:
+					var dl_xz: float = Vector2(lf_w.x - (ig_ref_lf[aid_k] as Vector3).x, lf_w.z - (ig_ref_lf[aid_k] as Vector3).z).length() * 1000.0
+					var dr_xz: float = Vector2(rf_w.x - (ig_ref_rf[aid_k] as Vector3).x, rf_w.z - (ig_ref_rf[aid_k] as Vector3).z).length() * 1000.0
+					ig_xz_max[aid_k] = maxf(float(ig_xz_max[aid_k]), maxf(dl_xz, dr_xz))
+					ig_min_y[aid_k] = minf(float(ig_min_y[aid_k]), minf(lf_w.y, rf_w.y))
+					ig_max_y[aid_k] = maxf(float(ig_max_y[aid_k]), maxf(lf_w.y, rf_w.y))
+					ig_sole_min[aid_k] = minf(float(ig_sole_min[aid_k]), sole_mm)
+					ig_sole_max[aid_k] = maxf(float(ig_sole_max[aid_k]), sole_mm)
+
+		var ig_actors_rep: Dictionary = {}
+		var worst_xz_mm: float = 0.0
+		var worst_y_mm: float = 0.0
+		var global_sole_min_mm: float = 999.0
+		var global_sole_max_mm: float = -999.0
+		var ig_ok: bool = (ig_rigs.size() == 4)
+		for aid_k2: String in ig_rigs.keys():
+			var xzd: float = float(ig_xz_max.get(aid_k2, 0.0))
+			var yfl: float = (float(ig_max_y.get(aid_k2, 0.0)) - float(ig_min_y.get(aid_k2, 0.0))) * 1000.0
+			var smin: float = float(ig_sole_min.get(aid_k2, 0.0))
+			var smax: float = float(ig_sole_max.get(aid_k2, 0.0))
+			worst_xz_mm = maxf(worst_xz_mm, xzd)
+			worst_y_mm = maxf(worst_y_mm, yfl)
+			global_sole_min_mm = minf(global_sole_min_mm, smin)
+			global_sole_max_mm = maxf(global_sole_max_mm, smax)
+			var a_ok: bool = (xzd <= 3.0 and yfl <= 3.0 and smin >= 0.0 and smax <= 6.0)
+			if not a_ok:
+				ig_ok = false
+			ig_actors_rep[aid_k2] = {
+				"max_xz_drift_mm": snappedf(xzd, 0.01),
+				"max_y_fluct_mm": snappedf(yfl, 0.01),
+				"min_sole_y_mm": snappedf(smin, 0.01),
+				"max_sole_y_mm": snappedf(smax, 0.01),
+				"pass": a_ok,
+			}
+
+		var ped_map_ig: Dictionary = stage.get("actor_3d_map") as Dictionary
+		var ped_iid_ig: int = ig_ped_ba.get_instance_id()
+		if ped_map_ig.has(ped_iid_ig):
+			var ped_a3_ig: Node = ped_map_ig[ped_iid_ig] as Node
+			if is_instance_valid(ped_a3_ig):
+				ped_a3_ig.queue_free()
+			ped_map_ig.erase(ped_iid_ig)
+		ig_ped_ba.queue_free()
+		ctrl.call("set_assist_companion_mode", prev_assist_ig)
+		if shen != null:
+			shen.visible = false
+		if pei != null:
+			pei.visible = false
+
+		if not ig_ok:
+			failures.append(
+				"Gate4B(idle_grounding_stability): failed (actors=%d worst_xz=%.2fmm worst_y=%.2fmm sole=[%.2f..%.2f]mm)"
+				% [ig_rigs.size(), worst_xz_mm, worst_y_mm, global_sole_min_mm, global_sole_max_mm]
+			)
+		report["idle_grounding_stability_gate"] = {
+			"frames_sampled": 240,
+			"sample_hz": 60,
+			"worst_xz_drift_mm": snappedf(worst_xz_mm, 0.01),
+			"worst_y_fluct_mm": snappedf(worst_y_mm, 0.01),
+			"sole_min_y_range_mm": "%.2f..%.2f" % [snappedf(global_sole_min_mm, 0.01), snappedf(global_sole_max_mm, 0.01)],
+			"actors": ig_actors_rep,
+			"pass": ig_ok,
+		}
+
+	# =========================================================================
 	# GATE 7 (D4 / §11 C4-1): REAL-GAMEPLAY WALK & COLLISION GATE FOR ALL 6 RELOCATED FOLK HOUSES
 	#   1) Drive Gu Changqing straight across old pre-R3.2 circles (204, 536) & (428, 524) -> 0 air-wall blocks
 	#   2) Walk along street frontage & probe into all 6 relocated houses -> 0 penetrations, 0 stuck states
@@ -2809,6 +3080,7 @@ func _run_gates() -> void:
 		var airwall_probes: Array[Dictionary] = [
 			{"id": "old_nw_bamboo_204_542", "start": Vector2(182.0, 536.0), "end": Vector2(268.0, 536.0)},
 			{"id": "old_nw_yard_428_524", "start": Vector2(360.0, 524.0), "end": Vector2(495.0, 524.0)},
+			{"id": "westmid_east_shed_gap_418", "start": Vector2(418.0, 742.0), "end": Vector2(418.0, 646.0)},
 		]
 		for aw: Dictionary in airwall_probes:
 			gu.position = aw["start"] as Vector2
@@ -2828,11 +3100,11 @@ func _run_gates() -> void:
 			},
 			{
 				"id": "FolkHouse_WestMid",
-				"core_rect": Rect2(202.0, 656.0, 232.0, 62.0),
-				"street_a": Vector2(225.0, 792.0),
-				"street_b": Vector2(410.0, 792.0),
-				"probe_from": Vector2(292.0, 788.0),
-				"house_center": Vector2(292.0, 692.0),
+				"core_rect": Rect2(142.0, 656.0, 218.0, 64.0),
+				"street_a": Vector2(165.0, 792.0),
+				"street_b": Vector2(360.0, 792.0),
+				"probe_from": Vector2(262.0, 788.0),
+				"house_center": Vector2(262.0, 692.0),
 			},
 			{
 				"id": "FolkHouse_SW1",
@@ -2927,6 +3199,209 @@ func _run_gates() -> void:
 		"houses": house_walk_details,
 		"pass": g7_ok,
 	}
+
+	# =========================================================================
+	# GATE 8: NW TRAINING GROUND CLEARING & 3 LIVE 3D WOODEN DUMMIES
+	# =========================================================================
+	if not only_gate3 and pb_world != null:
+		var tg_stones0: int = int(cs_n.get("spirit_stones"))
+		var tg_inv0: Array = (cs_n.get("inventory") as Array).duplicate(true)
+		var tg_clr0: Dictionary = (cs_n.get("cleared_encounters") as Dictionary).duplicate(true)
+		var tg_flags0: Dictionary = (cs_n.get("world_flags") as Dictionary).duplicate(true)
+		var tg_sb0: Dictionary = (cs_n.get("sword_box_slot") as Dictionary).duplicate(true)
+		var tg_pm0: Dictionary = (cs_n.get("party_members") as Dictionary).duplicate(true)
+		var tg_att0: float = float(ctrl.get("team_attunement"))
+
+		var save_snap0: Dictionary = {}
+		var da_s0: DirAccess = DirAccess.open("user://saves")
+		if da_s0 != null:
+			da_s0.list_dir_begin()
+			var sf0: String = da_s0.get_next()
+			while sf0 != "":
+				if not da_s0.current_is_dir():
+					save_snap0[sf0] = FileAccess.get_md5("user://saves/" + sf0)
+				sf0 = da_s0.get_next()
+			da_s0.list_dir_end()
+
+		gu.position = Vector2(610.0, 620.0)
+		var tg_entered: bool = _drive_actor_along_waypoints(ctrl, gu, [Vector2(675.0, 340.0), Vector2(720.0, 224.0)], z_bounds, 420, 12.0)
+
+		var ustates_tg: Dictionary = ctrl.get("unit_states") as Dictionary
+		var eactors_tg: Array = ctrl.get("enemy_actors") as Array
+		var dummy_actors: Array[Node2D] = []
+		var dummy_occ_overlap_px: int = 0
+		for ea_v: Variant in eactors_tg:
+			var ea_d := ea_v as Node2D
+			if ea_d == null or not is_instance_valid(ea_d):
+				continue
+			var d_uid: String = str(ea_d.get("actor_id"))
+			var du: Dictionary = ustates_tg.get(d_uid, {}) as Dictionary
+			if bool(du.get("is_training_dummy", false)) and bool(ea_d.get("alive")):
+				dummy_actors.append(ea_d)
+				for rmeta_tg: Dictionary in ring_occ_list:
+					var mb_tg: PackedByteArray = rmeta_tg.get("mask_bytes", PackedByteArray()) as PackedByteArray
+					if mb_tg.is_empty():
+						continue
+					var mw_tg: int = int(rmeta_tg.get("mask_w", 2400))
+					var mh_tg: int = int(rmeta_tg.get("mask_h", 1400))
+					var dpx: int = int(round(ea_d.position.x))
+					var dpy: int = int(round(ea_d.position.y))
+					for oy_t: int in range(maxi(0, dpy - 18), mini(mh_tg, dpy + 19), 3):
+						for ox_t: int in range(maxi(0, dpx - 18), mini(mw_tg, dpx + 19), 3):
+							if (ox_t - dpx) * (ox_t - dpx) + (oy_t - dpy) * (oy_t - dpy) <= 324:
+								if int(mb_tg[oy_t * mw_tg + ox_t]) > 115:
+									dummy_occ_overlap_px += 1
+
+		for _cw: int in range(145):
+			ctrl.call("step_world_and_combat", DT, z_bounds)
+			stage.call("_process", DT)
+		var tg_att_charged: float = float(ctrl.get("team_attunement"))
+
+		ctrl.call("cycle_tab_enemy_target")
+		var tab_locked: String = str(ctrl.get("locked_enemy_id"))
+		var in_combat_any: bool = bool(ctrl.get("in_combat"))
+
+		var hits_before_tg: int = int(ctrl.get("dummy_total_hits_received"))
+		var vfx_before_tg: int = int(stage.get("total_dummy_vfx_spawned"))
+		var max_dummy_tilt: float = 0.0
+
+		var tgt_dummy_pos: Vector2 = dummy_actors[1].position if dummy_actors.size() >= 2 else Vector2(720.0, 166.0)
+		for _c3: int in range(3):
+			ctrl.call("trigger_lmb_sword_combo", tgt_dummy_pos, z_bounds)
+			for _sf: int in range(24):
+				ctrl.call("step_world_and_combat", DT, z_bounds)
+				stage.call("_process", DT)
+				in_combat_any = in_combat_any or bool(ctrl.get("in_combat"))
+				for da_i: Node2D in dummy_actors:
+					var d3_i: Node = stage.call("get_actor_3d_by_id", str(da_i.get("actor_id")))
+					if d3_i != null:
+						max_dummy_tilt = maxf(max_dummy_tilt, float(d3_i.call("get_dummy_tilt_deg")))
+
+		for hk: String in ["G", "Q", "E", "1"]:
+			ctrl.call("trigger_hotkey_slot", hk)
+			var wait_f: int = 96 if hk == "G" else 14
+			for _hf: int in range(wait_f):
+				ctrl.call("step_world_and_combat", DT, z_bounds)
+				stage.call("_process", DT)
+				in_combat_any = in_combat_any or bool(ctrl.get("in_combat"))
+				for da_h: Node2D in dummy_actors:
+					var d3_h: Node = stage.call("get_actor_3d_by_id", str(da_h.get("actor_id")))
+					if d3_h != null:
+						max_dummy_tilt = maxf(max_dummy_tilt, float(d3_h.call("get_dummy_tilt_deg")))
+
+		ctrl.call("trigger_pet_manual_skill", 1)
+		for _pf_i: int in range(8):
+			ctrl.call("step_world_and_combat", DT, z_bounds)
+			stage.call("_process", DT)
+			in_combat_any = in_combat_any or bool(ctrl.get("in_combat"))
+
+		# Capture live shot of Gu hitting the central wooden dummy with chips + tilt active
+		var tg_cam_px := Vector2(960.0, 540.0)
+		if cam2d != null:
+			cam2d.position = tg_cam_px
+			cam2d.reset_smoothing()
+		pb_world.set_active_mode(true)
+		stage.call("_refresh_all_actors_painted_lighting")
+		stage.call("sync_camera_2d", tg_cam_px, Vector2.ONE)
+		ctrl.call("trigger_lmb_sword_combo", tgt_dummy_pos, z_bounds)
+		for _cf: int in range(3):
+			ctrl.call("step_world_and_combat", DT, z_bounds)
+			stage.call("_process", DT)
+			for da_c: Node2D in dummy_actors:
+				var d3_c: Node = stage.call("get_actor_3d_by_id", str(da_c.get("actor_id")))
+				if d3_c != null:
+					max_dummy_tilt = maxf(max_dummy_tilt, float(d3_c.call("get_dummy_tilt_deg")))
+		await _wait_draw(2)
+		var tg_shot_fn: String = "11_training_ground_dummies.png"
+		root.get_texture().get_image().save_png(shots_dir + "/" + tg_shot_fn)
+
+		var hits_verified: int = int(ctrl.get("dummy_total_hits_received")) - hits_before_tg
+		var vfx_verified: int = int(stage.get("total_dummy_vfx_spawned")) - vfx_before_tg
+
+		var reset_slips: Array[String] = []
+		var tg_slip_cb: Callable = func(payload: Dictionary) -> void: reset_slips.append(str(payload.get("title", "")))
+		nh_n.connect("explore_slip_spawned", tg_slip_cb)
+		nh_n.set("combat_active", false)
+		nh_n.set("narrative_exclusive", false)
+		nh_n.set("_post_busy_timer", 0.0)
+		ctrl.set("auto_attack_enabled", false)
+		for _rf: int in range(230):
+			ctrl.call("step_world_and_combat", DT, z_bounds)
+			stage.call("_process", DT)
+		nh_n.disconnect("explore_slip_spawned", tg_slip_cb)
+
+		var all_dummies_full: bool = true
+		for da_f: Node2D in dummy_actors:
+			if (not bool(da_f.get("alive"))) or int(da_f.get("hp")) != int(da_f.get("max_hp")):
+				all_dummies_full = false
+
+		var exited_tg: bool = _drive_actor_along_waypoints(ctrl, gu, [Vector2(720.0, 320.0)], z_bounds, 180, 10.0)
+		for _ef: int in range(6):
+			ctrl.call("step_world_and_combat", DT, z_bounds)
+		var tg_att_after_exit: float = float(ctrl.get("team_attunement"))
+		var lock_after_exit: String = str(ctrl.get("locked_enemy_id"))
+
+		var save_snap1: Dictionary = {}
+		var da_s1: DirAccess = DirAccess.open("user://saves")
+		if da_s1 != null:
+			da_s1.list_dir_begin()
+			var sf1: String = da_s1.get_next()
+			while sf1 != "":
+				if not da_s1.current_is_dir():
+					save_snap1[sf1] = FileAccess.get_md5("user://saves/" + sf1)
+				sf1 = da_s1.get_next()
+			da_s1.list_dir_end()
+
+		var zero_save_poll: bool = (
+			int(cs_n.get("spirit_stones")) == tg_stones0
+			and (cs_n.get("inventory") as Array) == tg_inv0
+			and (cs_n.get("cleared_encounters") as Dictionary) == tg_clr0
+			and (cs_n.get("world_flags") as Dictionary) == tg_flags0
+			and (cs_n.get("sword_box_slot") as Dictionary) == tg_sb0
+			and (cs_n.get("party_members") as Dictionary) == tg_pm0
+			and save_snap1 == save_snap0
+		)
+
+		var tg_ok: bool = (
+			tg_entered
+			and exited_tg
+			and dummy_actors.size() == 3
+			and dummy_occ_overlap_px == 0
+			and tg_att_charged >= 99.0
+			and tab_locked != ""
+			and not in_combat_any
+			and hits_verified >= 5
+			and vfx_verified >= 5
+			and max_dummy_tilt >= 2.0
+			and all_dummies_full
+			and not reset_slips.is_empty()
+			and absf(tg_att_after_exit - tg_att0) <= 0.1
+			and lock_after_exit == ""
+			and zero_save_poll
+		)
+		if not tg_ok:
+			failures.append(
+				"Gate8(training_ground_dummies): failed (entered=%s dummies=%d ov=%d att=%.1f->%.1f hits=%d vfx=%d tilt=%.2f slips=%d in_combat=%s save0=%s)"
+				% [str(tg_entered), dummy_actors.size(), dummy_occ_overlap_px, tg_att_charged, tg_att_after_exit, hits_verified, vfx_verified, max_dummy_tilt, reset_slips.size(), str(in_combat_any), str(zero_save_poll)]
+			)
+		report["training_ground_dummy_gate"] = {
+			"dummy_count": dummy_actors.size(),
+			"occluder_mask_overlap_px": dummy_occ_overlap_px,
+			"entered_clearing": tg_entered,
+			"exited_clearing": exited_tg,
+			"in_combat_during_practice": in_combat_any,
+			"hits_verified": hits_verified,
+			"vfx_spawned": vfx_verified,
+			"max_dummy_tilt_deg": snappedf(max_dummy_tilt, 0.01),
+			"auto_refill_slips": reset_slips,
+			"all_dummies_full_after_idle": all_dummies_full,
+			"attunement_exit_restored": absf(tg_att_after_exit - tg_att0) <= 0.1,
+			"zero_save_pollution": zero_save_poll,
+			"cam_px": [960, 540],
+			"focus_px": [720, 175],
+			"screenshot": shot_rel_dir + tg_shot_fn,
+			"pass": tg_ok,
+		}
 
 	# =========================================================================
 	# GATE 5: FALLBACK (`qinglan_pass`) & `KEY_F9` DEBUG TOGGLE (InputRouter + NotifyHub)

@@ -46,6 +46,14 @@ func register_cases() -> void:
 		"case_t2_f12_05_single_pet_cap_and_midcombat_portal_block"
 	)
 	add_case(
+		"T2-F12-06",
+		2,
+		"F12",
+		"baseline",
+		"Tingyu NW training ground 3D dummies respond to LMB/Q/E/G/pet while staying out of combat with zero save pollution",
+		"case_t2_f12_06_tingyu_training_ground_dummies_zero_save_pollution"
+	)
+	add_case(
 		"T2-F13-01",
 		2,
 		"F13",
@@ -457,3 +465,82 @@ func case_t2_f13_05_zero_zone_cycle_node_or_obstacle_leaks() -> void:
 	assert_eq(world._occluder_sprites.size(), occ_1, "0 leaked _occluder_sprites entries")
 	assert_eq(world._combat_ctrl.obstacle_circles.size(), obs_1, "0 compounded obstacle_circles after 3-zone cycle")
 	assert_eq(world._zone_portals.size(), portal_1, "0 leaked _zone_portals entries")
+
+
+func case_t2_f12_06_tingyu_training_ground_dummies_zero_save_pollution() -> void:
+	CampaignState.read_dialogues["dlg_ch01_opening_rain"] = true
+	var stones_before: int = CampaignState.spirit_stones
+	var inv_before: Array = CampaignState.inventory.duplicate(true)
+	var cleared_before: Dictionary = CampaignState.cleared_encounters.duplicate(true)
+	var flags_before: Dictionary = CampaignState.world_flags.duplicate(true)
+
+	var world: QinglanWorld = spawn_qinglan_world("tingyu_town", "town_south_entry") as QinglanWorld
+	await step_frames(3)
+	var ctrl: RtwpCombatController = world._combat_ctrl
+	var stage: QinglanStage3D = world._stage_3d
+	var gu: BattleActor = ctrl.get_controlled_actor()
+	assert_true(gu != null, "Gu Changqing actor present in tingyu_town")
+
+	var dummies: Array[BattleActor] = []
+	for ea: BattleActor in ctrl.enemy_actors:
+		var eu: Dictionary = ctrl.unit_states.get(ea.actor_id, {}) as Dictionary
+		if bool(eu.get("is_training_dummy", false)):
+			dummies.append(ea)
+	assert_eq(dummies.size(), 3, "Tingyu NW training ground spawns exactly 3 wooden dummies")
+
+	# Move Gu inside NW training ground clearing & charge practice Qi
+	gu.position = Vector2(720.0, 218.0)
+	var z_bounds := Rect2(28.0, 88.0, 2344.0, 1280.0)
+	for _i: int in range(145):
+		ctrl.step_world_and_combat(1.0 / 60.0, z_bounds)
+	assert_true(ctrl.team_attunement >= 99.0, "Clearing practice mode charges team_attunement for ult practice")
+
+	ctrl.cycle_tab_enemy_target()
+	assert_true(ctrl.locked_enemy_id != "", "Tab selects nearby wooden dummy")
+	assert_true(not ctrl.in_combat, "Selecting dummy stays out of combat")
+
+	var hits0: int = ctrl.dummy_total_hits_received
+	ctrl.trigger_lmb_sword_combo(Vector2(720.0, 166.0), z_bounds)
+	for _f1: int in range(25):
+		ctrl.step_world_and_combat(1.0 / 60.0, z_bounds)
+	ctrl.trigger_hotkey_slot("Q")
+	for _f2: int in range(12):
+		ctrl.step_world_and_combat(1.0 / 60.0, z_bounds)
+	ctrl.trigger_hotkey_slot("G")
+	for _f3: int in range(96):
+		ctrl.step_world_and_combat(1.0 / 60.0, z_bounds)
+	ctrl.trigger_hotkey_slot("1")
+	for _f4: int in range(12):
+		ctrl.step_world_and_combat(1.0 / 60.0, z_bounds)
+	ctrl.trigger_pet_manual_skill(1)
+	ctrl.step_world_and_combat(1.0 / 60.0, z_bounds)
+
+	assert_true(not ctrl.in_combat, "Hitting dummies with LMB/1/Q/G/pet keeps in_combat == false")
+	assert_true(ctrl.dummy_total_hits_received >= hits0 + 4, "Dummies receive LMB/skill/pet hits")
+
+	var max_tilt: float = 0.0
+	for d_a: BattleActor in dummies:
+		assert_true(d_a.alive, "Training dummy never dies")
+		if stage != null:
+			var d3: ProceduralActor3D = stage.get_actor_3d_by_id(d_a.actor_id)
+			if d3 != null:
+				max_tilt = maxf(max_tilt, d3.get_dummy_tilt_deg())
+	assert_true(max_tilt > 2.0, "3D dummy rig tilts under impact even in headless simulation")
+
+	# Step 3.7s idle so damaged dummy auto-refills cleanly
+	for _r: int in range(230):
+		ctrl.step_world_and_combat(1.0 / 60.0, z_bounds)
+	for d_a2: BattleActor in dummies:
+		assert_eq(d_a2.hp, d_a2.max_hp, "Dummy HP auto-refills after idle timeout")
+
+	# Leave clearing and verify pre-practice attunement & zero CampaignState pollution
+	gu.position = Vector2(720.0, 320.0)
+	for _x: int in range(6):
+		ctrl.step_world_and_combat(1.0 / 60.0, z_bounds)
+	assert_true(ctrl.team_attunement <= 0.1, "Exiting clearing restores pre-practice team_attunement")
+	assert_eq(ctrl.locked_enemy_id, "", "Exiting clearing clears dummy lock")
+	assert_eq(CampaignState.spirit_stones, stones_before, "Dummy practice grants zero spirit stones")
+	assert_eq(CampaignState.inventory, inv_before, "Dummy practice leaves inventory unchanged")
+	assert_eq(CampaignState.cleared_encounters, cleared_before, "Dummy practice leaves cleared_encounters unchanged")
+	assert_eq(CampaignState.world_flags, flags_before, "Dummy practice leaves world_flags unchanged")
+

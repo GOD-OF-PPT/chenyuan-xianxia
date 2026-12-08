@@ -554,7 +554,7 @@ func _assemble_tingyu_town() -> void:
 
 	# 2. 左街与东南宋明工笔粉墙黛瓦聚落（北街二层楼阁 NW1 + 西街硬山民居 WestMid + 茶寮；南岸三栋民居 SW1..SW3 + 东南民居 SE，2D 碰撞墙与新白模 1:1 同步！）
 	_add_ysort_structure("res://assets/world/prop_folk_house_b.png", Vector2(438.0, 412.0), 0.0, true)
-	_add_ysort_structure("res://assets/world/prop_folk_house_a.png", Vector2(292.0, 716.0), 0.0, true)
+	_add_ysort_structure("res://assets/world/prop_folk_house_a.png", Vector2(262.0, 716.0), 0.0, true)
 	_add_ysort_structure("res://assets/world/prop_tea_pavilion.png", Vector2(576.0, 654.0), 0.0, true)
 	_add_ysort_structure("res://assets/world/prop_folk_roof_eave.png", Vector2(236.0, 1166.0), 0.0, true)
 	_add_ysort_structure("res://assets/world/prop_folk_house_c.png", Vector2(588.0, 1208.0), 0.0, true)
@@ -566,11 +566,11 @@ func _assemble_tingyu_town() -> void:
 	_append_wall_segment_obstacles(Vector2(562.0, 342.0), Vector2(562.0, 438.0), 22.0, 24.0)
 	_append_wall_segment_obstacles(Vector2(562.0, 438.0), Vector2(316.0, 438.0), 22.0, 24.0)
 	_append_wall_segment_obstacles(Vector2(316.0, 438.0), Vector2(316.0, 342.0), 22.0, 24.0)
-	# FolkHouse_WestMid (292, 692) + right firewood shed
-	_append_wall_segment_obstacles(Vector2(190.0, 646.0), Vector2(446.0, 646.0), 22.0, 24.0)
-	_append_wall_segment_obstacles(Vector2(446.0, 646.0), Vector2(446.0, 728.0), 22.0, 24.0)
-	_append_wall_segment_obstacles(Vector2(446.0, 728.0), Vector2(190.0, 728.0), 22.0, 24.0)
-	_append_wall_segment_obstacles(Vector2(190.0, 728.0), Vector2(190.0, 646.0), 22.0, 24.0)
+	# FolkHouse_WestMid (262, 692) + left firewood shed (opens >55px gap before TeaPavilion3D)
+	_append_wall_segment_obstacles(Vector2(132.0, 646.0), Vector2(368.0, 646.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(368.0, 646.0), Vector2(368.0, 728.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(368.0, 728.0), Vector2(132.0, 728.0), 22.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(132.0, 728.0), Vector2(132.0, 646.0), 22.0, 24.0)
 	# TeaPavilion3D (576, 622) central wooden table obstacle (forecourt & street open)
 	_append_wall_segment_obstacles(Vector2(548.0, 616.0), Vector2(604.0, 616.0), 22.0, 24.0)
 	# FolkHouse_SW1 (236, 1142)
@@ -731,6 +731,19 @@ func _assemble_tingyu_town() -> void:
 	var stele_obs: int = _combat_ctrl.obstacle_circles.size()
 	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1896.0, 744.0), "radius": 40.0})
 	_add_interactable("stele_tingyu_gate", "stele", Vector2(1896.0, 768.0), 156.0, "听雨镇驿口 · 引灵石碑 [F 休整/夜话/传送]", "res://assets/world/prop_stele_lit.png", stele_obs)
+
+	# 西北演武空地（x in [622, 818], y in [106, 232]）低栏碰撞与 3 尊常驻 3D 演武木人桩（正南/西南全敞通行）
+	_append_wall_segment_obstacles(Vector2(624.0, 108.0), Vector2(816.0, 108.0), 18.0, 14.0)
+	_append_wall_segment_obstacles(Vector2(816.0, 108.0), Vector2(816.0, 204.0), 18.0, 14.0)
+	_append_wall_segment_obstacles(Vector2(624.0, 108.0), Vector2(624.0, 182.0), 18.0, 14.0)
+	var dummy_positions: Array[Vector2] = [
+		Vector2(656.0, 184.0),
+		Vector2(720.0, 166.0),
+		Vector2(784.0, 184.0),
+	]
+	for dpos: Vector2 in dummy_positions:
+		_combat_ctrl.obstacle_circles.append({"pos": dpos, "radius": 18.0})
+		_combat_ctrl.spawn_enemy_unit("training_wooden_dummy", dpos, "tingyu_training_dummies")
 
 	# Stage C 动态暖/冷光源（每盏均精准锚定实体灯笼/丹炉/石碑发光体，全区严格 6 盏 <= 8 盏/屏）
 	_add_stage_c_point_light(Vector2(218.0, 720.0), Color(0.96, 0.68, 0.34, 1.0), 0.52, 1.60, 0.9)
@@ -1363,13 +1376,20 @@ func _is_interactable_hit_point(inter: Dictionary, pt: Vector2, include_hovered:
 
 
 func _handle_right_click_world(world_pt: Vector2) -> void:
-	# 1. 右键敌人：锁定并开启自动平砍（若较远则趋近，绝不误生地面青玉水波）！
+	# 1. 右键敌人：锁定并开启自动平砍（若为演武木人桩则仅锁定/趋近并保持脱战，绝不误拉进真实战斗）！
 	for ea: BattleActor in _combat_ctrl.enemy_actors:
 		if is_instance_valid(ea) and ea.alive and (ea.contains_world_point(world_pt) or ea.is_hovered):
 			_pending_auto_interact.clear()
 			_combat_ctrl.set_locked_enemy(ea.actor_id, true)
 			if not _combat_ctrl.in_combat:
 				var eu: Dictionary = _combat_ctrl.unit_states.get(ea.actor_id, {}) as Dictionary
+				if bool(eu.get("is_training_dummy", false)):
+					var cur_p: Vector2 = _combat_ctrl.get_controlled_actor_pos()
+					var d_dum: float = ea.position.distance_to(cur_p)
+					if d_dum > 135.0:
+						var appr_d: Vector2 = (ea.position - cur_p).normalized()
+						_combat_ctrl.command_move_selected_to(ea.position - appr_d * 86.0)
+					return
 				if ea.position.distance_to(_combat_ctrl.get_controlled_actor_pos()) <= 420.0:
 					_combat_ctrl.engage_enemy_group(str(eu.get("group_id", "")), _combat_ctrl.get_controlled_char_id(), true)
 				else:

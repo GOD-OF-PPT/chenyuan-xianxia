@@ -169,10 +169,10 @@ void fragment() {
 		float lip_dark = 1.0 - smoothstep(0.0, 0.18 + course_fw, course_f) * (1.0 - smoothstep(0.84 - course_fw, 1.0, course_f));
 		float lip_bright = smoothstep(0.16, 0.30 + course_fw, course_f) * (1.0 - smoothstep(0.42, 0.68, course_f));
 		col = t_alb.rgb * mix(vec3(0.94, 0.98, 1.04), vec3(1.12, 1.08, 1.00), n1);
-		col *= mix(1.0, 0.58, lip_dark * 0.65);
-		col += vec3(0.055, 0.062, 0.068) * lip_bright;
+		col *= mix(1.0, 0.86, lip_dark * 0.24);
+		col += vec3(0.012, 0.014, 0.016) * lip_bright;
 		tex_cavity_ao = mix(0.48, 1.06, t_alb.a);
-		vec2 t_xy = (t_nrm.rg * 2.0 - 1.0) * 1.05 + vec2(0.0, (lip_bright - lip_dark) * 0.55);
+		vec2 t_xy = (t_nrm.rg * 2.0 - 1.0) * 1.05 + vec2(0.0, (lip_bright - lip_dark) * 0.12);
 		tangent_n = normalize(vec3(t_xy, 1.0));
 		rough_out = clamp(t_nrm.a, 0.36, 0.86);
 		spec_out = 0.26;

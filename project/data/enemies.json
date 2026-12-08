@@ -153,6 +153,29 @@
       "drop_items": [
         { "id": "item_wolf_fang_core", "chance": 1.0 }
       ]
+    },
+    {
+      "id": "training_wooden_dummy",
+      "name_key": "ENEMY_TRAINING_DUMMY_NAME",
+      "sprite_id": "training_wooden_dummy",
+      "is_boss": false,
+      "is_elite": false,
+      "is_training_dummy": true,
+      "element": "wood",
+      "max_hp": 1500,
+      "power": 0.0,
+      "defense": 8.0,
+      "ward_max": 120.0,
+      "ward_element": "wood",
+      "attack_interval": 99.0,
+      "attack_range_px": 0.0,
+      "move_speed_px": 0.0,
+      "aggro_radius_px": 0.0,
+      "leash_radius_px": 0.0,
+      "vision_type": "circle",
+      "skills": [],
+      "drop_stones": 0,
+      "drop_items": []
     }
   ]
 }

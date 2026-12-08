@@ -252,6 +252,13 @@ var _hull_p1: PackedVector3Array = PackedVector3Array()
 var _hull_p2: PackedVector3Array = PackedVector3Array()
 var _hull_p3: PackedVector3Array = PackedVector3Array()
 var _hull_unique_bones: PackedInt32Array = PackedInt32Array()
+var _hull_is_foot: PackedByteArray = PackedByteArray()
+var _hull_foot_tags_ready: bool = false
+var _idle_ref_cache: Dictionary = {} # ref_key -> Dictionary
+var _active_idle_ref_key: String = ""
+var _idle_lock_w: float = 0.0
+var _cur_anim_state_for_clamp: String = "idle"
+var _last_eff_sole_y_m: float = 0.0022
 
 ## 几何表情与眼球视线状态
 var _life_clock: float = 0.0
@@ -1004,6 +1011,8 @@ func step_rig(
 	var primary_clip_id: String = _peek_target_clip_id(anim_state, combo_idx, peaceful_back and draw_progress_u < 0.0001)
 	var draw_mode_tag: int = 1 if (not peaceful_back or draw_progress_u > 0.0001) else 0
 	var xfade_state_key: String = "%s|%s|%d|%d" % [primary_clip_id if not peaceful_back else "hero", anim_state, combo_tag, draw_mode_tag]
+	_cur_anim_state_for_clamp = anim_state
+	_active_idle_ref_key = "%s|%d" % [primary_clip_id, draw_mode_tag]
 
 	# Strict Tactical Pause Freeze (`combat_delta == 0.0`): 0.000mm drift while keeping ground_offset_y, LOD & alpha live!
 	if _pose_initialized and not force_instant_pose and combat_delta <= 0.000001 and xfade_state_key == _prev_clip_id and is_equal_approx(draw_progress_u, _last_solved_draw_u) and expression_override == _last_expr_override and not has_gaze_target:
@@ -1019,6 +1028,9 @@ func step_rig(
 		_update_active_lod_and_telemetry()
 		_sync_shader_uniforms(hit_flash_val, alpha_val, occluded_val)
 		return
+
+	if anim_state == "idle":
+		_ensure_idle_ref_pose(_active_idle_ref_key, peaceful_back and draw_progress_u < 0.0001)
 
 	# 2. Sample base skeletal animation with C1-continuous peaceful->unsheathed blend across u in [0.78, 1.00]
 	skeleton.reset_bone_poses()
@@ -1116,6 +1128,15 @@ func step_rig(
 	# 5. Unified Composite-Key Crossfade Window (`active_clip_id + "|" + anim_state`)
 	var composite_key: String = (active_clip_id + "|" + anim_state) if not peaceful_back else xfade_state_key
 	_apply_decoupled_crossfade(composite_key, combat_delta)
+	if anim_state == "idle":
+		if force_instant_pose or not _pose_initialized or _crossfade_elapsed >= _crossfade_duration:
+			_idle_lock_w = 1.0
+		else:
+			_idle_lock_w = move_toward(_idle_lock_w, 1.0, maxf(0.016, combat_delta) * 7.5)
+	else:
+		_idle_lock_w = move_toward(_idle_lock_w, 0.0, maxf(0.016, combat_delta) * 10.0)
+	if _idle_lock_w > 0.001 and _idle_ref_cache.has(_active_idle_ref_key):
+		_apply_idle_hips_stabilization_and_breathing(_idle_lock_w)
 
 	# 6. Apply Weapon Grip or Reversible C1 Draw / Sheathe Two-Hand IK + Exact Contact-Frame Sword Handover (`Audit #1 & #3`)
 	var handled_wrist_in_draw: bool = false
@@ -1160,6 +1181,80 @@ func step_rig(
 	_sync_bone_attachments_immediate()
 	_update_active_lod_and_telemetry()
 	_sync_shader_uniforms(hit_flash_val, alpha_val, occluded_val)
+
+
+func _ensure_idle_ref_pose(ref_key: String, peaceful_flag: bool) -> void:
+	if _idle_ref_cache.has(ref_key) or skeleton == null:
+		return
+	var bcnt: int = skeleton.get_bone_count()
+	var saved_rots: Array[Quaternion] = []
+	saved_rots.resize(bcnt)
+	for bi: int in range(bcnt):
+		saved_rots[bi] = skeleton.get_bone_pose_rotation(bi)
+	var b_hips: int = _bidx("Hips")
+	var saved_hips: Vector3 = skeleton.get_bone_pose_position(b_hips) if b_hips >= 0 else Vector3.ZERO
+	var saved_ll: bool = left_foot_locked
+	var saved_rl: bool = right_foot_locked
+
+	skeleton.reset_bone_poses()
+	_sample_clean_animation("idle", 0.0, 1, peaceful_flag)
+	var ref_d: Dictionary = {}
+	if b_hips >= 0:
+		ref_d["hips_c"] = _char_pos(b_hips)
+		ref_d["hips_q_c"] = _char_basis_ortho(b_hips).get_rotation_quaternion()
+	for side: int in range(2):
+		var tag: String = "l" if side == 0 else "r"
+		var b_up: int = _bidx("LeftUpLeg" if side == 0 else "RightUpLeg")
+		var b_lo: int = _bidx("LeftLeg" if side == 0 else "RightLeg")
+		var b_ft: int = _bidx("LeftFoot" if side == 0 else "RightFoot")
+		var b_toe: int = _bidx("LeftToeBase" if side == 0 else "RightToeBase")
+		if b_up >= 0 and b_lo >= 0 and b_ft >= 0:
+			var p_up: Vector3 = _char_pos(b_up)
+			var p_lo: Vector3 = _char_pos(b_lo)
+			var p_ft: Vector3 = _char_pos(b_ft)
+			var knee_v: Vector3 = p_lo - (p_up + p_ft) * 0.5
+			if knee_v.length_squared() < 1e-6:
+				knee_v = Vector3.BACK
+			ref_d[tag + "_ft_c"] = p_ft
+			ref_d[tag + "_ft_b"] = _char_basis_ortho(b_ft)
+			ref_d[tag + "_pole_c"] = knee_v.normalized()
+			ref_d[tag + "_toe_q"] = skeleton.get_bone_pose_rotation(b_toe) if b_toe >= 0 else Quaternion.IDENTITY
+	_idle_ref_cache[ref_key] = ref_d
+
+	for bi2: int in range(bcnt):
+		skeleton.set_bone_pose_rotation(bi2, saved_rots[bi2])
+	if b_hips >= 0:
+		skeleton.set_bone_pose_position(b_hips, saved_hips)
+	left_foot_locked = saved_ll
+	right_foot_locked = saved_rl
+
+
+func _apply_idle_hips_stabilization_and_breathing(lock_w: float) -> void:
+	if skeleton == null or not _idle_ref_cache.has(_active_idle_ref_key):
+		return
+	var ref: Dictionary = _idle_ref_cache[_active_idle_ref_key] as Dictionary
+	var b_hips: int = _bidx("Hips")
+	if b_hips >= 0 and ref.has("hips_c"):
+		var ref_hc: Vector3 = ref["hips_c"] as Vector3
+		var cur_hc: Vector3 = _char_pos(b_hips)
+		var blend_hc := Vector3(
+			lerpf(cur_hc.x, ref_hc.x, lock_w),
+			lerpf(cur_hc.y, ref_hc.y, 0.94 * lock_w),
+			lerpf(cur_hc.z, ref_hc.z, lock_w)
+		)
+		var p_hp: int = skeleton.get_bone_parent(b_hips)
+		var hp_parent_b: Basis = _char_basis_ortho(p_hp) if p_hp >= 0 else _skel_to_char.basis.orthonormalized()
+		var cur_hp_local: Vector3 = skeleton.get_bone_pose_position(b_hips)
+		skeleton.set_bone_pose_position(b_hips, cur_hp_local + hp_parent_b.inverse() * (blend_hc - cur_hc))
+		if ref.has("hips_q_c"):
+			var ref_hq: Quaternion = ref["hips_q_c"] as Quaternion
+			var cur_hq: Quaternion = _char_basis_ortho(b_hips).get_rotation_quaternion()
+			var out_hq: Quaternion = cur_hq.slerp(ref_hq, 0.88 * lock_w).normalized()
+			skeleton.set_bone_pose_rotation(b_hips, (hp_parent_b.inverse() * Basis(out_hq)).orthonormalized().get_rotation_quaternion())
+	var br1: float = deg_to_rad(0.42 * sin(_life_clock * 1.85) * lock_w)
+	var br2: float = deg_to_rad(0.62 * sin(_life_clock * 1.85 - 0.35) * lock_w)
+	_rot_bone_char_axis("Spine1", Vector3.RIGHT, br1)
+	_rot_bone_char_axis("Spine2", Vector3.RIGHT, br2)
 
 
 func _peek_target_clip_id(state: String, combo_idx: int, peaceful_loco: bool) -> String:
@@ -1334,13 +1429,48 @@ func _apply_anatomical_down_pose() -> void:
 	_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(10.0))
 
 
+func _apply_idle_dual_foot_lock_ik(lock_w: float) -> void:
+	if skeleton == null or not _idle_ref_cache.has(_active_idle_ref_key):
+		return
+	var ref: Dictionary = _idle_ref_cache[_active_idle_ref_key] as Dictionary
+	for side: int in range(2):
+		var tag: String = "l" if side == 0 else "r"
+		var b_up: int = _bidx("LeftUpLeg" if side == 0 else "RightUpLeg")
+		var b_lo: int = _bidx("LeftLeg" if side == 0 else "RightLeg")
+		var b_ft: int = _bidx("LeftFoot" if side == 0 else "RightFoot")
+		var b_toe: int = _bidx("LeftToeBase" if side == 0 else "RightToeBase")
+		if b_up < 0 or b_lo < 0 or b_ft < 0:
+			continue
+		var ref_ft_c: Vector3 = ref.get(tag + "_ft_c", Vector3.ZERO) as Vector3
+		var ref_pole_c: Vector3 = ref.get(tag + "_pole_c", Vector3.BACK) as Vector3
+		var tgt_ft_c: Vector3 = _char_pos(b_ft).lerp(ref_ft_c, lock_w)
+		_solve_two_bone_limb_ik_char(b_up, b_lo, b_ft, tgt_ft_c, ref_pole_c, 14.0)
+		if ref.has(tag + "_ft_b"):
+			var ref_ft_b: Basis = ref[tag + "_ft_b"] as Basis
+			var parent_b_c: Basis = _char_basis_ortho(b_lo)
+			var tgt_ft_q: Quaternion = (parent_b_c.inverse() * ref_ft_b).orthonormalized().get_rotation_quaternion()
+			var cur_ft_q: Quaternion = skeleton.get_bone_pose_rotation(b_ft)
+			skeleton.set_bone_pose_rotation(b_ft, cur_ft_q.slerp(tgt_ft_q, lock_w).normalized())
+		if b_toe >= 0 and ref.has(tag + "_toe_q"):
+			var ref_toe_q: Quaternion = ref[tag + "_toe_q"] as Quaternion
+			var cur_toe_q: Quaternion = skeleton.get_bone_pose_rotation(b_toe)
+			skeleton.set_bone_pose_rotation(b_toe, cur_toe_q.slerp(ref_toe_q, lock_w).normalized())
+
+
 func _apply_world_stance_foot_lock_ik(anim_state: String, combat_delta: float) -> void:
-	if skeleton == null or not is_inside_tree() or force_instant_pose or combat_delta <= 0.00001:
+	if skeleton == null or not is_inside_tree():
 		_fl_l_locked = false
 		_fl_r_locked = false
 		_fl_has_hist = false
 		return
 	if anim_state != "run" and anim_state != "walk":
+		_fl_l_locked = false
+		_fl_r_locked = false
+		_fl_has_hist = false
+		if _idle_lock_w > 0.001 and _idle_ref_cache.has(_active_idle_ref_key):
+			_apply_idle_dual_foot_lock_ik(_idle_lock_w)
+		return
+	if force_instant_pose or combat_delta <= 0.00001:
 		_fl_l_locked = false
 		_fl_r_locked = false
 		_fl_has_hist = false
@@ -1401,6 +1531,40 @@ func _apply_world_stance_foot_lock_ik(anim_state: String, combat_delta: float) -
 				_fl_r_locked = false
 
 
+func _ensure_idle_foot_hull_tags() -> void:
+	if _hull_foot_tags_ready or skeleton == null or _hull_w0.is_empty():
+		return
+	var b_lft: int = _bidx("LeftFoot")
+	var b_rft: int = _bidx("RightFoot")
+	var b_ltoe: int = _bidx("LeftToeBase")
+	var b_rtoe: int = _bidx("RightToeBase")
+	var scnt: int = _hull_w0.size()
+	_hull_is_foot.resize(scnt)
+	var matched: int = 0
+	for i: int in range(scnt):
+		var fw: float = 0.0
+		var b0: int = _hull_b0[i]
+		if b0 == b_lft or b0 == b_rft or b0 == b_ltoe or b0 == b_rtoe:
+			fw += _hull_w0[i]
+		var b1: int = _hull_b1[i]
+		if b1 == b_lft or b1 == b_rft or b1 == b_ltoe or b1 == b_rtoe:
+			fw += _hull_w1[i]
+		var b2: int = _hull_b2[i]
+		if b2 == b_lft or b2 == b_rft or b2 == b_ltoe or b2 == b_rtoe:
+			fw += _hull_w2[i]
+		var b3: int = _hull_b3[i]
+		if b3 == b_lft or b3 == b_rft or b3 == b_ltoe or b3 == b_rtoe:
+			fw += _hull_w3[i]
+		if fw >= 0.45:
+			_hull_is_foot[i] = 1
+			matched += 1
+		else:
+			_hull_is_foot[i] = 0
+	if matched == 0:
+		_hull_is_foot.fill(1)
+	_hull_foot_tags_ready = true
+
+
 func _apply_dynamic_ground_hull_clamp() -> void:
 	var scnt: int = _hull_w0.size()
 	if scnt == 0 or skeleton == null:
@@ -1408,12 +1572,14 @@ func _apply_dynamic_ground_hull_clamp() -> void:
 	var b_hips: int = _bidx("Hips")
 	if b_hips < 0:
 		return
+	_ensure_idle_foot_hull_tags()
 
 	var fk_map: Dictionary = {}
 	for ub: int in _hull_unique_bones:
 		fk_map[ub] = _skel_to_char * _fk_skel_pose(ub)
 
 	var min_y_char: float = 1e9
+	var min_foot_y_char: float = 1e9
 	for i: int in range(scnt):
 		var y_acc: float = 0.0
 		var w0: float = _hull_w0[i]
@@ -1430,16 +1596,60 @@ func _apply_dynamic_ground_hull_clamp() -> void:
 			y_acc += ((fk_map[_hull_b3[i]] as Transform3D) * _hull_p3[i]).y * w3
 		if y_acc < min_y_char:
 			min_y_char = y_acc
+		if i < _hull_is_foot.size() and _hull_is_foot[i] == 1 and y_acc < min_foot_y_char:
+			min_foot_y_char = y_acc
 
-	# +4.2mm safety clearance guarantees all 95k LOD0/LOD1/LOD2 vertices stay >= 0.0mm across rapid transitions & 15..120Hz!
+	# +4.2mm safety clearance in motion; bidirectional ~2.2mm foot-sole clamp during stationary idle!
 	const MIN_GROUND_CLEARANCE_M: float = 0.0056
+	const IDLE_SOLE_TARGET_M: float = 0.0022
 	var eff_min_y_char: float = min_y_char + ground_offset_y
-	if eff_min_y_char < MIN_GROUND_CLEARANCE_M:
+	if _cur_anim_state_for_clamp == "idle" and _idle_lock_w > 0.001:
+		var raw_foot_y: float = (min_foot_y_char if min_foot_y_char < 1e8 else min_y_char) + ground_offset_y
+		var shift_m: float = (IDLE_SOLE_TARGET_M - raw_foot_y) * _idle_lock_w
+		if eff_min_y_char + shift_m < 0.0006:
+			shift_m = 0.0006 - eff_min_y_char
+		if absf(shift_m) > 1e-6:
+			var p_hp_i: int = skeleton.get_bone_parent(b_hips)
+			var hp_parent_bi: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp_i).basis) if p_hp_i >= 0 else _skel_to_char.basis
+			var cur_hp_i: Vector3 = skeleton.get_bone_pose_position(b_hips)
+			skeleton.set_bone_pose_position(b_hips, cur_hp_i + hp_parent_bi.inverse() * Vector3(0.0, shift_m, 0.0))
+		_last_eff_sole_y_m = raw_foot_y + shift_m
+	elif eff_min_y_char < MIN_GROUND_CLEARANCE_M:
 		var lift_m: float = MIN_GROUND_CLEARANCE_M - eff_min_y_char
 		var p_hp: int = skeleton.get_bone_parent(b_hips)
 		var hp_parent_b: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp).basis) if p_hp >= 0 else _skel_to_char.basis
 		var cur_hp: Vector3 = skeleton.get_bone_pose_position(b_hips)
 		skeleton.set_bone_pose_position(b_hips, cur_hp + hp_parent_b.inverse() * Vector3(0.0, lift_m, 0.0))
+		_last_eff_sole_y_m = MIN_GROUND_CLEARANCE_M
+	else:
+		_last_eff_sole_y_m = eff_min_y_char
+
+
+func sample_foot_sole_telemetry_world() -> Dictionary:
+	if skeleton == null or not is_inside_tree():
+		return {
+			"left_foot_world": global_position,
+			"right_foot_world": global_position,
+			"left_toe_world": global_position,
+			"right_toe_world": global_position,
+			"sole_min_y_m": _last_eff_sole_y_m,
+		}
+	var b_lft: int = _bidx("LeftFoot")
+	var b_rft: int = _bidx("RightFoot")
+	var b_ltoe: int = _bidx("LeftToeBase")
+	var b_rtoe: int = _bidx("RightToeBase")
+	var g_off := Vector3(0.0, ground_offset_y, 0.0)
+	var lf_w: Vector3 = (global_transform * (_char_pos(b_lft) + g_off)) if b_lft >= 0 else global_position
+	var rf_w: Vector3 = (global_transform * (_char_pos(b_rft) + g_off)) if b_rft >= 0 else global_position
+	var lt_w: Vector3 = (global_transform * (_char_pos(b_ltoe) + g_off)) if b_ltoe >= 0 else lf_w
+	var rt_w: Vector3 = (global_transform * (_char_pos(b_rtoe) + g_off)) if b_rtoe >= 0 else rf_w
+	return {
+		"left_foot_world": lf_w,
+		"right_foot_world": rf_w,
+		"left_toe_world": lt_w,
+		"right_toe_world": rt_w,
+		"sole_min_y_m": _last_eff_sole_y_m,
+	}
 
 
 func _record_final_output_pose() -> void:

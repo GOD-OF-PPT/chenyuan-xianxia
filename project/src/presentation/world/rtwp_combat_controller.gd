@@ -58,6 +58,23 @@ var _shake_amplitude: float = 0.0
 var _shake_impulse_dir: Vector2 = Vector2.ZERO
 var _shake_phase: float = 0.0
 
+## 西北演武空地（非入战零污染木人桩练习区）与待机防脚滑位移死区
+const TRAINING_GROUND_RECT: Rect2 = Rect2(596.0, 92.0, 248.0, 164.0)
+var dummy_total_hits_received: int = 0
+var _in_training_ground_practice: bool = false
+var _pre_practice_snap: Dictionary = {}
+var _last_dummy_reset_slip_ms: int = -99999
+var _prev_ctrl_pos_for_follow: Vector2 = Vector2(-99999.0, -99999.0)
+
+
+func _is_training_dummy_unit(u: Dictionary) -> bool:
+	return bool(u.get("is_training_dummy", false))
+
+
+func _is_ctrl_in_training_ground() -> bool:
+	var ca: BattleActor = get_controlled_actor()
+	return (not in_combat) and ca != null and ca.alive and TRAINING_GROUND_RECT.has_point(ca.position)
+
 ## 交互选中与悬停指向
 var locked_enemy_id: String = ""
 var hovered_ally_id: String = ""
@@ -211,6 +228,10 @@ func reset_for_zone(p_ysort: Node2D, p_ground_vfx: CombatVfxOverlay, p_sky_vfx: 
 	combo_swing_cd = 0.0
 	dash_cd_timer = 0.0
 	dash_iframe_timer = 0.0
+	dummy_total_hits_received = 0
+	_in_training_ground_practice = false
+	_pre_practice_snap.clear()
+	_prev_ctrl_pos_for_follow = Vector2(-99999.0, -99999.0)
 
 
 func _bind_actor_to_3d(actor: BattleActor, scale_mult: float = 1.0) -> void:
@@ -387,6 +408,7 @@ func spawn_enemy_unit(enemy_def_id: String, pos: Vector2, group_id: String, patr
 	if edef.is_empty():
 		return null
 	var uid: String = "%s_%d" % [enemy_def_id, enemy_actors.size() + 1]
+	var is_dummy: bool = bool(edef.get("is_training_dummy", false))
 	var scale_m: float = float(edef.get("scale_mult", 1.0))
 	var actor: BattleActor = BattleActor.new()
 	actor.position = pos
@@ -395,6 +417,8 @@ func spawn_enemy_unit(enemy_def_id: String, pos: Vector2, group_id: String, patr
 	actor.is_elite = bool(edef.get("is_elite", false))
 	actor.patrol_points = patrol_pts.duplicate()
 	actor.home_pos = pos
+	if is_dummy:
+		actor.set_facing(Vector2(0.0, 1.0))
 
 	var hp_mult: float = CampaignState.get_difficulty_enemy_hp_mult()
 	var dmg_mult: float = CampaignState.get_difficulty_enemy_damage_mult()
@@ -416,6 +440,9 @@ func spawn_enemy_unit(enemy_def_id: String, pos: Vector2, group_id: String, patr
 		"edef": edef,
 		"group_id": group_id,
 		"faction": "enemy",
+		"is_training_dummy": is_dummy,
+		"dummy_damaged": false,
+		"dummy_idle_reset_sec": 0.0,
 		"actor": actor,
 		"engaged": false,
 		"phase": 1,
@@ -612,6 +639,9 @@ func cycle_tab_enemy_target() -> void:
 	for ea: BattleActor in enemy_actors:
 		if not ea.alive:
 			continue
+		var eu_t: Dictionary = unit_states.get(ea.actor_id, {}) as Dictionary
+		if in_combat and _is_training_dummy_unit(eu_t):
+			continue
 		if ea.position.distance_to(ctrl_pos) <= 680.0:
 			if ea.is_casting and ea.cast_interruptible:
 				casting_candidates.append(ea)
@@ -706,7 +736,7 @@ func trigger_hotkey_slot(slot_code: String) -> void:
 	var caster_id: String = ctrl_id
 	var skill_id: String = ""
 	if slot_code == "G":
-		if CampaignState.unlocked_bond_ultimates.has("ult_qinglian_sword"):
+		if CampaignState.unlocked_bond_ultimates.has("ult_qinglian_sword") or _is_ctrl_in_training_ground():
 			skill_id = "ult_qinglian_sword"
 		else:
 			return
@@ -748,6 +778,8 @@ func trigger_hotkey_slot(slot_code: String) -> void:
 
 ## v0.5.0 鼠标左键指向三段三维流云剑招（惊鸿斜劈 -> 流云旋斩 -> 破竹突刺）
 func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(0.0, 0.0, 2400.0, 1400.0)) -> bool:
+	if SaveManager.reduced_motion or SaveManager.screen_shake_pct <= 0.001:
+		_hitstop_timer = 0.0
 	if tactical_paused or _hitstop_timer > 0.0:
 		return false
 	var gu: BattleActor = get_controlled_actor()
@@ -789,7 +821,7 @@ func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(
 	if sky_vfx != null:
 		sky_vfx.spawn_slash_arc(gu.get_vfx_origin_world("weapon"), dir, "ink_cyan", 122.0 if combo_step < 3 else 148.0, 0.24, combo_step == 2)
 	if audio_director != null:
-		audio_director.play_sfx("sfx_aa_sword_hit", AudioDirector.TIER_A)
+		audio_director.play_sfx("sfx_auto_slash", AudioDirector.TIER_A)
 
 	var sheet: Dictionary = gu_u.get("sheet", {}) as Dictionary
 	var pwr: float = float(sheet.get("power", 26.0))
@@ -804,6 +836,10 @@ func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(
 	for ea: BattleActor in enemy_actors:
 		if not is_instance_valid(ea) or not ea.alive:
 			continue
+		var eu_l: Dictionary = unit_states.get(ea.actor_id, {}) as Dictionary
+		var is_dummy_l: bool = _is_training_dummy_unit(eu_l)
+		if in_combat and is_dummy_l:
+			continue
 		var to_e: Vector2 = ea.position - gu.position
 		var dist: float = to_e.length()
 		var eff_reach: float = reach_px + _get_actor_body_pad(ea)
@@ -812,15 +848,15 @@ func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(
 			if dist < 56.0 or dir.dot(d_norm) >= arc_cos:
 				hit_any = true
 				if locked_enemy_id == "" or not _is_enemy_alive(locked_enemy_id):
-					set_locked_enemy(ea.actor_id, true)
+					set_locked_enemy(ea.actor_id, not is_dummy_l)
 				_deal_damage_to_enemy(
 					gu.actor_id, gu.position, ea, pwr, coeff, "metal",
 					18.0 if combo_step < 3 else 34.0, crit_r, crit_m, combo_step == 3,
 					0.0, w_mult, float(sheet.get("synergy_damage_mult", 1.0)),
 					combo_step == 3, 1.0, 0.0, "lmb_%d" % combo_step
 				)
-				# 真实三维方向击退张力（非首领单位）
-				if ea.alive and not ea.is_boss:
+				# 真实三维方向击退张力（非首领、非固定木人桩单位）
+				if ea.alive and not ea.is_boss and not is_dummy_l:
 					var kb: float = 22.0 if combo_step < 3 else 40.0
 					ea.position = _resolve_move_collision(ea.position, ea.position + dir * kb, zone_bounds)
 
@@ -914,9 +950,14 @@ func _try_trigger_companion_assist(slot_code: String) -> bool:
 			var pei_pwr: float = float(pei_sh.get("power", 30.0))
 			if stage_3d != null:
 				stage_3d.spawn_companion_assist_3d("pei_zhao", gu.position, best_e.position)
+			var pei_dummy_only: bool = (not in_combat) and _is_training_dummy_unit(unit_states.get(best_e.actor_id, {}) as Dictionary)
 			for ea2: BattleActor in enemy_actors:
 				if ea2.alive and ea2.position.distance_to(best_e.position) <= 155.0 + _get_actor_body_pad(ea2):
 					var eu2: Dictionary = unit_states.get(ea2.actor_id, {}) as Dictionary
+					if pei_dummy_only and not _is_training_dummy_unit(eu2):
+						continue
+					if in_combat and _is_training_dummy_unit(eu2):
+						continue
 					if bool(eu2.get("casting", false)) and bool(eu2.get("cast_interruptible", false)):
 						var i_res: Dictionary = RtwpSimStep.try_interrupt_cast(
 							true,
@@ -954,6 +995,11 @@ func _try_trigger_companion_assist(slot_code: String) -> bool:
 			# 为周围敌人附着 6 秒【苍木母印】，令顾长青接火系剑诀瞬间引爆【木生火·燎原】！
 			for ea3: BattleActor in enemy_actors:
 				if ea3.alive and ea3.position.distance_to(gu.position) <= 260.0 + _get_actor_body_pad(ea3):
+					var eu3: Dictionary = unit_states.get(ea3.actor_id, {}) as Dictionary
+					if in_combat and _is_training_dummy_unit(eu3):
+						continue
+					if (not in_combat) and not _is_training_dummy_unit(eu3):
+						continue
 					_deal_damage_to_enemy("shen_qinghe", lotus_pos, ea3, shen_pwr, 0.85, "wood", 28.0, 0.12, 1.5, false, 0.0, 1.0, 1.15, true, 0.5, 0.0, "shen_assist")
 			NotifyHub.push_combat_banner("【沈清禾协战 · 青囊灵枢】净瘴回春 · 苍木挂印！", "synergy", "wood")
 		return true
@@ -1131,6 +1177,53 @@ func _step_global_timers(dt: float) -> void:
 	else:
 		out_of_combat_sec += dt
 
+	var in_tg: bool = _is_ctrl_in_training_ground()
+	if in_tg and not _in_training_ground_practice:
+		_in_training_ground_practice = true
+		var mp_snap: Dictionary = {}
+		var hp_snap: Dictionary = {}
+		for cid_s_var: Variant in party_actors.keys():
+			var cid_s: String = str(cid_s_var)
+			var pa_s: BattleActor = party_actors[cid_s] as BattleActor
+			if pa_s != null:
+				mp_snap[cid_s] = pa_s.mp
+				hp_snap[cid_s] = pa_s.hp
+		_pre_practice_snap = {
+			"team_attunement": team_attunement,
+			"mp": mp_snap,
+			"hp": hp_snap,
+		}
+	elif (not in_tg) and _in_training_ground_practice:
+		_in_training_ground_practice = false
+		if not in_combat:
+			team_attunement = float(_pre_practice_snap.get("team_attunement", 0.0))
+			var mp_restore: Dictionary = _pre_practice_snap.get("mp", {}) as Dictionary
+			for cid_r_var: Variant in party_actors.keys():
+				var cid_r: String = str(cid_r_var)
+				var pa_r: BattleActor = party_actors[cid_r] as BattleActor
+				if pa_r != null:
+					pa_r.mp = maxi(pa_r.mp, int(mp_restore.get(cid_r, pa_r.mp)))
+					var ur: Dictionary = unit_states.get(cid_r, {}) as Dictionary
+					(ur.get("cooldowns", {}) as Dictionary).clear()
+					(ur.get("cooldown_totals", {}) as Dictionary).clear()
+					ur["gcd_timer"] = 0.0
+					ur["shield"] = 0.0
+					pa_r.shield = 0.0
+			if locked_enemy_id != "":
+				var le_r: Dictionary = unit_states.get(locked_enemy_id, {}) as Dictionary
+				if _is_training_dummy_unit(le_r):
+					set_locked_enemy("", false)
+					auto_attack_enabled = false
+		_pre_practice_snap.clear()
+
+	if _in_training_ground_practice:
+		team_attunement = minf(RtwpSimStep.MAX_ATTUNEMENT, team_attunement + 48.0 * dt)
+		for cid_p_var: Variant in party_actors.keys():
+			var cid_p: String = str(cid_p_var)
+			var pa_p: BattleActor = party_actors[cid_p] as BattleActor
+			if pa_p != null and pa_p.alive and pa_p.mp < pa_p.max_mp:
+				pa_p.mp = mini(pa_p.max_mp, pa_p.mp + maxi(1, int(round(45.0 * dt))))
+
 	if preemptive_buff_timer > 0.0:
 		preemptive_buff_timer = maxf(0.0, preemptive_buff_timer - dt)
 	if pill_cooldown_timer > 0.0:
@@ -1145,7 +1238,7 @@ func _step_global_timers(dt: float) -> void:
 		loyal_guard_timer = maxf(0.0, loyal_guard_timer - dt)
 
 	# 脱战满 3 秒自然回血回真元
-	if not in_combat and out_of_combat_sec >= 3.0:
+	if not in_combat and not _in_training_ground_practice and out_of_combat_sec >= 3.0:
 		for cid_var: Variant in party_actors.keys():
 			var cid: String = str(cid_var)
 			var pa: BattleActor = party_actors[cid] as BattleActor
@@ -1179,6 +1272,11 @@ func _check_overwatch_aggro_and_leash(dt: float, zone_bounds: Rect2) -> void:
 		if not ea.alive:
 			continue
 		var eu: Dictionary = unit_states.get(ea.actor_id, {}) as Dictionary
+		if _is_training_dummy_unit(eu):
+			eu["engaged"] = false
+			eu["is_moving"] = false
+			ea.position = ea.home_pos
+			continue
 		var engaged: bool = bool(eu.get("engaged", false))
 
 		if not engaged:
@@ -1247,6 +1345,18 @@ func engage_enemy_group(group_id: String, initial_target_id: String, is_preempti
 
 
 func _engage_enemy_group(group_id: String, initial_target_id: String, is_preemptive_pull: bool) -> void:
+	if group_id == "tingyu_training_dummies":
+		return
+	var matched_non_dummy: bool = false
+	for ea_chk: BattleActor in enemy_actors:
+		if not ea_chk.alive:
+			continue
+		var eu_chk: Dictionary = unit_states.get(ea_chk.actor_id, {}) as Dictionary
+		if not _is_training_dummy_unit(eu_chk) and str(eu_chk.get("group_id", "")) == group_id:
+			matched_non_dummy = true
+			break
+	if not matched_non_dummy:
+		return
 	var newly_entered: bool = not in_combat
 	var boss_found: BattleActor = null
 
@@ -1254,6 +1364,8 @@ func _engage_enemy_group(group_id: String, initial_target_id: String, is_preempt
 		if not ea.alive:
 			continue
 		var eu: Dictionary = unit_states.get(ea.actor_id, {}) as Dictionary
+		if _is_training_dummy_unit(eu):
+			continue
 		if str(eu.get("group_id", "")) == group_id or ea.position.distance_to(get_controlled_actor_pos()) < 260.0 and str(eu.get("group_id", "")) == group_id:
 			if not bool(eu.get("engaged", false)):
 				eu["engaged"] = true
@@ -1306,9 +1418,14 @@ func _reset_enemy_leash(eu: Dictionary, ea: BattleActor) -> void:
 	ea.is_casting = false
 
 
-func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) -> void:
+func _step_party_units(dt: float, _ctrl_moving_wasd: bool, zone_bounds: Rect2) -> void:
 	var ctrl_id: String = get_controlled_char_id()
 	var ctrl_actor: BattleActor = get_controlled_actor()
+	var ctrl_moved_for_follow: bool = false
+	if ctrl_actor != null:
+		if _prev_ctrl_pos_for_follow.x < -9000.0 or ctrl_actor.position.distance_to(_prev_ctrl_pos_for_follow) >= 0.5:
+			_prev_ctrl_pos_for_follow = ctrl_actor.position
+			ctrl_moved_for_follow = true
 
 	for idx_slot: int in range(CampaignState.formation_slots.size()):
 		var cid: String = CampaignState.formation_slots[idx_slot]
@@ -1332,11 +1449,12 @@ func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) ->
 		u["ward_buff_timer"] = maxf(0.0, float(u.get("ward_buff_timer", 0.0)) - dt)
 		u["miasma_immune_timer"] = maxf(0.0, float(u.get("miasma_immune_timer", 0.0)) - dt)
 
+		var cd_step_dt: float = dt * (4.0 if _in_training_ground_practice else 1.0)
 		var cds: Dictionary = u.get("cooldowns", {}) as Dictionary
 		var cd_tots: Dictionary = u.get("cooldown_totals", {}) as Dictionary
 		for sk_k_var: Variant in cds.keys():
 			var sk_k: String = str(sk_k_var)
-			var rem_cd: float = float(cds[sk_k]) - dt
+			var rem_cd: float = float(cds[sk_k]) - cd_step_dt
 			if rem_cd <= 0.0:
 				cds.erase(sk_k)
 				cd_tots.erase(sk_k)
@@ -1377,7 +1495,7 @@ func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) ->
 		elif cid != ctrl_id and not in_combat and ctrl_actor != null:
 			var raw_back: Vector2 = -ctrl_actor.facing_dir.normalized() if ctrl_actor.facing_dir.length_squared() > 0.001 else Vector2(-0.89, -0.45)
 			var prev_back: Vector2 = u.get("follow_back_dir", Vector2(-1.0, 0.0)) as Vector2
-			var trail_back: Vector2 = prev_back.move_toward(raw_back, dt * 3.2).normalized()
+			var trail_back: Vector2 = prev_back.move_toward(raw_back, dt * 3.2).normalized() if (ctrl_moved_for_follow or bool(u.get("is_following", false))) else prev_back.normalized()
 			if trail_back.length_squared() < 0.01:
 				trail_back = Vector2(-1.0, 0.0)
 			u["follow_back_dir"] = trail_back
@@ -1431,7 +1549,7 @@ func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) ->
 				if tgt_ea != null and tgt_ea.alive:
 					var atk_rng: float = float(sheet.get("attack_range_px", 145.0)) + _get_actor_body_pad(tgt_ea)
 					var dist_e: float = actor.position.distance_to(tgt_ea.position)
-					if dist_e > atk_rng and not ctrl_moving_wasd and not actor.has_move_waypoint:
+					if dist_e > atk_rng and not _ctrl_moving_wasd and not actor.has_move_waypoint:
 						var to_chase: Vector2 = tgt_ea.position - actor.position
 						actor.set_facing(to_chase.normalized())
 						var step_ch: Vector2 = GroundMetric.step_toward_2d(to_chase, float(sheet.get("move_speed_px", 220.0)), dt)
@@ -1441,10 +1559,11 @@ func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) ->
 		elif in_combat and not actor.is_assist_standby:
 			_run_companion_ai(cid, actor, u, dt, zone_bounds)
 
-		# 实时回写气血真元至 CampaignState
-		var m_sync: Dictionary = CampaignState.party_members.get(cid, {}) as Dictionary
-		m_sync["hp"] = actor.hp
-		m_sync["mp"] = actor.mp
+		# 实时回写气血真元至 CampaignState（演武空地练习期间零正式存档/属性污染）
+		if not _in_training_ground_practice:
+			var m_sync: Dictionary = CampaignState.party_members.get(cid, {}) as Dictionary
+			m_sync["hp"] = actor.hp
+			m_sync["mp"] = actor.mp
 
 
 func _run_companion_ai(cid: String, actor: BattleActor, u: Dictionary, dt: float, zone_bounds: Rect2) -> void:
@@ -1607,6 +1726,30 @@ func _step_pet_unit(dt: float, zone_bounds: Rect2) -> void:
 		_deal_damage_to_enemy(pet_actor.actor_id, pet_actor.position, target_e, float(pu.get("power", 18.0)), 1.0, str(pdef.get("element", "none")), 14.0, 0.08, 1.5, false, 0.0, 1.0, 1.0, false, float(pu.get("threat_mult", 1.0)), 0.0, "")
 
 
+func _reset_training_dummy(eu: Dictionary, ea: BattleActor, emit_slip: bool) -> void:
+	eu["hp"] = int(eu.get("max_hp", ea.max_hp))
+	ea.hp = int(eu["hp"])
+	eu["ward_current"] = float(eu.get("ward_max", ea.ward_max))
+	ea.ward_current = float(eu["ward_current"])
+	eu["stagger_timer"] = 0.0
+	ea.stagger_timer = 0.0
+	eu["stun_timer"] = 0.0
+	eu["lockout_timer"] = 0.0
+	ea.lockout_timer = 0.0
+	eu["dot_timer"] = 0.0
+	eu["mother_seal_timer"] = 0.0
+	eu["mother_seal_element"] = ""
+	ea.mother_seal_timer = 0.0
+	ea.mother_seal_element = ""
+	eu["dummy_damaged"] = false
+	eu["dummy_idle_reset_sec"] = 0.0
+	if emit_slip:
+		var now_ms: int = Time.get_ticks_msec()
+		if now_ms - _last_dummy_reset_slip_ms >= 4000:
+			_last_dummy_reset_slip_ms = now_ms
+			NotifyHub.push_explore_slip(DataDB.loc("NOTIFY_DUMMY_RESET_TITLE"), DataDB.loc("NOTIFY_DUMMY_RESET_DESC"), "explore")
+
+
 func _step_enemy_units(dt: float, zone_bounds: Rect2) -> void:
 	var ctrl_id: String = get_controlled_char_id()
 	for i: int in range(enemy_actors.size()):
@@ -1614,6 +1757,29 @@ func _step_enemy_units(dt: float, zone_bounds: Rect2) -> void:
 		if not is_instance_valid(ea) or not ea.alive:
 			continue
 		var eu: Dictionary = unit_states.get(ea.actor_id, {}) as Dictionary
+		if _is_training_dummy_unit(eu):
+			eu["engaged"] = false
+			eu["is_moving"] = false
+			ea.position = ea.home_pos
+			eu["lockout_timer"] = maxf(0.0, float(eu.get("lockout_timer", 0.0)) - dt)
+			ea.lockout_timer = float(eu["lockout_timer"])
+			if float(eu.get("mother_seal_timer", 0.0)) > 0.0:
+				eu["mother_seal_timer"] = maxf(0.0, float(eu["mother_seal_timer"]) - dt)
+				if float(eu["mother_seal_timer"]) <= 0.0:
+					eu["mother_seal_element"] = ""
+			ea.mother_seal_element = str(eu.get("mother_seal_element", ""))
+			ea.mother_seal_timer = float(eu.get("mother_seal_timer", 0.0))
+			if float(eu.get("stagger_timer", 0.0)) > 0.0:
+				eu["stagger_timer"] = maxf(0.0, float(eu["stagger_timer"]) - dt)
+				ea.stagger_timer = float(eu["stagger_timer"])
+				if float(eu["stagger_timer"]) <= 0.0 and float(eu.get("ward_max", 0.0)) > 0.0:
+					eu["ward_current"] = float(eu["ward_max"])
+					ea.ward_current = float(eu["ward_current"])
+			if bool(eu.get("dummy_damaged", false)) or ea.hp < ea.max_hp or ea.ward_current < ea.ward_max:
+				eu["dummy_idle_reset_sec"] = float(eu.get("dummy_idle_reset_sec", 0.0)) + dt
+				if float(eu["dummy_idle_reset_sec"]) >= 3.5:
+					_reset_training_dummy(eu, ea, true)
+			continue
 		if not bool(eu.get("engaged", false)):
 			continue
 
@@ -1774,7 +1940,7 @@ func _enforce_enemy_surround_spacing(dt: float, zone_bounds: Rect2) -> void:
 		if not is_instance_valid(a) or not a.alive:
 			continue
 		var ua: Dictionary = unit_states.get(a.actor_id, {}) as Dictionary
-		if not bool(ua.get("engaged", false)) or bool(ua.get("casting", false)):
+		if not bool(ua.get("engaged", false)) or _is_training_dummy_unit(ua) or bool(ua.get("casting", false)):
 			continue
 		var push: Vector2 = Vector2.ZERO
 		# Keep clean >= 64px personal standoff from lead swordsman so models never overlap on one pixel!
@@ -1789,6 +1955,9 @@ func _enforce_enemy_surround_spacing(dt: float, zone_bounds: Rect2) -> void:
 		for j: int in range(i + 1, n):
 			var b: BattleActor = enemy_actors[j]
 			if not is_instance_valid(b) or not b.alive:
+				continue
+			var ub: Dictionary = unit_states.get(b.actor_id, {}) as Dictionary
+			if _is_training_dummy_unit(ub):
 				continue
 			var min_pair_d: float = 128.0 if (a.is_boss or b.is_boss) else 76.0
 			var diff_p: Vector2 = a.position - b.position
@@ -2064,9 +2233,9 @@ func _try_execute_party_skill(cid: String, skill_id: String, target_id: String, 
 				u["queued_skill_id"] = skill_id
 				u["queued_target_id"] = resolved_target
 			return false
-		# 脱战先手远程施法直接开怪并赋【先机】！
+		# 脱战先手远程施法直接开怪并赋【先机】（木人桩不入战）
 		var eu: Dictionary = unit_states.get(ea.actor_id, {}) as Dictionary
-		if not bool(eu.get("engaged", false)):
+		if not bool(eu.get("engaged", false)) and not _is_training_dummy_unit(eu):
 			_engage_enemy_group(str(eu.get("group_id", "")), cid, true)
 
 	# 扣除资源与启动 GCD
@@ -2319,11 +2488,18 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 
 	_spawn_party_skill_vfx(cid, actor, skill_id, sdef, main_ea, pre_dash_pos)
 
+	var main_eu: Dictionary = unit_states.get(main_ea.actor_id, {}) as Dictionary
+	var dummy_only_sk: bool = (not in_combat) and _is_training_dummy_unit(main_eu)
 	var aoe_r: float = float(sdef.get("aoe_radius_px", 0.0))
 	var hit_enemies: Array[BattleActor] = [main_ea]
 	if aoe_r > 0.0:
 		for other_e: BattleActor in enemy_actors:
 			if other_e != main_ea and other_e.alive and other_e.position.distance_to(main_ea.position) <= aoe_r + _get_actor_body_pad(main_ea) + _get_actor_body_pad(other_e):
+				var other_eu: Dictionary = unit_states.get(other_e.actor_id, {}) as Dictionary
+				if dummy_only_sk and not _is_training_dummy_unit(other_eu):
+					continue
+				if in_combat and _is_training_dummy_unit(other_eu):
+					continue
 				hit_enemies.append(other_e)
 
 	var base_pwr: float = maxf(float(sheet.get("phys_power", 18.0)), float(sheet.get("spell_power", 18.0)))
@@ -2348,6 +2524,11 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 			echo_targets.append(main_ea)
 		for extra_e: BattleActor in enemy_actors:
 			if extra_e != main_ea and extra_e.alive and extra_e.position.distance_to(main_ea.position) <= 225.0:
+				var extra_eu: Dictionary = unit_states.get(extra_e.actor_id, {}) as Dictionary
+				if dummy_only_sk and not _is_training_dummy_unit(extra_eu):
+					continue
+				if in_combat and _is_training_dummy_unit(extra_eu):
+					continue
 				echo_targets.append(extra_e)
 				if echo_targets.size() >= 2:
 					break
@@ -2617,8 +2798,9 @@ func _execute_pet_skill(pu: Dictionary, sdef: Dictionary) -> void:
 	var tgt_e: BattleActor = _pick_ai_enemy_target(pet_actor.position)
 	if tgt_e == null:
 		return
-	if not in_combat:
-		var eu0: Dictionary = unit_states.get(tgt_e.actor_id, {}) as Dictionary
+	var eu0: Dictionary = unit_states.get(tgt_e.actor_id, {}) as Dictionary
+	var dummy_only_aoe: bool = (not in_combat) and _is_training_dummy_unit(eu0)
+	if not in_combat and not _is_training_dummy_unit(eu0):
 		_engage_enemy_group(str(eu0.get("group_id", "")), get_controlled_char_id(), true)
 
 	pet_actor.play_action_anim("attack_2", 0.40)
@@ -2637,6 +2819,9 @@ func _execute_pet_skill(pu: Dictionary, sdef: Dictionary) -> void:
 		sky_vfx.spawn_particle_burst(tgt_e.get_vfx_origin_world("chest"), "hit_fire" if elem == "fire" else "hit_water", 22)
 	for ea: BattleActor in enemy_actors:
 		if ea.alive and ea.position.distance_to(tgt_e.position) <= aoe_r:
+			var eu_p: Dictionary = unit_states.get(ea.actor_id, {}) as Dictionary
+			if dummy_only_aoe and not _is_training_dummy_unit(eu_p):
+				continue
 			_deal_damage_to_enemy(
 				pet_actor.actor_id, pet_actor.position, ea, float(pu.get("power", 20.0)),
 				float(sdef.get("power_coeff", 1.4)), elem, float(sdef.get("ward_damage", 30.0)),
@@ -2674,7 +2859,8 @@ func _deal_damage_to_enemy(
 	if not ea.alive or not unit_states.has(ea.actor_id):
 		return
 	var eu: Dictionary = unit_states[ea.actor_id] as Dictionary
-	if not bool(eu.get("engaged", false)):
+	var is_dummy: bool = _is_training_dummy_unit(eu)
+	if not bool(eu.get("engaged", false)) and not is_dummy:
 		_engage_enemy_group(str(eu.get("group_id", "")), attacker_id, true)
 
 	# 阵法相克加成修正
@@ -2715,7 +2901,15 @@ func _deal_damage_to_enemy(
 	ea.ward_current = float(eu["ward_current"])
 
 	_apply_direct_enemy_hp_loss(eu, ea, hp_dmg, elem, bool(outcome.get("is_crit", false)), merge_tag)
-	RtwpSimStep.add_damage_threat(eu.get("threat_table", {}) as Dictionary, attacker_id, hp_dmg, threat_mult, flat_threat)
+	if is_dummy:
+		var hit_dir: Vector2 = (ea.position - _attacker_pos).normalized() if ea.position.distance_squared_to(_attacker_pos) > 1.0 else Vector2(1.0, 0.0)
+		var strength: float = clampf(coeff * (1.25 if bool(outcome.get("is_crit", false)) else 0.95), 0.55, 1.85)
+		if stage_3d != null:
+			stage_3d.spawn_wood_dummy_hit_3d(ea.position, hit_dir, strength, ea.actor_id)
+		if audio_director != null:
+			audio_director.play_sfx("sfx_wood_dummy_hit", AudioDirector.TIER_A)
+	else:
+		RtwpSimStep.add_damage_threat(eu.get("threat_table", {}) as Dictionary, attacker_id, hp_dmg, threat_mult, flat_threat)
 
 	# 附加减速 / 持续伤害
 	if float(sdef.get("slow_duration_sec", 0.0)) > 0.0:
@@ -2870,9 +3064,14 @@ func _apply_direct_enemy_hp_loss(
 ) -> void:
 	if not ea.alive or dmg <= 0:
 		return
+	var is_dummy: bool = _is_training_dummy_unit(eu)
 	var next_hp: int = maxi(0, int(eu.get("hp", ea.hp)) - dmg)
 	eu["hp"] = next_hp
 	ea.hp = next_hp
+	if is_dummy:
+		dummy_total_hits_received += 1
+		eu["dummy_damaged"] = true
+		eu["dummy_idle_reset_sec"] = 0.0
 	ea.trigger_hit_flash(0.07 if is_dot else (0.14 if is_crit else 0.11), 0.35 if is_dot else (1.0 if is_crit else 0.82))
 	if is_crit and not is_dot:
 		trigger_hitstop(0.045, false)
@@ -2882,6 +3081,9 @@ func _apply_direct_enemy_hp_loss(
 	NotifyHub.push_combat_number(ea.position + Vector2(0.0, -110.0), dmg, false, is_crit, elem, merge_tag)
 
 	if next_hp <= 0:
+		if is_dummy:
+			_reset_training_dummy(eu, ea, true)
+			return
 		ea.alive = false
 		ea.is_targeted = false
 		ea.is_hovered = false
@@ -2896,6 +3098,8 @@ func _apply_direct_enemy_hp_loss(
 
 
 func _grant_enemy_drops(eu: Dictionary, _ea: BattleActor) -> void:
+	if _is_training_dummy_unit(eu):
+		return
 	var edef: Dictionary = eu.get("edef", {}) as Dictionary
 	var stones: int = int(edef.get("drop_stones", 0))
 	if stones > 0:
@@ -3085,7 +3289,7 @@ func _check_combat_resolution() -> void:
 	for ea: BattleActor in enemy_actors:
 		if ea.alive:
 			var eu: Dictionary = unit_states.get(ea.actor_id, {}) as Dictionary
-			if bool(eu.get("engaged", false)):
+			if not _is_training_dummy_unit(eu) and bool(eu.get("engaged", false)):
 				any_enemy_engaged = true
 				break
 
@@ -3277,7 +3481,7 @@ func _pick_ai_enemy_target(from_pos: Vector2) -> BattleActor:
 		var le: BattleActor = _find_enemy_actor(locked_enemy_id)
 		if le != null and le.alive:
 			var leu: Dictionary = unit_states.get(le.actor_id, {}) as Dictionary
-			if bool(leu.get("engaged", false)) or not in_combat:
+			if (bool(leu.get("engaged", false)) and not _is_training_dummy_unit(leu)) or not in_combat:
 				return le
 	var best: BattleActor = null
 	var best_d: float = 999999.0
@@ -3285,7 +3489,7 @@ func _pick_ai_enemy_target(from_pos: Vector2) -> BattleActor:
 		if not ea.alive:
 			continue
 		var eu: Dictionary = unit_states.get(ea.actor_id, {}) as Dictionary
-		if in_combat and not bool(eu.get("engaged", false)):
+		if in_combat and (not bool(eu.get("engaged", false)) or _is_training_dummy_unit(eu)):
 			continue
 		var d: float = from_pos.distance_to(ea.position)
 		if d < best_d:
