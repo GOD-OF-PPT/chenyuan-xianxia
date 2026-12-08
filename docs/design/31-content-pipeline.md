@@ -64,3 +64,16 @@
 - 用户确认的顾长青 Tripo 母模保存于 `project/assets/models/characters/gu_changqing.glb`，供后续角色制作或单独预览。此次仅完成资产入库，不改变现有角色控制器、场景镜头或战斗逻辑；后续运行时替换或序列帧烘焙另行核对美术与运行时规格。
 - `.glb` 纳入 `manifest_guard` 的 SHA-256、源文件与许可登记检查。几何、骨骼和动画质量由单独的导入/采样记录证明，台账检查不替代这些验证。
 - 原始生成模型、原始绑定导出、参考图、完整提示词、任务编号、处理脚本和权利依据保留在 `assets_src/characters/gu_changqing/tripo-20261203/`；预览与验证证据见 `docs/reviews/gu-changqing-3d-20261203.md`。
+
+## 6. 第一章 3D 动作素材入库与感知自然度门禁（v0.9.2）
+
+1. **必备动作片段清单与溯源**：
+   - 主角与同伴：`idle / walk / run`、起步/急停/180°转身、三连击（预备-命中-收势）、`dash`、前后受击、倒地与起身、死亡、施法循环与释放、拔剑与收剑。
+   - 人形敌人：`idle / walk / run`、攻击 ×2、受击、死亡、瘴巫施法。
+   - 城镇 NPC：`idle` 变体、`walk`、交谈手势；四足异兽/灵宠：`idle / walk / run`、扑咬、前扑、受击、死亡、狼王咆哮。
+   - 凡引入动捕或手调外部动作文件，必须在 `assets_src/` 保留源重定向工程与授权协议并在 `docs/asset-manifest.json` 登记来源、许可证与 SHA-256。
+2. **时序与零打滑地速表（`project/data/anim_clip_timing.json`）**：
+   - 每个移动片段必须通过 `tools/qa_capture/probe_3d_naturalness.gd` 实测并登记零打滑地速（`ground_speed_mps`）；攻击片段登记 `{clip, play_rate <= 1.3, hit_u, cancel_u, recovery_blend}`，供实机与展台共享。
+3. **感知自然度硬门禁（`tools/qa_capture/probe_3d_naturalness.gd`）**：
+   - 接地误差统一收紧至 `[-0.005, +0.02] m`；石拱桥/木栈桥跨桥鞋底高度差 `≤ 0.01 m`；8 方向支撑相打滑 `≤ 0.10 m/s` 且 `≤ 3%`；斜向朝向偏差 `≤ 3°`；攻击完播率 `≥ 90%`（或明确收势混合接管）；3D 前冲根节点位移误差 `±20%`；角色躯干亮度/脚下地面亮度 `≥ 0.60`；全入口版本号一致。
+

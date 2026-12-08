@@ -105,21 +105,116 @@ func _collect_mesh_min_y_m(root_node: Node3D) -> float:
 		if cur is MeshInstance3D:
 			var mi: MeshInstance3D = cur as MeshInstance3D
 			if mi.visible and mi.mesh != null:
-				var ab: AABB = mi.get_aabb()
-				var xf: Transform3D = root_node.global_transform.affine_inverse() * mi.global_transform
-				for ix: int in range(2):
-					for iy: int in range(2):
-						for iz: int in range(2):
-							var c: Vector3 = Vector3(
-								ab.position.x + ab.size.x * float(ix),
-								ab.position.y + ab.size.y * float(iy),
-								ab.position.z + ab.size.z * float(iz)
-							)
-							var p: Vector3 = xf * c
-							min_y = minf(min_y, p.y)
+				var skel: Skeleton3D = null
+				if not mi.skeleton.is_empty():
+					skel = mi.get_node_or_null(mi.skeleton) as Skeleton3D
+				var skin: Skin = mi.skin
+				var use_skin: bool = (skel != null and skin != null)
+				var sk_to_root: Transform3D = (root_node.global_transform.affine_inverse() * skel.global_transform) if skel != null else Transform3D.IDENTITY
+				var mi_to_root: Transform3D = root_node.global_transform.affine_inverse() * mi.global_transform
+				var bind_xfs: Array[Transform3D] = []
+				if use_skin:
+					var bcnt: int = skin.get_bind_count()
+					bind_xfs.resize(bcnt)
+					for bi_s: int in range(bcnt):
+						var bname: StringName = skin.get_bind_name(bi_s)
+						var bone_i: int = skel.find_bone(bname) if not bname.is_empty() else skin.get_bind_bone(bi_s)
+						if bone_i >= 0 and bone_i < skel.get_bone_count():
+							bind_xfs[bi_s] = sk_to_root * skel.get_bone_global_pose(bone_i) * skin.get_bind_pose(bi_s)
+						else:
+							bind_xfs[bi_s] = mi_to_root
+				for si: int in range(mi.mesh.get_surface_count()):
+					var arr: Array = mi.mesh.surface_get_arrays(si)
+					if arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null:
+						continue
+					var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX] as PackedVector3Array
+					var bones_arr: PackedInt32Array = PackedInt32Array()
+					var weights_arr: PackedFloat32Array = PackedFloat32Array()
+					var infl: int = 0
+					if use_skin and arr.size() > Mesh.ARRAY_WEIGHTS and arr[Mesh.ARRAY_BONES] != null and arr[Mesh.ARRAY_WEIGHTS] != null:
+						bones_arr = arr[Mesh.ARRAY_BONES] as PackedInt32Array
+						weights_arr = arr[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
+						if verts.size() > 0:
+							infl = bones_arr.size() / verts.size()
+					var stride: int = maxi(1, verts.size() / 2400)
+					for vi: int in range(0, verts.size(), stride):
+						var v: Vector3 = verts[vi]
+						var p: Vector3 = Vector3.ZERO
+						if use_skin and infl > 0:
+							var wsum: float = 0.0
+							var base_i: int = vi * infl
+							for k: int in range(infl):
+								var w: float = weights_arr[base_i + k]
+								if w <= 0.0001:
+									continue
+								var ji: int = bones_arr[base_i + k]
+								if ji >= 0 and ji < bind_xfs.size():
+									p += (bind_xfs[ji] * v) * w
+									wsum += w
+							p = (p / wsum) if wsum > 0.001 else (mi_to_root * v)
+						else:
+							p = mi_to_root * v
+						min_y = minf(min_y, p.y)
 		for ch: Node in cur.get_children():
 			stack.append(ch)
 	return min_y if min_y < 1e8 else 0.0
+
+
+func _sample_mesh_deck_y_at_xz(root_node: Node3D, wx: float, wz: float) -> float:
+	var best_y: float = -1e9
+	var stack: Array[Node] = [root_node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			if mi.visible and mi.mesh != null:
+				var xf: Transform3D = mi.global_transform
+				for si: int in range(mi.mesh.get_surface_count()):
+					var arr: Array = mi.mesh.surface_get_arrays(si)
+					if arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null:
+						continue
+					var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX] as PackedVector3Array
+					var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX] as PackedInt32Array if arr.size() > Mesh.ARRAY_INDEX and arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+					var tri_cnt: int = (indices.size() / 3) if indices.size() > 0 else (verts.size() / 3)
+					for ti: int in range(tri_cnt):
+						var i0: int = indices[ti * 3] if indices.size() > 0 else ti * 3
+						var i1: int = indices[ti * 3 + 1] if indices.size() > 0 else ti * 3 + 1
+						var i2: int = indices[ti * 3 + 2] if indices.size() > 0 else ti * 3 + 2
+						var a: Vector3 = xf * verts[i0]
+						var b: Vector3 = xf * verts[i1]
+						var c: Vector3 = xf * verts[i2]
+						if maxf(a.x, maxf(b.x, c.x)) < wx or minf(a.x, minf(b.x, c.x)) > wx:
+							continue
+						if maxf(a.z, maxf(b.z, c.z)) < wz or minf(a.z, minf(b.z, c.z)) > wz:
+							continue
+						var n: Vector3 = (b - a).cross(c - a)
+						if n.y < 0.0:
+							n = -n
+						var nlen: float = n.length()
+						if nlen < 1e-6 or (n.y / nlen) < 0.35:
+							continue
+						var v0x: float = c.x - a.x
+						var v0z: float = c.z - a.z
+						var v1x: float = b.x - a.x
+						var v1z: float = b.z - a.z
+						var v2x: float = wx - a.x
+						var v2z: float = wz - a.z
+						var d00: float = v0x * v0x + v0z * v0z
+						var d01: float = v0x * v1x + v0z * v1z
+						var d11: float = v1x * v1x + v1z * v1z
+						var d20: float = v2x * v0x + v2z * v0z
+						var d21: float = v2x * v1x + v2z * v1z
+						var denom: float = d00 * d11 - d01 * d01
+						if absf(denom) < 1e-9:
+							continue
+						var u: float = (d11 * d20 - d01 * d21) / denom
+						var v_b: float = (d00 * d21 - d01 * d20) / denom
+						if u >= -0.005 and v_b >= -0.005 and (u + v_b) <= 1.005:
+							var y_hit: float = a.y + u * (c.y - a.y) + v_b * (b.y - a.y)
+							best_y = maxf(best_y, y_hit)
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	return best_y
 
 
 func _check_humanoid_forward_z(rig: TripoCharacterRig3D) -> bool:
@@ -262,7 +357,7 @@ func _run_all() -> void:
 							loop_none_ok = false
 			var fwd_z_ok: bool = _check_humanoid_forward_z(rig)
 			var ground_min_y: float = _collect_mesh_min_y_m(rig)
-			var ground_ok: bool = absf(ground_min_y) <= 0.14
+			var ground_ok: bool = (ground_min_y >= -0.005 and ground_min_y <= 0.020)
 			var has_wpn_sock: bool = (rig.weapon_mesh_node != null)
 			var has_dorsal_sock: bool = (rig.dorsal_prop_node != null)
 			var has_scab: bool = (rig.scabbard_mesh_node != null)
@@ -350,7 +445,7 @@ func _run_all() -> void:
 							q_loop_none_ok = false
 			var q_fwd_ok: bool = _check_quadruped_forward_z(qrig)
 			var q_ground_min_y: float = _collect_mesh_min_y_m(qrig)
-			var q_ground_ok: bool = absf(q_ground_min_y) <= 0.25
+			var q_ground_ok: bool = (q_ground_min_y >= -0.005 and q_ground_min_y <= 0.020)
 			var q_has_vfx: bool = (qrig.chest_attach != null and qrig.head_attach != null)
 			var fox_down_zero_dt_ok: bool = true
 			if qk == "pet_fire_fox" and qrig.skeleton != null:
@@ -423,7 +518,7 @@ func _run_all() -> void:
 				sopts["emissive_strength"] = 0.24
 			var ok_s: bool = sprop.setup_static_asset(skey, sopts)
 			var s_min_y: float = _collect_mesh_min_y_m(sprop)
-			var s_ground_ok: bool = (absf(s_min_y) <= 0.10) if is_grounded_prop else true
+			var s_ground_ok: bool = (s_min_y >= -0.005 and s_min_y <= 0.020) if is_grounded_prop else true
 			sprop.position = ss[6] as Vector3
 			sprop.rotation_degrees = ss[7] as Vector3
 			_aim_cam(cam_q, float(ss[1]), float(ss[2]), float(ss[3]), float(ss[4]))
@@ -655,6 +750,44 @@ func _run_all() -> void:
 				if pa2 != null:
 					stg3d.call("sync_actor_state_3d", pa2, 0.016, 1, 0.0, 1.0, 0)
 		await _wait_draw(4)
+
+		# Genuine 3D bridge deck height contact audit (TA-09 / C7 / C11)
+		var bridge_3d_max_err: float = 99.0
+		var bridge_3d_min_head_clear: float = -99.0
+		var bridge_3d_ok: bool = false
+		if stg3d != null and gu_a != null:
+			var bridge_node: Node3D = null
+			for lm_v: Variant in (stg3d.get("world_landmarks") as Array):
+				var lm_n: Node3D = lm_v as Node3D
+				if lm_n != null and str(lm_n.get("asset_key")) == "arch_stone_arch_bridge":
+					bridge_node = lm_n
+					break
+			var gu_3d_map: Dictionary = stg3d.get("actors_3d") as Dictionary
+			var gu_3d: Node3D = gu_3d_map.get(gu_a.get_instance_id(), null) as Node3D
+			if bridge_node != null and gu_3d != null:
+				bridge_3d_max_err = 0.0
+				bridge_3d_min_head_clear = 99.0
+				var sample_ys: Array[float] = [1185.0, 1205.0, 1228.0, 1255.0, 1280.0]
+				var orig_gu_pos: Vector2 = gu_a.position
+				for sy2: float in sample_ys:
+					gu_a.position = Vector2(1165.0, sy2)
+					stg3d.call("sync_actor_state_3d", gu_a, 0.016, 1, 0.0, 1.0, 0)
+					var deck_y: float = _sample_mesh_deck_y_at_xz(bridge_node, gu_3d.position.x, gu_3d.position.z)
+					if deck_y > -100.0:
+						bridge_3d_max_err = maxf(bridge_3d_max_err, absf(gu_3d.position.y - deck_y))
+						bridge_3d_min_head_clear = minf(bridge_3d_min_head_clear, (gu_3d.position.y + 1.78) - deck_y)
+				gu_a.position = orig_gu_pos
+				stg3d.call("sync_actor_state_3d", gu_a, 0.016, 1, 0.0, 1.0, 0)
+				bridge_3d_ok = (bridge_3d_max_err <= 0.015 and bridge_3d_min_head_clear >= 1.65)
+		if not bridge_3d_ok:
+			failures.append("live:tingyu_town 3D bridge deck height mismatch (max_err=%.3fm, min_head_clear=%.3fm)" % [bridge_3d_max_err, bridge_3d_min_head_clear])
+		bridge_walk_ok = bridge_walk_ok and bridge_3d_ok
+		qa_report["bridge_walk_ok"] = bridge_walk_ok
+		qa_report["live_telemetry"]["bridge_walk_ok"] = bridge_walk_ok
+		qa_report["live_telemetry"]["tingyu_town"]["bridge_walk_ok"] = bridge_walk_ok
+		qa_report["live_telemetry"]["tingyu_town"]["bridge_3d_max_err_m"] = snappedf(bridge_3d_max_err, 0.001)
+		qa_report["live_telemetry"]["tingyu_town"]["bridge_3d_min_head_clear_m"] = snappedf(bridge_3d_min_head_clear, 0.001)
+		await _wait_draw(2)
 		root.get_texture().get_image().save_png("%s/live/tingyu_bridge_1080p.png" % out_dir)
 
 		# 4b) Zone 2: Qinglan Pass — Ruined Temple (#24) + Spirit Stele (#20) + Rogue (#10/#11) + Shaman (#12/#13) + Fox (#15)

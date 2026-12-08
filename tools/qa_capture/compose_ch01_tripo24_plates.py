@@ -510,9 +510,9 @@ def main() -> int:
         (cards_dir / "enemy_rogue_cultivator.png", "10+11 · 散修刀客（执寒铁环首刀）", f"65骨 | LOD0={rep['humanoids']['enemy_rogue_cultivator']['lod_tris'][0]} tris | 右手握持OK"),
         (cards_dir / "enemy_miasma_shaman.png", "12+13 · 瘴气巫祝（执枯木盘蛇杖）", f"65骨 | LOD0={rep['humanoids']['enemy_miasma_shaman']['lod_tris'][0]} tris | 右手握持OK"),
         (cards_dir / "enemy_wood_golem.png", "14 · 木石傀儡（2.26m 精英护卫）", f"65骨 | LOD0={rep['humanoids']['enemy_wood_golem']['lod_tris'][0]} / LOD1={rep['humanoids']['enemy_wood_golem']['lod_tris'][1]}"),
-        (cards_dir / "npc_elder.png", "17 · 樵夫长者（听雨镇 NPC）", f"65骨 | LOD0={rep['humanoids']['npc_elder']['lod_tris'][0]} | idle/walk/run循环OK"),
-        (cards_dir / "npc_peddler.png", "18 · 云游商贩（听雨镇 NPC）", f"65骨 | LOD0={rep['humanoids']['npc_peddler']['lod_tris'][0]} | idle/walk/run循环OK"),
-        (cards_dir / "npc_steward_zhou.png", "19 · 周管事（济世药庐 NPC）", f"65骨 | LOD0={rep['humanoids']['npc_steward_zhou']['lod_tris'][0]} | idle/walk/run循环OK"),
+        (cards_dir / "npc_elder.png", "17 · 樵夫长者（听雨镇 NPC）", f"65骨 | LOD0={rep['humanoids']['npc_elder']['lod_tris'][0]} | idle/walk循环OK"),
+        (cards_dir / "npc_peddler.png", "18 · 云游商贩（听雨镇 NPC）", f"65骨 | LOD0={rep['humanoids']['npc_peddler']['lod_tris'][0]} | idle/walk循环OK"),
+        (cards_dir / "npc_steward_zhou.png", "19 · 周管事（济世药庐 NPC）", f"65骨 | LOD0={rep['humanoids']['npc_steward_zhou']['lod_tris'][0]} | idle/walk循环OK"),
         (cards_dir / "wpn_gu_qingfeng_sword.png", "01 · 青锋长剑 + 02 · 青锋剑鞘", f"握心(0,0,0) -Z剑尖 | 1.00m / 0.78m | LOD0={rep['static_assets']['wpn_gu_qingfeng_sword']['lod_tris'][0]}"),
         (cards_dir / "wpn_gu_scabbard.png", "02 · 青锋剑鞘（鲤口精准对齐）", f"背挂斜佩校准 | LOD0={rep['static_assets']['wpn_gu_scabbard']['lod_tris'][0]} / LOD1={rep['static_assets']['wpn_gu_scabbard']['lod_tris'][1]}"),
         (cards_dir / "prop_gu_broken_jade_box.png", "03 · 本命断玉剑匣（顾长青背饰）", f"0.92m 背贴Z=0 | LOD0={rep['static_assets']['prop_gu_broken_jade_box']['lod_tris'][0]} tris"),
@@ -558,8 +558,8 @@ def main() -> int:
             ),
             pool.submit(
                 compose_grid,
-                "《尘缘问道》第一章 Tripo 3D 资产实机接入核验 · 人形阵容、兵刃握心与背饰挂点（#01–#07, #10–#14, #17–#19）",
-                "Godot 4.3 OpenGL3 4X-MSAA 实测：全部人形 65 骨 LOOP_LINEAR 循环就绪，兵刃握心(0,0,0)/-Z刃向与背饰贴背零穿模（全画幅无裁切）",
+                "《尘缘问道》第一章 Tripo 3D 资产核验 [棚拍单模型转台] · 人形阵容、兵刃握心与背饰挂点（#01–#07, #10–#14, #17–#19）",
+                "Godot 4.3 OpenGL3 4X-MSAA 棚拍核验：全部人形 65 骨循环与 [-5mm,+20mm] 接地通过（注：实机动态移动/攻击/跨桥请以 probe_3d_naturalness 实机仿真报告为准）",
                 cast_cards,
                 5,
                 3,
@@ -567,8 +567,8 @@ def main() -> int:
             ),
             pool.submit(
                 compose_grid,
-                "《尘缘问道》第一章 Tripo 3D 资产实机接入核验 · 四足异兽/灵宠（+Z 朝向）与宋明古建重器（#08–#09, #15–#16, #20–#24）",
-                "Godot 4.3 OpenGL3 4X-MSAA 实测：四足脊柱主轴统一校正至 +Z 前向且 Y=0 踏地；地标建筑 1:1 物理米制与 55% 屋檐半透遮挡就绪（全画幅无裁切）",
+                "《尘缘问道》第一章 Tripo 3D 资产核验 [棚拍单模型转台] · 四足异兽/灵宠（+Z 朝向）与宋明古建重器（#08–#09, #15–#16, #20–#24）",
+                "Godot 4.3 OpenGL3 4X-MSAA 棚拍核验：四足 +Z 前向与 [-5mm,+20mm] 踏地通过；石拱桥 3D 桥面实机高度误差 ≤ 15mm",
                 quad_world_cards,
                 3,
                 3,
@@ -580,7 +580,7 @@ def main() -> int:
         for fut in futures:
             fut.result()
 
-    print("Composed all 1920x1080 verification plates & 60 FPS WebP/GIF animations in:", out_dir)
+    print("Composed all 1920x1080 verification plates & WebP(~59fps)/GIF(30fps) animations in:", out_dir)
     return 0
 
 

@@ -1,0 +1,262 @@
+{
+  "character_luminance": {
+    "measured": true,
+    "tingyu_ground_luma_255": 123.4,
+    "tingyu_torso_luma_255": 33.1,
+    "tingyu_torso_to_ground_ratio": 0.268
+  },
+  "combat_combo_and_lunge": {
+    "enemy_3d_lunge_m": 0,
+    "gu_3d_lunge_m": [
+      0.323,
+      0.323,
+      0.548
+    ],
+    "gu_combo_completion_ratios": [
+      0.397,
+      0.463,
+      0.347
+    ]
+  },
+  "dynamic_overlays": {
+    "cast_loop": {
+      "steady_motion_range_deg": 3.17,
+      "steady_peak_frame_deg": 0.47
+    },
+    "dash": {
+      "steady_motion_range_deg": 0.16,
+      "steady_peak_frame_deg": 0.16
+    },
+    "hit": {
+      "steady_motion_range_deg": 0.79,
+      "steady_peak_frame_deg": 0.16
+    }
+  },
+  "failures": [
+    "C1: 3D movement speed anisotropy 1.743x > 1.08x (min=3.73 max=6.50 m/s)",
+    "C1: stance foot slip 2.802 m/s (52.9%) exceeds threshold",
+    "C2: yaw vs 3D displacement angle error 15.16 deg > 3.0 deg",
+    "C5: turn angular velocity 5508.0 deg/s > 730 deg/s",
+    "C3: Gu combo 1 truncated at 39.7% (< 88%)",
+    "C3: Gu combo 2 truncated at 46.3% (< 88%)",
+    "C3: Gu combo 3 truncated at 34.7% (< 88%)",
+    "C4: enemy 3D root attack lunge lost (0.000 m < 0.15 m)",
+    "C7: actor sinks into Stone Arch Bridge (max_err=1.659m, min_head_clear=0.121m)",
+    "C10: Tingyu Town character torso luminance ratio 0.268 < 0.60 (torso=33.1 ground=123.4)",
+    "C6: Gu dash is frozen in steady state (range=0.16 deg, peak=0.16 deg/f)",
+    "C6: Gu hit is static in steady state (range=0.79 deg, peak=0.16 deg/f)",
+    "C6: Gu cast_loop is static in steady state (range=3.17 deg, peak=0.47 deg/f)",
+    "C11: humanoid enemy_wood_golem min_y=0.0246m outside [-0.005, +0.020]m",
+    "C13: version mismatch (VERSION='', project.godot='0.6.0-slice', SaveManager='0.6.0-slice')"
+  ],
+  "locomotion_8dir": {
+    "E": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 1.564,
+      "stance_slip_pct": 42,
+      "yaw_err_deg": 0
+    },
+    "N": {
+      "speed_3d_mps": 6.499,
+      "stance_slip_mps": 2.697,
+      "stance_slip_pct": 41.5,
+      "yaw_err_deg": 0
+    },
+    "NE": {
+      "speed_3d_mps": 5.298,
+      "stance_slip_mps": 2.649,
+      "stance_slip_pct": 50,
+      "yaw_err_deg": 15.16
+    },
+    "NW": {
+      "speed_3d_mps": 5.298,
+      "stance_slip_mps": 2.802,
+      "stance_slip_pct": 52.9,
+      "yaw_err_deg": 15.16
+    },
+    "S": {
+      "speed_3d_mps": 6.499,
+      "stance_slip_mps": 2.063,
+      "stance_slip_pct": 31.7,
+      "yaw_err_deg": 0
+    },
+    "SE": {
+      "speed_3d_mps": 5.298,
+      "stance_slip_mps": 2.398,
+      "stance_slip_pct": 45.3,
+      "yaw_err_deg": 15.16
+    },
+    "SW": {
+      "speed_3d_mps": 5.298,
+      "stance_slip_mps": 2.594,
+      "stance_slip_pct": 49,
+      "yaw_err_deg": 15.16
+    },
+    "W": {
+      "speed_3d_mps": 3.728,
+      "stance_slip_mps": 1.475,
+      "stance_slip_pct": 39.6,
+      "yaw_err_deg": 0
+    },
+    "summary": {
+      "max_slip_mps": 2.802,
+      "max_slip_pct": 52.9,
+      "max_speed_mps": 6.499,
+      "max_yaw_err_deg": 15.16,
+      "min_speed_mps": 3.728,
+      "speed_anisotropy_ratio": 1.743
+    }
+  },
+  "overall_pass": false,
+  "probe_version": "ta09_v2",
+  "stone_bridge_3d": {
+    "bridge_tris_upward": 4784,
+    "deck_samples_hit": 13,
+    "max_abs_sole_deck_err_m": 1.659,
+    "min_head_above_deck_m": 0.12,
+    "samples": [
+      {
+        "abs_err_m": 0.348,
+        "actor_y_m": 0,
+        "deck_y_m": -0.348,
+        "y_2d": 1180
+      },
+      {
+        "abs_err_m": 0.351,
+        "actor_y_m": 0,
+        "deck_y_m": -0.351,
+        "y_2d": 1190
+      },
+      {
+        "abs_err_m": 0.354,
+        "actor_y_m": 0,
+        "deck_y_m": -0.354,
+        "y_2d": 1200
+      },
+      {
+        "abs_err_m": 0.249,
+        "actor_y_m": 0,
+        "deck_y_m": 0.249,
+        "y_2d": 1210
+      },
+      {
+        "abs_err_m": 0.984,
+        "actor_y_m": 0,
+        "deck_y_m": 0.984,
+        "y_2d": 1220
+      },
+      {
+        "abs_err_m": 1.29,
+        "actor_y_m": 0,
+        "deck_y_m": 1.29,
+        "y_2d": 1230
+      },
+      {
+        "abs_err_m": 1.47,
+        "actor_y_m": 0,
+        "deck_y_m": 1.47,
+        "y_2d": 1240
+      },
+      {
+        "abs_err_m": 1.596,
+        "actor_y_m": 0,
+        "deck_y_m": 1.596,
+        "y_2d": 1250
+      },
+      {
+        "abs_err_m": 1.656,
+        "actor_y_m": 0,
+        "deck_y_m": 1.656,
+        "y_2d": 1260
+      },
+      {
+        "abs_err_m": 1.659,
+        "actor_y_m": 0,
+        "deck_y_m": 1.659,
+        "y_2d": 1270
+      },
+      {
+        "abs_err_m": 1.602,
+        "actor_y_m": 0,
+        "deck_y_m": 1.602,
+        "y_2d": 1280
+      },
+      {
+        "abs_err_m": 1.497,
+        "actor_y_m": 0,
+        "deck_y_m": 1.497,
+        "y_2d": 1290
+      },
+      {
+        "abs_err_m": 1.329,
+        "actor_y_m": 0,
+        "deck_y_m": 1.329,
+        "y_2d": 1300
+      }
+    ]
+  },
+  "turn_180": {
+    "peak_turn_deg_per_sec": 5508,
+    "time_to_90pct_sec": 0.067
+  },
+  "unified_grounding": {
+    "boss_mist_wolf_king": {
+      "min_y_m": 0.014,
+      "strict_ok": true
+    },
+    "enemy_miasma_shaman": {
+      "min_y_m": 0.013,
+      "strict_ok": true
+    },
+    "enemy_rogue_cultivator": {
+      "min_y_m": 0.011,
+      "strict_ok": true
+    },
+    "enemy_rot_wolf": {
+      "min_y_m": 0.008,
+      "strict_ok": true
+    },
+    "enemy_wood_golem": {
+      "min_y_m": 0.025,
+      "strict_ok": false
+    },
+    "gu_changqing": {
+      "min_y_m": 0.006,
+      "strict_ok": true
+    },
+    "npc_elder": {
+      "min_y_m": 0.008,
+      "strict_ok": true
+    },
+    "npc_peddler": {
+      "min_y_m": 0.006,
+      "strict_ok": true
+    },
+    "npc_steward_zhou": {
+      "min_y_m": 0.008,
+      "strict_ok": true
+    },
+    "pei_zhao": {
+      "min_y_m": 0.012,
+      "strict_ok": true
+    },
+    "pet_fire_fox": {
+      "min_y_m": 0.006,
+      "strict_ok": true
+    },
+    "pet_spirit_turtle": {
+      "min_y_m": 0.008,
+      "strict_ok": true
+    },
+    "shen_qinghe": {
+      "min_y_m": 0.012,
+      "strict_ok": true
+    }
+  },
+  "version_consistency": {
+    "consistent": false,
+    "project_godot_version": "0.6.0-slice",
+    "save_manager_game_build": "0.6.0-slice",
+    "version_file": ""
+  }
+}

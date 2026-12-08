@@ -12,7 +12,8 @@ signal load_completed(slot_id: String)
 
 const SAVE_MAGIC: String = "CHENYUAN_XIANXIA_SAVE"
 const CURRENT_SCHEMA_VERSION: int = 1
-const GAME_BUILD: String = "0.6.0-slice"
+const GAME_BUILD: String = "0.9.2-slice"
+const LEGACY_COMPAT_BUILDS: Array[String] = ["0.6.0-slice", "0.9.0-slice", "0.9.1-slice"]
 const SAVE_DIR: String = "user://saves"
 const SETTINGS_PATH: String = "user://settings.cfg"
 const MANUAL_SLOT_COUNT: int = 20
@@ -268,6 +269,10 @@ func _read_and_validate_file(path: String) -> Dictionary:
 func _migrate_envelope(env: Dictionary) -> Dictionary:
 	var ver: int = int(env.get("schema_version", 1))
 	var out: Dictionary = env.duplicate(true)
+	var src_build: String = str(out.get("game_build", ""))
+	if src_build != "" and src_build != GAME_BUILD and LEGACY_COMPAT_BUILDS.has(src_build):
+		out["migrated_from_build"] = src_build
+		out["game_build"] = GAME_BUILD
 	# 预留纯单向版本迁移链 migrate_v1_to_v2(dict)
 	if ver == 1:
 		return out

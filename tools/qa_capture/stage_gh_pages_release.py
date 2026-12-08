@@ -66,7 +66,7 @@ def build_gu_review_html(short_sha: str, full_sha: str, m2_ver: dict, gu_tele: d
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>《尘缘问道》顾长青 3D 模型、绑定、全动作与实机闭环核验台 · v0.9.1 ({short_sha})</title>
+<title>《尘缘问道》顾长青 3D 模型、绑定、全动作与实机闭环核验台 · v0.9.2 ({short_sha})</title>
 <script>window.__BUILD_TAG__ = "{short_sha}";</script>
 <style>
   :root {{
@@ -114,7 +114,7 @@ def build_gu_review_html(short_sha: str, full_sha: str, m2_ver: dict, gu_tele: d
 <div class="wrap">
   <div class="hero">
     <div>
-      <h1>《尘缘问道》顾长青 3D 模型、绑定、全动作与实机闭环核验台 · v0.9.1</h1>
+      <h1>《尘缘问道》顾长青 3D 模型、绑定、全动作与实机闭环核验台 · v0.9.2</h1>
       <p>版本锁死构建标记：<code>__BUILD_TAG__ = {short_sha}</code>（提交 <code>{full_sha[:12]}</code>）。本页展示的所有灰模同机位重塑对照、运动学连续性曲线、9 动作三视图矩阵与 60 FPS 动态回放均与当前线上 WebGL2 审查台同源直出。</p>
     </div>
     <div class="btns">
@@ -133,25 +133,25 @@ def build_gu_review_html(short_sha: str, full_sha: str, m2_ver: dict, gu_tele: d
     <div class="kpi"><div class="k-lbl">马尾×剑鞘碰撞 / alpha=0 残留</div><div class="k-val">{hair_hits} / {a0_diff} px</div><div class="k-sub">26项HUD三角误差={hud_delta} · 凝时漂移={pause_mm:.3f}mm</div></div>
   </div>
 
-  <h2>一、60 FPS 实机连续运动核验（拔纳剑 0.25x 慢放 / 三连剑步法 / 马尾与袍摆防穿插）</h2>
+  <h2>一、棚拍连续运动核验（WebP ~59–60 FPS / GIF 30 FPS 回放：拔纳剑 0.25x / 三连剑 / 马尾袍摆）</h2>
   <div class="anim-grid">
     <div class="card">
       <a href="gu-review-assets/gu_v3_draw_sheathe_025x.webp?b={short_sha}" target="_blank" rel="noopener">
         <picture><source srcset="gu-review-assets/gu_v3_draw_sheathe_025x.webp?b={short_sha}" type="image/webp"><img src="gu-review-assets/gu_v3_draw_sheathe_025x.gif?b={short_sha}" alt="0.25x 慢放拔剑与收剑"></picture>
       </a>
-      <div class="cap"><strong>① 0.25× 慢放拔剑与收剑（u=0.34 零跳变交接 + u=0.78 C² 平滑出鞘）</strong>双臂协同送鞘掣剑，全程腕角 ≤ {max_wr:.1f}°，彻底消除 u=0.78 处 130.6 mm 瞬移与手掌反折。</div>
+      <div class="cap"><strong>① [棚拍] 0.25× 慢放拔剑与收剑（u=0.34 零跳变交接 + u=0.78 C² 平滑出鞘）</strong>双臂协同送鞘掣剑，全程腕角 ≤ {max_wr:.1f}°，消除 u=0.78 处 130.6 mm 瞬移与手掌反折。</div>
     </div>
     <div class="card">
       <a href="gu-review-assets/gu_v3_combo_grounded_60fps.webp?b={short_sha}" target="_blank" rel="noopener">
-        <picture><source srcset="gu-review-assets/gu_v3_combo_grounded_60fps.webp?b={short_sha}" type="image/webp"><img src="gu-review-assets/gu_v3_combo_grounded_60fps.gif?b={short_sha}" alt="60FPS 三连剑步法"></picture>
+        <picture><source srcset="gu-review-assets/gu_v3_combo_grounded_60fps.webp?b={short_sha}" type="image/webp"><img src="gu-review-assets/gu_v3_combo_grounded_60fps.gif?b={short_sha}" alt="三连剑步法"></picture>
       </a>
-      <div class="cap"><strong>② 60 FPS 青锋三连剑（沉身斜劈 → 左足转轴横扫 → 54cm 弓步直刺）</strong>四元数球面插值根除共线奇异点 118.95° 单帧翻转，支撑足零滑步。</div>
+      <div class="cap"><strong>② [棚拍/同源时序] 青锋三连剑（沉身斜劈 → 左足转轴横扫 → 弓步直刺）</strong>与实机共享 <code>anim_clip_timing.json</code> 时序，展示完整收势与支撑足防滑步。</div>
     </div>
     <div class="card">
       <a href="gu-review-assets/gu_v3_hair_hem_settle_60fps.webp?b={short_sha}" target="_blank" rel="noopener">
-        <picture><source srcset="gu-review-assets/gu_v3_hair_hem_settle_60fps.webp?b={short_sha}" type="image/webp"><img src="gu-review-assets/gu_v3_hair_hem_settle_60fps.gif?b={short_sha}" alt="60FPS 马尾与袍摆物理"></picture>
+        <picture><source srcset="gu-review-assets/gu_v3_hair_hem_settle_60fps.webp?b={short_sha}" type="image/webp"><img src="gu-review-assets/gu_v3_hair_hem_settle_60fps.gif?b={short_sha}" alt="马尾与袍摆物理"></picture>
       </a>
-      <div class="cap"><strong>③ 60 FPS 疾跑急停 + ±90° 急转 + Space 战术凝时（马尾实时三维剑鞘胶囊体偏转）</strong>Moller–Trumbore 三角相交数从 75–96 降至 <code>0</code>，双层裙摆内外法线同步零黑块。</div>
+      <div class="cap"><strong>③ [棚拍] 疾跑急停 + ±90° 急转 + Space 战术凝时（马尾三维剑鞘胶囊体偏转）</strong>Moller–Trumbore 三角相交数从 75–96 降至 <code>0</code>，双层裙摆内外法线同步零黑块。</div>
     </div>
   </div>
 
@@ -253,7 +253,10 @@ def main() -> None:
         idx_html = re.sub(r'window\.__BUILD_TAG__\s*=\s*"[^"]*";', f'window.__BUILD_TAG__ = "{short_sha}";', idx_html)
     else:
         idx_html = idx_html.replace("<script>", f'<script>\nwindow.__BUILD_TAG__ = "{short_sha}";', 1)
-    idx_html = idx_html.replace("v0.9.0-slice", f"v0.9.1-slice · {short_sha}")
+    ver_file = Path(__file__).resolve().parents[2] / "VERSION"
+    app_ver = ver_file.read_text(encoding="utf-8").strip() if ver_file.is_file() else "0.9.2-slice"
+    short_ver = app_ver.split("-")[0]
+    idx_html = re.sub(r"v[0-9]+\.[0-9]+\.[0-9]+-slice(?:\s*·\s*[0-9a-fA-F]{7,12})?", f"v{app_ver} · {short_sha}", idx_html)
     (gh_dir / "index.html").write_text(idx_html, encoding="utf-8")
 
     # Update gu-review-assets & gu-review.html
@@ -303,7 +306,8 @@ def main() -> None:
         ch01_html = re.sub(r'data-build-tag="[^"]*"', f'data-build-tag="{short_sha}"', ch01_html)
         if 'data-build-tag="' not in ch01_html:
             ch01_html = ch01_html.replace('<html lang="zh-CN">', f'<html lang="zh-CN" data-build-tag="{short_sha}">', 1)
-        ch01_html = ch01_html.replace("顾长青 v0.8.2 专项台", "顾长青 v0.9.1 专项台")
+        ch01_html = re.sub(r"顾长青 v[0-9]+\.[0-9]+\.[0-9]+ 专项台", f"顾长青 v{short_ver} 专项台", ch01_html)
+        ch01_html = re.sub(r"v0\.9\.[0-9]+", f"v{short_ver}", ch01_html)
         ch01_html = re.sub(r"\?b=[0-9a-fA-F]{7,12}", f"?b={short_sha}", ch01_html)
         ch01_html_p.write_text(ch01_html, encoding="utf-8")
 
