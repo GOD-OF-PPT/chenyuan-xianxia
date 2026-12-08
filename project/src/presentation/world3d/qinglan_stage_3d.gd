@@ -1116,21 +1116,21 @@ func _build_tingyu_town_3d() -> void:
 		SongPropsBuilder3D.spawn_archaic_cauldron(zone_env_root, "YaoluBronzeCauldronFallback", pos_2d_to_3d(Vector2(1405.0, 636.0)))
 	SongPropsBuilder3D.spawn_herb_drying_rack(zone_env_root, "YaoluHerbDryingRack3D", pos_2d_to_3d(Vector2(1062.0, 616.0)), 24.0)
 
-	# 7. Tripo #20 Carved Seal-Script Spirit Stele (1895, 764) + Lush Multi-Node Bamboo Groves & Garden Rockeries
+	# 7. Tripo #20 Carved Seal-Script Spirit Stele (1900, 764) + Lush Multi-Node Bamboo Groves & Garden Rockeries
 	var st_town: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
 		zone_env_root,
 		"SteleTingyuGate3D",
 		"prop_spirit_stele",
-		pos_2d_to_3d(Vector2(1895.0, 764.0)),
+		pos_2d_to_3d(Vector2(1900.0, 764.0)),
 		-14.0,
-		Vector3(0.64, 0.68, 0.64),
+		Vector3(0.56, 0.48, 0.56),
 		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.24, 0.68, 0.58), "emissive_strength": 0.34}
 	)
-	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1895.0, 764.0)))
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1900.0, 764.0)))
 	if bool(st_town.get("ok", false)) and st_town.get("root") is TripoWorldAssetLoader3D:
 		world_landmarks.append(st_town["root"] as TripoWorldAssetLoader3D)
 	else:
-		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGateFallback", pos_2d_to_3d(Vector2(1895.0, 764.0)), true)
+		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGateFallback", pos_2d_to_3d(Vector2(1900.0, 764.0)), true)
 	var bpts: Array[Vector2] = [
 		Vector2(148.0, 435.0), Vector2(48.0, 1132.0), Vector2(935.0, 365.0), Vector2(1695.0, 420.0),
 		Vector2(2152.0, 865.0), Vector2(2148.0, 1165.0), Vector2(1465.0, 1085.0), Vector2(765.0, 520.0),
@@ -1318,13 +1318,13 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 		return
 	var p3: Vector3 = pos_2d_to_3d(pos_2d, 0.0)
 	if id_str == "yaolu_shop" and _cur_zone_id == "tingyu_town":
-		p3 = pos_2d_to_3d(Vector2(1224.0, 622.0), 0.0)
+		p3 = pos_2d_to_3d(Vector2(1228.0, 616.0), 0.0)
 	var root_n: Node3D = Node3D.new()
 	root_n.name = "InteractProp3D_" + id_str
 	root_n.position = p3
 	if id_str == "yaolu_shop" and _cur_zone_id == "tingyu_town":
-		root_n.rotation_degrees.y = rad_to_deg(0.42)
-		root_n.scale = Vector3(0.76, 0.72, 0.76)
+		root_n.rotation_degrees.y = -36.0
+		root_n.scale = Vector3(0.58, 0.56, 0.58)
 	zone_env_root.add_child(root_n)
 	interactable_3d_map[id_str] = root_n
 	if _headless_mode:
