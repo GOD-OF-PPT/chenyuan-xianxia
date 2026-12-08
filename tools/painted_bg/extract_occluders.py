@@ -266,15 +266,20 @@ def subtract_walkable_steps_and_plinths(
     x0 = max(0, int(xs_m.min()))
     x1 = min(w - 1, int(xs_m.max()))
 
-    # Vertical wall/pillar band sitting above low stone plinths/steps (plinths are 0.36-0.46 m)
+    # Vertical wall/pillar band sitting above low stone plinths/steps (2-step plinths <= 0.46m; Yaolu Main Hall 3-step slab <= 0.571m)
     wall_wb = (raw_wb_u8 > 127) & (h_3d >= 0.49) & (h_3d <= 2.35)
     low_wb = (raw_wb_u8 > 127) & (h_3d < 0.49)
+    low_contact_max_h = 0.82
     if oid == "wayside_earth_shrine":
         # Shrine plinth is 0.36m, shrine body starts at 0.38m above ground
         wall_wb = (raw_wb_u8 > 127) & (h_3d >= 0.42) & (h_3d <= 2.10)
         low_wb = (raw_wb_u8 > 127) & (h_3d < 0.42)
+    elif oid == "yaolu_main_hall":
+        wall_wb = (raw_wb_u8 > 127) & (h_3d >= 0.60) & (h_3d <= 2.35)
+        low_wb = (raw_wb_u8 > 127) & (h_3d < 0.60)
+        low_contact_max_h = 0.92
 
-    low_contact = (raw_wb_u8 > 127) & (h_3d <= 0.82)
+    low_contact = (raw_wb_u8 > 127) & (h_3d <= low_contact_max_h)
     grounded_cols_x: list[int] = []
     grounded_cols_y: list[int] = []
     wall_cols_x: list[int] = []
