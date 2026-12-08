@@ -1,6 +1,6 @@
 {
   "preview": "painted-bg-r4-preview",
-  "build_sha": "18364bc",
+  "build_sha": "6c77505",
   "code_gate_sha": "f004d6e",
   "save_isolation": "ephemeral_memory_userfs",
   "dual_mode_spike_uncompressed_mib": 90.091,
