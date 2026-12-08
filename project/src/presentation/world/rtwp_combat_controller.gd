@@ -1040,9 +1040,10 @@ func step_world_and_combat(raw_delta: float, zone_bounds: Rect2) -> void:
 		var spd: float = float((ctrl_u.get("sheet", {}) as Dictionary).get("move_speed_px", 220.0))
 		if stealth_timer > 0.0:
 			spd *= 0.90
-		if not (in_combat and ctrl_actor.has_active_attack_or_cast()):
-			ctrl_actor.set_facing(move_vec)
-		ctrl_actor.position = _resolve_move_collision(ctrl_actor.position, ctrl_actor.position + move_vec * spd * combat_delta, zone_bounds)
+		var step_wasd: Vector2 = GroundMetric.step_input_2d(move_vec, spd, combat_delta)
+		if not (in_combat and ctrl_actor.has_active_attack_or_cast()) and step_wasd.length_squared() > 1e-8:
+			ctrl_actor.set_facing(step_wasd)
+		ctrl_actor.position = _resolve_move_collision(ctrl_actor.position, ctrl_actor.position + step_wasd, zone_bounds)
 
 	# 2. 步进所有战斗时钟、明雷视野、AI 与技能结算
 	if combat_delta > 0.0:
@@ -1188,14 +1189,15 @@ func _check_overwatch_aggro_and_leash(dt: float, zone_bounds: Rect2) -> void:
 				else:
 					var dir_p: Vector2 = to_pt.normalized()
 					ea.set_facing(dir_p)
-					ea.position = _resolve_move_collision(ea.position, ea.position + dir_p * float(eu.get("move_speed_px", 170.0)) * 0.68 * dt, zone_bounds)
+					var step_p: Vector2 = GroundMetric.step_toward_2d(to_pt, float(eu.get("move_speed_px", 170.0)) * 0.68, dt)
+					ea.position = _resolve_move_collision(ea.position, ea.position + step_p, zone_bounds)
 					eu["is_moving"] = true
 			else:
 				var back_home: Vector2 = ea.home_pos - ea.position
 				if back_home.length() > 16.0:
 					var dir_h: Vector2 = back_home.normalized()
 					ea.set_facing(dir_h)
-					ea.position += dir_h * 220.0 * dt
+					ea.position += GroundMetric.step_toward_2d(back_home, 220.0, dt)
 					eu["is_moving"] = true
 				else:
 					eu["is_moving"] = false
@@ -1367,7 +1369,8 @@ func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) ->
 				var mdir: Vector2 = to_wp.normalized()
 				if not (in_combat and actor.has_active_attack_or_cast()):
 					actor.set_facing(mdir)
-				actor.position = _resolve_move_collision(actor.position, actor.position + mdir * float(sheet.get("move_speed_px", 215.0)) * dt, zone_bounds)
+				var step_wp: Vector2 = GroundMetric.step_toward_2d(to_wp, float(sheet.get("move_speed_px", 215.0)), dt)
+				actor.position = _resolve_move_collision(actor.position, actor.position + step_wp, zone_bounds)
 		elif cid != ctrl_id and not in_combat and ctrl_actor != null:
 			var raw_back: Vector2 = -ctrl_actor.facing_dir.normalized() if ctrl_actor.facing_dir.length_squared() > 0.001 else Vector2(-0.89, -0.45)
 			var prev_back: Vector2 = u.get("follow_back_dir", Vector2(-1.0, 0.0)) as Vector2
@@ -1388,7 +1391,8 @@ func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) ->
 				actor.set_facing(fdir)
 				var prev_fpos: Vector2 = actor.position
 				var spd_ramp: float = clampf((f_dist - 24.0) / 48.0, 0.54, 1.06)
-				actor.position = _resolve_move_collision(actor.position, actor.position + fdir * float(sheet.get("move_speed_px", 215.0)) * spd_ramp * dt, zone_bounds)
+				var step_f: Vector2 = GroundMetric.step_toward_2d(to_f, float(sheet.get("move_speed_px", 215.0)) * spd_ramp, dt)
+				actor.position = _resolve_move_collision(actor.position, actor.position + step_f, zone_bounds)
 				if actor.position.distance_to(prev_fpos) < 0.2:
 					u["is_following"] = false
 
@@ -1425,9 +1429,10 @@ func _step_party_units(dt: float, ctrl_moving_wasd: bool, zone_bounds: Rect2) ->
 					var atk_rng: float = float(sheet.get("attack_range_px", 145.0)) + _get_actor_body_pad(tgt_ea)
 					var dist_e: float = actor.position.distance_to(tgt_ea.position)
 					if dist_e > atk_rng and not ctrl_moving_wasd and not actor.has_move_waypoint:
-						var chase_dir: Vector2 = (tgt_ea.position - actor.position).normalized()
-						actor.set_facing(chase_dir)
-						actor.position = _resolve_move_collision(actor.position, actor.position + chase_dir * float(sheet.get("move_speed_px", 220.0)) * dt, zone_bounds)
+						var to_chase: Vector2 = tgt_ea.position - actor.position
+						actor.set_facing(to_chase.normalized())
+						var step_ch: Vector2 = GroundMetric.step_toward_2d(to_chase, float(sheet.get("move_speed_px", 220.0)), dt)
+						actor.position = _resolve_move_collision(actor.position, actor.position + step_ch, zone_bounds)
 					elif dist_e <= atk_rng + 12.0 and float(u.get("attack_timer", 0.0)) <= 0.0:
 						_perform_party_auto_attack(cid, actor, u, tgt_ea)
 		elif in_combat and not actor.is_assist_standby:
@@ -1506,9 +1511,10 @@ func _run_companion_ai(cid: String, actor: BattleActor, u: Dictionary, dt: float
 	var atk_range: float = float(sheet.get("attack_range_px", 145.0)) + _get_actor_body_pad(target_enemy)
 	var dist: float = actor.position.distance_to(target_enemy.position)
 	if dist > atk_range:
-		var dir_c: Vector2 = (target_enemy.position - actor.position).normalized()
-		actor.set_facing(dir_c)
-		actor.position = _resolve_move_collision(actor.position, actor.position + dir_c * float(sheet.get("move_speed_px", 215.0)) * dt, zone_bounds)
+		var to_c: Vector2 = target_enemy.position - actor.position
+		actor.set_facing(to_c.normalized())
+		var step_c: Vector2 = GroundMetric.step_toward_2d(to_c, float(sheet.get("move_speed_px", 215.0)), dt)
+		actor.position = _resolve_move_collision(actor.position, actor.position + step_c, zone_bounds)
 	else:
 		actor.set_facing(target_enemy.position - actor.position)
 		if float(u.get("gcd_timer", 0.0)) <= 0.0 and cid != "shen_qinghe":
@@ -1550,24 +1556,25 @@ func _step_pet_unit(dt: float, zone_bounds: Rect2) -> void:
 		if to_wp.length() <= 14.0:
 			pet_actor.has_move_waypoint = false
 		else:
-			var pdir: Vector2 = to_wp.normalized()
-			pet_actor.set_facing(pdir)
-			pet_actor.position = _resolve_move_collision(pet_actor.position, pet_actor.position + pdir * float(pu.get("move_speed_px", 220.0)) * dt, zone_bounds)
+			pet_actor.set_facing(to_wp.normalized())
+			var step_pwp: Vector2 = GroundMetric.step_toward_2d(to_wp, float(pu.get("move_speed_px", 220.0)), dt)
+			pet_actor.position = _resolve_move_collision(pet_actor.position, pet_actor.position + step_pwp, zone_bounds)
 		return
 
 	var leader: BattleActor = get_controlled_actor()
 	if not in_combat or CampaignState.pet_stance == "follow":
 		if leader != null:
 			var goal: Vector2 = leader.position + Vector2(44.0, 34.0)
-			var p_dist: float = pet_actor.position.distance_to(goal)
+			var to_goal: Vector2 = goal - pet_actor.position
+			var p_dist: float = to_goal.length()
 			var pet_was_f: bool = bool(pu.get("is_following", false))
 			var pet_do_f: bool = (p_dist > 34.0) if pet_was_f else (p_dist > 56.0)
 			pu["is_following"] = pet_do_f
 			if pet_do_f and p_dist > 1.0:
-				var fdir: Vector2 = (goal - pet_actor.position) / p_dist
-				pet_actor.set_facing(fdir)
+				pet_actor.set_facing(to_goal / p_dist)
 				var prev_ppos: Vector2 = pet_actor.position
-				pet_actor.position = _resolve_move_collision(pet_actor.position, pet_actor.position + fdir * float(pu.get("move_speed_px", 220.0)) * dt, zone_bounds)
+				var step_pf: Vector2 = GroundMetric.step_toward_2d(to_goal, float(pu.get("move_speed_px", 220.0)), dt)
+				pet_actor.position = _resolve_move_collision(pet_actor.position, pet_actor.position + step_pf, zone_bounds)
 				if pet_actor.position.distance_to(prev_ppos) < 0.2:
 					pu["is_following"] = false
 		return
@@ -1580,9 +1587,10 @@ func _step_pet_unit(dt: float, zone_bounds: Rect2) -> void:
 		return
 	var rng: float = float(pu.get("attack_range_px", 220.0)) + _get_actor_body_pad(target_e) * 0.5
 	if pet_actor.position.distance_to(target_e.position) > rng:
-		var cdir: Vector2 = (target_e.position - pet_actor.position).normalized()
-		pet_actor.set_facing(cdir)
-		pet_actor.position = _resolve_move_collision(pet_actor.position, pet_actor.position + cdir * float(pu.get("move_speed_px", 220.0)) * dt, zone_bounds)
+		var to_te: Vector2 = target_e.position - pet_actor.position
+		pet_actor.set_facing(to_te.normalized())
+		var step_pc: Vector2 = GroundMetric.step_toward_2d(to_te, float(pu.get("move_speed_px", 220.0)), dt)
+		pet_actor.position = _resolve_move_collision(pet_actor.position, pet_actor.position + step_pc, zone_bounds)
 	elif float(pu.get("attack_timer", 0.0)) <= 0.0:
 		pu["attack_timer"] = float(pu.get("attack_interval", 1.75))
 		pet_actor.set_facing(target_e.position - pet_actor.position)
@@ -1733,9 +1741,10 @@ func _step_enemy_units(dt: float, zone_bounds: Rect2) -> void:
 		var erange: float = float(eu.get("attack_range_px", 130.0)) + _get_actor_body_pad(ea)
 		if dist_t > erange:
 			var move_mult: float = (1.0 - float(eu.get("slow_pct", 0.0))) if float(eu.get("slow_timer", 0.0)) > 0.0 else 1.0
-			var edir: Vector2 = (tgt_actor.position - ea.position).normalized()
-			ea.set_facing(edir)
-			ea.position = _resolve_move_collision(ea.position, ea.position + edir * float(eu.get("move_speed_px", 190.0)) * move_mult * dt, zone_bounds)
+			var to_t: Vector2 = tgt_actor.position - ea.position
+			ea.set_facing(to_t.normalized())
+			var step_e: Vector2 = GroundMetric.step_toward_2d(to_t, float(eu.get("move_speed_px", 190.0)) * move_mult, dt)
+			ea.position = _resolve_move_collision(ea.position, ea.position + step_e, zone_bounds)
 			eu["is_moving"] = true
 		elif float(eu.get("attack_timer", 0.0)) <= 0.0:
 			eu["attack_timer"] = float(eu.get("attack_interval", 1.85))

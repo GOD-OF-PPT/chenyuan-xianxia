@@ -212,6 +212,7 @@ void fragment() {
 
 void light() {
 	vec3 world_l = (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz;
+	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 N = normalize(NORMAL);
 	vec3 L = normalize(LIGHT);
 	vec3 V = normalize(VIEW);
@@ -221,20 +222,28 @@ void light() {
 	float ndotl = max(ndotl_raw, 0.0);
 	float ndoth = max(dot(N, H), 0.0);
 
-	vec3 phys_light = LIGHT_COLOR * (1.0 / PI);
+	// Energy parity with wet_bluestone_3d.gdshader (0.62 terrain key) so character torsos read >= 0.60 of surrounding ground (AB-14 / C10)
+	vec3 key_light = LIGHT_COLOR * 0.62;
+	vec3 spec_light = LIGHT_COLOR * (1.0 / PI);
 
 	if (LIGHT_IS_DIRECTIONAL) {
 		if (world_l.y > 0.0) {
-			float body_shd = mix(0.08, 1.0, ATTENUATION);
-			float face_shd = mix(face_shadow_relief, 1.0, ATTENUATION);
+			float body_shd = mix(0.36, 1.0, ATTENUATION);
+			float face_shd = mix(max(face_shadow_relief, 0.42), 1.0, ATTENUATION);
 			float eff_shd = mix(body_shd, face_shd, v_face_mask);
 
-			float wrap_face = clamp((ndotl_raw + 0.06) / 1.06, 0.0, 1.0);
-			float diff_term = mix(ndotl, wrap_face, v_face_mask * 0.35) * eff_shd;
+			float wrap_body = clamp((ndotl_raw + 0.24) / 1.24, 0.0, 1.0);
+			float wrap_face = clamp((ndotl_raw + 0.16) / 1.16, 0.0, 1.0);
+			float diff_term = mix(wrap_body, wrap_face, v_face_mask * 0.45) * eff_shd;
+			// Soft character-only sky hemisphere fill (keeps vertical torsos luminous under overhead directional sun)
+			float hemi_up = clamp(world_n.y * 0.5 + 0.5, 0.0, 1.0);
+			vec3 hemi_fill = mix(vec3(0.20, 0.21, 0.22), vec3(0.30, 0.34, 0.37), hemi_up) * mix(0.85, 0.52, v_face_mask);
 			vec3 sss_terminator = vec3(0.036, 0.011, 0.007) * v_face_mask * exp(-pow((ndotl_raw + 0.03) * 4.2, 2.0)) * eff_shd;
-			float cloth_rim = pow(1.0 - max(dot(N, V), 0.0), 3.5) * ndotl * v_cloth_mask * 0.08;
+			float fresnel_rim = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+			vec3 view_rim = mix(vec3(0.14, 0.16, 0.17), vec3(0.18, 0.20, 0.21), hemi_up) * fresnel_rim * (1.0 - v_face_mask * 0.65);
 
-			DIFFUSE_LIGHT += phys_light * (diff_term + cloth_rim + sss_terminator) * (1.0 - METALLIC * 0.85) * v_ao;
+			float eff_ao = mix(0.62, 1.0, v_ao);
+			DIFFUSE_LIGHT += (key_light * (diff_term + sss_terminator) + LIGHT_COLOR * (hemi_fill + view_rim)) * (1.0 - METALLIC * 0.72) * eff_ao;
 
 			float alpha_r = max(0.045, ROUGHNESS * ROUGHNESS);
 			float a2 = alpha_r * alpha_r;
@@ -257,13 +266,13 @@ void light() {
 					* smoothstep(-0.05, 0.25, ndotl_raw) * v_hair_mask * hair_sheen_strength;
 			}
 
-			SPECULAR_LIGHT += phys_light * spec_brdf * eff_shd;
+			SPECULAR_LIGHT += spec_light * spec_brdf * eff_shd;
 		} else {
-			float bounce_nl = clamp(ndotl_raw * 0.5 + 0.5, 0.0, 1.0);
-			DIFFUSE_LIGHT += phys_light * bounce_nl * v_ao * 0.50;
+			float bounce_nl = 0.35 + 0.65 * clamp(ndotl_raw * 0.5 + 0.5, 0.0, 1.0);
+			DIFFUSE_LIGHT += LIGHT_COLOR * 0.38 * bounce_nl * mix(0.68, 1.0, v_ao);
 		}
 	} else {
-		float falloff = ATTENUATION * ndotl;
-		DIFFUSE_LIGHT += phys_light * falloff * v_ao * (1.0 - METALLIC * 0.85);
+		float falloff = ATTENUATION * (0.35 + 0.65 * ndotl);
+		DIFFUSE_LIGHT += LIGHT_COLOR * 0.42 * falloff * mix(0.68, 1.0, v_ao) * (1.0 - METALLIC * 0.75);
 	}
 }
