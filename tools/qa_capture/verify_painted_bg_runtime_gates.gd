@@ -1051,7 +1051,7 @@ func _eval_ring_card_baseline_y(meta: Dictionary, x_val: float) -> float:
 		if sb > 0.0:
 			by = minf(by, sb - 6.5)
 	elif card_kind == "interactable":
-		by = (sb - 6.5) if sb > 0.0 else (by - 6.5)
+		by = minf(by, sb - 6.5) if sb > 0.0 else (by - 6.5)
 	elif card_kind == "bamboo" or card_kind == "tree":
 		var p_first: Vector2 = poly_pts[0]
 		var p_last: Vector2 = poly_pts[poly_pts.size() - 1]
@@ -1422,35 +1422,37 @@ func _run_gates() -> void:
 
 	var wb_dir: String = repo_root + "/assets_src/painted_bg/tingyu_town/whitebox"
 	var wb_color_path: String = wb_dir + "/color.png"
-	var wb_masks_dir: String = tmp_fixture_dir + "/masks"
-	var wb_json_path: String = tmp_fixture_dir + "/tingyu_town_wb.json"
-
-	# Prepare exact whitebox masks & zone JSON via tools/painted_bg/extract_occluders.py --skip-grabcut
-	var py_out: Array = []
-	var py_rc: int = OS.execute(
-		"python3",
-		PackedStringArray([
-			repo_root + "/tools/painted_bg/extract_occluders.py",
-			"--backdrop", wb_color_path,
-			"--whitebox-dir", wb_dir,
-			"--masks-dir", wb_masks_dir,
-			"--zone-json-out", wb_json_path,
-			"--backdrop-res-path", wb_color_path,
-			"--masks-rel-prefix", wb_masks_dir + "/",
-			"--skip-grabcut",
-		]),
-		py_out,
-		true
-	)
-	if py_rc != 0 or not FileAccess.file_exists(wb_json_path):
-		printerr("[verify_painted_bg_runtime_gates] ERROR: extract_occluders.py failed: ", py_out)
-		quit(2)
-		return
-
-	var wb_cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(wb_json_path)) as Dictionary
-	var wb_full_img: Image = Image.load_from_file(wb_color_path)
 	var final_bd_path: String = repo_root + "/project/assets/painted_bg/tingyu_town/backdrop.png"
 	var final_json_path: String = repo_root + "/project/data/painted_bg/tingyu_town.json"
+	var wb_masks_dir: String = tmp_fixture_dir + "/masks"
+	var wb_json_path: String = tmp_fixture_dir + "/tingyu_town_wb.json"
+	var wb_cfg: Dictionary = {}
+	var wb_full_img: Image = null
+
+	if not (test_final_assets and FileAccess.file_exists(final_bd_path) and FileAccess.file_exists(final_json_path)):
+		# Prepare exact whitebox masks & zone JSON via tools/painted_bg/extract_occluders.py --skip-grabcut
+		var py_out: Array = []
+		var py_rc: int = OS.execute(
+			"python3",
+			PackedStringArray([
+				repo_root + "/tools/painted_bg/extract_occluders.py",
+				"--backdrop", wb_color_path,
+				"--whitebox-dir", wb_dir,
+				"--masks-dir", wb_masks_dir,
+				"--zone-json-out", wb_json_path,
+				"--backdrop-res-path", wb_color_path,
+				"--masks-rel-prefix", wb_masks_dir + "/",
+				"--skip-grabcut",
+			]),
+			py_out,
+			true
+		)
+		if py_rc != 0 or not FileAccess.file_exists(wb_json_path):
+			printerr("[verify_painted_bg_runtime_gates] ERROR: extract_occluders.py failed: ", py_out)
+			quit(2)
+			return
+		wb_cfg = JSON.parse_string(FileAccess.get_file_as_string(wb_json_path)) as Dictionary
+		wb_full_img = Image.load_from_file(wb_color_path)
 
 	root.size = VIEW_SZ
 	for al_def: Array in [
@@ -2210,6 +2212,15 @@ func _run_gates() -> void:
 		gu.set("_anim_state", "idle")
 		gu.set("facing_dir", Vector2(0.0, 1.0))
 
+		var disk_dx := PackedInt32Array()
+		var disk_dy := PackedInt32Array()
+		for ddy: int in range(-4, 5):
+			for ddx: int in range(-4, 5):
+				if ddx * ddx + ddy * ddy <= 16:
+					disk_dx.append(ddx)
+					disk_dy.append(ddy)
+		var disk_n: int = disk_dx.size()
+
 		for rmeta_d: Dictionary in ring_occ_list:
 			var roid: String = str(rmeta_d["id"])
 			var rcat: String = str(rmeta_d["category"])
@@ -2332,53 +2343,46 @@ func _run_gates() -> void:
 								if int(l_data[idx_vp * lbpp]) < 115:
 									l_mask[row_roi + rx_r] = 1
 
-					# 4 vp-px radius == 8 px tolerance band at 1920x1080
-					var p_dil: PackedByteArray = p_mask.duplicate()
-					var l_dil: PackedByteArray = l_mask.duplicate()
-					for ry_d: int in range(rh):
-						var row_d: int = ry_d * rw
-						for rx_d: int in range(rw):
-							var i_d: int = row_d + rx_d
-							if p_mask[i_d] == 1:
-								for dy_d: int in range(-4, 5):
-									var nry: int = ry_d + dy_d
-									if nry < 0 or nry >= rh:
-										continue
-									for dx_d: int in range(-4, 5):
-										if dx_d * dx_d + dy_d * dy_d <= 16:
-											var nrx: int = rx_d + dx_d
-											if nrx >= 0 and nrx < rw:
-												p_dil[nry * rw + nrx] = 1
-							if l_mask[i_d] == 1:
-								for dy_l: int in range(-4, 5):
-									var nry_l: int = ry_d + dy_l
-									if nry_l < 0 or nry_l >= rh:
-										continue
-									for dx_l: int in range(-4, 5):
-										if dx_l * dx_l + dy_l * dy_l <= 16:
-											var nrx_l: int = rx_d + dx_l
-											if nrx_l >= 0 and nrx_l < rw:
-												l_dil[nry_l * rw + nrx_l] = 1
-
+					# 4 vp-px radius == 8 px tolerance band at 1920x1080 (exact lazy boundary evaluation)
 					var painted_occ_vp: int = 0
 					var legacy_occ_vp: int = 0
 					var union_vp: int = 0
 					var raw_inter_vp: int = 0
 					var excess_painted_vp: int = 0
 					var missing_painted_vp: int = 0
-					for i_roi: int in range(roi_sz):
-						var pv: int = int(p_mask[i_roi])
-						var lv: int = int(l_mask[i_roi])
-						painted_occ_vp += pv
-						legacy_occ_vp += lv
-						if pv == 1 or lv == 1:
+					for ry_i: int in range(rh):
+						var row_i: int = ry_i * rw
+						for rx_i: int in range(rw):
+							var i_roi: int = row_i + rx_i
+							var pv: int = int(p_mask[i_roi])
+							var lv: int = int(l_mask[i_roi])
+							if pv == 0 and lv == 0:
+								continue
+							painted_occ_vp += pv
+							legacy_occ_vp += lv
 							union_vp += 1
-						if pv == 1 and lv == 1:
-							raw_inter_vp += 1
-						if pv == 1 and int(l_dil[i_roi]) == 0:
-							excess_painted_vp += 1
-						if lv == 1 and int(p_dil[i_roi]) == 0:
-							missing_painted_vp += 1
+							if pv == 1 and lv == 1:
+								raw_inter_vp += 1
+							elif pv == 1:
+								var hit_l: bool = false
+								for di: int in range(disk_n):
+									var ny: int = ry_i + disk_dy[di]
+									var nx: int = rx_i + disk_dx[di]
+									if ny >= 0 and ny < rh and nx >= 0 and nx < rw and l_mask[ny * rw + nx] == 1:
+										hit_l = true
+										break
+								if not hit_l:
+									excess_painted_vp += 1
+							else:
+								var hit_p: bool = false
+								for di2: int in range(disk_n):
+									var ny2: int = ry_i + disk_dy[di2]
+									var nx2: int = rx_i + disk_dx[di2]
+									if ny2 >= 0 and ny2 < rh and nx2 >= 0 and nx2 < rw and p_mask[ny2 * rw + nx2] == 1:
+										hit_p = true
+										break
+								if not hit_p:
+									missing_painted_vp += 1
 
 					var tol_diff_vp: int = excess_painted_vp + missing_painted_vp
 					var tol_diff_1080p: int = tol_diff_vp * 4
