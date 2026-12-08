@@ -1,19 +1,19 @@
 {
-  "build_sha": "47cbad5",
-  "status_badge": "R3 审核人已签收（4/5/4/5/4/4）· G1/G2/G3 技术复核通过（47cbad5）· 待 R4 硬件 GPU 实机验收",
+  "build_sha": "f004d6e",
+  "status_badge": "R3 审核人已签收（4/5/4/5/4/4）· 代码门禁 f004d6e（H1/H2 · 西北民居 · 演武空地 3 木桩 · 静止锁足接地）全绿通过 · 待 R4 硬件 GPU 实机验收",
   "gates_report_path": "assets_src/painted_bg/tingyu_town/qa/pr_d_runtime_gates.json",
   "alignment_report_path": "assets_src/painted_bg/tingyu_town/qa/r3_alignment_report.json",
-  "header_note": "R3 已于 2026-12-07 由审核人正式签收通过（审核人打分 4 / 5 / 4 / 5 / 4 / 4，前 4 项均分 4.50 ≥ 4.0；F4 定稿保留沉稳深青色决策）。当前代码门禁基线 47cbad5 已完成第 16 轮 G1–G3 架构修补与全量回归：G1 独立旧版 3D（F9 开/关，reference_mode=legacy_3d_ab）对全镇 33 个非桥梁遮挡物 16×2 环形扫描全部 743 处 2D 可走点位（过滤 313 处碰撞墙内点），8 px 误差带 mean_occluded_iou = 0.996，mismatch_count = 0；G2 药庐正堂三层可走台阶 (1260,578)/(1300,572) 误触发剪影由 627/741 vp-px 归零至 0 px；G3 高差地面基线换算公式已写入 30-tech-architecture-godot.md §7.1 与提取脚本 z_px 92 分位基线；CP6(yaolu_wall_3 66.5%)/CP7(town_bamboo_5 30.7%) 误触发 0 px，CP8(canal_willow_tree 遮挡 58.0%) 冻结同帧未挡漂移 0.00/255；Tier 1–3 (203/203) 与 Tier 4 (13/13) 全通过。已发布独立物理存档隔离 R4 模式感知 Web 试玩预览：<a href=\"./painted-bg-r4-preview/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent);font-weight:600;\">▶ 启动 R4 独立 Web 实机试玩预览（F9 切换自动清零 240 帧滑窗 / 卡顿与模式遥测）↗</a>（静态核验与 G1/G2 门禁不替代 R4 硬件 GPU 实机动态走位与 ≥30 fps 验收；硬件 GPU 与 WebGL 实机帧率仍如实标为「未验证」）。",
+  "header_note": "R3 已于 2026-12-07 由审核人正式签收通过（审核人打分 4 / 5 / 4 / 5 / 4 / 4，前 4 项均分 4.50 ≥ 4.0；F4 定稿保留沉稳深青色决策）。当前代码门禁基线 f004d6e 已完成 4 项合流修复与全量回归：1) H1 树/竹 10 项全切纯净手绘遮罩 card（CP8 垂柳镂空 0 px、CP7 真竹丛 town_bamboo_5 重叠 50.7% 零误触发，G1 34 遮挡物 755 可走点 mean_occluded_iou = 0.995、botany IoU = 1.000、mismatch = 0）；2) H2 全套 28 张 R3 静帧/放大图通过 f004d6e 同源 r3_capture_manifest.json 强校验；3) 西北 FolkHouse_NW1(438,388) 改单层连续歇山带腰檐、FolkHouse_WestMid(262,692) 西移与茶寮留足 >40px 间距并完成 Patch K 局部重绘（--strict 均值 1.01 px / P98 6.59 px / 6 民居 0 穿房）；4) 东北练武区改称演武空地并实装 3 具活跃 3D 木桩（in_combat=false、19 次命中/3D 木屑火花/22.0° 回弹/sfx_wood_dummy_hit.ogg、3.5s 自动复原唯一 NotifyHub 提示、离场回气、零正式存档污染）；5) 240 帧 @ 60Hz 待机锁足与贴地稳定（4 名角色均 XZ=0.00mm、Y=0.00mm、鞋底 2.20..2.20mm），Tier 1–3 (204/204) 与 Tier 4 (13/13) 全通过。已发布独立物理存档隔离 R4 模式感知 Web 试玩预览：<a href=\"./painted-bg-r4-preview/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent);font-weight:600;\">▶ 启动 R4 独立 Web 实机试玩预览（F9 切换自动清零 240 帧滑窗 / 卡顿与模式遥测）↗</a>（静态核验与软件 GL 门禁不替代 R4 硬件 GPU 实机动态走位、打桩与 ≥30 fps 验收；硬件 GPU 与 WebGL 实机帧率仍如实标为「未验证」）。",
   "candidates": [
     {
       "id": "backdrop_r3_v4",
-      "code": "R3.4 合流底图",
-      "title": "听雨镇 2400×1400 局部补画（含 D3 东南民居重画）与宋明矿物 LUT 合流底图 (backdrop.png)",
+      "code": "R4 / R3.5 合流底图",
+      "title": "听雨镇 2400×1400 局部补画（含西北民居屋顶调距、演武空地 3 木桩基座与宋明矿物 LUT）合流底图 (backdrop.png)",
       "path": "project/assets/painted_bg/tingyu_town/backdrop.png",
       "overlay_path": "assets_src/painted_bg/tingyu_town/qa/r3_alignment_overlay.png",
-      "metrics": "边缘均值 1.07 px (≤4) | P98 6.40 px (≤12) | 路界偏差 0.83 px (≤6) | 2D 碰撞墙偏差 0.38 px (≤8) | 门洞敞开: 是",
-      "facts": "基于已签收 R2 母版完成 10 处局部补画（含 D3 东南民居单层黛瓦硬山/悬山屋顶重画、清除左侧白线框残影、右侧改为带深灰褐墨线的木柴垛棚；以及 6 民居差异化熄灯、茶寮前坪、药庐殿后梯田竹径、西端街沿、石拱桥拱券倒影与 7 项静止交互物入画），叠加雨后湿石板微反光与宋明矿物 LUT (sat_scale=0.88)。",
-      "issues": "在代码门禁 47cbad5 全数通过投影数学（0.715/255，0.034 px）、对齐（1.07 px / P98 6.4 px）、2D 碰撞墙（0.38 px）、6 栋民居实走碰撞（0 穿房 / 0 空气墙）、8 检查点遮挡（CP6 66.5% / CP7 30.7% 均 0 px，CP8 遮挡 58.0% 同帧漂移 0.00/255）、G2 药庐正堂三层石阶（0 px 误触发）、G1 独立 3D F9 A/B 环形扫描（33 遮挡物 743 可走点 IoU 0.996，mismatch=0）、全体角色零豁免进画融合（顾街面 0.726/195.6°，院内 0.629/195.2°）与 Tier 1–4 门禁；硬件 GPU 与 WebGL 实机帧率仍待 R4 实测。"
+      "metrics": "边缘均值 1.01 px (≤4) | P98 6.59 px (≤12) | 路界偏差 0.78 px (≤6) | 2D 碰撞墙偏差 0.57 px (≤8) | 门洞敞开: 是",
+      "facts": "在已签收 R2/R3 母版基础上完成西北片区高精度局部重绘（Patch K：FolkHouse_NW1 (438,388) 单层连续歇山黛瓦+环绕腰檐、FolkHouse_WestMid 西移至 (262,692) 改左偏木棚与茶寮留出 >40px 通透空隙、西北练武场平整为演武空地配木栏与三木桩基座；区域外 max_diff=0），叠加雨后湿石板微反光与宋明矿物 LUT。",
+      "issues": "在代码门禁 f004d6e 全数通过投影数学（0.705/255，0.034 px）、对齐（1.01 px / P98 6.59 px）、6 栋民居实走碰撞（0 穿房 / 0 空气墙）、8 检查点遮挡（H1 植被 0 镂空，CP6 66.5% / CP7 50.7% 均 0 px，CP8 遮挡 48.6% 漂移 0.00/255）、G2 药庐正堂三层石阶（0 px 误触发）、G1 独立 3D F9 A/B 环形扫描（34 遮挡物 755 可走点 IoU 0.995 / botany IoU 1.000，mismatch=0）、演武空地 3 木桩（in_combat=false，19 次命中/特效，0 存档污染）、240 帧待机锁足（0.00 mm 滑移 / 2.20 mm 鞋底）、全体角色零豁免进画融合（顾街面 0.726/195.5°，院内 0.629/195.4°）与 Tier 1–3 (204/204)、Tier 4 (13/13) 门禁；硬件 GPU 与 WebGL 实机帧率仍待 R4 实测（未验证）。"
     },
     {
       "id": "backdrop_r2_base",
@@ -22,7 +22,7 @@
       "path": "assets_src/painted_bg/tingyu_town/final_src/backdrop_graded_r2.png",
       "overlay_path": "assets_src/painted_bg/tingyu_town/final_src/r2_alignment_overlay.png",
       "metrics": "R2 已签收 (4 / 5 / 4 / 5 / N/A / 4)",
-      "facts": "供与 R3.4 局部补画版前后滑动对比（观察东南民居单层屋顶与墨线柴垛、西侧与南岸民居差异化、外圈菜畦土地庙、茶寮前坪、石拱桥拱券、院内工笔丹炉柜台与不透明古碑）。",
+      "facts": "供与合流终版前后滑动对比（观察西北两户民居屋顶连贯度与茶寮间距、东南民居单层屋顶与墨线柴垛、外圈菜畦土地庙、茶寮前坪、石拱桥拱券、院内工笔丹炉柜台与不透明古碑）。",
       "issues": "历史已签收版本对照"
     }
   ],
@@ -32,15 +32,15 @@
       "title": "药庐门口主审机位 Camera2D(1180, 700)",
       "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_01_yaolu_entrance_painted.png",
       "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_01_yaolu_entrance_legacy.png",
-      "metrics": "躯干/地面比：顾 0.726 (47cbad5 门禁实测；F4 审核签收保留 0.739/196.7° 深青色方向) / 沈 0.712 / 裴 0.712 / 货郎 0.771 ∈ [0.60, 0.85] | 色相差 0.0°–4.4° ≤ 12° | 饱和保留 0.82×–0.98× ≥ 0.80× | 脸衣差 27.7–52.7 luma",
-      "notes": "核验 E2 + D1/D2 与 F4 审核定稿：保留审核人 F4 确认的沉稳深青主衣方向（原 0.739/196.7° 确认；47cbad5 门禁实测街面比值 0.726、色相 195.6°，与沈清禾 0.712、裴昭 0.712 处于同一明度梯队），三名主角与街面货郎 NPC 完整保留逐像素贴图分区（脸、手、发冠、素白内领、护腕、褐皮腰带、深靴与主衣清晰可分），无迷彩碎斑（0.00%）、无镂空（0 px）。"
+      "metrics": "躯干/地面比：顾 0.726 (195.5°) / 沈 0.710 (108.1°) / 裴 0.712 (39.4°) / 货郎 0.769 (135.3°) ∈ [0.60, 0.85] | 墨线覆盖 ≥ 80.0% | 待机 240 帧漂移 0.00 mm / 鞋底 2.20 mm | 镂空 0 px",
+      "notes": "核验 E2 + D1/D2 与 F4 审核定稿 + 待机锁足接地：保留 F4 确认的沉稳深青主衣方向（f004d6e 街面比值 0.726、色相 195.5°，与沈清禾 0.710、裴昭 0.712 处于同一明度梯队）；三名主角与货郎 NPC 全员启用 2-bone 待机锁足与 Armature 缩放保持，240 帧 @ 60Hz 零滑移抖动（0.00 mm）且鞋底稳定离地 +2.20 mm，无碎斑（0.00%）无镂空（0 px）。"
     },
     {
       "code": "R3-02",
       "title": "药庐外院丹炉、药肆柜台与正堂石阶 G2 机位 Camera2D(1360, 600)",
       "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_02_yaolu_courtyard_painted.png",
       "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_02_yaolu_courtyard_legacy.png",
-      "metrics": "院内顾长青躯干/地面比 0.629 ∈ [0.60, 0.85] | 主衣色相 195.2° (偏差 2.2°) | 饱和保留 0.85× | 正堂三层石阶 G2 误触发 0 px",
+      "metrics": "院内顾长青躯干/地面比 0.629 ∈ [0.60, 0.85] | 主衣色相 195.4° (偏差 2.1°) | 饱和保留 0.85× | 正堂三层石阶 G2 误触发 0 px",
       "notes": "核验 G2 药庐正堂三层石阶踢除（v_world_pos.y <= 0.58 m 地面台阶不再触发误剪影，(1260,578)/(1300,572) 均为 0 px）、P0-2a 静止交互物（三足青铜丹炉、贴地偏斜角 -36.0° 药肆木柜、弃置药篓）与 E1/E2 院内融合：顾长青在浅色外院夯土上比值 0.629 ≥ 0.60，墙檐边零边缘误触发。"
     },
     {
@@ -48,8 +48,8 @@
       "title": "南岸石拱桥与沿河差异化民居 Camera2D(1240, 860)",
       "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_03_canal_bridge_painted.png",
       "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_03_canal_bridge_legacy.png",
-      "metrics": "跨桥鞋底高度同步最大误差 0.000 m | 鞋底最低高度 +0.006 m | 南岸民居实走碰撞 0 穿房",
-      "notes": "核验 P1-4 南北向石拱桥拱券侧面与水面半圆拱洞倒影，以及南岸三栋不同形制民居（晾衣竿、竹篱、水缸、墨线柴垛、晒匾，白天熄灯）与桥面角色多部位色彩辨识度。"
+      "metrics": "跨桥鞋底高度同步最大误差 0.000 m | 鞋底最低高度 +0.002 m | 南岸民居实走碰撞 0 穿房",
+      "notes": "核验 P1-4 南北向石拱桥拱券侧面与水面半圆拱洞倒影，以及南岸三栋不同形制民居与桥面角色多部位色彩辨识度；跨桥高度同步最大误差保持 0.000 m。"
     },
     {
       "code": "R3-04",
@@ -65,22 +65,42 @@
       "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_05_north_exit_painted.png",
       "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_05_north_exit_legacy.png",
       "metrics": "P0-2a 引灵石碑零青光全息（贴地卡片已缩窄防路面符纹渗色） | P1-2 北侧梯田竹径与东北土地庙填充完成",
-      "notes": "核验药庐殿后梯田竹篱山径、东北外圈菜畦田埂、路边土地庙、青岚山口木路牌、远景雨雾，以及路旁不透明青苔篆刻引灵石碑（按 G1 独立 A/B 实测收缩至 [1870,682,1930,778]，消除地上符纹伪遮挡）与东北官道三主角。"
+      "notes": "核验药庐殿后梯田竹篱山径、东北外圈菜畦田埂、路边土地庙、青岚山口木路牌、远景雨雾，以及路旁不透明青苔篆刻引灵石碑（收缩至 [1870,682,1930,778] 消除地上符纹伪遮挡）与东北官道三主角。"
     },
     {
       "code": "R3-06",
       "title": "东侧田埂、石敢当、重画东南民居与暗巷药渣桶 Camera2D(1440, 820)",
       "painted_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_06_east_fields_painted.png",
       "legacy_path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_06_east_fields_legacy.png",
-      "metrics": "D3 东南民居单层黛瓦重画 + 墨线柴垛棚 | CP7 真竹丛重叠 30.7% 误触发 0 px | G1 独立 3D A/B 743 可走点 mean IoU 0.996 / 0 差异",
-      "notes": "核验 D3 重画后的东南民居（1892, 1165：单层黛瓦坡顶、无左白残影、右侧墨线木柴垛棚）、F1 真手绘竹丛 town_bamboo_5 紧贴侧边（重叠率 30.7%，0 px 误触发）以及 G1 独立 3D F9 A/B 全镇 33 个非桥梁遮挡物 16×2 环形扫描零不一致点（详见下方无损核验图⑦⑧⑨⑩⑪⑫）。"
+      "metrics": "H1 植被纯净 card（CP7 真竹丛重叠 50.7% 误触发 0 px） | G1 独立 3D A/B 34 遮挡物 755 可走点 mean_occluded_iou 0.995 / 0 差异",
+      "notes": "核验东南民居（1892, 1165：单层黛瓦坡顶、右侧墨线木柴垛棚）、H1 修复后纯净手绘遮罩 card 竹丛 town_bamboo_5（重叠率 50.7%，0 px 误触发，0 镂空碎洞）以及 G1 独立 3D F9 A/B 全镇 34 个非桥梁遮挡物 16×2 环形扫描零不一致点（详见下方无损核验图①–⑯）。"
     }
   ],
   "closeups": [
     {
-      "title": "2× 放大① · 三主角逐像素固有色与顾长青沉稳深青色 (F4 定稿方向 · 47cbad5 门禁 0.726)",
+      "title": "2× 放大① · 三主角逐像素固有色与顾长青沉稳深青色 (F4 定稿 · f004d6e 门禁 0.726 / 195.5°)",
       "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_01_party_trio_2x.png",
-      "notes": "整数 2× 最近邻无损放大：裴昭（米白玄边劲装 0.712）、顾长青（F4 审核确认沉稳深青主袍；47cbad5 门禁实测街面亮度比 0.726、色相 195.6° + 素白内领 + 褐皮腰带 + 深炭靴裤）、沈清禾（青绿医衫 0.712 + 素白交领 + 背篓）部位清晰可辨，分区内碎斑 0.00%。"
+      "notes": "整数 2× 最近邻无损放大：裴昭（0.712 / 39.4°）、顾长青（0.726 / 195.5° + 素白内领 + 褐皮腰带 + 深炭靴裤）、沈清禾（0.710 / 108.1° + 素白交领 + 背篓）部位清晰可辨，分区内碎斑 0.00%，镂空 0 px。"
+    },
+    {
+      "title": "1:1 原尺寸无损对比⑬ · H1 树/竹纯净手绘遮罩 card 修复前后对比（CP8 垂柳 0 碎洞 · botany IoU 1.000）",
+      "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_13_h1_botany_silhouette_ab_1x.png",
+      "notes": "H1 回归对比：对比旧版（3 树 7 竹复用 foliage_ink_card 碎叶贴图导致角色在沿河垂柳后方剪影裂成零碎花斑噪点）与 f004d6e 修复后（全部 10 项植被退回纯净手绘遮罩 proxy:card + 统一树冠/竹丛接地中心线法则；CP8 沿河垂柳遮挡 48.6%/278 vp-px 零碎洞，G1 10 项植被环形扫描 botany_card_mean_iou = 1.000、pinhole = 0.0%）。"
+    },
+    {
+      "title": "1:1 原尺寸无损对比⑭ · 西北两户民居屋顶结构与间距重构前后对比（Patch K · FolkHouse_NW1 & WestMid）",
+      "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_14_nw_roofs_before_after_1x.png",
+      "notes": "西北民居修复前后对照：FolkHouse_NW1 (438,388) 由拼凑屋顶改建为单层连续歇山黛瓦带环绕腰檐；FolkHouse_WestMid 整体西移至 (262,692) 并配左侧木棚，与茶寮拉足 >40px 间距（轮廓均值 0.32/0.42 px，实走 0 穿房 0 空气墙）。"
+    },
+    {
+      "title": "1:1 原尺寸无损核验⑮ · 西北「演武空地」3 具活跃 3D 练习木桩实打核验（in_combat=false · 19 次命中/特效）",
+      "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_15_training_ground_dummies_1x.png",
+      "notes": "演武空地（(656,184)/(720,166)/(784,184)）3 具可打 3D 木桩实机截图：进区保持非战斗态（in_combat=false），顾长青普攻/调息技命中产生 3D 木屑火花、最高 22.0° 弹簧倾角回弹与 sfx_wood_dummy_hit.ogg 音效；3.5s/0-HP 自动复原并去重触发唯一 NotifyHub「演武木桩复原」，离场回满元气且正式存档 0 污染。"
+    },
+    {
+      "title": "1:1 原尺寸无损核验⑯ · 待机静止双脚落点锁定与零浮空漂移（240 帧 XZ=0.00mm / Y=0.00mm / 鞋底 2.20mm）",
+      "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_16_idle_grounding_stability_1x.png",
+      "notes": "240 帧 @ 60Hz 待机连续采样证明：4 名角色（顾长青、沈清禾、裴昭、货郎 NPC）启用 2-bone 双脚 IK 锁位 + Armature 缩放保真 Hips 约束与缓存鞋底高程偏移，全程 XZ 滑动 0.00 mm（≤3mm）、Y 抖动 0.00 mm（≤3mm）、鞋底离地间隙稳定 2.20..2.20 mm（∈[0,6]mm），彻底消除悬空与脚滑。"
     },
     {
       "title": "1:1 原尺寸无损 PNG⑦ · E1/F3 紧贴院墙前方零剪影误触发 (CP6 yaolu_wall_3 · 重叠率 66.5% ≥ 25%)",
@@ -88,39 +108,39 @@
       "notes": "1:1 原尺寸无损 PNG：顾长青实走紧贴药庐南院墙前方 (1500.4, 783.8)，角色全身遮罩与 yaolu_wall_3 遮罩重叠率 66.5% ≥ 25%，脚底位于墙根基线前方，遮挡剪影触发 0 px、冻结同帧未挡像素漂移 0.00/255。"
     },
     {
-      "title": "1:1 原尺寸无损 PNG⑧ · F1 紧贴真手绘竹丛侧边零剪影误触发 (CP7 town_bamboo_5 · 重叠率 30.7% ≥ 25%)",
+      "title": "1:1 原尺寸无损 PNG⑧ · F1/H1 紧贴真手绘竹丛侧边零剪影误触发 (CP7 town_bamboo_5 · 重叠率 50.7% ≥ 25%)",
       "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_08_e1_bamboo_side_1x.png",
-      "notes": "1:1 原尺寸无损 PNG：顾长青实走紧贴东南真手绘翠竹丛 town_bamboo_5 侧前方 (2206.6, 1163.7)，角色全身遮罩与真竹丛遮罩重叠率 30.7% ≥ 25%，脚底位于竹丛接地基线侧前方，遮挡剪影触发 0 px、可见比 1.000、冻结同帧像素漂移 0.00/255。"
+      "notes": "1:1 原尺寸无损 PNG：顾长青实走紧贴东南真手绘翠竹丛 town_bamboo_5 侧前方 (2204.0, 1162.3)，角色全身遮罩与真竹丛遮罩重叠率 50.7% ≥ 25%，脚底位于竹丛接地基线侧前方，遮挡剪影触发 0 px、可见比 1.000、冻结同帧像素漂移 0.00/255。"
     },
     {
-      "title": "1:1 原尺寸无损 PNG⑨ · E1/F3 半身位于垂柳后方逐像素剪影且同帧未挡区零染色 (CP8 canal_willow_tree · 遮挡率 58.0%)",
+      "title": "1:1 原尺寸无损 PNG⑨ · E1/H1 半身位于垂柳后方逐像素无碎洞剪影 (CP8 canal_willow_tree · 遮挡率 48.6%)",
       "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_09_e1_willow_half_1x.png",
-      "notes": "1:1 原尺寸无损 PNG：顾长青位于沿河垂柳后侧，全身与垂柳遮罩重叠率 76.7% ≥ 25%，被柳冠遮挡比例 58.0% ∈ [30%, 70%]（可见比 0.420，被挡 386 vp-px），与冻结同一 3D/2D 帧关闭剪影对比，未挡部位像素漂移 0.00/255 ≤ 0.5/255。"
+      "notes": "1:1 原尺寸无损 PNG：顾长青位于沿河垂柳 (1511.4, 1130.3) 后侧，全身与垂柳 card 遮罩重叠率 48.8% ≥ 25%，被柳冠遮挡比例 48.6% ∈ [30%, 70%]（可见比 0.514，被挡 278 vp-px），植被镂空 0 px，冻结同帧未挡部位像素漂移 0.00/255 ≤ 0.5/255。"
     },
     {
-      "title": "1:1 原尺寸无损 PNG⑩ · F1 竹丛与垂柳遮罩语义审计叠图（左：原误标 town_bamboo_6 并入 canal_willow_tree；右：真竹丛 town_bamboo_5 与 CP7 落点）",
+      "title": "1:1 原尺寸无损 PNG⑩ · F1 竹丛与垂柳遮罩语义审计叠图（town_bamboo_5 与 canal_willow_tree）",
       "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_10_f1_bamboo_mask_overlay_1x.png",
-      "notes": "1:1 底图遮罩叠印证明：左图青色高亮为合并原误标 town_bamboo_6（且合并东侧高程门控 y <= 1.65 m 剔除）后的完整沿河垂柳树冠 canal_willow_tree.png；右图翠绿高亮为真手绘竹竿与竹叶丛 town_bamboo_5.png（已自动扣除相邻民居瓦檐）及 CP7 紧贴竹丛脚底落点。"
+      "notes": "1:1 底图遮罩叠印证明：左图青色高亮为完整沿河垂柳手绘遮罩 canal_willow_tree.png；右图翠绿高亮为真手绘竹竿与竹叶丛 town_bamboo_5.png（已自动扣除相邻民居瓦檐）及 CP7 紧贴竹丛脚底落点。"
     },
     {
-      "title": "1:1 全镇诊断图⑪ · G1 独立旧版 3D 基准 A/B 16×2 环形扫描图（33 遮挡物 · 743 可走点 · IoU 0.996 · 不一致 0）",
+      "title": "1:1 全镇诊断图⑪ · G1 独立旧版 3D 基准 A/B 16×2 环形扫描图（34 遮挡物 · 755 可走点 · IoU 0.995 · 不一致 0）",
       "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_11_f2_ring_scan_map_1x.png",
-      "notes": "2400×1400 1:1 G1 独立 3D F9 A/B 基准环形扫描全图（reference_mode = legacy_3d_ab）：对全部 33 个非桥梁遮挡物各按 16 方向 × 2 半径（10 px / 25 px）先过滤 313 处 2D 碰撞墙内点，仅在真实可走点位（743 处，其中有遮挡 A/B 样本 543 处）分别用关手绘旧版 3D（roof_alpha=1.0）与开手绘深度代理逐像素比对（8 px = 4 vp-px 误差带）：mean_occluded_iou = 0.996（全样本 0.997），mismatch_count = 0。"
+      "notes": "2400×1400 1:1 G1 独立 3D F9 A/B 基准环形扫描全图（reference_mode = legacy_3d_ab）：对全部 34 个非桥梁遮挡物（含 TrainingGroundFence3D，10 项 card 植被 + 24 项实体网格）各按 16 方向 × 2 半径过滤 333 处 2D 碰撞墙内点，在真实可走点位（755 处，其中有遮挡 A/B 样本 419 处）逐像素比对：mean_occluded_iou = 0.995（全样本 0.997），botany_card_mean_iou = 1.000，mismatch_count = 0。"
     },
     {
-      "title": "1:1 原尺寸无损对比⑫ · G2 药庐正堂三层可走台阶 (1260,578)/(1300,572) 修复前后对比（误触发剪影由 627/741 vp-px 归零至 0 px）",
+      "title": "1:1 原尺寸无损对比⑫ · G2 药庐正堂三层可走台阶 (1260,578)/(1300,572) 修复前后对比（误触发 0 px）",
       "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_12_g2_hall_steps_1x.png",
-      "notes": "1:1 实机裁切 2×2 对比图（996×784）：上排为修复前（站在正堂前两级可走石阶 (1260,578) 与 (1300,572) 时，旧网格代理将台阶面判定为竖立墙体导致全身误触发 627 / 741 vp-px 青色剪影）；下排为 47cbad5 修复后（YaoluMainHall3D 在 painted_projection / silhouette 材质剔除 v_world_pos.y <= 0.58 m 台阶表层并自提取蒙版扣除石阶：两点均 0 px 误触发、alpha=1.0 原色显示，且进入后方悬挑门柱阴影仍正确触发剪影）。"
+      "notes": "1:1 实机裁切 2×2 对比图：药庐正堂前可走石阶 (1260,578) 与 (1300,572) 经 YaoluMainHall3D v_world_pos.y <= 0.58 m 剔除与蒙版扣除后保持 0 px 误触发、alpha=1.0 原色显示，进入后方悬挑门柱阴影仍正确触发剪影。"
     },
     {
       "title": "1:1 原尺寸无损 PNG⑤ · 街面货郎 NPC (零豁免门禁通过) 与主角团非剪影不透明验证 (D1 / D2 / B.3)",
       "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_05_npc_and_party_1x.png",
-      "notes": "1:1 原尺寸无损 PNG 裁切：货郎 NPC（青布巾帽、络腮胡面手、白内领、灰麻布衣 sat=0.034、饱和保留 0.98×、脸衣明度差 30.4）与三名主角适用完全同一套非豁免门禁并通过，躯干镂空噪点 0 px。"
+      "notes": "1:1 原尺寸无损 PNG 裁切：货郎 NPC（躯干/地面比 0.769、色相 135.3°、饱和保留 0.977×、墨线覆盖 83.8%）与三名主角适用完全同一套非豁免门禁并通过，躯干镂空噪点 0 px。"
     },
     {
-      "title": "1:1 原尺寸无损 PNG⑥ · 东南民居单层黛瓦重画、左侧残影清除与右侧墨线木柴垛棚 (D3)",
+      "title": "1:1 原尺寸无损 PNG⑥ · 东南民居单层黛瓦、左侧净地与右侧墨线木柴垛棚 (D3)",
       "path": "assets_src/painted_bg/tingyu_town/qa/r3_stills/r3_closeup_06_se_house_1x.png",
-      "notes": "1:1 原尺寸无损 PNG 裁切：核验 (1892, 1165) 东南民居重画结果——单层规整黛瓦坡顶（无双层叠檐与屋顶木棍）、暖象牙粉墙与深灰褐墨线统一、左侧院落泥地无白色幽灵线框残影、右侧改为带墨线勾勒的木棚圆木柴垛，白天熄灯。"
+      "notes": "1:1 原尺寸无损 PNG 裁切：核验 (1892, 1165) 东南民居单层规整黛瓦坡顶、暖象牙粉墙与深灰褐墨线统一、左侧净地无残影、右侧墨线木柴垛棚，白天熄灯。"
     },
     {
       "title": "2× 放大② · 静止交互物入画与悬停 / 靠近 / Alt 矿物描边高亮 (P0-2a)",
