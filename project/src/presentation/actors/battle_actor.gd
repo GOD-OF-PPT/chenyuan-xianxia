@@ -708,6 +708,8 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 		else:
 			if step_dt > 0.0:
 				_visual_root_offset = _visual_root_offset.move_toward(Vector2.ZERO, step_dt * 180.0)
+				if _visual_root_offset.length_squared() < 0.04:
+					_visual_root_offset = Vector2.ZERO
 	_sprite.position = _visual_root_offset
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("flip_nx", 1.0 if _use_skeletal_rig else (-1.0 if flip else 1.0))

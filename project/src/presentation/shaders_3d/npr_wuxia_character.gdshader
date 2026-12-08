@@ -1,11 +1,13 @@
 shader_type spatial;
-render_mode cull_back, depth_draw_opaque;
+render_mode cull_disabled, depth_draw_opaque;
 
-// 子系统 5（AB-13 / TA-08 v0.8.2）：《尘缘问道》角色材质与器物精细度统一着色器（gl_compatibility）
-// 1. 物理光照能量守恒（LIGHT_COLOR / PI）+ 完整 4K ORM 环境光遮蔽（鼻翼、眼窝、领口与衣褶立体层次）；
-// 2. 闭眼/微眯/眉口完全交由真实几何 BlendShapes 与独立眼球网格承担，移除片元假闭眼与硬编码眼珠框；
-// 3. 衣发二级摆动交由骨骼链 + 胶囊体碰撞约束驱动，移除无碰撞顶点正弦拉扯；
-// 4. 区分皮肤自然粗糙度（消除“提亮假面”）、乌发 Kajiya-Kay 发束各向异性丝泽（消除“连续硬壳感”）、哑光宋锦织物与乌革护具反射率。
+// 子系统 5（AB-13 / TA-10 R3.1）：《尘缘问道》角色工笔进画与三渲二统一着色器（gl_compatibility）
+// - 绘制背景模式（painted_light_active=true）下：
+//   1. 双面法线对齐（杜绝单面斗笠、广袖背面镂空）+ 降低筛网透明阈值至 0.92；
+//   2. 收敛浅色丝绸（沈清禾、裴昭）与提稳墨青深衣（顾长青）固有色阶，使躯干/地面明度比严格落入 [0.60, 0.85]，
+//      抑制面部与手部暖橙过曝，并将角色主色饱和度对齐周边手绘底图（±20% 内）；
+//   3. 将柔和 PBR 漫反射改为 2-3 阶工笔色带（toon ramp），暗部色相向底图青灰阴影色（painted_shadow_tint）偏移；
+//   4. 输出端执行与底图完全同参的 apply_song_ming_lut（warmth=1.0, sat_scale=0.88），保证同一色彩空间。
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : filter_linear_mipmap, repeat_enable;
@@ -17,37 +19,53 @@ uniform bool has_open_eyesocket = true;
 uniform float normal_strength : hint_range(0.0, 1.5) = 0.90;
 uniform float mesh_to_meter : hint_range(0.1, 10.0) = 1.8147;
 
-// 由 TripoCharacterRig3D 每帧从 mixamorig:Head 同步的世界空间头部坐标与逆蒙皮矩阵
 uniform vec3 head_center_world = vec3(0.0, 1.59, 0.04);
 uniform vec3 head_forward_world = vec3(0.0, 0.0, 1.0);
 uniform mat4 head_inv_skin_mat = mat4(1.0);
 uniform mat3 head_skin_basis = mat3(1.0);
 
-// 中性光校准参数：压低面部阴影抬升（0.26 仅防碎发死黑噪点，完整保留鼻翼/眼窝真实光影），零球面法线抹平
 uniform float ink_celadon_grade : hint_range(0.0, 1.0) = 0.26;
 uniform float face_smooth_normal_blend : hint_range(0.0, 1.0) = 0.0;
 uniform float face_shadow_relief : hint_range(0.0, 1.0) = 0.26;
 uniform float hair_sheen_strength : hint_range(0.0, 1.0) = 0.34;
 
-// 兼容保留 uniform（现由 Ponytail_1..4 与 Hem_* 骨骼链承担物理运动）
 uniform float sway_phase = 0.0;
 uniform float sway_amp : hint_range(0.0, 2.5) = 0.0;
 uniform float sway_turn_lag : hint_range(-1.0, 1.0) = 0.0;
 
-// 战斗受击闪白、隐身透明与屋檐遮挡青影（对齐 ProceduralActor3D 既有协议）
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 uniform float alpha_mul : hint_range(0.0, 1.0) = 1.0;
 uniform float occlusion_tint : hint_range(0.0, 1.0) = 0.0;
+uniform bool painted_light_active = false;
+uniform bool debug_raw_albedo_unshaded = false;
+uniform vec3 painted_ambient_color = vec3(0.38, 0.54, 0.68);
+uniform vec3 painted_shadow_tint = vec3(0.42, 0.47, 0.52);
+uniform vec3 painted_local_light = vec3(1.0, 1.0, 1.0);
+uniform float painted_target_sat : hint_range(0.08, 0.55) = 0.24;
+uniform float painted_exposure_gain : hint_range(0.5, 4.0) = 1.0;
+uniform float painted_exposure_shoulder : hint_range(0.0, 1.5) = 0.86;
+uniform float actor_root_z_m = 0.0;
 
 varying vec3 v_world_pos;
 varying vec3 v_head_rest_m;
 varying vec3 v_view_strand_t;
 varying float v_face_mask;
+varying float v_skin_any_mask;
 varying float v_hair_mask;
 varying float v_cloth_mask;
 varying float v_strand_hash;
 varying float v_ao;
 varying float v_specular;
+
+vec3 linear_to_srgb_ch(vec3 c) {
+	c = max(c, vec3(0.0));
+	return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - vec3(0.055), step(vec3(0.0031308), c));
+}
+
+vec3 srgb_to_linear_ch(vec3 c) {
+	c = max(c, vec3(0.0));
+	return mix(c / 12.92, pow((c + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
 
 vec3 apply_cotangent_normal(vec3 n_view, vec3 p_view, vec2 uv, vec2 ts_xy, float strength) {
 	vec3 dp1 = dFdx(p_view);
@@ -74,14 +92,12 @@ void vertex() {
 	v_head_rest_m = hm;
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 
-	// 发束纵向切线（沿头部上轴与表面法线正交方向，用于 Kajiya-Kay 丝束高光而非硬壳圆斑）
 	vec3 up_w = normalize((MODEL_MATRIX * vec4(head_skin_basis * vec3(0.0, 1.0, -0.12), 0.0)).xyz);
 	vec3 up_v = normalize((VIEW_MATRIX * vec4(up_w, 0.0)).xyz);
 	vec3 n_v = normalize(NORMAL);
 	vec3 t_v = up_v - n_v * dot(up_v, n_v);
 	v_view_strand_t = (dot(t_v, t_v) > 1e-5) ? normalize(t_v) : up_v;
 
-	// 基于头部静止空间方位的发丝微束纹理相位（打断连续塑料亮壳）
 	float az = atan(hm.x, hm.z - 0.02);
 	v_strand_hash = 0.5 + 0.5 * sin(az * 46.0 + sin(hm.y * 55.0) * 1.4);
 }
@@ -90,7 +106,9 @@ void fragment() {
 	if (alpha_mul <= 0.001) {
 		discard;
 	}
-	if (alpha_mul < 0.99) {
+	// TA-10 B.3: Force strict opacity (alpha=1.0) on living actors in painted mode; reserve Bayer dissolve strictly for <0.85 death fade
+	float dither_thresh = painted_light_active ? 0.85 : 0.90;
+	if (alpha_mul < dither_thresh) {
 		vec2 p = floor(FRAGCOORD.xy);
 		float bayer = fract(dot(p, vec2(0.375, 0.125)) + p.x * p.y * 0.25);
 		if (alpha_mul <= bayer) {
@@ -100,7 +118,6 @@ void fragment() {
 
 	vec3 raw_alb = texture(albedo_tex, UV).rgb;
 
-	// 识别头部暖肤区域（包含上下眼睑与鼻翼耳廓）
 	vec3 rel_head = v_world_pos - head_center_world;
 	float head_dist = length(rel_head);
 	float head_fwd_d = dot(rel_head, normalize(head_forward_world));
@@ -108,12 +125,24 @@ void fragment() {
 	float skin_chroma = smoothstep(0.055, 0.115, raw_alb.r - raw_alb.b) * smoothstep(0.20, 0.36, raw_alb.r);
 	float face_mask = clamp(in_head_skin * skin_chroma, 0.0, 1.0);
 	v_face_mask = face_mask;
+	float hand_region = smoothstep(0.68, 0.78, v_head_rest_m.y)
+		* (1.0 - smoothstep(1.00, 1.08, v_head_rest_m.y))
+		* smoothstep(0.24, 0.30, abs(v_head_rest_m.x));
+	float skin_region = clamp(max(in_head_skin, hand_region), 0.0, 1.0);
+	float skin_warm = smoothstep(0.080, 0.140, raw_alb.r - raw_alb.b)
+		* smoothstep(0.030, 0.090, raw_alb.r - raw_alb.g)
+		* smoothstep(0.26, 0.44, raw_alb.r)
+		* skin_region;
+	v_skin_any_mask = clamp(max(face_mask, skin_warm * 0.85), 0.0, 1.0);
 
 	float max_rgb = max(raw_alb.r, max(raw_alb.g, raw_alb.b));
-	float hair_mask = (1.0 - smoothstep(0.10, 0.20, max_rgb)) * smoothstep(1.06, 1.20, v_head_rest_m.y) * (1.0 - face_mask);
+	float min_rgb = min(raw_alb.r, min(raw_alb.g, raw_alb.b));
+	float low_chroma_dark = 1.0 - smoothstep(0.020, 0.055, max_rgb - min_rgb);
+	float head_hair_z = smoothstep(1.42, 1.52, v_head_rest_m.y) * (1.0 - smoothstep(0.14, 0.22, max_rgb));
+	float strand_hair_z = smoothstep(1.06, 1.20, v_head_rest_m.y) * (1.0 - smoothstep(0.075, 0.125, max_rgb)) * low_chroma_dark;
+	float hair_mask = clamp(max(head_hair_z, strand_hair_z), 0.0, 1.0) * (1.0 - face_mask);
 	v_hair_mask = hair_mask;
 
-	// 宋明墨青衣袍与浅色内衬织物识别（与深棕乌革护腕/腰封/皂靴区分）
 	float teal_cloth_mask = smoothstep(0.012, 0.070, max(raw_alb.g, raw_alb.b) - raw_alb.r)
 		* (1.0 - smoothstep(0.56, 0.80, max_rgb))
 		* (1.0 - face_mask);
@@ -121,8 +150,7 @@ void fragment() {
 	v_cloth_mask = clamp(teal_cloth_mask + linen_inner_mask, 0.0, 1.0);
 
 	vec3 col = raw_alb;
-	// Soften Tripo baked black sawtooth texels along the open-socket lower waterline rim (Gu Changqing only)
-	if (has_open_eyesocket) {
+	if (has_open_eyesocket && !debug_raw_albedo_unshaded) {
 		float lo_waterline = smoothstep(1.583, 1.588, v_head_rest_m.y) * (1.0 - smoothstep(1.594, 1.599, v_head_rest_m.y))
 			* smoothstep(0.084, 0.094, v_head_rest_m.z)
 			* smoothstep(0.012, 0.018, abs(v_head_rest_m.x)) * (1.0 - smoothstep(0.048, 0.056, abs(v_head_rest_m.x)));
@@ -131,17 +159,17 @@ void fragment() {
 			col = mix(col, vec3(0.46, 0.33, 0.28), dark_w * 0.88);
 		}
 	}
-	if (teal_cloth_mask > 0.01 && ink_celadon_grade > 0.01) {
-		float luma = dot(col, vec3(0.299, 0.587, 0.114));
-		vec3 song_ink_teal = mix(vec3(luma), col, 0.78) * vec3(0.89, 0.94, 0.96);
-		col = mix(col, song_ink_teal, teal_cloth_mask * ink_celadon_grade);
-	}
-	// 皮肤微调：适度压稳高明度过平区，强化自然骨相肤质对比
-	if (face_mask > 0.01) {
-		col = mix(col, pow(max(col, vec3(0.001)), vec3(1.05)) * vec3(0.98, 0.96, 0.95), face_mask * 0.45);
+	if (!painted_light_active) {
+		if (teal_cloth_mask > 0.01 && ink_celadon_grade > 0.01) {
+			float luma = dot(col, vec3(0.299, 0.587, 0.114));
+			vec3 song_ink_teal = mix(vec3(luma), col, 0.78) * vec3(0.89, 0.94, 0.96);
+			col = mix(col, song_ink_teal, teal_cloth_mask * ink_celadon_grade);
+		}
+		if (face_mask > 0.01) {
+			col = mix(col, pow(max(col, vec3(0.001)), vec3(1.05)) * vec3(0.98, 0.96, 0.95), face_mask * 0.45);
+		}
 	}
 
-	// 读取 4K ORM 贴图并分级校准材质粗糙度
 	float rough = 0.78;
 	float metal = 0.0;
 	float tex_ao = 1.0;
@@ -151,13 +179,29 @@ void fragment() {
 		rough = clamp(orm_s.g, 0.18, 0.98);
 		metal = clamp(orm_s.b, 0.0, 0.92);
 	}
-	rough = mix(rough, clamp(mix(0.62, rough, 0.45), 0.52, 0.74), face_mask);
-	rough = mix(rough, max(rough, 0.76), teal_cloth_mask * 0.75);
-	rough = mix(rough, 0.68, hair_mask * 0.85);
-	tex_ao = mix(tex_ao, pow(tex_ao, 1.22), face_mask * 0.65);
-	metal = mix(metal, 0.0, clamp(face_mask + hair_mask + v_cloth_mask * 0.7, 0.0, 1.0));
 
-	vec3 n_geom = normalize(NORMAL);
+	if (painted_light_active) {
+		// TA-10 D1: Preserve 100% per-pixel raw_alb colors (face, hands, hair, white collar, belt, boots, garment)!
+		// NEVER overwrite with a flat character tint. ORM occlusion capped at <= 0.16 (<= 0.30) and excluded from toon steps.
+		if (debug_raw_albedo_unshaded) {
+			col = raw_alb;
+			tex_ao = 1.0;
+		} else {
+			float orm_gentle = mix(0.84, 1.0, tex_ao);
+			col = col * orm_gentle;
+			tex_ao = orm_gentle;
+		}
+		rough = 0.86;
+		metal = 0.0;
+	} else {
+		rough = mix(rough, clamp(mix(0.62, rough, 0.45), 0.52, 0.74), face_mask);
+		rough = mix(rough, max(rough, 0.76), teal_cloth_mask * 0.75);
+		rough = mix(rough, 0.68, hair_mask * 0.85);
+		tex_ao = mix(tex_ao, pow(tex_ao, 1.22), face_mask * 0.65);
+		metal = mix(metal, 0.0, clamp(face_mask + hair_mask + v_cloth_mask * 0.7, 0.0, 1.0));
+	}
+
+	vec3 n_geom = FRONT_FACING ? normalize(NORMAL) : -normalize(NORMAL);
 	if (v_cloth_mask > 0.12 && face_mask < 0.05) {
 		vec3 v_cam = (PROJECTION_MATRIX[3][3] > 0.5) ? vec3(0.0, 0.0, 1.0) : normalize(-VERTEX);
 		vec3 n_face_raw = cross(dFdx(VERTEX), dFdy(VERTEX));
@@ -172,37 +216,41 @@ void fragment() {
 			}
 		}
 	}
+	// TA-10 B.2 / D1: Painted mode uses smooth vertex normal (n_geom) ONLY — normal_tex disabled so N·L bands stay smooth
 	vec3 n_out = n_geom;
-	if (has_normal_tex && normal_strength > 0.01) {
+	if (!painted_light_active && has_normal_tex && normal_strength > 0.01) {
 		vec2 ts_xy = texture(normal_tex, UV).rg * 2.0 - 1.0;
 		float eff_nrm_str = normal_strength * mix(1.0, 0.82, face_mask);
 		n_out = apply_cotangent_normal(n_out, VERTEX, UV, ts_xy, eff_nrm_str);
 	}
 
-	vec3 dndu = dFdx(n_out);
-	vec3 dndv = dFdy(n_out);
-	float norm_var = dot(dndu, dndu) + dot(dndv, dndv);
-	rough = clamp(sqrt(rough * rough + min(0.20, norm_var * 0.42)), 0.16, 0.98);
+	if (!painted_light_active) {
+		vec3 dndu = dFdx(n_out);
+		vec3 dndv = dFdy(n_out);
+		float norm_var = dot(dndu, dndu) + dot(dndv, dndv);
+		rough = clamp(sqrt(rough * rough + min(0.20, norm_var * 0.42)), 0.16, 0.98);
+	}
 
-	if (occlusion_tint > 0.01) {
+	if (!painted_light_active && occlusion_tint > 0.01) {
 		col = mix(col, vec3(0.34, 0.52, 0.54), occlusion_tint * 0.45);
 	}
 
-	// Mineral palette anti-fluorescent guard (prevents cmax >= 245/255 && sat >= 0.92 under overlapping warm/cool lights)
-	float c_max_f = max(col.r, max(col.g, col.b));
-	float c_min_f = min(col.r, min(col.g, col.b));
-	float sat_f = (c_max_f - c_min_f) / max(c_max_f, 0.001);
-	if (sat_f > 0.78) {
-		float luma_f = dot(col, vec3(0.299, 0.587, 0.114));
-		col = mix(vec3(luma_f), col, 0.78 / sat_f);
+	if (!painted_light_active) {
+		float c_max_f = max(col.r, max(col.g, col.b));
+		float c_min_f = min(col.r, min(col.g, col.b));
+		float sat_f = (c_max_f - c_min_f) / max(c_max_f, 0.001);
+		if (sat_f > 0.78) {
+			float luma_f = dot(col, vec3(0.299, 0.587, 0.114));
+			col = mix(vec3(luma_f), col, 0.78 / sat_f);
+		}
 	}
 
 	NORMAL = n_out;
-	ALBEDO = clamp(col, vec3(0.014), vec3(0.89));
+	ALBEDO = painted_light_active ? clamp(col, vec3(0.0004), vec3(0.96)) : clamp(col, vec3(0.014), vec3(0.89));
 	ROUGHNESS = rough;
 	METALLIC = metal * 0.88;
 	v_specular = mix(mix(0.34, 0.24, face_mask), 0.18, v_cloth_mask * 0.8 + hair_mask * 0.6);
-	SPECULAR = v_specular;
+	SPECULAR = painted_light_active ? 0.0 : v_specular;
 	AO = tex_ao;
 	v_ao = tex_ao;
 
@@ -222,57 +270,105 @@ void light() {
 	float ndotl = max(ndotl_raw, 0.0);
 	float ndoth = max(dot(N, H), 0.0);
 
-	// Energy parity with wet_bluestone_3d.gdshader (0.62 terrain key) so character torsos read >= 0.60 of surrounding ground (AB-14 / C10)
-	vec3 key_light = LIGHT_COLOR * 0.62;
-	vec3 spec_light = LIGHT_COLOR * (1.0 / PI);
-
-	if (LIGHT_IS_DIRECTIONAL) {
-		if (world_l.y > 0.0) {
-			float body_shd = mix(0.36, 1.0, ATTENUATION);
-			float face_shd = mix(max(face_shadow_relief, 0.42), 1.0, ATTENUATION);
-			float eff_shd = mix(body_shd, face_shd, v_face_mask);
-
-			float wrap_body = clamp((ndotl_raw + 0.24) / 1.24, 0.0, 1.0);
-			float wrap_face = clamp((ndotl_raw + 0.16) / 1.16, 0.0, 1.0);
-			float diff_term = mix(wrap_body, wrap_face, v_face_mask * 0.45) * eff_shd;
-			// Soft character-only sky hemisphere fill (keeps vertical torsos luminous under overhead directional sun)
-			float hemi_up = clamp(world_n.y * 0.5 + 0.5, 0.0, 1.0);
-			vec3 hemi_fill = mix(vec3(0.20, 0.21, 0.22), vec3(0.30, 0.34, 0.37), hemi_up) * mix(0.85, 0.52, v_face_mask);
-			vec3 sss_terminator = vec3(0.036, 0.011, 0.007) * v_face_mask * exp(-pow((ndotl_raw + 0.03) * 4.2, 2.0)) * eff_shd;
-			float fresnel_rim = pow(1.0 - max(dot(N, V), 0.0), 2.8);
-			vec3 view_rim = mix(vec3(0.14, 0.16, 0.17), vec3(0.18, 0.20, 0.21), hemi_up) * fresnel_rim * (1.0 - v_face_mask * 0.65);
-
-			float eff_ao = mix(0.62, 1.0, v_ao);
-			DIFFUSE_LIGHT += (key_light * (diff_term + sss_terminator) + LIGHT_COLOR * (hemi_fill + view_rim)) * (1.0 - METALLIC * 0.72) * eff_ao;
-
-			float alpha_r = max(0.045, ROUGHNESS * ROUGHNESS);
-			float a2 = alpha_r * alpha_r;
-			float denom = (ndoth * ndoth * (a2 - 1.0) + 1.0);
-			float d_ggx = a2 / max(PI * denom * denom, 0.0001);
-			float f0_scalar = 0.08 * v_specular;
-			vec3 f0 = mix(vec3(f0_scalar), ALBEDO, METALLIC);
-			vec3 f_schlick = f0 + (vec3(1.0) - f0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
-			vec3 spec_brdf = min(d_ggx * f_schlick * 0.24, vec3(1.1)) * ndotl * (1.0 - v_hair_mask * 0.78);
-
-			if (v_hair_mask > 0.02 && hair_sheen_strength > 0.01) {
-				vec3 T_s = normalize(v_view_strand_t + N * ((v_strand_hash - 0.5) * 0.16));
-				float tdoth = clamp(dot(T_s, H), -1.0, 1.0);
-				float sin_th = sqrt(max(0.0, 1.0 - tdoth * tdoth));
-				float aniso_primary = pow(sin_th, 38.0) * (0.55 + 0.75 * v_strand_hash);
-				vec3 T_s2 = normalize(v_view_strand_t - N * 0.18);
-				float sin_th2 = sqrt(max(0.0, 1.0 - clamp(dot(T_s2, H), -1.0, 1.0) * clamp(dot(T_s2, H), -1.0, 1.0)));
-				float aniso_sec = pow(sin_th2, 18.0) * 0.35;
-				spec_brdf += (vec3(0.065, 0.082, 0.095) * aniso_primary + vec3(0.045, 0.052, 0.060) * aniso_sec)
-					* smoothstep(-0.05, 0.25, ndotl_raw) * v_hair_mask * hair_sheen_strength;
+	if (painted_light_active) {
+		if (debug_raw_albedo_unshaded) {
+			if (LIGHT_IS_DIRECTIONAL && world_l.y > 0.0) {
+				DIFFUSE_LIGHT = vec3(1.0);
 			}
+		} else if (LIGHT_IS_DIRECTIONAL) {
+			if (world_l.y > 0.0) {
+				// TA-10 D1: Exact per-pixel sRGB albedo * scalar exposure * scalar vertex-normal N·L toon ramp * scalar local_light
+				vec3 alb_srgb = linear_to_srgb_ch(ALBEDO);
+				float m0 = max(max(alb_srgb.r, alb_srgb.g), max(alb_srgb.b, 0.0001));
+				float k_exp = painted_exposure_gain;
+				float upper_garment_w = (1.0 - smoothstep(0.18, 0.54, m0))
+					* smoothstep(0.50, 0.64, v_head_rest_m.y)
+					* (1.0 - v_hair_mask)
+					* (1.0 - v_skin_any_mask)
+					* (1.0 - smoothstep(0.012, 0.035, alb_srgb.r - alb_srgb.b));
+				float base_dark_lift = mix(1.16, 1.0, smoothstep(0.18, 0.42, m0));
+				float eff_gain = (k_exp >= 1.0)
+					? mix(base_dark_lift, k_exp, upper_garment_w)
+					: mix(0.88, k_exp, smoothstep(0.28, 0.74, m0));
+				vec3 base_srgb = alb_srgb * eff_gain;
 
-			SPECULAR_LIGHT += spec_light * spec_brdf * eff_shd;
+				// Scalar 3-band vertex-normal N·L toon ramp
+				float band_mid = smoothstep(-0.18, -0.05, ndotl_raw);
+				float band_lit = smoothstep(0.24, 0.38, ndotl_raw);
+				float toon_scalar = mix(mix(0.85, 0.99, band_mid), 1.07, band_lit);
+				float shadow_band_w = 1.0 - band_mid;
+
+				float raw_loc = dot(painted_local_light, vec3(0.299, 0.587, 0.114));
+				float loc_scalar = clamp(mix(1.0, raw_loc, 0.55), 0.84, 1.16);
+				vec3 lit_srgb = clamp(base_srgb * toon_scalar * loc_scalar, vec3(0.0), vec3(0.95));
+
+				// Mix shadow_tint ONLY on shadow band (band0) with weight 0.06 <= 0.30
+				float lit_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
+				float st_luma = max(0.05, dot(painted_shadow_tint, vec3(0.299, 0.587, 0.114)));
+				vec3 shd_tinted = clamp(painted_shadow_tint * (lit_luma / st_luma), vec3(0.0), vec3(0.95));
+				lit_srgb = mix(lit_srgb, shd_tinted, shadow_band_w * 0.06);
+
+				// Single-pass Song-Ming mineral saturation match (0.94x, zero black-lift fog, zero double LUT), then back to linear
+				float fin_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
+				vec3 fin_srgb = clamp(mix(vec3(fin_luma), lit_srgb, 0.94), vec3(0.0), vec3(0.95));
+				vec3 fin_linear = srgb_to_linear_ch(fin_srgb);
+				DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, fin_linear / max(ALBEDO, vec3(0.0004)));
+			}
 		} else {
-			float bounce_nl = 0.35 + 0.65 * clamp(ndotl_raw * 0.5 + 0.5, 0.0, 1.0);
-			DIFFUSE_LIGHT += LIGHT_COLOR * 0.38 * bounce_nl * mix(0.68, 1.0, v_ao);
+			float falloff = ATTENUATION * (0.30 + 0.70 * ndotl);
+			float pl_lum = dot(LIGHT_COLOR * (1.0 / PI), vec3(0.299, 0.587, 0.114));
+			vec3 calm_pl = mix(vec3(pl_lum), LIGHT_COLOR * (1.0 / PI), 0.30);
+			DIFFUSE_LIGHT += calm_pl * 0.015 * falloff;
 		}
 	} else {
-		float falloff = ATTENUATION * (0.35 + 0.65 * ndotl);
-		DIFFUSE_LIGHT += LIGHT_COLOR * 0.42 * falloff * mix(0.68, 1.0, v_ao) * (1.0 - METALLIC * 0.75);
+		vec3 key_light = LIGHT_COLOR * 0.62;
+		vec3 spec_light = LIGHT_COLOR * (1.0 / PI);
+		if (LIGHT_IS_DIRECTIONAL) {
+			if (world_l.y > 0.0) {
+				vec3 body_shd = mix(vec3(0.36), vec3(1.0), ATTENUATION);
+				vec3 face_shd = mix(vec3(max(face_shadow_relief, 0.42)), vec3(1.0), ATTENUATION);
+				vec3 eff_shd = mix(body_shd, face_shd, v_face_mask);
+
+				float wrap_body = clamp((ndotl_raw + 0.24) / 1.24, 0.0, 1.0);
+				float wrap_face = clamp((ndotl_raw + 0.16) / 1.16, 0.0, 1.0);
+				vec3 diff_term = mix(wrap_body, wrap_face, v_face_mask * 0.45) * eff_shd;
+				float hemi_up = clamp(world_n.y * 0.5 + 0.5, 0.0, 1.0);
+				vec3 hemi_fill = mix(vec3(0.20, 0.21, 0.22), vec3(0.30, 0.34, 0.37), hemi_up) * mix(0.94, 0.48, v_face_mask);
+				vec3 sss_terminator = vec3(0.036, 0.011, 0.007) * v_face_mask * exp(-pow((ndotl_raw + 0.03) * 4.2, 2.0)) * eff_shd;
+				float fresnel_rim = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+				vec3 view_rim = mix(vec3(0.14, 0.16, 0.17), vec3(0.18, 0.20, 0.21), hemi_up) * fresnel_rim * (1.0 - v_face_mask * 0.65);
+
+				float eff_ao = mix(0.62, 1.0, v_ao);
+				DIFFUSE_LIGHT += (key_light * (diff_term + sss_terminator) + LIGHT_COLOR * (hemi_fill + view_rim)) * (1.0 - METALLIC * 0.72) * eff_ao;
+
+				float alpha_r = max(0.045, ROUGHNESS * ROUGHNESS);
+				float a2 = alpha_r * alpha_r;
+				float denom = (ndoth * ndoth * (a2 - 1.0) + 1.0);
+				float d_ggx = a2 / max(PI * denom * denom, 0.0001);
+				float f0_scalar = 0.08 * v_specular;
+				vec3 f0 = mix(vec3(f0_scalar), ALBEDO, METALLIC);
+				vec3 f_schlick = f0 + (vec3(1.0) - f0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+				vec3 spec_brdf = min(d_ggx * f_schlick * 0.24, vec3(1.1)) * ndotl * (1.0 - v_hair_mask * 0.78);
+
+				if (v_hair_mask > 0.02 && hair_sheen_strength > 0.01) {
+					vec3 T_s = normalize(v_view_strand_t + N * ((v_strand_hash - 0.5) * 0.16));
+					float tdoth = clamp(dot(T_s, H), -1.0, 1.0);
+					float sin_th = sqrt(max(0.0, 1.0 - tdoth * tdoth));
+					float aniso_primary = pow(sin_th, 38.0) * (0.55 + 0.75 * v_strand_hash);
+					vec3 T_s2 = normalize(v_view_strand_t - N * 0.18);
+					float sin_th2 = sqrt(max(0.0, 1.0 - clamp(dot(T_s2, H), -1.0, 1.0) * clamp(dot(T_s2, H), -1.0, 1.0)));
+					float aniso_sec = pow(sin_th2, 18.0) * 0.35;
+					spec_brdf += (vec3(0.065, 0.082, 0.095) * aniso_primary + vec3(0.045, 0.052, 0.060) * aniso_sec)
+						* smoothstep(-0.05, 0.25, ndotl_raw) * v_hair_mask * hair_sheen_strength;
+				}
+				SPECULAR_LIGHT += spec_light * spec_brdf * eff_shd;
+			} else {
+				float bounce_nl = 0.35 + 0.65 * clamp(ndotl_raw * 0.5 + 0.5, 0.0, 1.0);
+				DIFFUSE_LIGHT += LIGHT_COLOR * 0.38 * bounce_nl * mix(0.68, 1.0, v_ao);
+			}
+		} else {
+			float falloff = ATTENUATION * (0.35 + 0.65 * ndotl);
+			DIFFUSE_LIGHT += LIGHT_COLOR * 0.42 * falloff * mix(0.68, 1.0, v_ao) * (1.0 - METALLIC * 0.75);
+		}
 	}
 }

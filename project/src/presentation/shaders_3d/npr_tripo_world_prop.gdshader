@@ -59,7 +59,7 @@ void fragment() {
 	if (eff_alpha <= 0.001) {
 		discard;
 	}
-	if (eff_alpha < 0.99) {
+	if (eff_alpha < 0.90) {
 		vec2 p = floor(FRAGCOORD.xy);
 		float bayer = fract(dot(p, vec2(0.375, 0.125)) + p.x * p.y * 0.25);
 		if (eff_alpha <= bayer) {
@@ -144,6 +144,9 @@ void light() {
 			vec3 f0 = mix(vec3(0.08 * v_spec), ALBEDO, METALLIC);
 			vec3 f_s = f0 + (vec3(1.0) - f0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
 			SPECULAR_LIGHT += phys_light * min(d_ggx * f_s * 0.22, vec3(0.75)) * ndotl * shd;
+		} else {
+			float bounce_nl = 0.40 + 0.60 * clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0);
+			DIFFUSE_LIGHT += phys_light * 0.56 * bounce_nl * (1.0 - METALLIC * 0.80) * v_ao;
 		}
 	} else {
 		float att = ATTENUATION;

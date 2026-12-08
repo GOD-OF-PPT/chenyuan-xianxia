@@ -323,6 +323,203 @@ static func build_swept_tiled_roof_st(
 			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, r_mid, r_end, 0.08, 0.035, 6, COL_RIDGE, COL_RIDGE_DARK)
 
 
+## 绘制宋明真单脊歇山顶（上层双坡收短正脊+两侧山花墙+四向连贯披水裙坡与四隅飞檐翘角，零叠屋重脊）
+static func build_xie_shan_tiled_roof_st(
+	st: SurfaceTool,
+	span_x: float,
+	span_z: float,
+	eave_y: float,
+	ridge_h: float,
+	upturn: float = 0.28
+) -> void:
+	var hx: float = span_x * 0.5
+	var hz: float = span_z * 0.5
+	var v_g: float = 0.44
+	var hx_top: float = hx * 0.50
+	var hz_mid: float = hz * v_g
+	var ridge_top_y: float = eave_y + ridge_h
+	var mid_y: float = eave_y + pow(1.0 - v_g, 1.42) * ridge_h
+
+	# 1. 上半部矩形双坡瓦顶（X in [-hx_top, +hx_top]）
+	var segs_top_u: int = 5
+	var segs_top_v: int = 3
+	for side_s: float in [-1.0, 1.0]:
+		for iu: int in range(segs_top_u):
+			var u0: float = float(iu) / float(segs_top_u)
+			var u1: float = float(iu + 1) / float(segs_top_u)
+			var x0: float = lerpf(-hx_top, hx_top, u0)
+			var x1: float = lerpf(-hx_top, hx_top, u1)
+			for iv: int in range(segs_top_v):
+				var t0: float = float(iv) / float(segs_top_v)
+				var t1: float = float(iv + 1) / float(segs_top_v)
+				var v0: float = t0 * v_g
+				var v1: float = t1 * v_g
+				var h0: float = eave_y + pow(1.0 - v0, 1.42) * ridge_h
+				var h1: float = eave_y + pow(1.0 - v1, 1.42) * ridge_h
+				var z0: float = side_s * v0 * hz
+				var z1: float = side_s * v1 * hz
+				var p00 := Vector3(x0, h0, z0)
+				var p10 := Vector3(x1, h0, z0)
+				var p11 := Vector3(x1, h1, z1)
+				var p01 := Vector3(x0, h1, z1)
+				var nq := Vector3(0.0, 0.88, side_s * 0.48).normalized()
+				var uv_u0: float = 0.25 + u0 * 0.50
+				var uv_u1: float = 0.25 + u1 * 0.50
+				if side_s > 0.0:
+					ProceduralMeshLib3D.emit_oriented_tri(st, p00, p10, p11, Vector2(uv_u0, v0), Vector2(uv_u1, v0), Vector2(uv_u1, v1), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+					ProceduralMeshLib3D.emit_oriented_tri(st, p00, p11, p01, Vector2(uv_u0, v0), Vector2(uv_u1, v1), Vector2(uv_u0, v1), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+				else:
+					ProceduralMeshLib3D.emit_oriented_tri(st, p10, p00, p01, Vector2(1.0 - uv_u1, v0), Vector2(1.0 - uv_u0, v0), Vector2(1.0 - uv_u0, v1), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+					ProceduralMeshLib3D.emit_oriented_tri(st, p10, p01, p11, Vector2(1.0 - uv_u1, v0), Vector2(1.0 - uv_u0, v1), Vector2(1.0 - uv_u1, v1), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+
+	# 2. 左右三角形山花粉墙与悬鱼博风木骨
+	for sx_g: float in [-1.0, 1.0]:
+		var gx: float = sx_g * hx_top
+		var gt := Vector3(gx, ridge_top_y, 0.0)
+		var g_f := Vector3(gx, mid_y - 0.04, hz_mid)
+		var g_b := Vector3(gx, mid_y - 0.04, -hz_mid)
+		var gn := Vector3(sx_g, 0.0, 0.0)
+		if sx_g > 0.0:
+			ProceduralMeshLib3D.emit_oriented_tri(st, gt, g_b, g_f, Vector2(0.5, 0.0), Vector2(0.0, 1.0), Vector2(1.0, 1.0), gn, gn, gn, COL_PLASTER, COL_PLASTER, COL_PLASTER)
+		else:
+			ProceduralMeshLib3D.emit_oriented_tri(st, gt, g_f, g_b, Vector2(0.5, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), gn, gn, gn, COL_PLASTER, COL_PLASTER, COL_PLASTER)
+		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, gt + Vector3(0.0, 0.04, 0.0), g_f + Vector3(0.0, 0.04, 0.04), 0.065, 0.055, 6, COL_RIDGE, COL_RIDGE)
+		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, gt + Vector3(0.0, 0.04, 0.0), g_b - Vector3(0.0, -0.04, 0.04), 0.065, 0.055, 6, COL_RIDGE, COL_RIDGE)
+
+	# 3. 四向连贯披水裙坡（前后坡 + 左右坡，v in [v_g, 1.0]，零叠瓦折痕）
+	var segs_s_u: int = 8
+	var segs_s_v: int = 4
+	for face_idx: int in range(4):
+		var is_fb: bool = (face_idx < 2)
+		var sgn_f: float = 1.0 if (face_idx == 0 or face_idx == 2) else -1.0
+		for iu: int in range(segs_s_u):
+			var u0: float = float(iu) / float(segs_s_u)
+			var u1: float = float(iu + 1) / float(segs_s_u)
+			var edge_w0: float = pow(absf(u0 - 0.5) * 2.0, 2.5) * upturn
+			var edge_w1: float = pow(absf(u1 - 0.5) * 2.0, 2.5) * upturn
+			for iv: int in range(segs_s_v):
+				var t0: float = float(iv) / float(segs_s_v)
+				var t1: float = float(iv + 1) / float(segs_s_v)
+				var v0: float = lerpf(v_g, 1.0, t0)
+				var v1: float = lerpf(v_g, 1.0, t1)
+				var hx0: float = lerpf(hx_top, hx, t0)
+				var hx1: float = lerpf(hx_top, hx, t1)
+				var hz0: float = lerpf(hz_mid, hz, t0)
+				var hz1: float = lerpf(hz_mid, hz, t1)
+				var h00: float = eave_y + pow(1.0 - v0, 1.42) * ridge_h + edge_w0 * pow(t0, 1.5)
+				var h10: float = eave_y + pow(1.0 - v0, 1.42) * ridge_h + edge_w1 * pow(t0, 1.5)
+				var h01: float = eave_y + pow(1.0 - v1, 1.42) * ridge_h + edge_w0 * pow(t1, 1.5)
+				var h11: float = eave_y + pow(1.0 - v1, 1.42) * ridge_h + edge_w1 * pow(t1, 1.5)
+				var p00: Vector3
+				var p10: Vector3
+				var p11: Vector3
+				var p01: Vector3
+				var nq: Vector3
+				if is_fb:
+					p00 = Vector3(lerpf(-hx0, hx0, u0), h00, sgn_f * hz0)
+					p10 = Vector3(lerpf(-hx0, hx0, u1), h10, sgn_f * hz0)
+					p11 = Vector3(lerpf(-hx1, hx1, u1), h11, sgn_f * hz1)
+					p01 = Vector3(lerpf(-hx1, hx1, u0), h01, sgn_f * hz1)
+					nq = Vector3(0.0, 0.86, sgn_f * 0.51).normalized()
+				else:
+					p00 = Vector3(sgn_f * hx0, h00, lerpf(hz0, -hz0, u0))
+					p10 = Vector3(sgn_f * hx0, h10, lerpf(hz0, -hz0, u1))
+					p11 = Vector3(sgn_f * hx1, h11, lerpf(hz1, -hz1, u1))
+					p01 = Vector3(sgn_f * hx1, h01, lerpf(hz1, -hz1, u0))
+					nq = Vector3(sgn_f * 0.51, 0.86, 0.0).normalized()
+				if sgn_f > 0.0:
+					ProceduralMeshLib3D.emit_oriented_tri(st, p00, p10, p11, Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+					ProceduralMeshLib3D.emit_oriented_tri(st, p00, p11, p01, Vector2(u0, v0), Vector2(u1, v1), Vector2(u0, v1), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+				else:
+					ProceduralMeshLib3D.emit_oriented_tri(st, p10, p00, p01, Vector2(1.0 - u1, v0), Vector2(1.0 - u0, v0), Vector2(1.0 - u0, v1), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+					ProceduralMeshLib3D.emit_oriented_tri(st, p10, p01, p11, Vector2(1.0 - u1, v0), Vector2(1.0 - u0, v1), Vector2(1.0 - u1, v1), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+
+	# 4. 前后檐口杉木椽头 + 青黛瓦当 + 单正脊鸱吻 + 四隅戗脊翘角
+	var rafter_cnt: int = maxi(8, int(round(span_x * 2.0)))
+	for ri: int in range(rafter_cnt):
+		var rx: float = lerpf(-hx + 0.28, hx - 0.28, float(ri) / float(rafter_cnt - 1))
+		var c_lift: float = pow(absf(rx) / maxf(0.5, hx), 2.5) * upturn
+		for sgn_z: float in [-1.0, 1.0]:
+			var r_in := Vector3(rx, eave_y + 0.05 + c_lift * 0.55, sgn_z * (hz * 0.76))
+			var r_out := Vector3(rx, eave_y - 0.06 + c_lift, sgn_z * (hz + 0.02))
+			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, r_in, r_out, 0.032, 0.028, 6, COL_TIMBER_DARK, COL_TIMBER_WARM)
+			var wadang_p := Vector3(rx, eave_y + 0.015 + c_lift, sgn_z * (hz + 0.03))
+			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, wadang_p - Vector3(0.0, 0.0, sgn_z * 0.04), wadang_p, 0.040, 0.040, 8, COL_RIDGE_DARK, COL_RIDGE)
+
+	add_upright_box(st, Vector3(0.0, ridge_top_y + 0.08, 0.0), Vector3(hx_top * 2.0 + 0.08, 0.16, 0.20), COL_RIDGE)
+	add_upright_box(st, Vector3(0.0, ridge_top_y + 0.18, 0.0), Vector3(hx_top * 2.0 + 0.18, 0.07, 0.24), COL_RIDGE_DARK)
+	for sgn_x: float in [-1.0, 1.0]:
+		var cw_base := Vector3(sgn_x * (hx_top + 0.02), ridge_top_y + 0.14, 0.0)
+		var cw_tip := Vector3(sgn_x * (hx_top + 0.20), ridge_top_y + 0.44, 0.0)
+		ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, cw_base, cw_tip, 0.11, 0.035, 7, COL_RIDGE, COL_RIDGE_DARK)
+		for sgn_z2: float in [-1.0, 1.0]:
+			var hip_s := Vector3(sgn_x * hx_top, mid_y + 0.04, sgn_z2 * hz_mid)
+			var hip_m := Vector3(sgn_x * lerpf(hx_top, hx, 0.62), lerpf(mid_y, eave_y + upturn * 0.35, 0.60), sgn_z2 * lerpf(hz_mid, hz, 0.62))
+			var hip_e := Vector3(sgn_x * (hx + 0.14), eave_y + upturn + 0.14, sgn_z2 * (hz + 0.12))
+			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, hip_s, hip_m, 0.075, 0.068, 6, COL_RIDGE, COL_RIDGE)
+			ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, hip_m, hip_e, 0.068, 0.032, 6, COL_RIDGE, COL_RIDGE_DARK)
+
+
+## 绘制仅贴外墙四面的二层窄腰檐（环状外挑，绝不在屋内生出第二道正脊与鸱吻）
+static func build_perimeter_waist_eave_st(
+	st: SurfaceTool,
+	inner_wx: float,
+	inner_wz: float,
+	eave_y: float,
+	skirt_drop: float = 0.22,
+	overhang: float = 0.38
+) -> void:
+	var hx_in: float = inner_wx * 0.5 - 0.02
+	var hz_in: float = inner_wz * 0.5 - 0.02
+	var hx_out: float = inner_wx * 0.5 + overhang
+	var hz_out: float = inner_wz * 0.5 + overhang
+	var y_in: float = eave_y + skirt_drop
+	var segs: int = 6
+	for face_i: int in range(4):
+		var is_fb: bool = (face_i < 2)
+		var sgn_f: float = 1.0 if (face_i == 0 or face_i == 2) else -1.0
+		for iu: int in range(segs):
+			var u0: float = float(iu) / float(segs)
+			var u1: float = float(iu + 1) / float(segs)
+			var c_l0: float = pow(absf(u0 - 0.5) * 2.0, 2.2) * 0.06
+			var c_l1: float = pow(absf(u1 - 0.5) * 2.0, 2.2) * 0.06
+			var p00: Vector3
+			var p10: Vector3
+			var p11: Vector3
+			var p01: Vector3
+			var nq: Vector3
+			if is_fb:
+				p00 = Vector3(lerpf(-hx_in, hx_in, u0), y_in, sgn_f * hz_in)
+				p10 = Vector3(lerpf(-hx_in, hx_in, u1), y_in, sgn_f * hz_in)
+				p11 = Vector3(lerpf(-hx_out, hx_out, u1), eave_y + c_l1, sgn_f * hz_out)
+				p01 = Vector3(lerpf(-hx_out, hx_out, u0), eave_y + c_l0, sgn_f * hz_out)
+				nq = Vector3(0.0, 0.85, sgn_f * 0.52).normalized()
+			else:
+				p00 = Vector3(sgn_f * hx_in, y_in, lerpf(hz_in, -hz_in, u0))
+				p10 = Vector3(sgn_f * hx_in, y_in, lerpf(hz_in, -hz_in, u1))
+				p11 = Vector3(sgn_f * hx_out, eave_y + c_l1, lerpf(hz_out, -hz_out, u1))
+				p01 = Vector3(sgn_f * hx_out, eave_y + c_l0, lerpf(hz_out, -hz_out, u0))
+				nq = Vector3(sgn_f * 0.52, 0.85, 0.0).normalized()
+			if sgn_f > 0.0:
+				ProceduralMeshLib3D.emit_oriented_tri(st, p00, p10, p11, Vector2(u0, 0.60), Vector2(u1, 0.60), Vector2(u1, 0.96), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+				ProceduralMeshLib3D.emit_oriented_tri(st, p00, p11, p01, Vector2(u0, 0.60), Vector2(u1, 0.96), Vector2(u0, 0.96), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+			else:
+				ProceduralMeshLib3D.emit_oriented_tri(st, p10, p00, p01, Vector2(1.0 - u1, 0.60), Vector2(1.0 - u0, 0.60), Vector2(1.0 - u0, 0.96), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+				ProceduralMeshLib3D.emit_oriented_tri(st, p10, p01, p11, Vector2(1.0 - u1, 0.60), Vector2(1.0 - u0, 0.96), Vector2(1.0 - u1, 0.96), nq, nq, nq, COL_TILE_DARK, COL_TILE_DARK, COL_TILE_DARK)
+	for sx_e: float in [-1.0, 1.0]:
+		for sz_e: float in [-1.0, 1.0]:
+			ProceduralMeshLib3D.add_tapered_cylinder_to_st(
+				st,
+				Vector3(sx_e * hx_in, y_in + 0.02, sz_e * hz_in),
+				Vector3(sx_e * (hx_out + 0.05), eave_y + 0.08, sz_e * (hz_out + 0.05)),
+				0.048,
+				0.026,
+				6,
+				COL_RIDGE,
+				COL_RIDGE_DARK
+			)
+
+
 static var _plaque_cache: Dictionary = {}
 
 
@@ -613,13 +810,12 @@ static func spawn_song_hall(
 			# 硬山屋面不悬挑出马头墙外侧
 			build_swept_tiled_roof_st(roof_st, wx - 0.04, wz + 0.76, plinth_h + wy - 0.08, roof_ridge_h * 0.92, 0.14)
 		elif roof_style == "xie_shan":
-			# 歇山顶：收短上层主脊 + 四向攒尖披水下檐裙坡
-			build_swept_tiled_roof_st(roof_st, wx * 0.68, wz * 0.74, plinth_h + wy + 0.36, roof_ridge_h * 0.78, 0.36)
-			build_swept_tiled_roof_st(roof_st, wx + 1.08, wz + 1.06, plinth_h + wy - 0.12, 0.58, 0.28)
+			# 真单脊歇山顶：收短正脊+山花墙+四向裙坡，彻底消除重脊/垂帘折角与双角翼
+			build_xie_shan_tiled_roof_st(roof_st, wx + 0.96, wz + 0.98, plinth_h + wy - 0.08, roof_ridge_h * 0.96, 0.28)
 		else:
 			build_swept_tiled_roof_st(roof_st, wx + 0.92, wz + 0.96, plinth_h + wy - 0.08, roof_ridge_h, 0.34)
 		if stories == 2:
-			build_swept_tiled_roof_st(roof_st, wx + 0.78, wz + 0.92, plinth_h + wy * 0.50, 0.36, 0.18)
+			build_perimeter_waist_eave_st(roof_st, wx, wz, plinth_h + wy * 0.50, 0.22, 0.38)
 		roof_mesh = roof_st.commit()
 		_hall_mesh_cache[cache_key] = {"body": body_mesh, "roof": roof_mesh}
 
@@ -960,3 +1156,99 @@ static func spawn_courtyard_wall(
 	parent.add_child(mi)
 	spawn_contact_shadow_skirt_node(mi, Vector2(length + 0.10, 0.44), 0.36, Vector3.ZERO, 0.85)
 	return mi
+
+
+## ==================== 5. 听雨镇西北演武空地（夯土沙壤场坪 + 青石条沿 + 三面杉木低栏） ====================
+
+static func spawn_training_ground_pad_3d(parent: Node3D, stage: Node) -> MeshInstance3D:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var x0: float = 622.0
+	var x1: float = 818.0
+	var y0: float = 106.0
+	var y1: float = 226.0
+	var center2d := Vector2(0.5 * (x0 + x1), 0.5 * (y0 + y1))
+	var origin3d: Vector3 = stage.call("pos_2d_to_3d", center2d, 0.0) as Vector3
+	var ground_y: float = float(stage.call("sample_ground_height", center2d))
+	origin3d.y = ground_y
+
+	var p_nw: Vector3 = (stage.call("pos_2d_to_3d", Vector2(x0, y0), 0.0) as Vector3) - origin3d
+	var p_se: Vector3 = (stage.call("pos_2d_to_3d", Vector2(x1, y1), 0.0) as Vector3) - origin3d
+	var span_x: float = maxf(0.5, absf(p_se.x - p_nw.x))
+	var span_z: float = maxf(0.5, absf(p_se.z - p_nw.z))
+	var hx: float = span_x * 0.5
+	var hz: float = span_z * 0.5
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 1. 夯实沙壤土内坪（微抬 +0.028m 避免 Z-fighting，暖褐砂岩色）
+	var col_loam := Color(0.58, 0.51, 0.43, TAG_PLASTER)
+	var p_tl := Vector3(-hx, 0.028, -hz)
+	var p_tr := Vector3(hx, 0.028, -hz)
+	var p_br := Vector3(hx, 0.028, hz)
+	var p_bl := Vector3(-hx, 0.028, hz)
+	ProceduralMeshLib3D.emit_oriented_tri(st, p_tl, p_tr, p_br, Vector2(0.0, 0.0), Vector2(4.0, 0.0), Vector2(4.0, 3.0), Vector3.UP, Vector3.UP, Vector3.UP, col_loam, col_loam, col_loam)
+	ProceduralMeshLib3D.emit_oriented_tri(st, p_tl, p_br, p_bl, Vector2(0.0, 0.0), Vector2(4.0, 3.0), Vector2(0.0, 3.0), Vector3.UP, Vector3.UP, Vector3.UP, col_loam, col_loam, col_loam)
+
+	# 2. 青石条石场坪路沿（北/东/西全框 + 南侧东西短收头，正南/西南入口全敞平顺）
+	add_upright_box(st, Vector3(0.0, 0.032, -hz), Vector3(span_x + 0.14, 0.064, 0.16), COL_STONE)
+	add_upright_box(st, Vector3(-hx, 0.032, 0.0), Vector3(0.16, 0.064, span_z + 0.14), COL_STONE)
+	add_upright_box(st, Vector3(hx, 0.032, 0.0), Vector3(0.16, 0.064, span_z + 0.14), COL_STONE)
+	add_upright_box(st, Vector3(hx - 0.36, 0.032, hz), Vector3(0.72, 0.064, 0.16), COL_STONE)
+
+	var mi := MeshInstance3D.new()
+	mi.name = "TrainingGroundPad3D"
+	mi.position = origin3d
+	mi.mesh = st.commit()
+	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+static func spawn_training_ground_fence_3d(parent: Node3D, stage: Node) -> Node3D:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var root := Node3D.new()
+	root.name = "TrainingGroundFence3D"
+	var center2d := Vector2(720.0, 156.0)
+	var origin3d: Vector3 = stage.call("pos_2d_to_3d", center2d, float(stage.call("sample_ground_height", center2d))) as Vector3
+	root.position = origin3d
+	parent.add_child(root)
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segments: Array = [
+		[Vector2(624.0, 108.0), Vector2(816.0, 108.0)],
+		[Vector2(816.0, 108.0), Vector2(816.0, 204.0)],
+		[Vector2(624.0, 108.0), Vector2(624.0, 182.0)],
+	]
+	for seg_v: Variant in segments:
+		var seg: Array = seg_v as Array
+		var a2: Vector2 = seg[0] as Vector2
+		var b2: Vector2 = seg[1] as Vector2
+		var a3: Vector3 = (stage.call("pos_2d_to_3d", a2, float(stage.call("sample_ground_height", a2))) as Vector3) - origin3d
+		var b3: Vector3 = (stage.call("pos_2d_to_3d", b2, float(stage.call("sample_ground_height", b2))) as Vector3) - origin3d
+		var diff: Vector3 = b3 - a3
+		var seg_len: float = Vector2(diff.x, diff.z).length()
+		if seg_len < 0.15:
+			continue
+		var mid3: Vector3 = (a3 + b3) * 0.5
+		var yaw: float = atan2(diff.x, diff.z) - PI * 0.5
+		# 上下两道老杉木横栏
+		add_upright_box(st, mid3 + Vector3(0.0, 0.72, 0.0), Vector3(seg_len, 0.085, 0.095), COL_TIMBER_WARM, yaw)
+		add_upright_box(st, mid3 + Vector3(0.0, 0.38, 0.0), Vector3(seg_len, 0.070, 0.080), COL_TIMBER_DARK, yaw)
+		var post_cnt: int = maxi(2, int(round(seg_len / 0.85)) + 1)
+		for pi: int in range(post_cnt):
+			var pt: float = float(pi) / float(post_cnt - 1)
+			var p_pos: Vector3 = a3.lerp(b3, pt)
+			add_upright_box(st, p_pos + Vector3(0.0, 0.07, 0.0), Vector3(0.18, 0.14, 0.18), COL_STONE, yaw)
+			add_upright_box(st, p_pos + Vector3(0.0, 0.45, 0.0), Vector3(0.12, 0.86, 0.12), COL_TIMBER_DARK, yaw)
+			add_upright_box(st, p_pos + Vector3(0.0, 0.90, 0.0), Vector3(0.15, 0.06, 0.15), COL_STONE_SCULPT, yaw)
+
+	var fmi := MeshInstance3D.new()
+	fmi.name = "TrainingGroundFenceMesh"
+	fmi.mesh = st.commit()
+	fmi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
+	root.add_child(fmi)
+	return root

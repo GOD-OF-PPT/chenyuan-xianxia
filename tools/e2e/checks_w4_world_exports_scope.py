@@ -40,7 +40,9 @@ from tools.e2e.visual_master_inspector import (
     sample_roi_rgb_stats,
 )
 
-MAX_WEB_BUNDLE_BYTES: int = 85 * 1024 * 1024  # 89,128,960 bytes (85 MiB)
+MAX_WEB_BUNDLE_BYTES: int = 85 * 1024 * 1024  # 89,128,960 bytes (85 MiB single-mode TA-08 ceiling)
+PAINTED_BG_ZONE_DELTA_CAP_BYTES: int = 6 * 1024 * 1024  # 6,291,456 bytes (6.0 MiB TA-10 dual-mode per-zone ceiling)
+PAINTED_BG_ZONE_DECIMAL_CAP_BYTES: int = 6_000_000  # 6.0 MB decimal single-zone runtime payload cap
 MAX_CHUNK_PART_BYTES: int = 1536 * 1024  # 1,572,864 bytes (1.5 MiB exact ceiling)
 CANONICAL_MASTERS: tuple[tuple[str, str], ...] = (
     ("a", "master_a_tingyu_town.png"),
@@ -48,6 +50,46 @@ CANONICAL_MASTERS: tuple[tuple[str, str], ...] = (
     ("c", "master_c_temple_stage.png"),
     ("d", "master_d_dao_casket.png"),
 )
+
+
+def _resolve_web_bundle_budget(project_dir: Path) -> tuple[int, list[tuple[str, int]]]:
+    """Return (web_ceiling_bytes, active_painted_zones[(zone_id, runtime_payload_bytes)])."""
+    active_zones: list[tuple[str, int]] = []
+    painted_cfg_dir = project_dir / "data" / "painted_bg"
+    if painted_cfg_dir.is_dir():
+        for jpath in sorted(painted_cfg_dir.glob("*.json")):
+            try:
+                doc = json.loads(jpath.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if not isinstance(doc, dict) or not bool(doc.get("enabled", False)):
+                continue
+            backdrop_ref = str(doc.get("backdrop", ""))
+            if not backdrop_ref.startswith("res://"):
+                continue
+            backdrop_path = project_dir / backdrop_ref[len("res://") :]
+            if not backdrop_path.is_file():
+                continue
+            zone_id = str(doc.get("zone_id") or jpath.stem)
+            zone_bytes = jpath.stat().st_size
+            seen_imported: set[str] = set()
+            zone_assets_dir = project_dir / "assets" / "painted_bg" / zone_id
+            if zone_assets_dir.is_dir():
+                for imp_path in sorted(zone_assets_dir.rglob("*.import")):
+                    zone_bytes += imp_path.stat().st_size
+                    imp_txt = imp_path.read_text(encoding="utf-8", errors="replace")
+                    for res_ref in re.findall(r'res://\.godot/imported/[^"\'\s\]]+', imp_txt):
+                        rel = res_ref[len("res://") :]
+                        if rel in seen_imported:
+                            continue
+                        seen_imported.add(rel)
+                        imp_file = project_dir / rel
+                        if imp_file.is_file():
+                            zone_bytes += imp_file.stat().st_size
+            active_zones.append((zone_id, zone_bytes))
+
+    ceiling = MAX_WEB_BUNDLE_BYTES + len(active_zones) * PAINTED_BG_ZONE_DELTA_CAP_BYTES
+    return ceiling, active_zones
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -228,14 +270,24 @@ def _check_t1_f16_01_platform_exports_and_budget(ctx: CheckContext) -> None:
         pck_sz = pck_path.stat().st_size
         wasm_sz = wasm_path.stat().st_size
         combined_sz = pck_sz + wasm_sz
+        web_ceiling_bytes, active_painted_zones = _resolve_web_bundle_budget(ctx.project_dir)
         ctx.record_metric("web_pck_bytes", pck_sz)
         ctx.record_metric("web_wasm_bytes", wasm_sz)
         ctx.record_metric("web_combined_mib", round(combined_sz / (1024.0 * 1024.0), 2))
+        ctx.record_metric("active_painted_bg_zones", len(active_painted_zones))
+        ctx.record_metric("web_ceiling_mib", round(web_ceiling_bytes / (1024.0 * 1024.0), 2))
+        for zid, zbytes in active_painted_zones:
+            ctx.record_metric(f"painted_bg_payload_bytes_{zid}", zbytes)
+            ctx.assert_le(
+                zbytes,
+                PAINTED_BG_ZONE_DECIMAL_CAP_BYTES,
+                f"TA-10 painted_bg zone '{zid}' runtime payload <= 6.0 MB (6,000,000 B)",
+            )
         ctx.assert_gt(combined_sz, 20 * 1024 * 1024, "Web bundle is non-trivial (>20 MiB)")
         ctx.assert_lt(
             combined_sz,
-            MAX_WEB_BUNDLE_BYTES,
-            "Web index.pck + index.wasm stays strictly < 85 MiB (89,128,960 B)",
+            web_ceiling_bytes,
+            f"Web index.pck + index.wasm stays strictly < {web_ceiling_bytes // (1024 * 1024)} MiB ({web_ceiling_bytes:,} B; active_painted_zones={len(active_painted_zones)})",
         )
 
 
@@ -739,12 +791,23 @@ def _check_t3_w4_04_cross_pipeline_manifest_chunks_and_scope(ctx: CheckContext) 
     ctx.assert_eq(unmanifested_refs, [], "100% of data JSON res://assets/ paths exist & are tracked in manifest")
     ctx.assert_eq(ch02_leaks, [], "0 premature Chapter 2 (ch02_*) quests/dialogues/zones in project/data/*.json")
 
-    # 3. Cross-validate Web export <85 MiB + <=1.5 MiB chunk reassembly
+    # 3. Cross-validate Web export (<85 MiB baseline, +6 MiB per active TA-10 painted zone) + <=1.5 MiB chunk reassembly
     builds_dir = _resolve_builds_dir(ctx)
     web_dir = builds_dir / "web"
     pck_b = (web_dir / "index.pck").read_bytes()
     wasm_b = (web_dir / "index.wasm").read_bytes()
-    ctx.assert_lt(len(pck_b) + len(wasm_b), MAX_WEB_BUNDLE_BYTES, "Web .pck+.wasm < 85 MiB")
+    web_ceiling_bytes, active_painted_zones = _resolve_web_bundle_budget(ctx.project_dir)
+    for zid, zbytes in active_painted_zones:
+        ctx.assert_le(
+            zbytes,
+            PAINTED_BG_ZONE_DECIMAL_CAP_BYTES,
+            f"TA-10 painted_bg zone '{zid}' runtime payload <= 6.0 MB (6,000,000 B)",
+        )
+    ctx.assert_lt(
+        len(pck_b) + len(wasm_b),
+        web_ceiling_bytes,
+        f"Web .pck+.wasm < {web_ceiling_bytes // (1024 * 1024)} MiB (active_painted_zones={len(active_painted_zones)})",
+    )
     cman = json.loads((web_dir / "chunk_manifest.json").read_text(encoding="utf-8"))
     for name, src_b in (("index.pck", pck_b), ("index.wasm", wasm_b)):
         parts = cman[name]["parts"]

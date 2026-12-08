@@ -10,6 +10,8 @@ uniform float lid_occlusion : hint_range(0.0, 1.0) = 0.22;
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 uniform float alpha_mul : hint_range(0.0, 1.0) = 1.0;
 uniform float occlusion_tint : hint_range(0.0, 1.0) = 0.0;
+uniform bool painted_light_active = false;
+uniform float actor_root_z_m = 0.0;
 
 varying float v_ao;
 
@@ -17,7 +19,8 @@ void fragment() {
 	if (alpha_mul <= 0.001) {
 		discard;
 	}
-	if (alpha_mul < 0.99) {
+	float dither_thresh = painted_light_active ? 0.85 : 0.90;
+	if (alpha_mul < dither_thresh) {
 		vec2 p = floor(FRAGCOORD.xy);
 		float bayer = fract(dot(p, vec2(0.375, 0.125)) + p.x * p.y * 0.25);
 		if (alpha_mul <= bayer) {
@@ -30,7 +33,7 @@ void fragment() {
 	float upper_grad = clamp((0.55 - UV.y) * 2.2, 0.0, 1.0);
 	float lid_ao = 1.0 - lid_occlusion * upper_grad;
 
-	if (occlusion_tint > 0.01) {
+	if (!painted_light_active && occlusion_tint > 0.01) {
 		col = mix(col, vec3(0.34, 0.52, 0.54), occlusion_tint * 0.45);
 	}
 

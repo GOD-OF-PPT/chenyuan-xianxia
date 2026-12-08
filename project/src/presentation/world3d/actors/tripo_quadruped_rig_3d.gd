@@ -557,7 +557,9 @@ func _sync_uniforms_and_lod(hit_flash_val: float, alpha_val: float, occluded_val
 		if is_instance_valid(lmi):
 			lmi.cast_shadow = shd_mode
 
+	var root_z_q: float = global_position.z if is_inside_tree() else 0.0
 	if character_mat != null:
+		character_mat.set_shader_parameter("actor_root_z_m", root_z_q)
 		character_mat.set_shader_parameter("hit_flash", clampf(hit_flash_val, 0.0, 1.0))
 		character_mat.set_shader_parameter("alpha_mul", al_c)
 		character_mat.set_shader_parameter("occlusion_tint", clampf(occluded_val, 0.0, 1.0))
@@ -567,4 +569,5 @@ func _sync_uniforms_and_lod(hit_flash_val: float, alpha_val: float, occluded_val
 			character_mat.set_shader_parameter("head_center_world", to_global(h_char))
 			character_mat.set_shader_parameter("head_forward_world", global_transform.basis.z.normalized())
 	if outline_mat != null:
+		outline_mat.set_shader_parameter("actor_root_z_m", root_z_q)
 		outline_mat.set_shader_parameter("alpha_mul", al_c)

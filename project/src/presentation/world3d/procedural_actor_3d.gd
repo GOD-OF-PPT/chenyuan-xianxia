@@ -152,6 +152,7 @@ const COL_BLADE_JADE: Color = Color(0.46, 0.74, 0.71, 0.98)
 
 static var _human_mesh_cache: Dictionary = {}
 static var _beast_mesh_cache: Dictionary = {}
+static var _sun_shadow_shader: Shader = null
 
 var sprite_id: String = "gu_changqing"
 var is_humanoid: bool = true
@@ -183,6 +184,11 @@ var _orbit_sword_nodes: Array[Node3D] = []
 var _orbit_count: int = 0
 var _contact_shadow_discs: Array[MeshInstance3D] = []
 var _contact_shadow_mat: ShaderMaterial = null
+var _sun_shadow_decal_root: Node3D = null
+var _sun_shadow_decal_mesh: MeshInstance3D = null
+var _sun_shadow_decal_mat: ShaderMaterial = null
+var _painted_light_active: bool = false
+var _painted_sun_yaw: float = 0.7679
 
 var _cur_yaw: float = 0.0
 var _target_yaw: float = 0.0
@@ -191,10 +197,32 @@ var _anim_clock: float = 0.0
 var _combo_stage: int = 1
 var _assist_leap_y: float = 0.0
 var _standing_height_m: float = 1.76
+var is_training_dummy: bool = false
+var _dummy_base_mesh: MeshInstance3D = null
+var _dummy_pivot: Node3D = null
+var _dummy_tilt_vec: Vector2 = Vector2.ZERO
+var _dummy_tilt_vel: Vector2 = Vector2.ZERO
+
+
+func trigger_dummy_hit_impulse(hit_dir_2d: Vector2, strength: float = 1.0) -> void:
+	if not is_training_dummy:
+		return
+	var d3 := Vector2(hit_dir_2d.x, hit_dir_2d.y / 0.573576436)
+	if d3.length_squared() < 0.0001:
+		d3 = Vector2(0.0, -1.0)
+	else:
+		d3 = d3.normalized()
+	_dummy_tilt_vel += d3 * (4.9 * clampf(strength, 0.5, 1.85))
+
+
+func get_dummy_tilt_deg() -> float:
+	return rad_to_deg(_dummy_tilt_vec.length())
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		if _sun_shadow_decal_mesh != null and is_instance_valid(_sun_shadow_decal_mesh):
+			_sun_shadow_decal_mesh.material_override = null
 		for cmi: MeshInstance3D in _contact_shadow_discs:
 			if is_instance_valid(cmi):
 				cmi.material_override = null
@@ -218,14 +246,160 @@ func _spawn_actor_contact_disc(radius: float, strength: float, local_pos: Vector
 	_contact_shadow_discs.append(cmi)
 
 
+func _spawn_actor_sun_shadow_decal(half_w: float, z_back: float, z_fwd: float) -> void:
+	if _sun_shadow_shader == null:
+		_sun_shadow_shader = load("res://src/presentation/shaders_3d/actor_directional_shadow_mul.gdshader") as Shader
+	if _sun_shadow_shader == null:
+		return
+	_sun_shadow_decal_root = Node3D.new()
+	_sun_shadow_decal_root.name = "ActorSunShadowDecalRoot3D"
+	_sun_shadow_decal_root.visible = _painted_light_active
+	add_child(_sun_shadow_decal_root)
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y_h: float = 0.012
+	var p0 := Vector3(-half_w, y_h, z_back)
+	var p1 := Vector3(half_w, y_h, z_back)
+	var p2 := Vector3(half_w, y_h, z_fwd)
+	var p3 := Vector3(-half_w, y_h, z_fwd)
+	st.set_normal(Vector3.UP)
+	st.set_uv(Vector2(0.0, 0.0))
+	st.add_vertex(p0)
+	st.set_uv(Vector2(1.0, 0.0))
+	st.add_vertex(p1)
+	st.set_uv(Vector2(1.0, 1.0))
+	st.add_vertex(p2)
+	st.set_uv(Vector2(0.0, 0.0))
+	st.add_vertex(p0)
+	st.set_uv(Vector2(1.0, 1.0))
+	st.add_vertex(p2)
+	st.set_uv(Vector2(0.0, 1.0))
+	st.add_vertex(p3)
+
+	_sun_shadow_decal_mat = ShaderMaterial.new()
+	_sun_shadow_decal_mat.shader = _sun_shadow_shader
+	_sun_shadow_decal_mat.set_shader_parameter("shadow_opacity", 0.44)
+
+	_sun_shadow_decal_mesh = MeshInstance3D.new()
+	_sun_shadow_decal_mesh.name = "ActorSunShadowDecal3D"
+	_sun_shadow_decal_mesh.mesh = st.commit()
+	_sun_shadow_decal_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sun_shadow_decal_mesh.layers = 1
+	_sun_shadow_decal_mesh.material_override = _sun_shadow_decal_mat
+	_sun_shadow_decal_root.add_child(_sun_shadow_decal_mesh)
+
+
 func set_gaze_target_world(world_pos: Vector3, enabled: bool = true) -> void:
 	if tripo_rig != null and is_instance_valid(tripo_rig):
 		tripo_rig.has_gaze_target = enabled
 		tripo_rig.gaze_target_world = world_pos
 
 
+func set_painted_local_light(mult: Vector3) -> void:
+	if tripo_rig != null and is_instance_valid(tripo_rig) and tripo_rig.character_mat != null:
+		tripo_rig.character_mat.set_shader_parameter("painted_local_light", mult)
+	elif quad_rig != null and is_instance_valid(quad_rig) and quad_rig.character_mat != null:
+		quad_rig.character_mat.set_shader_parameter("painted_local_light", mult)
+
+
+func set_painted_zone_lighting(
+	active: bool,
+	amb_col: Color,
+	shd_tint: Color,
+	sun_dir: Vector3 = Vector3(0.4557, -0.7547, 0.4719),
+	ref_sat: float = 0.24
+) -> void:
+	_painted_light_active = active
+	if absf(sun_dir.x) > 0.001 or absf(sun_dir.z) > 0.001:
+		_painted_sun_yaw = atan2(sun_dir.x, sun_dir.z)
+
+	var cmat: ShaderMaterial = null
+	var omat: ShaderMaterial = null
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		cmat = tripo_rig.character_mat
+		omat = tripo_rig.outline_mat
+	elif quad_rig != null and is_instance_valid(quad_rig):
+		cmat = quad_rig.character_mat
+		omat = quad_rig.outline_mat
+	var emat: ShaderMaterial = null
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		emat = tripo_rig.eyeball_mat
+	if cmat != null:
+		cmat.set_shader_parameter("painted_light_active", active)
+		cmat.set_shader_parameter("painted_ambient_color", Vector3(amb_col.r, amb_col.g, amb_col.b))
+		cmat.set_shader_parameter("painted_shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
+		cmat.set_shader_parameter("painted_target_sat", clampf(ref_sat, 0.14, 0.42))
+		var exp_gain: float = 1.04
+		var exp_shoulder: float = 0.85
+		match sprite_id:
+			"gu_changqing":
+				# E2: Converge street primary robe ratio to ~0.71-0.73 calm deep cyan (深青色) matching companions
+				exp_gain = 2.26
+				exp_shoulder = 0.88
+			"shen_qinghe":
+				exp_gain = 0.92
+				exp_shoulder = 0.86
+			"pei_zhao":
+				exp_gain = 0.60
+				exp_shoulder = 0.82
+			"npc_elder":
+				exp_gain = 1.04
+				exp_shoulder = 0.82
+			"npc_peddler":
+				exp_gain = 1.04
+				exp_shoulder = 0.84
+			"npc_steward_zhou":
+				exp_gain = 1.95
+				exp_shoulder = 0.86
+			"enemy_rogue_cultivator":
+				exp_gain = 1.75
+				exp_shoulder = 0.86
+		cmat.set_shader_parameter("painted_exposure_gain", exp_gain if active else 1.0)
+		cmat.set_shader_parameter("painted_exposure_shoulder", exp_shoulder)
+	if omat != null:
+		omat.set_shader_parameter("painted_light_active", active)
+	if emat != null:
+		emat.set_shader_parameter("painted_light_active", active)
+
+	if _contact_shadow_mat != null:
+		if active:
+			_contact_shadow_mat.set_shader_parameter("shadow_color", Color(shd_tint.r * 0.18, shd_tint.g * 0.20, shd_tint.b * 0.23, 0.50))
+		else:
+			_contact_shadow_mat.set_shader_parameter("shadow_color", Color(0.05, 0.08, 0.10, 0.46))
+
+	if _sun_shadow_decal_mat != null:
+		_sun_shadow_decal_mat.set_shader_parameter("shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
+		_sun_shadow_decal_mat.set_shader_parameter("shadow_opacity", 0.44)
+	if _sun_shadow_decal_root != null and is_instance_valid(_sun_shadow_decal_root):
+		_sun_shadow_decal_root.visible = active
+		_sun_shadow_decal_root.rotation.y = _painted_sun_yaw - rotation.y
+
+
+func set_debug_raw_albedo_unshaded(enabled: bool) -> void:
+	var cmat: ShaderMaterial = null
+	var omat: ShaderMaterial = null
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		cmat = tripo_rig.character_mat
+		omat = tripo_rig.outline_mat
+	elif quad_rig != null and is_instance_valid(quad_rig):
+		cmat = quad_rig.character_mat
+		omat = quad_rig.outline_mat
+	if cmat != null:
+		cmat.set_shader_parameter("debug_raw_albedo_unshaded", enabled)
+	if omat != null:
+		omat.set_shader_parameter("painted_light_active", _painted_light_active and not enabled)
+	if _sun_shadow_decal_root != null and is_instance_valid(_sun_shadow_decal_root):
+		_sun_shadow_decal_root.visible = _painted_light_active and not enabled
+
+
 func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	sprite_id = p_sprite_id
+	if _sun_shadow_decal_mesh != null and is_instance_valid(_sun_shadow_decal_mesh):
+		_sun_shadow_decal_mesh.material_override = null
+	_sun_shadow_decal_root = null
+	_sun_shadow_decal_mesh = null
+	_sun_shadow_decal_mat = null
 	for cmi_old: MeshInstance3D in _contact_shadow_discs:
 		if is_instance_valid(cmi_old):
 			cmi_old.material_override = null
@@ -240,6 +414,10 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 	sheathed_hilt_node = null
 	tripo_rig = null
 	quad_rig = null
+	_dummy_base_mesh = null
+	_dummy_pivot = null
+	_dummy_tilt_vec = Vector2.ZERO
+	_dummy_tilt_vel = Vector2.ZERO
 	actor_surface_mats.clear()
 	outline_surface_mats.clear()
 
@@ -253,16 +431,22 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 		out_w = 0.020
 	elif p_sprite_id == "gu_changqing":
 		out_w = 0.0028
+	elif p_sprite_id == "training_wooden_dummy":
+		out_w = 0.0036
 	outline_mat.set_shader_parameter("outline_width", out_w)
 
 	actor_mat = ShaderMaterial.new()
 	actor_mat.shader = actor_sh
 	actor_mat.next_pass = outline_mat
 
+	is_training_dummy = (p_sprite_id == "training_wooden_dummy")
 	is_boss_unit = (p_sprite_id == "boss_mist_wolf_king")
 	is_golem_unit = (p_sprite_id == "wood_golem" or p_sprite_id == "enemy_wood_golem")
 	var is_quad_beast: bool = is_boss_unit or p_sprite_id.contains("wolf") or p_sprite_id.contains("fox") or p_sprite_id.contains("turtle")
-	is_humanoid = HUMAN_PROFILES.has(p_sprite_id) or is_golem_unit or not is_quad_beast
+	is_humanoid = (not is_training_dummy) and (HUMAN_PROFILES.has(p_sprite_id) or is_golem_unit or not is_quad_beast)
+	if is_training_dummy:
+		_build_training_dummy_rig(p_scale_mult)
+		return
 	if DisplayServer.get_name() == "headless":
 		return
 
@@ -278,8 +462,9 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 			chest_vfx_marker = trig.chest_vfx_marker
 			weapon_mesh_node = trig.weapon_mesh_node
 			sheathed_hilt_node = trig.sheathed_hilt_node
-			var disc_r: float = 0.58 if is_golem_unit else 0.48
-			_spawn_actor_contact_disc(disc_r, 0.82, Vector3.ZERO)
+			var disc_r: float = 0.58 if is_golem_unit else 0.50
+			_spawn_actor_contact_disc(disc_r, 0.88, Vector3.ZERO)
+			_spawn_actor_sun_shadow_decal(0.42 if is_golem_unit else 0.34, -0.10, 1.18)
 			var hum_scale: float = p_scale_mult * (1.22 if p_sprite_id == "gu_changqing" else 1.20)
 			scale = Vector3.ONE * hum_scale
 			_standing_height_m = trig.standing_height_m * hum_scale
@@ -298,7 +483,8 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 			weapon_tip_marker = qrig.weapon_tip_marker
 			chest_vfx_marker = qrig.chest_vfx_marker
 			var q_disc_r: float = 1.42 if is_boss_unit else 0.54
-			_spawn_actor_contact_disc(q_disc_r, 0.86 if is_boss_unit else 0.78, Vector3.ZERO)
+			_spawn_actor_contact_disc(q_disc_r, 0.88 if is_boss_unit else 0.84, Vector3.ZERO)
+			_spawn_actor_sun_shadow_decal(0.85 if is_boss_unit else 0.42, -0.18, 1.14)
 			var q_scale: float = p_scale_mult * (1.06 if is_boss_unit else 1.12)
 			scale = Vector3.ONE * q_scale
 			_standing_height_m = qrig.standing_height_m * q_scale
@@ -324,8 +510,10 @@ func setup_character_3d(p_sprite_id: String, p_scale_mult: float = 1.0) -> void:
 
 	if is_humanoid:
 		_build_humanoid_rig(p_sprite_id, p_scale_mult)
+		_spawn_actor_sun_shadow_decal(0.34, -0.10, 1.18)
 	else:
 		_build_beast_rig(p_sprite_id, p_scale_mult)
+		_spawn_actor_sun_shadow_decal(0.42, -0.18, 1.14)
 
 
 func _build_humanoid_rig(p_id: String, p_scale_mult: float) -> void:
@@ -1213,6 +1401,9 @@ func step_pose_3d(
 		_cur_yaw = wrapf(_cur_yaw + clampf(yaw_diff, -max_turn_rad, max_turn_rad), -PI, PI)
 	else:
 		_cur_yaw = _target_yaw
+	if is_training_dummy:
+		_cur_yaw = 0.0
+		_target_yaw = 0.0
 	rotation.y = _cur_yaw
 
 	_anim_state = anim_state
@@ -1222,6 +1413,10 @@ func step_pose_3d(
 	var hf_c: float = clampf(hit_flash_val, 0.0, 1.0)
 	var al_c: float = clampf(alpha_val, 0.0, 1.0)
 	var oc_c: float = clampf(occluded_val, 0.0, 1.0)
+	if _painted_light_active:
+		if al_c > 0.85:
+			al_c = 1.0
+		oc_c = 0.0
 	if actor_mat != null:
 		actor_mat.set_shader_parameter("hit_flash", hf_c)
 		actor_mat.set_shader_parameter("alpha_mul", al_c)
@@ -1242,6 +1437,32 @@ func step_pose_3d(
 	for cmi: MeshInstance3D in _contact_shadow_discs:
 		if is_instance_valid(cmi):
 			cmi.visible = (al_c > 0.001)
+	if _sun_shadow_decal_mat != null:
+		_sun_shadow_decal_mat.set_shader_parameter("alpha_mul", al_c)
+	if _sun_shadow_decal_root != null and is_instance_valid(_sun_shadow_decal_root):
+		_sun_shadow_decal_root.visible = _painted_light_active and (al_c > 0.001)
+		_sun_shadow_decal_root.rotation.y = _painted_sun_yaw - rotation.y
+
+	if is_training_dummy:
+		if combat_delta > 0.0:
+			var step_dt: float = minf(combat_delta, 0.05)
+			var accel: Vector2 = -140.0 * _dummy_tilt_vec - 11.5 * _dummy_tilt_vel
+			_dummy_tilt_vel += accel * step_dt
+			_dummy_tilt_vec += _dummy_tilt_vel * step_dt
+			var max_tilt: float = deg_to_rad(22.0)
+			if _dummy_tilt_vec.length() > max_tilt:
+				_dummy_tilt_vec = _dummy_tilt_vec.normalized() * max_tilt
+			if _dummy_tilt_vec.length() < 0.001 and _dummy_tilt_vel.length() < 0.004:
+				_dummy_tilt_vec = Vector2.ZERO
+				_dummy_tilt_vel = Vector2.ZERO
+		if _dummy_pivot != null and is_instance_valid(_dummy_pivot):
+			_dummy_pivot.rotation = Vector3(_dummy_tilt_vec.y, 0.0, -_dummy_tilt_vec.x)
+		var cast_sh: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if al_c > 0.001 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if body_mesh_inst != null and is_instance_valid(body_mesh_inst):
+			body_mesh_inst.cast_shadow = cast_sh
+		if _dummy_base_mesh != null and is_instance_valid(_dummy_base_mesh):
+			_dummy_base_mesh.cast_shadow = cast_sh
+		return
 
 	# Orbiting spirit swords behind Gu Changqing (strictly frozen when combat_delta == 0)
 	if _orbit_swords_root != null and not _orbit_sword_nodes.is_empty():
@@ -1309,7 +1530,7 @@ func _pose_humanoid(state: String, t: float, combo_idx: int) -> void:
 
 	if state == "idle":
 		var breath: float = sin(t * 2.4)
-		skeleton.set_bone_pose_position(1, Vector3(0.0, 0.90 + breath * 0.012, 0.0))
+		skeleton.set_bone_pose_position(1, Vector3(0.0, 0.90, 0.0))
 		var torso_yaw: float = -0.05 if peaceful_sheathed else -0.14
 		skeleton.set_bone_pose_rotation(2, Quaternion.from_euler(Vector3(breath * 0.025, torso_yaw, 0.0)))
 		skeleton.set_bone_pose_rotation(3, Quaternion.from_euler(Vector3(0.0, torso_yaw * 0.7, 0.0)))
@@ -1527,3 +1748,74 @@ static func _add_skinned_sleeve_limb(
 			var i3: int = i2 + 1
 			_emit_skinned_tri(st, verts[i0], verts[i1], verts[i2])
 			_emit_skinned_tri(st, verts[i1], verts[i3], verts[i2])
+
+
+func _build_training_dummy_rig(p_scale_mult: float) -> void:
+	_dummy_pivot = Node3D.new()
+	_dummy_pivot.name = "DummyHingePivot"
+	_dummy_pivot.position = Vector3(0.0, 0.22, 0.0)
+	add_child(_dummy_pivot)
+
+	chest_vfx_marker = Marker3D.new()
+	chest_vfx_marker.position = Vector3(0.0, 0.72, 0.0)
+	_dummy_pivot.add_child(chest_vfx_marker)
+
+	weapon_tip_marker = Marker3D.new()
+	weapon_tip_marker.position = Vector3(0.0, 1.05, 0.34)
+	_dummy_pivot.add_child(weapon_tip_marker)
+
+	scale = Vector3.ONE * p_scale_mult
+	_standing_height_m = 1.62 * p_scale_mult
+	if DisplayServer.get_name() == "headless":
+		return
+
+	# 1. Stationary octagonal bluestone base plinth & cast-iron collar socket
+	var base_st := SurfaceTool.new()
+	base_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_stone := Color(0.37, 0.40, 0.41, 0.85)
+	var col_stone_dark := Color(0.25, 0.28, 0.30, 0.85)
+	var col_iron := Color(0.18, 0.20, 0.22, 0.85)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(base_st, Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.16, 0.0), 0.35, 0.31, 8, col_stone_dark, col_stone)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(base_st, Vector3(0.0, 0.16, 0.0), Vector3(0.0, 0.24, 0.0), 0.20, 0.17, 8, col_iron, col_iron)
+	_dummy_base_mesh = MeshInstance3D.new()
+	_dummy_base_mesh.name = "DummyStoneBase3D"
+	_dummy_base_mesh.mesh = base_st.commit()
+	_dummy_base_mesh.material_override = actor_mat
+	_dummy_base_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(_dummy_base_mesh)
+
+	# 2. Hinged seasoned cedar post, braided hemp target wrap, 3 staggered cross-arms, and brass crown cap
+	var post_st := SurfaceTool.new()
+	post_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_cedar := Color(0.46, 0.30, 0.18, 0.85)
+	var col_cedar_dark := Color(0.32, 0.20, 0.12, 0.85)
+	var col_hemp := Color(0.66, 0.56, 0.37, 0.85)
+	var col_hemp_rib := Color(0.54, 0.44, 0.28, 0.85)
+	var col_brass := Color(0.68, 0.54, 0.26, 0.85)
+
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, -0.02, 0.0), Vector3(0.0, 1.38, 0.0), 0.132, 0.124, 10, col_cedar_dark, col_cedar)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, 1.38, 0.0), Vector3(0.0, 1.44, 0.0), 0.142, 0.105, 10, col_cedar_dark, col_brass)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, 1.44, 0.0), Vector3(0.0, 1.49, 0.0), 0.075, 0.028, 8, col_brass, col_brass)
+
+	# Braided hemp target pad bands around chest height (y = 0.44..0.86)
+	for ri: int in range(5):
+		var y0: float = 0.44 + float(ri) * 0.084
+		var y1: float = y0 + 0.078
+		var rc: Color = col_hemp if (ri % 2 == 0) else col_hemp_rib
+		ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, y0, 0.0), Vector3(0.0, y1, 0.0), 0.148, 0.146, 10, rc, rc)
+
+	# Three staggered Wing-Chun/Song cross-arms & lower sweeping leg bar pointing forward (+Z)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(-0.07, 1.02, 0.04), Vector3(-0.22, 0.99, 0.44), 0.042, 0.028, 8, col_cedar_dark, col_cedar)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.07, 0.92, 0.04), Vector3(0.22, 0.89, 0.44), 0.042, 0.028, 8, col_cedar_dark, col_cedar)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(0.0, 0.68, 0.06), Vector3(0.0, 0.72, 0.42), 0.040, 0.028, 8, col_cedar_dark, col_cedar)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(post_st, Vector3(-0.02, 0.24, 0.05), Vector3(0.04, 0.06, 0.36), 0.046, 0.032, 8, col_cedar_dark, col_cedar)
+
+	body_mesh_inst = MeshInstance3D.new()
+	body_mesh_inst.name = "DummyPostBody3D"
+	body_mesh_inst.mesh = post_st.commit()
+	body_mesh_inst.material_override = actor_mat
+	body_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_dummy_pivot.add_child(body_mesh_inst)
+
+	_spawn_actor_contact_disc(0.46, 0.86, Vector3.ZERO)
+	_spawn_actor_sun_shadow_decal(0.32, -0.08, 1.08)

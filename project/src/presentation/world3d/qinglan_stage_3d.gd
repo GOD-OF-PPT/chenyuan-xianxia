@@ -12,6 +12,14 @@ const SIN_PITCH: float = 0.573576436
 const COS_PITCH: float = 0.819152044
 const CAM_DIST_M: float = 32.0
 const TripoWorldLoaderMod = preload("res://src/presentation/world3d/actors/tripo_world_asset_loader_3d.gd")
+const PaintedBackdropMod = preload("res://src/presentation/world3d/painted/painted_backdrop_3d.gd")
+const INTERACTABLE_TRIPO_SLUGS: Dictionary = {
+	"stall": "prop_peddler_stall",
+	"shop": "prop_yaolu_counter",
+	"burnt_pill_pickup": "prop_discarded_pill_basket",
+	"herb": "prop_spirit_herb_node",
+	"alley_culprit": "prop_corrupt_sludge_barrel",
+}
 
 var sub_vp: SubViewport = null
 var display_sprite: Sprite2D = null
@@ -27,6 +35,7 @@ var actors_root_3d: Node3D = null
 var vfx_root_3d: Node3D = null
 var weather_particles_3d: CPUParticles3D = null
 var leaf_particles_3d: CPUParticles3D = null
+var painted_backdrop: PaintedBackdrop3D = null
 
 var terrain_mat: ShaderMaterial = null
 var water_mat: ShaderMaterial = null
@@ -43,6 +52,7 @@ var active_projectiles: Array[Dictionary] = []
 var active_afterimages: Array[Dictionary] = []
 var active_assists: Array[Dictionary] = []
 var active_rings: Array[Dictionary] = []
+var active_dummy_chips: Array[Dictionary] = []
 
 var _anim_clock: float = 0.0
 var _cur_zone_id: String = ""
@@ -50,6 +60,7 @@ var _headless_mode: bool = false
 var total_slashes_spawned: int = 0
 var total_assists_spawned: int = 0
 var total_afterimages_spawned: int = 0
+var total_dummy_vfx_spawned: int = 0
 
 ## 地形起伏与可走桥面/石阶三维高度图（TA-09 / C7）
 var _terrain_roads: Array[Array] = []
@@ -58,15 +69,74 @@ var _terrain_chasm_rect_2d: Rect2 = Rect2()
 var _terrain_is_town: bool = false
 var _walkable_surfaces: Array[Dictionary] = []
 var _vp_resize_connected: bool = false
+var _debug_painted_connected: bool = false
 
 
 func _ready() -> void:
 	_headless_mode = (DisplayServer.get_name() == "headless")
 	_init_3d_viewport()
+	if not _debug_painted_connected and InputRouter != null:
+		InputRouter.debug_painted_backdrop_toggled.connect(_on_debug_painted_backdrop_toggled)
+		_debug_painted_connected = true
+
+
+func is_painted_backdrop_active() -> bool:
+	return painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded and painted_backdrop.is_active
+
+
+func _sync_web_telemetry_render_mode() -> void:
+	if OS.has_feature("web"):
+		var m_str: String = "painted_backdrop" if is_painted_backdrop_active() else "legacy_3d"
+		JavaScriptBridge.eval(
+			"if(window.__CHENYUAN_SET_RENDER_MODE__)window.__CHENYUAN_SET_RENDER_MODE__('%s','%s');" % [m_str, _cur_zone_id],
+			true
+		)
+
+
+func _on_debug_painted_backdrop_toggled() -> void:
+	toggle_painted_backdrop_debug()
+
+
+func toggle_painted_backdrop_debug() -> bool:
+	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded:
+		painted_backdrop.set_active_mode(not painted_backdrop.is_active)
+		_refresh_all_actors_painted_lighting()
+		_sync_web_telemetry_render_mode()
+		NotifyHub.push_explore_slip(
+			tr("UI_DEBUG_PAINTED_BG_ON" if painted_backdrop.is_active else "UI_DEBUG_PAINTED_BG_OFF"),
+			"",
+			"system"
+		)
+		return painted_backdrop.is_active
+	if _cur_zone_id != "" and try_load_zone_painted_backdrop(_cur_zone_id):
+		_sync_web_telemetry_render_mode()
+		NotifyHub.push_explore_slip(tr("UI_DEBUG_PAINTED_BG_ON"), "", "system")
+		return true
+	_sync_web_telemetry_render_mode()
+	NotifyHub.push_explore_slip(tr("UI_DEBUG_PAINTED_BG_NONE"), "", "system")
+	return false
+
+
+func _refresh_all_actors_painted_lighting() -> void:
+	var pb_on: bool = is_painted_backdrop_active()
+	var amb_c: Color = painted_backdrop.get_zone_ambient_color() if pb_on else Color(0.38, 0.54, 0.68)
+	var shd_t: Color = painted_backdrop.get_zone_shadow_tint() if pb_on else Color(0.42, 0.47, 0.52)
+	var s_dir: Vector3 = painted_backdrop.get_zone_sun_dir() if pb_on else Vector3(0.4557, -0.7547, 0.4719)
+	var r_sat: float = painted_backdrop.get_ref_chromatic_sat() if pb_on else 0.24
+	for iid_v: Variant in actor_3d_map.keys():
+		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
+		if is_instance_valid(a3):
+			a3.set_painted_zone_lighting(pb_on, amb_c, shd_t, s_dir, r_sat)
+			if not pb_on:
+				a3.set_painted_local_light(Vector3.ONE)
 
 
 func _process(_delta: float) -> void:
 	_sync_omni_lights_from_2d()
+	var pb_loaded: bool = (painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded)
+	var pb_active: bool = (pb_loaded and painted_backdrop.is_active)
+	if pb_active:
+		painted_backdrop.sync_dynamic_lights(synced_omni_lights)
 	for iid_v: Variant in actor_3d_map.keys():
 		var obj: Object = instance_from_id(int(iid_v))
 		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
@@ -82,6 +152,17 @@ func _process(_delta: float) -> void:
 				var vis_off: Vector2 = n2d.call("get_visual_root_offset_2d") as Vector2 if n2d.has_method("get_visual_root_offset_2d") else Vector2.ZERO
 				var eff_p2: Vector2 = n2d.position + vis_off
 				a3.position = pos_2d_to_3d(eff_p2, sample_ground_height(eff_p2))
+				if pb_loaded:
+					a3.set_painted_zone_lighting(
+						pb_active,
+						painted_backdrop.get_zone_ambient_color(),
+						painted_backdrop.get_zone_shadow_tint(),
+						painted_backdrop.get_zone_sun_dir(),
+						painted_backdrop.sample_local_chromatic_sat(eff_p2)
+					)
+					a3.set_painted_local_light(painted_backdrop.sample_local_light_mult(eff_p2) if pb_active else Vector3.ONE)
+			if pb_loaded:
+				painted_backdrop.sync_party_actor_silhouette(a3, is_party, a3.visible)
 	var p_node: Node = get_parent()
 	if p_node != null:
 		var cam_v: Variant = p_node.get("_camera")
@@ -314,15 +395,23 @@ func sync_camera_2d(cam_center_2d: Vector2, cam_zoom: Vector2) -> void:
 	if leaf_particles_3d != null:
 		leaf_particles_3d.position = target_3d + Vector3(4.0, 7.5, -1.5)
 
-	# Dynamically switch static Tripo landmark LOD0 (focal viewport < 14.0m) vs LOD1 (peripheral >= 14.0m or zoomed out)
-	for lm: TripoWorldAssetLoader3D in world_landmarks:
-		if is_instance_valid(lm):
-			var dist_xz: float = Vector2(lm.position.x - target_3d.x, lm.position.z - target_3d.z).length()
-			var want_lod: int = 1 if (camera_3d.size >= 20.0 or dist_xz >= 14.0) else 0
-			lm.set_lod_level(want_lod)
+	# Dynamically switch static Tripo landmark LOD0 (focal viewport < 14.0m) vs LOD1 (peripheral >= 14.0m or zoomed out) when in legacy 3D mode
+	if not is_painted_backdrop_active():
+		for lm: TripoWorldAssetLoader3D in world_landmarks:
+			if is_instance_valid(lm):
+				var dist_xz: float = Vector2(lm.position.x - target_3d.x, lm.position.z - target_3d.z).length()
+				var want_lod: int = 1 if (camera_3d.size >= 20.0 or dist_xz >= 14.0) else 0
+				lm.set_lod_level(want_lod)
+
+	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded and sub_vp != null:
+		painted_backdrop.sync_camera_with_main(camera_3d, sub_vp.size)
 
 
 func clear_all_3d_zone_content() -> void:
+	if painted_backdrop != null and is_instance_valid(painted_backdrop):
+		painted_backdrop.cleanup_painted_backdrop()
+		painted_backdrop.queue_free()
+	painted_backdrop = null
 	world_landmarks.clear()
 	roof_occluders.clear()
 	synced_omni_lights.clear()
@@ -361,10 +450,44 @@ func clear_all_3d_zone_content() -> void:
 
 	if zone_env_root != null:
 		for ch: Node in zone_env_root.get_children():
+			zone_env_root.remove_child(ch)
 			ch.queue_free()
 
 
 var interactable_3d_map: Dictionary = {} # id_str -> Node3D
+
+
+func try_load_zone_painted_backdrop(zone_id_arg: String) -> bool:
+	return setup_painted_backdrop_override({}, {}, zone_id_arg)
+
+
+func setup_painted_backdrop_override(
+	override_cfg: Dictionary,
+	override_textures: Dictionary = {},
+	zone_id_arg: String = ""
+) -> bool:
+	if _headless_mode or zone_env_root == null:
+		return false
+	var eff_zone: String = zone_id_arg if zone_id_arg != "" else _cur_zone_id
+	if painted_backdrop != null and is_instance_valid(painted_backdrop):
+		painted_backdrop.cleanup_painted_backdrop()
+		if painted_backdrop.get_parent() != null:
+			painted_backdrop.get_parent().remove_child(painted_backdrop)
+		painted_backdrop.queue_free()
+		painted_backdrop = null
+	var pb: PaintedBackdrop3D = PaintedBackdropMod.new()
+	pb.name = "PaintedBackdrop3D"
+	zone_env_root.add_child(pb)
+	if not pb.setup_for_stage(self, eff_zone, override_cfg, override_textures):
+		zone_env_root.remove_child(pb)
+		pb.queue_free()
+		return false
+	painted_backdrop = pb
+	if camera_3d != null and sub_vp != null:
+		painted_backdrop.sync_camera_with_main(camera_3d, sub_vp.size)
+	_refresh_all_actors_painted_lighting()
+	_sync_web_telemetry_render_mode()
+	return true
 
 
 func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> void:
@@ -453,6 +576,11 @@ func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> 
 			"base_energy": base_e,
 			"orig_pl_energy": orig_e,
 		})
+
+	# Auto-activate painted backdrop when zone data JSON exists; otherwise log dev fallback to stderr (Spec 2.3)
+	if not _headless_mode:
+		if not try_load_zone_painted_backdrop(zone_id):
+			_sync_web_telemetry_render_mode()
 
 
 func _build_organic_terrain_mesh(
@@ -893,10 +1021,12 @@ func _build_tingyu_town_3d() -> void:
 		{"roof_style": "xie_shan", "stories": 2, "addon": "none", "door_offset_x": 0.0}
 	)
 	SongArchBuilder3D.spawn_song_hall(
-		zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(292.0, 692.0)),
-		Vector3(3.45, 2.42, 2.72), 3.0, 1.22, false, "",
-		{"roof_style": "ying_shan_matou", "stories": 1, "addon": "right_shed", "door_offset_x": -0.44}
+		zone_env_root, "FolkHouse_WestMid", pos_2d_to_3d(Vector2(262.0, 692.0)),
+		Vector3(3.16, 2.42, 2.72), 3.0, 1.22, false, "",
+		{"roof_style": "ying_shan_matou", "stories": 1, "addon": "left_shed", "door_offset_x": 0.22}
 	)
+	SongArchBuilder3D.spawn_training_ground_pad_3d(zone_env_root, self)
+	SongArchBuilder3D.spawn_training_ground_fence_3d(zone_env_root, self)
 
 	var sw_h1: Dictionary = SongArchBuilder3D.spawn_song_hall(
 		zone_env_root, "FolkHouse_SW1", pos_2d_to_3d(Vector2(236.0, 1142.0)),
@@ -956,45 +1086,55 @@ func _build_tingyu_town_3d() -> void:
 		SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 4.4, 0.72, pos_2d_to_3d(Vector2(1245.0, 485.0)))
 	else:
 		SongArchBuilder3D.spawn_song_hall(zone_env_root, "YaoluMainHall3D", pos_2d_to_3d(Vector2(1245.0, 485.0)), Vector3(6.2, 3.15, 4.0), rad_to_deg(0.42), 1.68, true, "yaolu")
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1118.0, 518.0)), 2.04, false)
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1078.0, 701.0)), 2.04, false)
+	var yw0: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1118.0, 518.0)), 2.04, false)
+	if yw0 != null:
+		yw0.name = "YaoluWall_0"
+	var yw1: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1078.0, 701.0)), 2.04, false)
+	if yw1 != null:
+		yw1.name = "YaoluWall_1"
 	var gate_d: Dictionary = SongArchBuilder3D.spawn_gatehouse_paifang(zone_env_root, "YaoluTimberGatehouse", pos_2d_to_3d(Vector2(1136.0, 730.0)), 4.2, rad_to_deg(-0.46), "yaolu")
 	(gate_d["root"] as Node3D).scale = Vector3(0.58, 0.84, 0.78)
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1194.0, 759.0)), pos_2d_to_3d(Vector2(1336.0, 822.0)), 2.04, false)
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1336.0, 822.0)), pos_2d_to_3d(Vector2(1742.0, 607.0)), 2.04, true)
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1742.0, 607.0)), pos_2d_to_3d(Vector2(1532.0, 500.0)), 2.04, false)
+	var yw2: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1194.0, 759.0)), pos_2d_to_3d(Vector2(1336.0, 822.0)), 2.04, false)
+	if yw2 != null:
+		yw2.name = "YaoluWall_2"
+	var yw3: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1336.0, 822.0)), pos_2d_to_3d(Vector2(1742.0, 607.0)), 2.04, true)
+	if yw3 != null:
+		yw3.name = "YaoluWall_3"
+	var yw4: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1742.0, 607.0)), pos_2d_to_3d(Vector2(1532.0, 500.0)), 2.04, false)
+	if yw4 != null:
+		yw4.name = "YaoluWall_4"
 	SongArchBuilder3D.spawn_thatch_pavilion(zone_env_root, "YaoluAlchemyPavilion", pos_2d_to_3d(Vector2(1508.0, 560.0)), Vector3(3.4, 2.35, 2.8), rad_to_deg(0.42), false, "")
 	var caul_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
 		zone_env_root,
 		"YaoluBronzeCauldron3D",
 		"prop_alchemy_cauldron",
-		pos_2d_to_3d(Vector2(1405.0, 618.0)),
+		pos_2d_to_3d(Vector2(1405.0, 636.0)),
 		-22.0,
-		Vector3.ONE,
+		Vector3(0.72, 0.68, 0.72),
 		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.84, 0.42, 0.14), "emissive_strength": 0.40}
 	)
-	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.92, 0.80, pos_2d_to_3d(Vector2(1405.0, 618.0)))
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.92, 0.80, pos_2d_to_3d(Vector2(1405.0, 636.0)))
 	if bool(caul_d.get("ok", false)) and caul_d.get("root") is TripoWorldAssetLoader3D:
 		world_landmarks.append(caul_d["root"] as TripoWorldAssetLoader3D)
 	else:
-		SongPropsBuilder3D.spawn_archaic_cauldron(zone_env_root, "YaoluBronzeCauldronFallback", pos_2d_to_3d(Vector2(1405.0, 618.0)))
+		SongPropsBuilder3D.spawn_archaic_cauldron(zone_env_root, "YaoluBronzeCauldronFallback", pos_2d_to_3d(Vector2(1405.0, 636.0)))
 	SongPropsBuilder3D.spawn_herb_drying_rack(zone_env_root, "YaoluHerbDryingRack3D", pos_2d_to_3d(Vector2(1062.0, 616.0)), 24.0)
 
-	# 7. Tripo #20 Carved Seal-Script Spirit Stele (1896, 756) + Lush Multi-Node Bamboo Groves & Garden Rockeries
+	# 7. Tripo #20 Carved Seal-Script Spirit Stele (1900, 764) + Lush Multi-Node Bamboo Groves & Garden Rockeries
 	var st_town: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
 		zone_env_root,
 		"SteleTingyuGate3D",
 		"prop_spirit_stele",
-		pos_2d_to_3d(Vector2(1896.0, 756.0)),
+		pos_2d_to_3d(Vector2(1900.0, 764.0)),
 		-14.0,
-		Vector3.ONE,
+		Vector3(0.56, 0.48, 0.56),
 		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.24, 0.68, 0.58), "emissive_strength": 0.34}
 	)
-	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1896.0, 756.0)))
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1900.0, 764.0)))
 	if bool(st_town.get("ok", false)) and st_town.get("root") is TripoWorldAssetLoader3D:
 		world_landmarks.append(st_town["root"] as TripoWorldAssetLoader3D)
 	else:
-		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGateFallback", pos_2d_to_3d(Vector2(1896.0, 756.0)), true)
+		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGateFallback", pos_2d_to_3d(Vector2(1900.0, 764.0)), true)
 	var bpts: Array[Vector2] = [
 		Vector2(148.0, 435.0), Vector2(48.0, 1132.0), Vector2(935.0, 365.0), Vector2(1695.0, 420.0),
 		Vector2(2152.0, 865.0), Vector2(2148.0, 1165.0), Vector2(1465.0, 1085.0), Vector2(765.0, 520.0),
@@ -1181,9 +1321,14 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 	if kind == "stele" or kind == "alchemy" or kind == "water_barrier" or kind == "cliff_vista" or kind == "temple_clash" or kind == "boss_intro":
 		return
 	var p3: Vector3 = pos_2d_to_3d(pos_2d, 0.0)
+	if id_str == "yaolu_shop" and _cur_zone_id == "tingyu_town":
+		p3 = pos_2d_to_3d(Vector2(1232.0, 616.0), 0.0)
 	var root_n: Node3D = Node3D.new()
 	root_n.name = "InteractProp3D_" + id_str
 	root_n.position = p3
+	if id_str == "yaolu_shop" and _cur_zone_id == "tingyu_town":
+		root_n.rotation_degrees.y = -36.0
+		root_n.scale = Vector3(0.60, 0.57, 0.60)
 	zone_env_root.add_child(root_n)
 	interactable_3d_map[id_str] = root_n
 	if _headless_mode:
@@ -1196,7 +1341,37 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 		beast_a.step_pose_3d(Vector2(0.8, 0.6), "down", 0.5, 0.0, 1, 0.0, 1.0, 0.0)
 		return
 
+	if INTERACTABLE_TRIPO_SLUGS.has(kind):
+		var tripo_slug: String = str(INTERACTABLE_TRIPO_SLUGS[kind])
+		if TripoWorldLoaderMod.get_packed_scene(tripo_slug) != null:
+			var tr_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
+				root_n,
+				"TripoInteract3D_" + id_str,
+				tripo_slug,
+				Vector3.ZERO,
+				0.0,
+				Vector3.ONE,
+				{"roof_cutaway_min_y": 99.0}
+			)
+			if bool(tr_d.get("ok", false)) and tr_d.get("root") is TripoWorldAssetLoader3D:
+				world_landmarks.append(tr_d["root"] as TripoWorldAssetLoader3D)
+				if painted_backdrop != null and is_instance_valid(painted_backdrop):
+					painted_backdrop.register_static_interactable_node(root_n)
+				return
+
 	SongCavernBuilder3D.populate_interactable_prop_3d(root_n, kind)
+	if painted_backdrop != null and is_instance_valid(painted_backdrop):
+		painted_backdrop.register_static_interactable_node(root_n)
+
+
+func sync_painted_interactable_highlights(
+	hovered_id: String,
+	nearby_id: String,
+	alt_active: bool,
+	valid_ids: Dictionary
+) -> void:
+	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded:
+		painted_backdrop.set_interactable_highlights(hovered_id, nearby_id, alt_active, valid_ids)
 
 
 func remove_interactable_prop_3d(id_str: String) -> void:
@@ -1388,9 +1563,11 @@ func spawn_dash_afterimage_3d(pos_2d: Vector2, facing_2d: Vector2, sprite_id: St
 	for cdisc: MeshInstance3D in ghost._contact_shadow_discs:
 		if is_instance_valid(cdisc):
 			cdisc.visible = false
+	if ghost._sun_shadow_decal_root != null and is_instance_valid(ghost._sun_shadow_decal_root):
+		ghost._sun_shadow_decal_root.visible = false
 	for ch_n: Node in ghost.find_children("*", "MeshInstance3D", true, false):
 		var mi_c: MeshInstance3D = ch_n as MeshInstance3D
-		if ghost._contact_shadow_discs.has(mi_c):
+		if ghost._contact_shadow_discs.has(mi_c) or mi_c == ghost._sun_shadow_decal_mesh:
 			continue
 		mi_c.material_override = gmat
 		mi_c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1478,6 +1655,73 @@ func spawn_flying_sword_3d(from_2d: Vector2, to_2d: Vector2, element: String = "
 	})
 
 
+func get_actor_3d_by_id(actor_id_str: String) -> ProceduralActor3D:
+	for iid_v: Variant in actor_3d_map.keys():
+		var obj: Object = instance_from_id(int(iid_v))
+		var a3: ProceduralActor3D = actor_3d_map[iid_v] as ProceduralActor3D
+		if is_instance_valid(obj) and is_instance_valid(a3) and str(obj.get("actor_id")) == actor_id_str:
+			return a3
+	return null
+
+
+func spawn_wood_dummy_hit_3d(pos_2d: Vector2, hit_dir_2d: Vector2, strength: float = 1.0, target_actor_id: String = "") -> void:
+	total_dummy_vfx_spawned += 1
+	var target_a3: ProceduralActor3D = get_actor_3d_by_id(target_actor_id) if target_actor_id != "" else null
+	if target_a3 == null:
+		var best_d: float = 48.0 * METERS_PER_PX
+		var hit_w3: Vector3 = pos_2d_to_3d(pos_2d, 0.0)
+		for a3_v: Variant in actor_3d_map.values():
+			if a3_v is ProceduralActor3D and is_instance_valid(a3_v):
+				var cand: ProceduralActor3D = a3_v as ProceduralActor3D
+				if cand.is_training_dummy:
+					var d_m: float = Vector2(cand.position.x - hit_w3.x, cand.position.z - hit_w3.z).length()
+					if d_m < best_d:
+						best_d = d_m
+						target_a3 = cand
+	if target_a3 != null:
+		target_a3.trigger_dummy_hit_impulse(hit_dir_2d, strength)
+
+	if vfx_root_3d == null or _headless_mode:
+		return
+
+	var base_3d: Vector3 = pos_2d_to_3d(pos_2d, sample_ground_height(pos_2d) + 0.92)
+	var d_n: Vector2 = hit_dir_2d.normalized() if hit_dir_2d.length_squared() > 0.001 else Vector2(0.0, -1.0)
+	var base_3d_dir := Vector3(d_n.x, 0.0, d_n.y / SIN_PITCH).normalized()
+
+	var chip_mesh: ArrayMesh = CombatVfxBuilder3D.get_wood_chip_mesh()
+	var spark_mesh: ArrayMesh = CombatVfxBuilder3D.get_spark_streak_mesh()
+	for ci: int in range(8):
+		var is_spark: bool = (ci >= 5)
+		var mi := MeshInstance3D.new()
+		mi.mesh = spark_mesh if is_spark else chip_mesh
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_color = Color(1.0, 0.88, 0.56, 0.96) if is_spark else Color(0.95, 0.86, 0.72, 0.96)
+		mi.material_override = mat
+		var ang: float = (float(ci) - 3.5) * 0.48 + sin(float(total_dummy_vfx_spawned) * 1.7 + float(ci)) * 0.28
+		var spray_xz := Vector3(
+			base_3d_dir.x * cos(ang) - base_3d_dir.z * sin(ang),
+			0.0,
+			base_3d_dir.x * sin(ang) + base_3d_dir.z * cos(ang)
+		).normalized()
+		var speed_xz: float = (2.6 + fposmod(float(ci) * 0.63 + float(total_dummy_vfx_spawned) * 0.37, 1.8)) * clampf(strength, 0.75, 1.45)
+		var vel_y: float = 2.1 + fposmod(float(ci) * 0.71, 1.9)
+		mi.position = base_3d + Vector3(0.0, (float(ci % 3) - 1.0) * 0.14, 0.0)
+		mi.scale = Vector3.ONE * (0.90 if is_spark else 1.15)
+		mi.rotation = Vector3(float(ci) * 0.9, float(ci) * 1.3, 0.0)
+		vfx_root_3d.add_child(mi)
+		active_dummy_chips.append({
+			"node": mi,
+			"mat": mat,
+			"vel": spray_xz * speed_xz + Vector3(0.0, vel_y, 0.0),
+			"spin": Vector3(6.5 - float(ci % 4) * 3.1, 7.2, 5.4),
+			"age": 0.0,
+			"dur": 0.28 if is_spark else 0.38,
+		})
+
+
 func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, lead_alive: bool, tactical_paused: bool) -> void:
 	if weather_particles_3d != null:
 		weather_particles_3d.speed_scale = 0.0 if tactical_paused else 1.0
@@ -1504,15 +1748,19 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 			var orig_e: float = maxf(0.1, float(ld.get("orig_pl_energy", 1.0)))
 			omni.light_energy = float(ld.get("base_energy", 2.0)) * (pl2d.energy / orig_e)
 
-	# Smooth 55% roof/canopy cutaway when alive lead actor steps behind southern building/tree footprint
-	for occ: Dictionary in roof_occluders:
-		var r2: Rect2 = occ["rect_2d"] as Rect2
-		var target_a: float = 0.52 if (lead_alive and r2.has_point(lead_pos_2d)) else 1.0
-		var cur_a: float = lerpf(float(occ["cur_alpha"]), target_a, minf(1.0, ui_delta * 10.0))
-		occ["cur_alpha"] = cur_a
-		var rmat: ShaderMaterial = occ["mat"] as ShaderMaterial
-		if rmat != null:
-			rmat.set_shader_parameter("roof_alpha", cur_a)
+	if is_painted_backdrop_active():
+		var red_m: bool = bool(SaveManager.reduced_motion) if SaveManager != null else false
+		painted_backdrop.step_overlays(0.0 if tactical_paused else combat_delta, red_m, synced_omni_lights)
+	else:
+		# Smooth 55% roof/canopy cutaway when alive lead actor steps behind southern building/tree footprint
+		for occ: Dictionary in roof_occluders:
+			var r2: Rect2 = occ["rect_2d"] as Rect2
+			var target_a: float = 0.52 if (lead_alive and r2.has_point(lead_pos_2d)) else 1.0
+			var cur_a: float = lerpf(float(occ["cur_alpha"]), target_a, minf(1.0, ui_delta * 10.0))
+			occ["cur_alpha"] = cur_a
+			var rmat: ShaderMaterial = occ["mat"] as ShaderMaterial
+			if rmat != null:
+				rmat.set_shader_parameter("roof_alpha", cur_a)
 
 	if combat_delta <= 0.0:
 		return
@@ -1606,4 +1854,27 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 		else:
 			var sc: float = lerpf(0.35, 1.45, age_r / dur_r)
 			rnode.scale = Vector3(sc, 0.25 * (1.0 - age_r / dur_r), sc)
+		i -= 1
+
+	i = active_dummy_chips.size() - 1
+	while i >= 0:
+		var cd_chip: Dictionary = active_dummy_chips[i]
+		var cnode_m: MeshInstance3D = cd_chip["node"] as MeshInstance3D
+		var age_dc: float = float(cd_chip["age"]) + combat_delta
+		var dur_dc: float = float(cd_chip["dur"])
+		cd_chip["age"] = age_dc
+		if not is_instance_valid(cnode_m) or age_dc >= dur_dc:
+			if is_instance_valid(cnode_m):
+				cnode_m.queue_free()
+			active_dummy_chips.remove_at(i)
+		else:
+			var vel_dc: Vector3 = cd_chip["vel"] as Vector3
+			vel_dc.y -= 8.2 * combat_delta
+			cd_chip["vel"] = vel_dc
+			cnode_m.position += vel_dc * combat_delta
+			var sp_dc: Vector3 = cd_chip["spin"] as Vector3
+			cnode_m.rotation += sp_dc * combat_delta
+			var mat_dc: StandardMaterial3D = cd_chip.get("mat", null) as StandardMaterial3D
+			if mat_dc != null:
+				mat_dc.albedo_color.a = clampf(1.0 - (age_dc / dur_dc), 0.0, 1.0) * 0.96
 		i -= 1
