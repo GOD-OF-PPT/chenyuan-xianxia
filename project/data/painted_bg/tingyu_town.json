@@ -1030,19 +1030,19 @@
       "proxy": "card",
       "node_names": [],
       "mask": "masks/interact_yaolu_shop.png",
-      "mask_top_py": 578,
+      "mask_top_py": 565,
       "baseline_px": [
         [
-          1185,
-          608
+          1184,
+          604
         ],
         [
-          1255,
-          637
+          1254,
+          632
         ],
         [
-          1273,
-          622
+          1274,
+          614
         ]
       ]
     },
@@ -1115,9 +1115,9 @@
       "mask": "masks/interact_yaolu_shop.png",
       "bbox_px": [
         1182,
-        562,
-        1278,
-        642
+        560,
+        1276,
+        640
       ]
     },
     {
