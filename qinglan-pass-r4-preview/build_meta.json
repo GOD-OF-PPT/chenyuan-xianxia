@@ -1,0 +1,8 @@
+{
+  "zone_id": "qinglan_pass",
+  "stage": "R4",
+  "build_sha": "e95ef77",
+  "code_gate_sha": "7ed937c",
+  "save_isolation": "persistentPaths: [] (memory-only sandbox)",
+  "generated_at_utc": "2026-12-08T16:04:43Z"
+}
