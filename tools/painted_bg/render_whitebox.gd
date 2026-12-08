@@ -103,6 +103,17 @@ func _run() -> void:
 	var empty_lights: Array[Dictionary] = []
 	stage.call("build_zone_3d", zone_id, empty_lights)
 
+	# Whitebox & legacy passes must inspect pure 3D geometry (never an active PaintedBackdrop3D)
+	var pb_existing: Variant = stage.get("painted_backdrop")
+	if is_instance_valid(pb_existing):
+		var pb_node: Node = pb_existing as Node
+		if pb_node.has_method("cleanup_painted_backdrop"):
+			pb_node.call("cleanup_painted_backdrop")
+		if pb_node.get_parent() != null:
+			pb_node.get_parent().remove_child(pb_node)
+		pb_node.free()
+		stage.set("painted_backdrop", null)
+
 	var sub_vp: SubViewport = stage.get("sub_vp") as SubViewport
 	var cam_3d: Camera3D = stage.get("camera_3d") as Camera3D
 	var sun_l: DirectionalLight3D = stage.get("sun_light_3d") as DirectionalLight3D
