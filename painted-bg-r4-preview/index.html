@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>尘缘问道 · R4 手绘背景实机试玩预览 (8dfb992)</title>
+		<title>尘缘问道 · R4 手绘背景实机试玩预览 (77865f9)</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -96,7 +96,7 @@ body {
 
 		<div id="status">
 			<div id="status-title">《尘缘问道》</div>
-			<div id="status-sub">R4 独立实机试玩预览 · 听雨镇手绘背景合成（构建 8dfb992 · 存档物理隔离）</div>
+			<div id="status-sub">R4 独立实机试玩预览 · 听雨镇手绘背景合成（构建 77865f9 · 存档物理隔离）</div>
 			<div id="status-bar-bg"><div id="status-bar-fill"></div></div>
 			<div id="status-detail">正在连接云端画卷分片...</div>
 			<div id="status-notice"></div>
@@ -187,7 +187,7 @@ body {
 
 	async function fetchOneChunk(part, preferGz) {
 		const useGz = preferGz && Boolean(part.has_gz) && typeof DecompressionStream !== 'undefined' && part.gz_size < part.size * 0.75;
-		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=8dfb992_daaa2614';
+		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=77865f9_0605f468';
 		for (let attempt = 1; attempt <= 4; attempt++) {
 			try {
 				const resp = await origFetch(url);
@@ -262,7 +262,7 @@ body {
 	};
 })();
 		</script>
-		<script src="index.js?b=8dfb992_daaa2614"></script>
+		<script src="index.js?b=77865f9_0605f468"></script>
 		<script>
 async function probeIndexedDBAvailable() {
 	if (!window.__IDB_GETTER_OK__) return false;
@@ -385,7 +385,7 @@ async function probeWasmCspAllowed() {
 		"ensureCrossOriginIsolationHeaders": false,
 		"executable": "index",
 		"experimentalVK": false,
-		"fileSizes": {"index.pck": 59160960, "index.wasm": 35376909},
+		"fileSizes": {"index.pck": 59168848, "index.wasm": 35376909},
 		"focusCanvas": true,
 		"gdextensionLibs": [],
 		"persistentPaths": []
@@ -416,7 +416,7 @@ async function probeWasmCspAllowed() {
   top: 8px;
   right: 10px;
   z-index: 9999;
-  background: rgba(18, 22, 21, 0.86);
+  background: rgba(18, 22, 21, 0.88);
   border: 1px solid #8c7246;
   border-radius: 6px;
   padding: 6px 10px;
@@ -425,12 +425,14 @@ async function probeWasmCspAllowed() {
   font-size: 12px;
   line-height: 1.45;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  max-width: 480px;
+  max-width: 560px;
   user-select: none;
 }
 #r4-tele-pill .r4-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-#r4-tele-pill .r4-gpu { color: #9ee0c4; font-weight: 600; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#r4-tele-pill .r4-gpu { color: #9ee0c4; font-weight: 600; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #r4-tele-pill .r4-fps { color: #f0ca7d; font-weight: 700; }
+#r4-tele-pill .r4-mode { padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; border: 1px solid #5c8a78; background: #1d3c32; color: #b7f5dc; }
+#r4-tele-pill .r4-mode.legacy { border-color: #8f6b40; background: #3b2d1d; color: #f6d59b; }
 #r4-tele-pill .r4-hint { color: #b7c2bc; font-size: 11px; margin-top: 2px; }
 #r4-tele-pill button {
   background: #285748;
@@ -445,7 +447,7 @@ async function probeWasmCspAllowed() {
 </style>
 <div id="r4-tele-pill">
   <div class="r4-row">
-    <span>R4 实机预览 <code>8dfb992</code> (门禁 <code>398dd28</code>)</span>
+    <span>R4 实机预览 <code>77865f9</code> (门禁 <code>47cbad5</code>) <span id="r4-mode-badge" class="r4-mode">模式: init</span></span>
     <span style="display:flex;gap:5px;">
       <button type="button" id="r4-copy-btn">复制 R4 实测 JSON</button>
       <button type="button" class="sec" id="r4-fold-btn">收起</button>
@@ -454,15 +456,16 @@ async function probeWasmCspAllowed() {
   <div id="r4-tele-body">
     <div class="r4-row" style="margin-top:3px;">
       <span class="r4-gpu" id="r4-gpu-lbl">GPU: 检测中…</span>
-      <span class="r4-fps" id="r4-fps-lbl">FPS: -- | -- ms (P95 -- ms)</span>
+      <span class="r4-fps" id="r4-fps-lbl">FPS: -- | -- ms (P95 -- ms | Max -- ms)</span>
     </div>
-    <div class="r4-hint">沙盒存档物理隔离 · 进镇后按 <b>F9</b> 实时切换【手绘工笔合成 / 旧版3D】· 建议走门楼→檐下→古樟→翠竹→石拱桥</div>
+    <div class="r4-hint">沙盒存档物理隔离 · 进镇按 <b>F9</b> 切换【手绘/旧版3D】自动清零 240 帧滑窗 · 路线: 门楼→<b>正堂三层石阶(走15s+F9对照)</b>→檐下→古樟→翠竹→石拱桥</div>
   </div>
 </div>
 <script>
 (function initR4Telemetry() {
   const gpuLbl = document.getElementById('r4-gpu-lbl');
   const fpsLbl = document.getElementById('r4-fps-lbl');
+  const modeBadge = document.getElementById('r4-mode-badge');
   const copyBtn = document.getElementById('r4-copy-btn');
   const foldBtn = document.getElementById('r4-fold-btn');
   const bodyEl = document.getElementById('r4-tele-body');
@@ -488,14 +491,69 @@ async function probeWasmCspAllowed() {
   const MAX_WIN = 240;
   let lastT = performance.now();
   let lastUiT = lastT;
-  let latestStats = { fps: 0, mean_ms: 0, p95_ms: 0, samples: 0 };
+  let modeSwitchAt = lastT;
+  let currentRenderMode = 'painted';
+  let currentZoneId = 'title';
+  let maxMs = 0;
+  let hitches100 = 0;
+  let hitches500 = 0;
+  let skipNextAfterHidden = Boolean(document.hidden);
+  let latestStats = { fps: 0, mean_ms: 0, p95_ms: 0, max_ms: 0, samples: 0 };
+
+  function updateModeBadge() {
+    if (!modeBadge) return;
+    if (currentRenderMode === 'legacy_3d') {
+      modeBadge.textContent = '模式: 旧版3D (F9)';
+      modeBadge.classList.add('legacy');
+    } else if (currentZoneId === 'tingyu_town') {
+      modeBadge.textContent = '模式: 手绘合成';
+      modeBadge.classList.remove('legacy');
+    } else {
+      modeBadge.textContent = '模式: ' + currentZoneId;
+      modeBadge.classList.remove('legacy');
+    }
+  }
+
+  window.__CHENYUAN_SET_RENDER_MODE__ = function (rawMode, zoneId) {
+    const normMode = (rawMode === 'painted_backdrop' || rawMode === 'painted') ? 'painted' : 'legacy_3d';
+    const nextZone = zoneId ? String(zoneId) : currentZoneId;
+    if (normMode !== currentRenderMode || nextZone !== currentZoneId) {
+      currentRenderMode = normMode;
+      currentZoneId = nextZone;
+      dts.length = 0;
+      maxMs = 0;
+      hitches100 = 0;
+      hitches500 = 0;
+      modeSwitchAt = performance.now();
+      latestStats = { fps: 0, mean_ms: 0, p95_ms: 0, max_ms: 0, samples: 0 };
+      if (fpsLbl) {
+        fpsLbl.textContent = '已切换渲染模式 · 重新采样 240 帧…';
+      }
+      updateModeBadge();
+    }
+  };
+  updateModeBadge();
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      skipNextAfterHidden = true;
+    } else {
+      lastT = performance.now();
+      skipNextAfterHidden = true;
+    }
+  });
 
   function tick(now) {
     const dt = now - lastT;
     lastT = now;
-    if (dt > 0.2 && dt < 500.0) {
+    if (document.hidden || skipNextAfterHidden) {
+      skipNextAfterHidden = false;
+    } else if (dt > 0.2) {
       dts.push(dt);
       if (dts.length > MAX_WIN) dts.shift();
+      if (dt > maxMs) maxMs = dt;
+      if (dt > 100.0) hitches100 += 1;
+      if (dt >= 500.0) hitches500 += 1;
     }
     if (now - lastUiT >= 400 && dts.length >= 10) {
       lastUiT = now;
@@ -509,11 +567,12 @@ async function probeWasmCspAllowed() {
         fps: Number(fps.toFixed(1)),
         mean_ms: Number(mean.toFixed(2)),
         p95_ms: Number(p95.toFixed(2)),
+        max_ms: Number(maxMs.toFixed(2)),
         samples: dts.length
       };
       if (fpsLbl) {
         const res = cv ? (cv.width + '×' + cv.height) : (window.innerWidth + '×' + window.innerHeight);
-        fpsLbl.textContent = `${latestStats.fps.toFixed(1)} FPS | ${latestStats.mean_ms.toFixed(2)} ms (P95 ${latestStats.p95_ms.toFixed(2)} ms) | ${res}`;
+        fpsLbl.textContent = `${latestStats.fps.toFixed(1)} FPS | ${latestStats.mean_ms.toFixed(2)} ms (P95 ${latestStats.p95_ms.toFixed(2)} | Max ${latestStats.max_ms.toFixed(1)} ms | >100ms:${hitches100}) | ${res}`;
       }
     }
     requestAnimationFrame(tick);
@@ -533,15 +592,23 @@ async function probeWasmCspAllowed() {
   if (copyBtn) {
     copyBtn.addEventListener('click', async (ev) => {
       ev.stopPropagation();
+      const secsSinceSwitch = Math.max(0, (performance.now() - modeSwitchAt) / 1000.0);
       const payload = {
         stage: 'R4_web_hardware_gpu_telemetry',
-        build_sha: '8dfb992',
-        code_gate_sha: '398dd28',
+        build_sha: '77865f9',
+        code_gate_sha: '47cbad5',
+        render_mode: currentRenderMode,
+        zone_id: currentZoneId,
+        seconds_since_mode_switch: Number(secsSinceSwitch.toFixed(2)),
+        vsync_capped_raf: true,
         webgl_vendor: gpuVendor,
         webgl_renderer: gpuRenderer,
         fps_mean: latestStats.fps,
         frame_mean_ms: latestStats.mean_ms,
         frame_p95_ms: latestStats.p95_ms,
+        frame_max_ms: latestStats.max_ms,
+        hitches_gt_100ms: hitches100,
+        hitches_gt_500ms: hitches500,
         window_samples: latestStats.samples,
         canvas_px: cv ? [cv.width, cv.height] : [window.innerWidth, window.innerHeight],
         device_pixel_ratio: window.devicePixelRatio || 1,

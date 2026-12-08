@@ -1,9 +1,9 @@
 {
   "preview": "painted-bg-r4-preview",
-  "build_sha": "8dfb992",
-  "code_gate_sha": "398dd28",
+  "build_sha": "77865f9",
+  "code_gate_sha": "47cbad5",
   "save_isolation": "ephemeral_memory_userfs",
-  "dual_mode_spike_uncompressed_mib": 90.158,
-  "gzipped_wire_transfer_mib": 64.087,
+  "dual_mode_spike_uncompressed_mib": 90.166,
+  "gzipped_wire_transfer_mib": 64.095,
   "total_chunks": 61
 }
