@@ -60,11 +60,11 @@ TINGYU_PAINTED_INTERACTABLES: list[dict[str, Any]] = [
     {
         "id": "yaolu_shop",
         "index": 3,
-        "center_px": [1232, 604],
-        "bbox_px": [1178, 558, 1286, 646],
-        "core_axes_px": [36, 26],
+        "center_px": [1234, 604],
+        "bbox_px": [1182, 562, 1278, 642],
+        "core_axes_px": [34, 24],
         "is_card_occluder": True,
-        "baseline_px": [[1184, 632], [1280, 632]],
+        "baseline_px": [[1185, 608], [1255, 637], [1273, 622]],
     },
     {
         "id": "yaolu_discarded_pill",
@@ -93,11 +93,11 @@ TINGYU_PAINTED_INTERACTABLES: list[dict[str, Any]] = [
     {
         "id": "stele_tingyu_gate",
         "index": 7,
-        "center_px": [1896, 694],
-        "bbox_px": [1856, 594, 1938, 780],
-        "core_axes_px": [22, 68],
+        "center_px": [1900, 728],
+        "bbox_px": [1870, 682, 1930, 778],
+        "core_axes_px": [18, 38],
         "is_card_occluder": True,
-        "baseline_px": [[1862, 764], [1932, 764]],
+        "baseline_px": [[1877, 770], [1923, 770]],
     },
 ]
 
