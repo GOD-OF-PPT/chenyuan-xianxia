@@ -687,13 +687,13 @@
       ]
     },
     {
-      "id": "yaolu_wall_1",
+      "id": "yaolu_wall_0",
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "YaoluWall_1"
+        "YaoluWall_0"
       ],
-      "mask": "masks/yaolu_wall_1.png",
+      "mask": "masks/yaolu_wall_0.png",
       "mask_top_py": 441,
       "baseline_px": [
         [
@@ -707,13 +707,13 @@
       ]
     },
     {
-      "id": "yaolu_wall_2",
+      "id": "yaolu_wall_1",
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "YaoluWall_2"
+        "YaoluWall_1"
       ],
-      "mask": "masks/yaolu_wall_2.png",
+      "mask": "masks/yaolu_wall_1.png",
       "mask_top_py": 506,
       "baseline_px": [
         [
@@ -747,13 +747,13 @@
       ]
     },
     {
-      "id": "yaolu_wall_3",
+      "id": "yaolu_wall_2",
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "YaoluWall_3"
+        "YaoluWall_2"
       ],
-      "mask": "masks/yaolu_wall_3.png",
+      "mask": "masks/yaolu_wall_2.png",
       "mask_top_py": 646,
       "baseline_px": [
         [
@@ -767,13 +767,13 @@
       ]
     },
     {
-      "id": "yaolu_wall_4",
+      "id": "yaolu_wall_3",
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "YaoluWall_4"
+        "YaoluWall_3"
       ],
-      "mask": "masks/yaolu_wall_4.png",
+      "mask": "masks/yaolu_wall_3.png",
       "mask_top_py": 493,
       "baseline_px": [
         [
@@ -787,13 +787,13 @@
       ]
     },
     {
-      "id": "yaolu_wall_5",
+      "id": "yaolu_wall_4",
       "category": "wall",
       "proxy": "mesh",
       "node_names": [
-        "YaoluWall_5"
+        "YaoluWall_4"
       ],
-      "mask": "masks/yaolu_wall_5.png",
+      "mask": "masks/yaolu_wall_4.png",
       "mask_top_py": 461,
       "baseline_px": [
         [

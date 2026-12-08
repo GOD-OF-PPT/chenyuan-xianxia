@@ -957,7 +957,7 @@
       "node_names": [
         "YaoluWall_0"
       ],
-      "object_id": "yaolu_wall_1",
+      "object_id": "yaolu_wall_0",
       "world_aabb": {
         "max": [
           18.3,
@@ -1003,7 +1003,7 @@
       "node_names": [
         "YaoluWall_1"
       ],
-      "object_id": "yaolu_wall_2",
+      "object_id": "yaolu_wall_1",
       "world_aabb": {
         "max": [
           17.654,
@@ -1095,7 +1095,7 @@
       "node_names": [
         "YaoluWall_2"
       ],
-      "object_id": "yaolu_wall_3",
+      "object_id": "yaolu_wall_2",
       "world_aabb": {
         "max": [
           21.807,
@@ -1141,7 +1141,7 @@
       "node_names": [
         "YaoluWall_3"
       ],
-      "object_id": "yaolu_wall_4",
+      "object_id": "yaolu_wall_3",
       "world_aabb": {
         "max": [
           28.368,
@@ -1187,7 +1187,7 @@
       "node_names": [
         "YaoluWall_4"
       ],
-      "object_id": "yaolu_wall_5",
+      "object_id": "yaolu_wall_4",
       "world_aabb": {
         "max": [
           28.365,

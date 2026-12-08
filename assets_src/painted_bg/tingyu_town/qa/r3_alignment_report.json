@@ -155,7 +155,7 @@
       "pass_p98_le_12px": true
     },
     {
-      "object_id": "yaolu_wall_1",
+      "object_id": "yaolu_wall_0",
       "category": "wall",
       "contour_px": 1322,
       "mean_edge_dist_px": 0.48,
@@ -165,7 +165,7 @@
       "pass_p98_le_12px": true
     },
     {
-      "object_id": "yaolu_wall_2",
+      "object_id": "yaolu_wall_1",
       "category": "wall",
       "contour_px": 1911,
       "mean_edge_dist_px": 0.64,
@@ -185,7 +185,7 @@
       "pass_p98_le_12px": true
     },
     {
-      "object_id": "yaolu_wall_3",
+      "object_id": "yaolu_wall_2",
       "category": "wall",
       "contour_px": 1483,
       "mean_edge_dist_px": 0.84,
@@ -195,7 +195,7 @@
       "pass_p98_le_12px": true
     },
     {
-      "object_id": "yaolu_wall_4",
+      "object_id": "yaolu_wall_3",
       "category": "wall",
       "contour_px": 3520,
       "mean_edge_dist_px": 0.99,
@@ -205,7 +205,7 @@
       "pass_p98_le_12px": true
     },
     {
-      "object_id": "yaolu_wall_5",
+      "object_id": "yaolu_wall_4",
       "category": "wall",
       "contour_px": 1551,
       "mean_edge_dist_px": 0.48,
