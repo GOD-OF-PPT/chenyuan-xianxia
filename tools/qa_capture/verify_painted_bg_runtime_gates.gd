@@ -3337,6 +3337,7 @@ func _run_gates() -> void:
 		for _rf: int in range(250):
 			ctrl.call("step_world_and_combat", DT, z_bounds)
 			stage.call("_process", DT)
+			nh_n.call("_process", DT)
 		nh_n.disconnect("explore_slip_spawned", tg_slip_cb)
 
 		var all_dummies_full: bool = true

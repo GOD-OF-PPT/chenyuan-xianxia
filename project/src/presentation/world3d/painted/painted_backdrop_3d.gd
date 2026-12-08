@@ -707,10 +707,6 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		var occ_cat: String = str(mesh_occ_d.get("category", "")).to_lower() if is_mesh_proxy else ""
 		var mesh_occ_id: String = str(mesh_occ_d.get("id", top_nm)) if is_mesh_proxy else ""
 		var mesh_mask_tex: Texture2D = null
-		if is_mesh_proxy and occ_cat != "bridge" and occ_cat != "wall" and occ_cat != "rockery":
-			if not mesh_mask_cache.has(mesh_occ_id):
-				mesh_mask_cache[mesh_occ_id] = _resolve_tex(str(mesh_occ_d.get("mask", "")), base_dir, overrides, false)
-			mesh_mask_tex = mesh_mask_cache[mesh_occ_id] as Texture2D
 
 		var min_wy: float = -99.0
 		if is_mesh_proxy:
