@@ -82,6 +82,15 @@ func is_painted_backdrop_active() -> bool:
 	return painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded and painted_backdrop.is_active
 
 
+func _sync_web_telemetry_render_mode() -> void:
+	if OS.has_feature("web"):
+		var m_str: String = "painted_backdrop" if is_painted_backdrop_active() else "legacy_3d"
+		JavaScriptBridge.eval(
+			"if(window.__CHENYUAN_SET_RENDER_MODE__)window.__CHENYUAN_SET_RENDER_MODE__('%s','%s');" % [m_str, _cur_zone_id],
+			true
+		)
+
+
 func _on_debug_painted_backdrop_toggled() -> void:
 	toggle_painted_backdrop_debug()
 
@@ -90,6 +99,7 @@ func toggle_painted_backdrop_debug() -> bool:
 	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded:
 		painted_backdrop.set_active_mode(not painted_backdrop.is_active)
 		_refresh_all_actors_painted_lighting()
+		_sync_web_telemetry_render_mode()
 		NotifyHub.push_explore_slip(
 			tr("UI_DEBUG_PAINTED_BG_ON" if painted_backdrop.is_active else "UI_DEBUG_PAINTED_BG_OFF"),
 			"",
@@ -97,8 +107,10 @@ func toggle_painted_backdrop_debug() -> bool:
 		)
 		return painted_backdrop.is_active
 	if _cur_zone_id != "" and try_load_zone_painted_backdrop(_cur_zone_id):
+		_sync_web_telemetry_render_mode()
 		NotifyHub.push_explore_slip(tr("UI_DEBUG_PAINTED_BG_ON"), "", "system")
 		return true
+	_sync_web_telemetry_render_mode()
 	NotifyHub.push_explore_slip(tr("UI_DEBUG_PAINTED_BG_NONE"), "", "system")
 	return false
 
@@ -472,6 +484,7 @@ func setup_painted_backdrop_override(
 	if camera_3d != null and sub_vp != null:
 		painted_backdrop.sync_camera_with_main(camera_3d, sub_vp.size)
 	_refresh_all_actors_painted_lighting()
+	_sync_web_telemetry_render_mode()
 	return true
 
 
@@ -564,7 +577,8 @@ func build_zone_3d(zone_id: String, zone_point_lights_2d: Array[Dictionary]) -> 
 
 	# Auto-activate painted backdrop when zone data JSON exists; otherwise log dev fallback to stderr (Spec 2.3)
 	if not _headless_mode:
-		try_load_zone_painted_backdrop(zone_id)
+		if not try_load_zone_painted_backdrop(zone_id):
+			_sync_web_telemetry_render_mode()
 
 
 func _build_organic_terrain_mesh(
@@ -1068,45 +1082,55 @@ func _build_tingyu_town_3d() -> void:
 		SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 4.4, 0.72, pos_2d_to_3d(Vector2(1245.0, 485.0)))
 	else:
 		SongArchBuilder3D.spawn_song_hall(zone_env_root, "YaoluMainHall3D", pos_2d_to_3d(Vector2(1245.0, 485.0)), Vector3(6.2, 3.15, 4.0), rad_to_deg(0.42), 1.68, true, "yaolu")
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1118.0, 518.0)), 2.04, false)
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1078.0, 701.0)), 2.04, false)
+	var yw0: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1118.0, 518.0)), 2.04, false)
+	if yw0 != null:
+		yw0.name = "YaoluWall_0"
+	var yw1: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(916.0, 620.0)), pos_2d_to_3d(Vector2(1078.0, 701.0)), 2.04, false)
+	if yw1 != null:
+		yw1.name = "YaoluWall_1"
 	var gate_d: Dictionary = SongArchBuilder3D.spawn_gatehouse_paifang(zone_env_root, "YaoluTimberGatehouse", pos_2d_to_3d(Vector2(1136.0, 730.0)), 4.2, rad_to_deg(-0.46), "yaolu")
 	(gate_d["root"] as Node3D).scale = Vector3(0.58, 0.84, 0.78)
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1194.0, 759.0)), pos_2d_to_3d(Vector2(1336.0, 822.0)), 2.04, false)
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1336.0, 822.0)), pos_2d_to_3d(Vector2(1742.0, 607.0)), 2.04, true)
-	SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1742.0, 607.0)), pos_2d_to_3d(Vector2(1532.0, 500.0)), 2.04, false)
+	var yw2: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1194.0, 759.0)), pos_2d_to_3d(Vector2(1336.0, 822.0)), 2.04, false)
+	if yw2 != null:
+		yw2.name = "YaoluWall_2"
+	var yw3: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1336.0, 822.0)), pos_2d_to_3d(Vector2(1742.0, 607.0)), 2.04, true)
+	if yw3 != null:
+		yw3.name = "YaoluWall_3"
+	var yw4: MeshInstance3D = SongArchBuilder3D.spawn_courtyard_wall(zone_env_root, pos_2d_to_3d(Vector2(1742.0, 607.0)), pos_2d_to_3d(Vector2(1532.0, 500.0)), 2.04, false)
+	if yw4 != null:
+		yw4.name = "YaoluWall_4"
 	SongArchBuilder3D.spawn_thatch_pavilion(zone_env_root, "YaoluAlchemyPavilion", pos_2d_to_3d(Vector2(1508.0, 560.0)), Vector3(3.4, 2.35, 2.8), rad_to_deg(0.42), false, "")
 	var caul_d: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
 		zone_env_root,
 		"YaoluBronzeCauldron3D",
 		"prop_alchemy_cauldron",
-		pos_2d_to_3d(Vector2(1405.0, 618.0)),
+		pos_2d_to_3d(Vector2(1405.0, 636.0)),
 		-22.0,
-		Vector3.ONE,
+		Vector3(0.72, 0.68, 0.72),
 		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.84, 0.42, 0.14), "emissive_strength": 0.40}
 	)
-	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.92, 0.80, pos_2d_to_3d(Vector2(1405.0, 618.0)))
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.92, 0.80, pos_2d_to_3d(Vector2(1405.0, 636.0)))
 	if bool(caul_d.get("ok", false)) and caul_d.get("root") is TripoWorldAssetLoader3D:
 		world_landmarks.append(caul_d["root"] as TripoWorldAssetLoader3D)
 	else:
-		SongPropsBuilder3D.spawn_archaic_cauldron(zone_env_root, "YaoluBronzeCauldronFallback", pos_2d_to_3d(Vector2(1405.0, 618.0)))
+		SongPropsBuilder3D.spawn_archaic_cauldron(zone_env_root, "YaoluBronzeCauldronFallback", pos_2d_to_3d(Vector2(1405.0, 636.0)))
 	SongPropsBuilder3D.spawn_herb_drying_rack(zone_env_root, "YaoluHerbDryingRack3D", pos_2d_to_3d(Vector2(1062.0, 616.0)), 24.0)
 
-	# 7. Tripo #20 Carved Seal-Script Spirit Stele (1896, 756) + Lush Multi-Node Bamboo Groves & Garden Rockeries
+	# 7. Tripo #20 Carved Seal-Script Spirit Stele (1895, 764) + Lush Multi-Node Bamboo Groves & Garden Rockeries
 	var st_town: Dictionary = TripoWorldLoaderMod.spawn_world_landmark(
 		zone_env_root,
 		"SteleTingyuGate3D",
 		"prop_spirit_stele",
-		pos_2d_to_3d(Vector2(1896.0, 756.0)),
+		pos_2d_to_3d(Vector2(1895.0, 764.0)),
 		-14.0,
-		Vector3.ONE,
+		Vector3(0.64, 0.68, 0.64),
 		{"roof_cutaway_min_y": 99.0, "emissive_tint": Color(0.24, 0.68, 0.58), "emissive_strength": 0.34}
 	)
-	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1896.0, 756.0)))
+	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1895.0, 764.0)))
 	if bool(st_town.get("ok", false)) and st_town.get("root") is TripoWorldAssetLoader3D:
 		world_landmarks.append(st_town["root"] as TripoWorldAssetLoader3D)
 	else:
-		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGateFallback", pos_2d_to_3d(Vector2(1896.0, 756.0)), true)
+		SongPropsBuilder3D.spawn_spirit_stele(zone_env_root, "SteleTingyuGateFallback", pos_2d_to_3d(Vector2(1895.0, 764.0)), true)
 	var bpts: Array[Vector2] = [
 		Vector2(148.0, 435.0), Vector2(48.0, 1132.0), Vector2(935.0, 365.0), Vector2(1695.0, 420.0),
 		Vector2(2152.0, 865.0), Vector2(2148.0, 1165.0), Vector2(1465.0, 1085.0), Vector2(765.0, 520.0),
@@ -1293,9 +1317,14 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 	if kind == "stele" or kind == "alchemy" or kind == "water_barrier" or kind == "cliff_vista" or kind == "temple_clash" or kind == "boss_intro":
 		return
 	var p3: Vector3 = pos_2d_to_3d(pos_2d, 0.0)
+	if id_str == "yaolu_shop" and _cur_zone_id == "tingyu_town":
+		p3 = pos_2d_to_3d(Vector2(1224.0, 622.0), 0.0)
 	var root_n: Node3D = Node3D.new()
 	root_n.name = "InteractProp3D_" + id_str
 	root_n.position = p3
+	if id_str == "yaolu_shop" and _cur_zone_id == "tingyu_town":
+		root_n.rotation_degrees.y = rad_to_deg(0.42)
+		root_n.scale = Vector3(0.76, 0.72, 0.76)
 	zone_env_root.add_child(root_n)
 	interactable_3d_map[id_str] = root_n
 	if _headless_mode:

@@ -212,6 +212,206 @@ def extract_painted_interactable_mask(bgr_full: np.ndarray, spec: dict[str, Any]
     return out
 
 
+def load_wb_elevation_and_z(
+    wb_dir: Path,
+    raw_by_id: dict[str, np.ndarray],
+) -> tuple[np.ndarray | None, np.ndarray | None]:
+    """Decode 3D world height h_3d (m) and ground-equivalent Z_px (at y=0) from whitebox depth16.png."""
+    dep_path = wb_dir / "depth16.png"
+    if not dep_path.is_file():
+        return None, None
+    dep16 = np.asarray(Image.open(dep_path), dtype=np.float64)
+    if dep16.shape[:2] != (1400, 2400):
+        return None, None
+
+    sin35 = float(np.sin(np.radians(35.0)))
+    cos35 = float(np.cos(np.radians(35.0)))
+    d_m = 10.0 + (dep16 / 65535.0) * (60.0 - 10.0)
+    slope = (1.0 / 62.0) * (cos35 / sin35)
+    y_grid = np.arange(1400, dtype=np.float64)[:, None]
+
+    tg_mask = raw_by_id.get("terrain_ground")
+    d_intercept = float(d_m[795, 1080] + 795.0 * slope)
+    if tg_mask is not None:
+        tg_mid = (tg_mask > 127) & (y_grid >= 650.0) & (y_grid <= 950.0)
+        if int(tg_mid.sum()) >= 500:
+            y_bcast = np.broadcast_to(y_grid, d_m.shape)
+            d_intercept = float(np.median(d_m[tg_mid] + y_bcast[tg_mid] * slope))
+
+    d_flat = d_intercept - y_grid * slope
+    h_3d = (d_flat - d_m) * sin35
+    z_px = y_grid + h_3d * (62.0 * cos35)
+    return h_3d, z_px
+
+
+def subtract_walkable_steps_and_plinths(
+    oid: str,
+    cat: str,
+    mask_u8: np.ndarray,
+    raw_wb_u8: np.ndarray,
+    h_3d: np.ndarray | None,
+    z_px: np.ndarray | None,
+    orig_baseline: list[Any],
+) -> tuple[np.ndarray, list[list[float]]]:
+    """G2/G3: Exclude walkable steps/plinths from masks and derive elevation-corrected ground baseline."""
+    if h_3d is None or cat != "building":
+        return mask_u8, orig_baseline
+
+    out = mask_u8.copy()
+    h, w = out.shape
+    ys_m, xs_m = np.where(out > 127)
+    if len(xs_m) == 0:
+        return out, orig_baseline
+
+    x0 = max(0, int(xs_m.min()))
+    x1 = min(w - 1, int(xs_m.max()))
+
+    # Vertical wall/pillar band sitting above low stone plinths/steps (2-step plinths <= 0.46m; Yaolu Main Hall 3-step slab <= 0.571m)
+    wall_wb = (raw_wb_u8 > 127) & (h_3d >= 0.49) & (h_3d <= 2.35)
+    low_wb = (raw_wb_u8 > 127) & (h_3d < 0.49)
+    low_contact_max_h = 0.82
+    if oid == "wayside_earth_shrine":
+        # Shrine plinth is 0.36m, shrine body starts at 0.38m above ground
+        wall_wb = (raw_wb_u8 > 127) & (h_3d >= 0.42) & (h_3d <= 2.10)
+        low_wb = (raw_wb_u8 > 127) & (h_3d < 0.42)
+    elif oid == "yaolu_main_hall":
+        wall_wb = (raw_wb_u8 > 127) & (h_3d >= 0.60) & (h_3d <= 2.35)
+        low_wb = (raw_wb_u8 > 127) & (h_3d < 0.60)
+        low_contact_max_h = 0.92
+
+    low_contact = (raw_wb_u8 > 127) & (h_3d <= low_contact_max_h)
+    grounded_cols_x: list[int] = []
+    grounded_cols_y: list[int] = []
+    wall_cols_x: list[int] = []
+    wall_cols_y: list[int] = []
+    for x in range(x0, x1 + 1):
+        wy = np.where(wall_wb[:, x])[0]
+        if len(wy) >= 2:
+            wall_cols_x.append(x)
+            wall_cols_y.append(int(wy.max()))
+            if bool(np.any(low_contact[:, x])):
+                grounded_cols_x.append(x)
+                grounded_cols_y.append(int(wy.max()))
+
+    if len(grounded_cols_x) >= 6:
+        wall_cols_x = grounded_cols_x
+        wall_cols_y = grounded_cols_y
+
+    if len(wall_cols_x) < 6:
+        return out, orig_baseline
+
+    # Median-smooth wall bottom contour across 9px window to suppress tiny door-frame gaps
+    wx_arr = np.array(wall_cols_x, dtype=np.int32)
+    wy_arr = np.array(wall_cols_y, dtype=np.float64)
+    wy_smooth = np.empty_like(wy_arr)
+    for i in range(len(wx_arr)):
+        lo = max(0, i - 4)
+        hi = min(len(wx_arr), i + 5)
+        wy_smooth[i] = float(np.median(wy_arr[lo:hi]))
+
+    # Propagate wall baseline across side gable overhangs (columns outside wall_cols interpolate from nearest wall)
+    cut_y_by_x = np.full(w, -1.0, dtype=np.float64)
+    min_wx = int(wx_arr[0])
+    max_wx = int(wx_arr[-1])
+    for x in range(x0, x1 + 1):
+        if x < min_wx:
+            cut_y_by_x[x] = wy_smooth[0] + 2.0
+        elif x > max_wx:
+            cut_y_by_x[x] = wy_smooth[-1] + 2.0
+        else:
+            cut_y_by_x[x] = float(np.interp(float(x), wx_arr, wy_smooth)) + 2.0
+
+    # Zero out mask pixels below the vertical wall/pillar base line wherever walkable steps/plinths protrude
+    step_zone = cv2.dilate(low_wb.astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17))) > 0
+    for x in range(x0, x1 + 1):
+        yc = int(round(cut_y_by_x[x]))
+        if yc < 0 or yc >= h - 1:
+            continue
+        col_mask = out[:, x] > 127
+        ys_c = np.where(col_mask)[0]
+        if len(ys_c) == 0:
+            continue
+        orig_bot = int(ys_c.max())
+        # Only trim pixels below yc + 1 when the mask extends onto a step/plinth in front of the wall base
+        if orig_bot > yc + 1:
+            has_low = bool(np.any(step_zone[yc + 1 : orig_bot + 1, x]))
+            if has_low or (x >= min_wx and x <= max_wx):
+                out[yc + 1 :, x] = 0
+        if oid == "wayside_earth_shrine":
+            # Keep right-hand shrine post/plinth shadow from protruding past y=314
+            out[315:, x] = 0
+
+    # Remove tiny disconnected debris left below the trimmed contour
+    num_l, labels, stats, _ = cv2.connectedComponentsWithStats(out)
+    if num_l > 1:
+        cleaned = np.zeros_like(out)
+        for lbl in range(1, num_l):
+            if int(stats[lbl, cv2.CC_STAT_AREA]) >= 64:
+                cleaned[labels == lbl] = 255
+        out = cleaned
+
+    # Build multi-point baseline_px anchored on G3 elevation-aware z_px = y_screen + 50.79 * h
+    ys_new, xs_new = np.where(out > 127)
+    if len(xs_new) == 0:
+        return mask_u8, orig_baseline
+
+    nx0 = int(xs_new.min())
+    nx1 = int(xs_new.max())
+    n_pts = 13
+    seg_x = np.linspace(float(nx0), float(nx1), n_pts)
+    mid_wall_mask = (raw_wb_u8 > 127) & (h_3d >= 0.85) & (h_3d <= 1.95)
+    z_samples: list[float | None] = []
+    for sx in seg_x:
+        ix0 = max(0, int(round(sx)) - 5)
+        ix1 = min(w - 1, int(round(sx)) + 5)
+        if z_px is not None:
+            sub_mid = mid_wall_mask[:, ix0 : ix1 + 1]
+            if int(sub_mid.sum()) >= 4:
+                z_vals = z_px[:, ix0 : ix1 + 1][sub_mid]
+                z_samples.append(float(np.percentile(z_vals, 92)))
+                continue
+        z_samples.append(None)
+
+    valid_z_idx = [i for i, zv in enumerate(z_samples) if zv is not None]
+    if len(valid_z_idx) >= 2:
+        interp_z = np.interp(
+            seg_x,
+            seg_x[valid_z_idx],
+            np.array([float(z_samples[i]) for i in valid_z_idx], dtype=np.float64),
+        )
+        poly_y: list[float] = [float(v) for v in interp_z]
+    else:
+        poly_y = []
+        for sx in seg_x:
+            ix0 = max(0, int(round(sx)) - 5)
+            ix1 = min(w - 1, int(round(sx)) + 5)
+            col_bots: list[int] = []
+            for cx_i in range(ix0, ix1 + 1):
+                yc_i = np.where(out[:, cx_i] > 127)[0]
+                if len(yc_i) > 0:
+                    col_bots.append(int(yc_i.max()))
+            if col_bots:
+                poly_y.append(float(np.median(col_bots)))
+            else:
+                poly_y.append(float(round(cut_y_by_x[clamp_int(int(round(sx)), x0, x1)])))
+
+    # Smooth outward under side gable overhangs if any sharp > 32 px jump remains
+    mid = len(poly_y) // 2
+    for il in range(mid - 1, -1, -1):
+        if poly_y[il + 1] - poly_y[il] > 32.0:
+            poly_y[il] = poly_y[il + 1]
+    for ir in range(mid + 1, len(poly_y)):
+        if poly_y[ir - 1] - poly_y[ir] > 32.0:
+            poly_y[ir] = poly_y[ir - 1]
+
+    new_baseline = [[round(float(seg_x[i]), 1), round(float(poly_y[i]), 1)] for i in range(n_pts)]
+    return out, new_baseline
+
+
+def clamp_int(v: int, lo: int, hi: int) -> int:
+    return max(lo, min(hi, v))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Extract occluder, interactable & overlay masks + zone JSON config")
     ap.add_argument("--backdrop", required=True, help="Path to 2400x1400 backdrop PNG")
@@ -250,21 +450,23 @@ def main() -> int:
     zone_name = legend.get("zone_id", "tingyu_town")
     is_painted_tingyu = (not args.skip_grabcut) and (zone_name == "tingyu_town")
 
-    # Pre-extract raw whitebox masks by object_id for F1 semantic crown merge & building subtraction
+    # Pre-extract raw whitebox masks by object_id for F1 semantic crown merge, building subtraction & G2 step removal
     raw_by_id: dict[str, np.ndarray] = {}
     for obj in legend.get("objects", []):
         oid = obj["object_id"]
         tgt = np.array(obj["id_rgb"], dtype=np.int16)[None, None, :]
         raw_by_id[oid] = np.where(np.max(np.abs(id_i16 - tgt), axis=2) <= 2, 255, 0).astype(np.uint8)
 
+    h_3d, z_px = load_wb_elevation_and_z(wb_dir, raw_by_id)
+
     # F1: On Tingyu Town's painted backdrop.png, whitebox `town_bamboo_6` was painted as the upper-east
     # bough of `canal_willow_tree` (zero ground bamboo culms), and `yaolu_herb_rack` was not painted.
     merged_into_parent: dict[str, str] = {"town_bamboo_6": "canal_willow_tree"} if is_painted_tingyu else {}
     unpainted_props: set[str] = {"yaolu_herb_rack"} if is_painted_tingyu else set()
 
-    # Pass 1: Refine solid buildings & walls first so adjacent foliage masks never bleed onto roof eaves
+    # Pass 1: Refine solid buildings & walls first (applying G2 walkable step/plinth subtraction)
     refined_cache: dict[str, np.ndarray] = {}
-    building_wall_union = np.zeros((1400, 2400), dtype=np.uint8)
+    baseline_cache: dict[str, list[list[float]]] = {}
     for obj in legend.get("objects", []):
         oid = obj["object_id"]
         cat = obj.get("category", "")
@@ -276,9 +478,17 @@ def main() -> int:
         if int((raw_m > 0).sum()) < 40:
             continue
         if cat in {"building", "wall"}:
-            ref_m = raw_m if args.skip_grabcut else refine_mask_grabcut(bgr_full, raw_m)
+            ref_m = raw_m if args.skip_grabcut else np.maximum(refine_mask_grabcut(bgr_full, raw_m), raw_m)
+            base_poly = obj.get("baseline_px", [[0, 0], [0, 0]])
+            ref_m, base_poly = subtract_walkable_steps_and_plinths(oid, cat, ref_m, raw_m, h_3d, z_px, base_poly)
             refined_cache[oid] = ref_m
-            building_wall_union = np.maximum(building_wall_union, ref_m)
+            baseline_cache[oid] = base_poly
+
+    # Map oid -> node_names for forwarding merged children (e.g. TownBamboo_6 -> canal_willow_tree)
+    raw_node_names_by_id: dict[str, list[str]] = {
+        str(o.get("object_id", "")): [str(n) for n in o.get("node_names", [])]
+        for o in legend.get("objects", [])
+    }
 
     for obj in legend.get("objects", []):
         oid = obj["object_id"]
@@ -304,24 +514,34 @@ def main() -> int:
         if not obj.get("is_occluder", False):
             continue
 
+        node_names: list[str] = [str(n) for n in obj.get("node_names", [])]
+        if oid.startswith("yaolu_wall_"):
+            wall_idx = oid.split("_")[-1]
+            node_names = [f"YaoluWall_{wall_idx}"]
+
         for child_oid, parent_oid in merged_into_parent.items():
             if parent_oid == oid and child_oid in raw_by_id:
                 raw_mask = np.maximum(raw_mask, raw_by_id[child_oid])
+                for cn in raw_node_names_by_id.get(child_oid, []):
+                    if cn not in node_names:
+                        node_names.append(cn)
 
         if int((raw_mask > 0).sum()) < 40:
             continue
 
         proxy_mode = obj.get("default_proxy", "card")
-        if cat in {"pavilion", "rockery", "prop"} and obj.get("node_names"):
+        if (
+            cat in {"building", "pavilion", "gatehouse", "bridge", "wall", "tree", "bamboo", "rockery", "prop"}
+            and len(node_names) > 0
+        ):
             proxy_mode = "mesh"
 
         if oid in refined_cache:
             final_mask = refined_cache[oid]
+            use_baseline = baseline_cache.get(oid, obj.get("baseline_px", [[0, 0], [0, 0]]))
         else:
-            final_mask = raw_mask if args.skip_grabcut else refine_mask_grabcut(bgr_full, raw_mask)
-            if is_painted_tingyu and cat in {"tree", "bamboo"}:
-                final_mask = final_mask.copy()
-                final_mask[building_wall_union > 127] = 0
+            final_mask = raw_mask if args.skip_grabcut else np.maximum(refine_mask_grabcut(bgr_full, raw_mask), raw_mask)
+            use_baseline = obj.get("baseline_px", [[0, 0], [0, 0]])
 
         mask_fn = f"{oid}.png"
         Image.fromarray(final_mask, mode="L").save(masks_dir / mask_fn, format="PNG", optimize=True)
@@ -332,10 +552,10 @@ def main() -> int:
             "id": oid,
             "category": cat,
             "proxy": proxy_mode,
-            "node_names": obj.get("node_names", []),
+            "node_names": node_names,
             "mask": f"{args.masks_rel_prefix}{mask_fn}",
             "mask_top_py": mask_top_py,
-            "baseline_px": obj.get("baseline_px", [[0, 0], [0, 0]]),
+            "baseline_px": use_baseline,
         }
         occluders_json.append(entry)
 

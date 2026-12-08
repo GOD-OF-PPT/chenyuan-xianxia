@@ -18,6 +18,11 @@ uniform vec2 bg_size_px = vec2(2400.0, 1400.0);
 uniform bool use_mask = false;
 uniform sampler2D mask_tex : filter_linear, repeat_disable;
 uniform float mask_threshold : hint_range(0.05, 0.95) = 0.45;
+uniform float min_world_y = -99.0;
+uniform bool use_contact_skirt_discard = false;
+uniform bool has_alpha_tex = false;
+uniform sampler2D alpha_tex : filter_linear;
+uniform float alpha_cutoff : hint_range(0.05, 0.95) = 0.38;
 
 // Dynamic overlays (Spec 2.6: water <= 3 px, lantern flicker 0.5-2 Hz, canopy sway <= 2 px)
 uniform bool enable_overlays = false;
@@ -40,6 +45,7 @@ uniform vec4 interact_w_1_4 = vec4(0.0);
 uniform vec4 interact_w_5_8 = vec4(0.0);
 
 varying vec3 v_world_pos;
+varying float v_col_a;
 
 float lookup_interact_weight(int idx) {
 	if (idx == 1) return interact_w_1_4.x;
@@ -55,9 +61,22 @@ float lookup_interact_weight(int idx) {
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_col_a = COLOR.a;
 }
 
 void fragment() {
+	if (v_world_pos.y <= min_world_y) {
+		discard;
+	}
+	if (use_contact_skirt_discard && v_col_a < 0.09) {
+		discard;
+	}
+	if (has_alpha_tex) {
+		if (texture(alpha_tex, UV).a < alpha_cutoff) {
+			discard;
+		}
+	}
+
 	vec2 map_px = vec2(
 		v_world_pos.x,
 		v_world_pos.z * SIN_PITCH - v_world_pos.y * COS_PITCH

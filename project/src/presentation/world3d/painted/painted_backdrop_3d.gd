@@ -207,11 +207,29 @@ uniform vec2 bg_size_px = vec2(2400.0, 1400.0);
 uniform bool use_mask = false;
 uniform sampler2D mask_tex : filter_linear, repeat_disable;
 uniform float mask_threshold = 0.45;
+uniform float min_world_y = -99.0;
+uniform bool use_contact_skirt_discard = false;
+uniform bool has_alpha_tex = false;
+uniform sampler2D alpha_tex : filter_linear;
+uniform float alpha_cutoff = 0.38;
 varying vec3 v_wpos;
+varying float v_col_a;
 void vertex() {
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_col_a = COLOR.a;
 }
 void fragment() {
+	if (v_wpos.y <= min_world_y) {
+		discard;
+	}
+	if (use_contact_skirt_discard && v_col_a < 0.09) {
+		discard;
+	}
+	if (has_alpha_tex) {
+		if (texture(alpha_tex, UV).a < alpha_cutoff) {
+			discard;
+		}
+	}
 	if (use_mask) {
 		vec2 map_px = vec2(v_wpos.x, v_wpos.z * SIN_PITCH - v_wpos.y * COS_PITCH) / METERS_PER_PX;
 		vec2 uv = clamp((map_px - bg_origin_px) / max(bg_size_px, vec2(1.0)), vec2(0.0), vec2(1.0));
@@ -235,7 +253,14 @@ void fragment() {
 		_sil_white_mat.shader = _sil_white_shader
 
 
-func _make_projection_material(mask_tex: Texture2D, overlay_tex_map: Dictionary) -> ShaderMaterial:
+func _make_projection_material(
+	mask_tex: Texture2D,
+	overlay_tex_map: Dictionary,
+	min_world_y: float = -99.0,
+	use_contact_skirt_discard: bool = false,
+	alpha_tex: Texture2D = null,
+	alpha_cutoff: float = 0.38
+) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = _proj_shader
 	mat.set_shader_parameter("backdrop_tex", _backdrop_tex)
@@ -247,6 +272,14 @@ func _make_projection_material(mask_tex: Texture2D, overlay_tex_map: Dictionary)
 		mat.set_shader_parameter("mask_tex", mask_tex)
 	else:
 		mat.set_shader_parameter("use_mask", false)
+	mat.set_shader_parameter("min_world_y", min_world_y)
+	mat.set_shader_parameter("use_contact_skirt_discard", use_contact_skirt_discard)
+	if alpha_tex != null:
+		mat.set_shader_parameter("has_alpha_tex", true)
+		mat.set_shader_parameter("alpha_tex", alpha_tex)
+		mat.set_shader_parameter("alpha_cutoff", alpha_cutoff)
+	else:
+		mat.set_shader_parameter("has_alpha_tex", false)
 
 	if overlay_tex_map.has("water"):
 		mat.set_shader_parameter("has_water_mask", true)
@@ -267,7 +300,13 @@ func _make_projection_material(mask_tex: Texture2D, overlay_tex_map: Dictionary)
 	return mat
 
 
-func _make_sil_black_material(mask_tex: Texture2D) -> ShaderMaterial:
+func _make_sil_black_material(
+	mask_tex: Texture2D,
+	min_world_y: float = -99.0,
+	use_contact_skirt_discard: bool = false,
+	alpha_tex: Texture2D = null,
+	alpha_cutoff: float = 0.38
+) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = _sil_black_shader
 	mat.set_shader_parameter("bg_origin_px", _origin_px)
@@ -277,6 +316,14 @@ func _make_sil_black_material(mask_tex: Texture2D) -> ShaderMaterial:
 		mat.set_shader_parameter("mask_tex", mask_tex)
 	else:
 		mat.set_shader_parameter("use_mask", false)
+	mat.set_shader_parameter("min_world_y", min_world_y)
+	mat.set_shader_parameter("use_contact_skirt_discard", use_contact_skirt_discard)
+	if alpha_tex != null:
+		mat.set_shader_parameter("has_alpha_tex", true)
+		mat.set_shader_parameter("alpha_tex", alpha_tex)
+		mat.set_shader_parameter("alpha_cutoff", alpha_cutoff)
+	else:
+		mat.set_shader_parameter("has_alpha_tex", false)
 	return mat
 
 
@@ -613,13 +660,19 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		var proxy_mode: String = str(occ.get("proxy", "card"))
 		var occ_cat_cfg: String = str(occ.get("category", "")).to_lower()
 		var oid: String = str(occ.get("id", ""))
-		# Spec 2.2 / E1 / F2: Reserve 3D mesh proxies strictly for walk-through/walk-under structures (bridge, gatehouse, pavilion);
-		# solid walls, rockeries, and standing props use per-column painted ground-contact vertical cards.
-		var use_ground_card: bool = (occ_cat_cfg == "wall" or occ_cat_cfg == "rockery" or occ_cat_cfg == "prop")
+		# Spec 2.2 / G1 / G2: Only pure painted_interactable props (no 3D node) force card proxies;
+		# all aligned multi-depth 3D architecture/botany with proxy="mesh" bind directly to their zone_env_root nodes.
+		var use_ground_card: bool = (occ_cat_cfg == "painted_interactable")
 		if proxy_mode == "mesh" and not use_ground_card:
 			var nnames: Array = occ.get("node_names", []) as Array
 			for nn_v: Variant in nnames:
 				mesh_proxy_by_node_name[str(nn_v)] = occ
+			if occ_cat_cfg == "wall" and oid.begins_with("yaolu_wall_"):
+				var w_suf: String = oid.trim_prefix("yaolu_wall_")
+				mesh_proxy_by_node_name["YaoluWall_" + w_suf] = occ
+				var w_idx: int = int(w_suf) if w_suf.is_valid_int() else -1
+				if w_idx >= 0 and w_idx < wall_nodes_ordered.size():
+					mesh_proxy_by_node_name[wall_nodes_ordered[w_idx].name] = occ
 			if oid == "yaolu_gatehouse":
 				mesh_proxy_by_node_name["YaoluTimberGatehouse"] = occ
 			elif oid == "entry_paifang":
@@ -630,9 +683,10 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 				mesh_proxy_by_node_name["TingyuStoneArchBridge"] = occ
 				mesh_proxy_by_node_name["TingyuStoneArchBridgeFallback"] = occ
 
-	var mesh_proxy_mat_cache: Dictionary = {} # oid -> {"proj": ShaderMaterial, "mask": Texture2D}
+	var mesh_mask_cache: Dictionary = {} # oid -> Texture2D (or null)
+	var sub_mat_cache: Dictionary = {} # mat_key -> {"proj": ShaderMaterial, "sil": ShaderMaterial}
 
-	# 1) Configure existing scene meshes: Ground Proxies, Mask-Gated Mesh Occluder Proxies, or Hidden (including P0-2a static interactables!)
+	# 1) Configure existing scene meshes: Ground Proxies, Mask/Elevation-Gated Mesh Occluder Proxies, or Hidden (including P0-2a static interactables!)
 	for top_ch: Node in zone_env_root.get_children():
 		if not (top_ch is Node3D) or top_ch == self:
 			continue
@@ -651,16 +705,25 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		var mesh_occ_d: Dictionary = (mesh_proxy_by_node_name.get(top_nm, {}) as Dictionary) if is_mesh_proxy else {}
 		var occ_cat: String = str(mesh_occ_d.get("category", "")).to_lower() if is_mesh_proxy else ""
 		var mesh_occ_id: String = str(mesh_occ_d.get("id", top_nm)) if is_mesh_proxy else ""
-		var mesh_proj_mat: ShaderMaterial = _shared_ground_mat
 		var mesh_mask_tex: Texture2D = null
-		if is_mesh_proxy and occ_cat != "bridge":
-			if not mesh_proxy_mat_cache.has(mesh_occ_id):
-				var m_tex: Texture2D = _resolve_tex(str(mesh_occ_d.get("mask", "")), base_dir, overrides, false)
-				var p_mat: ShaderMaterial = _make_projection_material(m_tex, overlay_tex_map) if m_tex != null else _shared_ground_mat
-				mesh_proxy_mat_cache[mesh_occ_id] = {"proj": p_mat, "mask": m_tex}
-			var cached_m: Dictionary = mesh_proxy_mat_cache[mesh_occ_id] as Dictionary
-			mesh_proj_mat = cached_m["proj"] as ShaderMaterial
-			mesh_mask_tex = cached_m["mask"] as Texture2D
+		if is_mesh_proxy and occ_cat != "bridge" and occ_cat != "wall" and occ_cat != "rockery":
+			if not mesh_mask_cache.has(mesh_occ_id):
+				mesh_mask_cache[mesh_occ_id] = _resolve_tex(str(mesh_occ_d.get("mask", "")), base_dir, overrides, false)
+			mesh_mask_tex = mesh_mask_cache[mesh_occ_id] as Texture2D
+
+		var min_wy: float = -99.0
+		if is_mesh_proxy:
+			if top_nm == "YaoluMainHall3D":
+				min_wy = 0.58
+			elif (
+				top_nm.begins_with("FolkHouse_")
+				or top_nm == "WaysideEarthShrine3D"
+				or top_nm == "NorthExitSignpost3D"
+				or top_nm.contains("Pavilion")
+			):
+				min_wy = 0.46
+			elif top_nm == "TownBamboo_6" and mesh_occ_id == "canal_willow_tree":
+				min_wy = 1.65
 
 		var stack: Array[Node] = [top_n3]
 		while not stack.is_empty():
@@ -671,36 +734,95 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 				var mi := cur as MeshInstance3D
 				_snapshot_mesh(mi)
 				if is_ground_or_water or is_mesh_proxy:
-					# Skip contact shadow / outline helper meshes, secondary LOD1/LOD2 duplicates, and open pavilion low plinths
-					var skip_helper: bool = (mi.name.contains("_LOD1") or mi.name.contains("_LOD2"))
-					if occ_cat == "pavilion" and mi.mesh != null and mi.get_aabb().end.y <= 0.48:
+					# Skip contact shadow / outline helper meshes, inactive LOD1/LOD2 duplicates, and open pavilion low plinths
+					var skip_helper: bool = (
+						mi.mesh == null
+						or not mi.visible
+						or mi.name == "ContactShadowSkirt"
+						or mi.name.contains("_LOD1")
+						or mi.name.contains("_LOD2")
+					)
+					if not skip_helper and occ_cat == "pavilion" and mi.get_aabb().end.y <= 0.48:
 						skip_helper = true
-					if mi.material_override is ShaderMaterial:
-						var sm_h := mi.material_override as ShaderMaterial
-						if sm_h.shader != null and (sm_h.shader.resource_path.ends_with("contact_shadow_3d.gdshader") or sm_h.shader.resource_path.ends_with("ink_outline_hull.gdshader")):
+
+					var orig_mat: Material = mi.material_override
+					if orig_mat == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+						orig_mat = mi.get_surface_override_material(0)
+					if orig_mat == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+						orig_mat = mi.mesh.surface_get_material(0)
+
+					var spath: String = ""
+					if orig_mat is ShaderMaterial and (orig_mat as ShaderMaterial).shader != null:
+						spath = (orig_mat as ShaderMaterial).shader.resource_path
+						if spath.ends_with("contact_shadow_3d.gdshader") or spath.ends_with("ink_outline_hull.gdshader"):
 							skip_helper = true
+
 					if skip_helper:
 						mi.visible = false
 						continue
-					var use_mat: ShaderMaterial = mesh_proj_mat if is_mesh_proxy else _shared_ground_mat
+
+					var use_mat: ShaderMaterial = _shared_ground_mat
+					var use_skirt: bool = false
+					var alpha_tex: Texture2D = null
+					var alpha_cut: float = 0.38
+					if is_mesh_proxy:
+						use_skirt = spath.ends_with("cel_ink_arch.gdshader")
+						if orig_mat is ShaderMaterial:
+							var orig_sm := orig_mat as ShaderMaterial
+							if spath.ends_with("foliage_ink_card.gdshader"):
+								var ft_v: Variant = orig_sm.get_shader_parameter("foliage_tex")
+								if ft_v is Texture2D:
+									alpha_tex = ft_v as Texture2D
+									var ar_v: Variant = orig_sm.get_shader_parameter("alpha_ref")
+									alpha_cut = float(ar_v) if ar_v != null else 0.38
+							elif spath.contains("alpha"):
+								var uat_v: Variant = orig_sm.get_shader_parameter("use_albedo_tex")
+								if uat_v != null and bool(uat_v):
+									var at_v: Variant = orig_sm.get_shader_parameter("albedo_tex")
+									if at_v is Texture2D:
+										alpha_tex = at_v as Texture2D
+						elif orig_mat is BaseMaterial3D:
+							var bmat := orig_mat as BaseMaterial3D
+							if bmat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and bmat.albedo_texture != null:
+								alpha_tex = bmat.albedo_texture
+								alpha_cut = 0.40
+
+						var mask_key: String = mesh_occ_id if mesh_mask_tex != null else "_nomask"
+						var alpha_key: int = alpha_tex.get_instance_id() if alpha_tex != null else 0
+						var sub_key: String = "%s|%.2f|%d|%d|%.2f" % [
+							mask_key, min_wy, 1 if use_skirt else 0, alpha_key, alpha_cut
+						]
+						if not sub_mat_cache.has(sub_key):
+							var pm_s: ShaderMaterial = _make_projection_material(
+								mesh_mask_tex, overlay_tex_map, min_wy, use_skirt, alpha_tex, alpha_cut
+							)
+							var sm_s: ShaderMaterial = _make_sil_black_material(
+								mesh_mask_tex, min_wy, use_skirt, alpha_tex, alpha_cut
+							)
+							sub_mat_cache[sub_key] = {"proj": pm_s, "sil": sm_s}
+						var cached_sub: Dictionary = sub_mat_cache[sub_key] as Dictionary
+						use_mat = cached_sub["proj"] as ShaderMaterial
+						if occ_cat != "bridge":
+							_spawn_sil_black_clone(
+								mi, mesh_mask_tex, mesh_occ_id, cached_sub["sil"] as ShaderMaterial, min_wy
+							)
+
 					_kept_proj_meshes[mi.get_instance_id()] = use_mat
 					mi.visible = true
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					mi.layers = LAYER_MAIN_3D
 					mi.material_override = use_mat
-					if is_mesh_proxy and occ_cat != "bridge":
-						_spawn_sil_black_clone(mi, mesh_mask_tex, mesh_occ_id)
 				else:
 					mi.visible = false
 
-	# 2) Spawn vertical Card Occluder Proxies (`"proxy": "card"` + solid `"wall" / "rockery" / "prop"` baselines)
+	# 2) Spawn vertical Card Occluder Proxies (`"proxy": "card"` + `painted_interactable`)
 	for occ_v2: Variant in occluders:
 		if not (occ_v2 is Dictionary):
 			continue
 		var occ2 := occ_v2 as Dictionary
 		var cat2: String = str(occ2.get("category", "")).to_lower()
 		var proxy2: String = str(occ2.get("proxy", "card"))
-		var force_card2: bool = (cat2 == "wall" or cat2 == "rockery" or cat2 == "prop")
+		var force_card2: bool = (cat2 == "painted_interactable")
 		if proxy2 != "card" and not force_card2:
 			continue
 		var oid2: String = str(occ2.get("id", "card"))
@@ -735,6 +857,8 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			card_kind = "tree"
 		elif cat2 == "painted_interactable":
 			card_kind = "interactable"
+		elif cat2 == "building":
+			card_kind = "building"
 		elif cat2 == "pavilion" or id_low.contains("pavilion"):
 			card_kind = "overhang"
 		var smooth_gable: bool = (cat2 == "building")
@@ -769,7 +893,13 @@ func _register_sil_node_for_occ(occ_id: String, sil_mi: MeshInstance3D) -> void:
 	(_sil_nodes_by_occ_id[occ_id] as Array).append(sil_mi)
 
 
-func _spawn_sil_black_clone(src_mi: MeshInstance3D, mask_tex: Texture2D, occ_id: String = "") -> void:
+func _spawn_sil_black_clone(
+	src_mi: MeshInstance3D,
+	mask_tex: Texture2D,
+	occ_id: String = "",
+	override_mat: ShaderMaterial = null,
+	min_world_y: float = -99.0
+) -> void:
 	if src_mi.mesh == null:
 		return
 	var clone := MeshInstance3D.new()
@@ -777,7 +907,8 @@ func _spawn_sil_black_clone(src_mi: MeshInstance3D, mask_tex: Texture2D, occ_id:
 	clone.mesh = src_mi.mesh
 	clone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	clone.layers = LAYER_SIL_PROXY_BLACK
-	clone.material_override = _make_sil_black_material(mask_tex)
+	clone.material_override = override_mat if override_mat != null else _make_sil_black_material(mask_tex, min_world_y)
+	clone.set_meta("min_world_y", min_world_y)
 	add_child(clone)
 	clone.global_transform = src_mi.global_transform
 	_spawned_proxy_nodes.append(clone)
@@ -903,6 +1034,8 @@ func _eval_card_baseline_y(
 		# Anchor 6.5 px inside painted ground-contact bottom edge so actor 3D back-hair/scabbard thickness never pokes behind a wall/building the actor stands in front of
 		if sb > 0.0:
 			by = minf(by, sb - 6.5)
+	elif card_kind == "building":
+		by = by - 3.5
 	elif card_kind == "interactable":
 		by = (sb - 6.5) if sb > 0.0 else (by - 6.5)
 	elif card_kind == "bamboo" or card_kind == "tree":
