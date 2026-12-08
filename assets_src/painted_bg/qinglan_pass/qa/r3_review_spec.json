@@ -1,11 +1,11 @@
 {
-  "build_sha": "9f77a86",
-  "status_badge": "R3 实机合成静帧与 6/6 技术门禁全部通过 · 待审核人复核并签收 R3（代码门禁 9f77a86）",
+  "build_sha": "7ed937c",
+  "status_badge": "R3 已由审核人签收（2026-12-08）· R4 独立沙盒 Web 预览已发布 · 待审核人实机验收并作出 Go / No-Go 裁决（代码门禁 7ed937c）",
   "gates_report_path": "assets_src/painted_bg/qinglan_pass/qa/r3_runtime_gates.json",
   "capture_manifest_path": "assets_src/painted_bg/qinglan_pass/qa/r3_capture_manifest.json",
   "r3_section_title": "0. R3 游戏内 1080p 合成静帧并排核验（5 组主审/专项机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 构建 SHA <code>{build_sha}</code>）",
   "closeups_section_title": "2× 整数无损局部放大核验（破庙石阶 G2 / 青莲古碑描边高亮 / H1 古樟与翠竹零碎洞剪影 / 东栈桥飞瀑）",
-  "header_note": "青岚山道 R2 定稿已于 2026-12-08 签收。本轮 R3（代码门禁 <code>9f77a86</code>）已完成 25 项遮挡体 + 1 项手绘引灵石碑 + 3 项动态叠加层遮罩提取与 <code>qinglan_pass.json</code> 入库（单区运行态总占用 5.4 MB ≤ 6.0 MB，461/461 资产通过 manifest_guard.py），并在 1920×1080 OpenGL3 下通过全部 6 项运行时门禁：Gate 1 投影数学（含 -5.8 m 深壑三机位 worst err = 0.801/255 ≤ 2.5，edge = 0.062 px ≤ 1.0）；Gate 2 8/8 检查点（双栈桥 0 px、破庙 G2 石阶 <code>min_world_y = 0.92 m</code> 0 px、H1 古樟/翠竹 <code>pinhole = 1 / 0 px</code>、青莲古碑前后分界清晰）；Gate 3 AB-14 角色进画融合（顾 0.626 / 沈 0.670 / 裴 0.819 均 ≥ 0.60，脚底光照 ∈ [0.70, 1.30]）；Gate 4 5 点跨双栈桥接地（0.000 m 误差）+ 240 帧待机锁足（0.000 mm 漂移）；Gate 5 活体 3D 交互物（受瘴幼兽、赤阳火芝）常显 + 3D 旧石碑隐藏 + F9 对称热切；Gate 6 1080p 帧耗时较旧版 3D 下降 31.41%（llvmpipe 实测，硬件 GPU 帧率待 R4 实机补充）。",
+  "header_note": "青岚山道 R3 已于 2026-12-08 获审核人签收通过。本轮 R4（代码门禁 <code>7ed937c</code>）已完成：① 卡片遮挡体离线预计算 <code>mask_bounds_px / mask_seg_bots_24</code>（零 GPU 同步回读）+ 桌面端相邻手绘区后台预热，无缝切区耗时达标 <code>&lt; 1.5 s</code>；② 无损 Mipmap 底图导入与 Web WASM 打包（<code>index.pck + index.wasm = 95.25 MiB &lt; 97 MiB</code>）；③ 165 帧 1080p 连续实走动态录像与 6 张里程碑关键帧；④ 6/6 运行时门禁在 <code>7ed937c</code> 上复验全绿（Gate 1 <code>0.803/255, 0.072 px</code>、Gate 2 8/8、Gate 3 AB-14、Gate 4 0.000 mm、Gate 5 F9、Gate 6 <code>-33.52%</code>）。物理存档隔离 R4 实机试玩预览入口：<a href=\"./qinglan-pass-r4-preview/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent);font-weight:600;\">▶ 启动青岚山道 R4 独立沙盒 Web 试玩预览（物理存档隔离 + F9 自动清零 240 帧硬件 GPU 遥测）↗</a>",
   "candidates": [
     {
       "id": "backdrop_r3_runtime",

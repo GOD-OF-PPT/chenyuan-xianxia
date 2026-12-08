@@ -24,7 +24,7 @@
         "torso_to_ground_ratio": 0.819
       },
       "shen_qinghe": {
-        "ground_luma_255": 114.4,
+        "ground_luma_255": 114.3,
         "local_light_mult": [
           0.986,
           0.978,
@@ -32,7 +32,7 @@
         ],
         "pass": true,
         "torso_luma_255": 76.7,
-        "torso_to_ground_ratio": 0.67
+        "torso_to_ground_ratio": 0.671
       }
     },
     "pass": true
@@ -226,9 +226,9 @@
     "pass": true
   },
   "performance_frame_time_gate": {
-    "delta_pct": -31.41,
-    "legacy_ms": 4830.57,
-    "painted_ms": 3313.21,
+    "delta_pct": -33.52,
+    "legacy_ms": 3369.07,
+    "painted_ms": 2239.82,
     "pass": true
   },
   "projection_math_gate": {
@@ -239,10 +239,10 @@
           700
         ],
         "camera_id": "cam1_west_trail",
-        "edge_samples": 12376,
-        "max_abs_err_255": 159,
-        "mean_abs_err_255": 0.783,
-        "mean_edge_shift_px": 0.05
+        "edge_samples": 12412,
+        "max_abs_err_255": 95,
+        "mean_abs_err_255": 0.784,
+        "mean_edge_shift_px": 0.06
       },
       {
         "cam_pos": [
@@ -250,10 +250,10 @@
           760
         ],
         "camera_id": "cam2_bridges_chasm",
-        "edge_samples": 12155,
-        "max_abs_err_255": 92,
-        "mean_abs_err_255": 0.801,
-        "mean_edge_shift_px": 0.061
+        "edge_samples": 12142,
+        "max_abs_err_255": 94,
+        "mean_abs_err_255": 0.803,
+        "mean_edge_shift_px": 0.051
       },
       {
         "cam_pos": [
@@ -261,17 +261,17 @@
           700
         ],
         "camera_id": "cam3_temple_chasm",
-        "edge_samples": 11254,
-        "max_abs_err_255": 98,
-        "mean_abs_err_255": 0.751,
-        "mean_edge_shift_px": 0.062
+        "edge_samples": 11280,
+        "max_abs_err_255": 86,
+        "mean_abs_err_255": 0.752,
+        "mean_edge_shift_px": 0.072
       }
     ],
     "pass": true,
-    "worst_edge_shift_px": 0.062,
-    "worst_mean_err_255": 0.801
+    "worst_edge_shift_px": 0.072,
+    "worst_mean_err_255": 0.803
   },
   "zone_id": "qinglan_pass",
-  "build_sha": "9f77a86",
-  "generated_at_utc": "2026-12-08T14:35:01Z"
+  "build_sha": "7ed937c",
+  "generated_at_utc": "2026-12-08T15:38:24Z"
 }
