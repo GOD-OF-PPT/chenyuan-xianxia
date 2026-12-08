@@ -80,7 +80,7 @@
 
 ## 7. 手绘背景离线出图与质检管线（Painted Backdrop Spike · CP-03）
 
-对应实施规格 [`../plans/painted-bg-spike.md`](../plans/painted-bg-spike.md)，离线工具统一放置于 `tools/painted_bg/`，源资产归档于 `assets_src/painted_bg/`，运行时资产与配表分别落入 `project/assets/painted_bg/<zone_id>/` 与 `project/data/painted_bg/<zone_id>.json`：
+对应实施规格 [`../plans/painted-bg-spike.md`](../plans/painted-bg-spike.md) 与第二区推广规格 [`../plans/painted-bg-qinglan-pass.md`](../plans/painted-bg-qinglan-pass.md)，离线工具统一放置于 `tools/painted_bg/`（按 `--zone` 支持 `tingyu_town`、`qinglan_pass` 等全章箱庭区域，审核页按区域独立输出如 `painted-bg-review.html` / `qinglan-pass-review.html`），源资产归档于 `assets_src/painted_bg/`，运行时资产与配表分别落入 `project/assets/painted_bg/<zone_id>/` 与 `project/data/painted_bg/<zone_id>.json`：
 
 1. **六件套离线工具职责**：
    - `render_whitebox.gd`（Godot，`xvfb` + `--rendering-driver opengl3` + 隔离 `XDG_*` 目录）：按区域 ID 导出 `2400×1400` 的五张基准图——① 白模颜色图（按材质类别平涂 + 左上太阳光，相邻民居须按屋顶/层数/披檐差异化且白天仅药庐与茶寮点灯，含演武空地压实地坪与矮木栏）；② 物体 ID 图及 `id_legend.json`；③ 16 位深度图；④ 边缘图（ID 与法线不连续处）；⑤ 旧版 3D 画面对照图。**角色、NPC、灵宠、3D 练功木桩与静止交互物一律隐藏并在原位补齐干净地面**。

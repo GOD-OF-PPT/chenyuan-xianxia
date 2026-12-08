@@ -1,0 +1,105 @@
+{
+  "header_note": "青岚山道 R1 整区构图稿（10 张 2400×1400 候选，零第三方输入；待审核人选定 1 张并锁定 sun_dir 后再启动 R2 6 分块 1:1 细化）",
+  "candidates": [
+    {
+      "id": "composition_01",
+      "code": "构图 01",
+      "title": "均衡宋明工笔雨后版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_01.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_01_overlay.png",
+      "metrics": "边缘均值 1.02px | P98 7.20px | 路界偏差 0.81px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "宋明工笔青绿与雨后氛围均衡；东南断崖、三叠飞瀑与远景孤峰层次清晰；西北古樟 (560,495) 与采药点 (880,470) 空地干净无溪流穿行。",
+      "issues": "左上角带轻度暖色渐变；顶部中央坡面较平素；破庙屋檐翘角略低于白模线框（R2 可精准贴齐）。"
+    },
+    {
+      "id": "composition_02",
+      "code": "构图 02",
+      "title": "清朗青石路缘版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_02.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_02_overlay.png",
+      "metrics": "边缘均值 0.89px | P98 7.59px | 路界偏差 0.83px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "主山道青石板与路缘石刻画清晰，破庙黛瓦与东桥下溪水衔接自然。",
+      "issues": "【已知问题】画面左下偏中多画出一条原白模不存在的斜向石板支路；外围草坡偏平素；左上角带暖色渐变。"
+    },
+    {
+      "id": "composition_03",
+      "code": "构图 03",
+      "title": "石青石绿矿物崖壁版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_03.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_03_overlay.png",
+      "metrics": "边缘均值 1.11px | P98 7.80px | 路界偏差 0.80px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "崖壁与山石的宋明石青石绿矿物斧劈皴层次突出。",
+      "issues": "【已知问题】画面左缘新增高耸山峰挤占西入口山道；原三叠飞瀑被云雾替代；右下角远景剑岩孤峰较白模向右偏移。"
+    },
+    {
+      "id": "composition_04",
+      "code": "构图 04",
+      "title": "云岚留白飞瀑版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_04.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_04_overlay.png",
+      "metrics": "边缘均值 0.86px | P98 7.39px | 路界偏差 0.85px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "破庙飞檐、香炉、双栈桥、三叠飞瀑与谷底留白云雾均 1:1 紧贴白模；西北与北侧可走空地干净无遮挡。",
+      "issues": "外围北侧与左下草坡肌理偏平素；左上角带轻微暖光渐变。"
+    },
+    {
+      "id": "composition_05",
+      "code": "构图 05",
+      "title": "温润古绢宣纸统调版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_05.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_05_overlay.png",
+      "metrics": "边缘均值 0.58px | P98 4.20px | 路界偏差 0.59px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "全场实测几何对齐精度最高（均值 0.58px / P98 4.20px），古绢宣纸色调统一，破庙、双桥、飞瀑与孤峰 1:1 严丝合缝。",
+      "issues": "外围可走地面呈仿古宣纸米黄色而非青绿山坡苔草质地。"
+    },
+    {
+      "id": "composition_06",
+      "code": "构图 06",
+      "title": "铁线描苔坡残庙版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_06.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_06_overlay.png",
+      "metrics": "边缘均值 0.98px | P98 7.20px | 路界偏差 1.35px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "坡面苔草、蕨类与地面笔触密度扎实，彻底消除左上黄光晕，破庙残瓦细节清晰。",
+      "issues": "【已知问题】破庙前坪 (1890,640) 多画出一圈封闭院墙、小门楼与东侧附房（原白模无此建筑与碰撞，若选用须在 R2 完整抹除）。"
+    },
+    {
+      "id": "composition_07",
+      "code": "构图 07",
+      "title": "晨光苔坡远山版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_07.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_07_overlay.png",
+      "metrics": "边缘均值 1.12px | P98 8.39px | 路界偏差 1.70px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "山坡苔藓、蕨类与湿青石板路缘密度完整，无左上光晕，破庙飞檐、双栈桥、三叠飞瀑 1:1 对齐。",
+      "issues": "上缘 (y<380) 画入连绵远山坡脚，且一道窄山溪斜穿北侧可走草坡 (x≈720–1250，无碰撞)；若选用需在 R2 明确浅滩踏石或将溪源收至桥下。"
+    },
+    {
+      "id": "composition_08",
+      "code": "构图 08",
+      "title": "幽深潮湿林地版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_08.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_08_overlay.png",
+      "metrics": "边缘均值 1.63px | P98 14.00px | 路界偏差 2.07px | 双栈桥通行: 是 | 自动检查: WARN",
+      "facts": "幽深潮湿林地苔藓、树根与蕨类细节丰富，无左上光晕。",
+      "issues": "【自动告警】关键遮挡物边缘 P98=14.00px > 12.0px；整体地面明度偏低（若选用须在 R2/R3 提亮以满足 AB-14 角色可读性）；西北溪流穿过北侧可走草坡。"
+    },
+    {
+      "id": "composition_09",
+      "code": "构图 09",
+      "title": "苍苔起伏山坡与轻岚版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_09.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_09_overlay.png",
+      "metrics": "边缘均值 0.81px | P98 7.00px | 路界偏差 1.45px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "橄榄赭绿起伏坡面自然，上下边缘轻岚过渡柔和，无左上光晕，破庙与双栈桥对齐良好。",
+      "issues": "西北窄溪穿过北侧可走草坡；西段青石道石板分缝偏柔和；破庙台阶左右略增矮石栏。"
+    },
+    {
+      "id": "composition_10",
+      "code": "构图 10",
+      "title": "R0 听雨镇跨区风格锚定版",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_10.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_10_overlay.png",
+      "metrics": "边缘均值 1.31px | P98 10.60px | 路界偏差 1.48px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "直接锚定 r0_selected_style_target.png，与听雨镇跨区画风和笔触一致；坡面落竹叶、苔石与蕨类丰富，青石主道与东桥下苔石三叠飞瀑层次分明；北侧古樟与采药空地干净无溪流穿行。",
+      "issues": "左上角保留轻度暖雾渐变、最北侧远坡偏柔和、破庙屋檐两端翘角略低于白模线框（均可在 R2 六分块细化时精确修齐）。"
+    }
+  ]
+}

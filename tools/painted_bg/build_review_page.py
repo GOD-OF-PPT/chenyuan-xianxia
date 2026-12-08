@@ -153,7 +153,13 @@ def verify_r3_capture_manifest(
     return f" | H2 清单已逐张核验 {checked} 张 ({m_sha})"
 
 
-def stage_asset(src: Path, assets_dir: Path, dst_name: str | None = None, build_sha: str = "") -> tuple[str, str]:
+def stage_asset(
+    src: Path,
+    assets_dir: Path,
+    dst_name: str | None = None,
+    build_sha: str = "",
+    assets_dir_name: str = "painted-bg-review-assets",
+) -> tuple[str, str]:
     raw_name = dst_name or src.name
     p = Path(raw_name)
     if build_sha and not p.stem.endswith(f"_{build_sha}"):
@@ -162,7 +168,7 @@ def stage_asset(src: Path, assets_dir: Path, dst_name: str | None = None, build_
         final_name = raw_name
     dst = assets_dir / final_name
     shutil.copy2(src, dst)
-    return f"./painted-bg-review-assets/{final_name}", final_name
+    return f"./{assets_dir_name}/{final_name}", final_name
 
 
 def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2: bool = False) -> str:
@@ -377,10 +383,12 @@ def build_page(
     spec_json: Path | None,
     cli_build_sha: str = "",
     skip_ancestor_check: bool = False,
+    html_name: str = "painted-bg-review.html",
+    assets_dir_name: str = "painted-bg-review-assets",
 ) -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
-    assets_dir = out_dir / "painted-bg-review-assets"
+    assets_dir = out_dir / assets_dir_name
     assets_dir.mkdir(parents=True, exist_ok=True)
 
     cfg: dict[str, Any] = {}
@@ -408,18 +416,27 @@ def build_page(
         else:
             status_badge_text = f"{stage_label}（待审核人拍板）"
 
+    zone_focus_map = {
+        "tingyu_town": ("药庐门口", 1180, 700, "整镇", "R0/R1/R2 已签收", "门洞敞开"),
+        "qinglan_pass": ("破庙前庭与东栈桥", 1650, 580, "青岚山道全区", "R0 全章风格已锁定 · 待 R1 拍板", "双栈桥通行"),
+        "cangmu_cave": ("雾隐狼王祭坛", 1850, 540, "苍木古窟全区", "R0 全章风格已锁定 · 待 R1 拍板", "洞道通行"),
+    }
+    focus_name, focus_x, focus_y, zone_noun, pre_badge_text, pass_label = zone_focus_map.get(
+        zone_id, ("核心机位", 1200, 700, zone_id, "R0 风格已锁定", "通行校验")
+    )
+
     zone_src = REPO_ROOT / "assets_src" / "painted_bg" / zone_id
     wb_dir = zone_src / "whitebox"
 
     baselines: list[dict[str, str]] = []
     for fn, label in [
-        ("legacy.png", "当前旧版 3D 整镇画面 (2400×1400)"),
-        ("color.png", "整镇结构白模颜色图 (2400×1400)"),
-        ("edges.png", "整镇 ID+法线边缘图 (2400×1400)"),
+        ("legacy.png", f"当前旧版 3D {zone_noun}画面 (2400×1400)"),
+        ("color.png", f"{zone_noun}结构白模颜色图 (2400×1400)"),
+        ("edges.png", f"{zone_noun} ID+法线边缘图 (2400×1400)"),
     ]:
         p = wb_dir / fn
         if p.exists():
-            b_url, b_fname = stage_asset(p, assets_dir, f"wb_{fn}", build_sha)
+            b_url, b_fname = stage_asset(p, assets_dir, f"wb_{fn}", build_sha, assets_dir_name)
             baselines.append({"label": f"{label} [{b_fname}]", "url": b_url})
 
     candidates_data: list[dict[str, Any]] = []
@@ -436,12 +453,12 @@ def build_page(
         extra_notes = cfg.get("header_note", "")
         for item in cfg.get("candidates", []):
             img_p = (REPO_ROOT / item["path"]).resolve()
-            img_url, img_fname = stage_asset(img_p, assets_dir, item.get("asset_name") or img_p.name, build_sha)
+            img_url, img_fname = stage_asset(img_p, assets_dir, item.get("asset_name") or img_p.name, build_sha, assets_dir_name)
             ov_url = ""
             if item.get("overlay_path"):
                 ov_p = (REPO_ROOT / item["overlay_path"]).resolve()
                 if ov_p.exists():
-                    ov_url, _ = stage_asset(ov_p, assets_dir, f"ov_{img_p.stem}.png", build_sha)
+                    ov_url, _ = stage_asset(ov_p, assets_dir, f"ov_{img_p.stem}.png", build_sha, assets_dir_name)
             candidates_data.append({
                 "id": item["id"],
                 "code": item["code"],
@@ -462,12 +479,12 @@ def build_page(
             rows_html = ""
             for pr in r3_pairs:
                 p_path = (REPO_ROOT / pr["painted_path"]).resolve()
-                p_url, p_fname = stage_asset(p_path, assets_dir, p_path.name, build_sha)
+                p_url, p_fname = stage_asset(p_path, assets_dir, p_path.name, build_sha, assets_dir_name)
                 p_sha = sha256_file(p_path)[:16]
                 leg_html = ""
                 if pr.get("legacy_path"):
                     l_path = (REPO_ROOT / pr["legacy_path"]).resolve()
-                    l_url, l_fname = stage_asset(l_path, assets_dir, l_path.name, build_sha)
+                    l_url, l_fname = stage_asset(l_path, assets_dir, l_path.name, build_sha, assets_dir_name)
                     l_sha = sha256_file(l_path)[:16]
                     leg_html = f"""
                     <div class="card">
@@ -500,7 +517,7 @@ def build_page(
                 cu_cards = ""
                 for cu_idx, cu in enumerate(closeups):
                     cu_p = (REPO_ROOT / cu["path"]).resolve()
-                    cu_url, cu_fname = stage_asset(cu_p, assets_dir, cu_p.name, build_sha)
+                    cu_url, cu_fname = stage_asset(cu_p, assets_dir, cu_p.name, build_sha, assets_dir_name)
                     cu_sha = sha256_file(cu_p)[:16]
                     anchor_id = "f4-party-trio-2x" if "party_trio_2x" in cu_p.name else f"closeup-{cu_idx + 1}"
                     cu_cards += f"""
@@ -523,10 +540,10 @@ def build_page(
     else:
         gen_dir = zone_src / "gen"
         for p in sorted(gen_dir.glob("composition_*.png")):
-            img_url, img_fname = stage_asset(p, assets_dir, p.name, build_sha)
+            img_url, img_fname = stage_asset(p, assets_dir, p.name, build_sha, assets_dir_name)
             ov_p = gen_dir / "alignment" / f"{p.stem}_overlay.png"
             rep_p = gen_dir / "alignment" / f"{p.stem}_report.json"
-            ov_url = stage_asset(ov_p, assets_dir, ov_p.name, build_sha)[0] if ov_p.exists() else ""
+            ov_url = stage_asset(ov_p, assets_dir, ov_p.name, build_sha, assets_dir_name)[0] if ov_p.exists() else ""
             metrics_str = ""
             issues_str = "待人工审阅"
             if rep_p.exists():
@@ -536,23 +553,23 @@ def build_page(
                     f"边缘均值 {s.get('key_occluder_mean_edge_dist_px', '-')}px | "
                     f"P98 {s.get('key_occluder_p98_edge_dist_px', '-')}px | "
                     f"路界偏差 {s.get('walkable_boundary_dev_px', '-')}px | "
-                    f"门洞敞开: {'是' if s.get('yaolu_gate_open_ok') else '否'}"
+                    f"{pass_label}: {'是' if s.get('yaolu_gate_open_ok') else '否'}"
                 )
                 if rep.get("failures"):
                     issues_str = "；".join(rep["failures"])
                 else:
-                    issues_str = "自动对齐与门洞通行检查通过，请重点审阅画风与地面肌理层次"
+                    issues_str = "自动对齐与通行检查通过，请重点审阅画风与地面肌理层次"
             candidates_data.append({
                 "id": p.stem,
                 "code": p.stem.replace("composition_", "构图 "),
-                "title": f"整镇构图候选 {p.stem.split('_')[-1]}",
+                "title": f"{zone_noun}构图候选 {p.stem.split('_')[-1]}",
                 "img": img_url,
                 "fname": img_fname,
                 "build_sha": build_sha,
                 "overlay": ov_url,
                 "sha256": sha256_file(p),
                 "metrics": metrics_str,
-                "facts": "2400×1400 全镇 1:1 地图像素构图稿（输入：整镇白模 + R0 候选 04 风格基准 + 千里江山标题画）。",
+                "facts": f"2400×1400 {zone_noun} 1:1 地图像素构图稿（输入：{zone_noun}白模 + R0 候选 04 风格基准 + 千里江山标题画）。",
                 "issues": issues_str,
             })
 
@@ -563,7 +580,7 @@ def build_page(
     ]:
         rp = REPO_ROOT / "assets_src" / "painted_bg" / "style_refs" / ref_fn
         if rp.exists():
-            rurl, rfname = stage_asset(rp, assets_dir, ref_fn, build_sha)
+            rurl, rfname = stage_asset(rp, assets_dir, ref_fn, build_sha, assets_dir_name)
             rsha = sha256_file(rp)
             style_refs_html += f"""
             <div class="card">
@@ -723,24 +740,21 @@ def build_page(
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
         <h1>《尘缘问道》手绘背景加 3D 角色验证 · {stage_label} 审核台</h1>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          <span class="badge">R0/R1/R2 已签收</span>
-          <span class="badge">合流构建提交 SHA：<code>{build_sha}</code></span>
+          <span class="badge">{pre_badge_text}</span>
+          <span class="badge">构建提交 SHA：<code>{build_sha}</code></span>
           <span class="badge warn">当前节点：{status_badge_text}</span>
         </div>
       </div>
       <div class="meta">
         <span>验证区域：<code>{zone_id}</code>（2400×1400 1:1 地图像素）</span>
-        <span>主审机位：药庐门口 <code>(1180, 700)</code></span>
+        <span>主审机位：{focus_name} <code>({focus_x}, {focus_y})</code></span>
         <span>白模主光方向 <code>sun_dir</code>：<code>{sun_dir_default}</code>（左上 45° 暖天光）</span>
-        <span>生成提交 SHA：<code>{build_sha}</code>（<code>docs → tools → runtime → assets</code> 四分支合流{branch_ancestry_note}{manifest_note}）</span>
+        <span>生成提交 SHA：<code>{build_sha}</code>（{branch_ancestry_note or '单区构建'}{manifest_note}）</span>
         <span>{extra_notes}</span>
       </div>
       <div class="controls" style="margin-top:12px; margin-bottom:0;">
         <span style="font-size:13px; color:var(--muted);">快速定位：</span>
-        <button type="button" class="active" onclick="const el=document.getElementById('f4-party-trio-2x')||document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">🔍 查看顾长青 2× 放大图（F4 深青色确认）</button>
-        <button type="button" onclick="const el=document.getElementById('closeups'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🔎 查看全部 2× / 1:1 前后对照与核验图（H1/NW/演武/idle）</button>
-        <button type="button" onclick="const el=document.getElementById('gates-table'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">📊 零豁免门禁数值表</button>
-        <button type="button" onclick="const el=document.getElementById('fullmap-compare'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🖼️ 2400×1400 整镇对比滑块</button>
+        <button type="button" onclick="const el=document.getElementById('fullmap-compare'); if(el) el.scrollIntoView({{behavior:'smooth',block:'start'}});">🖼️ 2400×1400 {zone_noun}对比滑块</button>
         <button type="button" onclick="const el=document.getElementById('scorecard'); if(el) el.scrollIntoView({{behavior:'smooth',block:'center'}});">✍️ 审核打分与签收表</button>
       </div>
     </header>
@@ -748,7 +762,7 @@ def build_page(
     {r3_pairs_html}
 
     <section id="fullmap-compare" class="panel">
-      <h2>1. 整镇 2400×1400 前后对比滑块（支持切换对齐诊断图 & 1:1 药庐门口原尺寸滚动检视）</h2>
+      <h2>1. {zone_noun} 2400×1400 前后对比滑块（支持切换对齐诊断图 & 1:1 {focus_name}原尺寸滚动检视）</h2>
       <div class="controls">
         <label>左侧对照图：
           <select id="baseSelect">
@@ -756,7 +770,7 @@ def build_page(
           </select>
         </label>
         <button id="toggleOverlayBtn" type="button">右侧显示：构图原图（点击切换对齐叠加诊断图）</button>
-        <button id="zoomYaoluBtn" type="button">1:1 放大定位至【药庐门口】</button>
+        <button id="zoomYaoluBtn" type="button">1:1 放大定位至【{focus_name}】</button>
       </div>
       <div id="candButtons" class="controls"></div>
 
@@ -912,12 +926,12 @@ def build_page(
       nativeZoom = !nativeZoom;
       compareBox.classList.toggle('native-zoom', nativeZoom);
       zoomYaoluBtn.classList.toggle('active', nativeZoom);
-      zoomYaoluBtn.textContent = nativeZoom ? '退出 1:1 放大（返回全镇 2400×1400 视口）' : '1:1 放大定位至【药庐门口】';
+      zoomYaoluBtn.textContent = nativeZoom ? '退出 1:1 放大（返回全区 2400×1400 视口）' : '1:1 放大定位至【{focus_name}】';
       setTimeout(() => {{
         syncLeftWidth();
         if (nativeZoom) {{
-          compareBox.scrollLeft = Math.max(0, 1180 - Math.round(compareBox.clientWidth / 2));
-          compareBox.scrollTop = Math.max(0, 700 - Math.round(compareBox.clientHeight / 2));
+          compareBox.scrollLeft = Math.max(0, {focus_x} - Math.round(compareBox.clientWidth / 2));
+          compareBox.scrollTop = Math.max(0, {focus_y} - Math.round(compareBox.clientHeight / 2));
         }}
       }}, 40);
     }};
@@ -972,8 +986,8 @@ def build_page(
 </body>
 </html>
 """
-    (out_dir / "painted-bg-review.html").write_text(html, encoding="utf-8")
-    print(f"[build_review_page] Built {out_dir / 'painted-bg-review.html'} (build_sha={build_sha}) with {len(candidates_data)} candidates.")
+    (out_dir / html_name).write_text(html, encoding="utf-8")
+    print(f"[build_review_page] Built {out_dir / html_name} (build_sha={build_sha}) with {len(candidates_data)} candidates.")
 
 
 def main() -> int:
@@ -983,11 +997,22 @@ def main() -> int:
     ap.add_argument("--spec-json", default="", help="Optional JSON listing candidate entries & notes")
     ap.add_argument("--build-sha", default="", help="Explicit converged 7-char build commit SHA")
     ap.add_argument("--skip-ancestor-check", action="store_true", help="Skip 4-branch ancestor check (R0-R2 only)")
+    ap.add_argument("--html-name", default="painted-bg-review.html", help="Output HTML filename")
+    ap.add_argument("--assets-dir-name", default="painted-bg-review-assets", help="Output assets subdir name")
     ap.add_argument("--out-dir", required=True, help="Output staging directory")
     args = ap.parse_args()
 
     spec_p = Path(args.spec_json).resolve() if args.spec_json else None
-    build_page(args.zone, args.stage_label, Path(args.out_dir).resolve(), spec_p, args.build_sha, args.skip_ancestor_check)
+    build_page(
+        args.zone,
+        args.stage_label,
+        Path(args.out_dir).resolve(),
+        spec_p,
+        args.build_sha,
+        args.skip_ancestor_check,
+        args.html_name,
+        args.assets_dir_name,
+    )
     return 0
 
 

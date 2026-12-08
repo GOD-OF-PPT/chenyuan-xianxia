@@ -200,7 +200,7 @@ func _run() -> void:
 	env.ambient_light_energy = 0.0
 	env.background_color = Color(0.0, 0.0, 0.0, 1.0)
 
-	var legend_objects: Array[Dictionary] = _assign_and_apply_id_materials(stage, zone_env_root, foliage_params_cache)
+	var legend_objects: Array[Dictionary] = _assign_and_apply_id_materials(stage, zone_env_root, foliage_params_cache, zone_id)
 	await _wait_draw(6)
 	var id_img: Image = sub_vp.get_texture().get_image()
 	var id_path: String = out_dir + "/id.png"
@@ -388,6 +388,16 @@ void fragment() {
 	bridge_mat.roughness = 1.0
 	bridge_mat.metallic_specular = 0.0
 
+	var timber_bridge_mat := StandardMaterial3D.new()
+	timber_bridge_mat.albedo_color = Color(0.56, 0.42, 0.30)
+	timber_bridge_mat.roughness = 1.0
+	timber_bridge_mat.metallic_specular = 0.0
+
+	var waterfall_mat_wb := StandardMaterial3D.new()
+	waterfall_mat_wb.albedo_color = Color(0.76, 0.87, 0.88)
+	waterfall_mat_wb.roughness = 0.9
+	waterfall_mat_wb.metallic_specular = 0.0
+
 	var water_mat := StandardMaterial3D.new()
 	water_mat.albedo_color = Color(0.30, 0.44, 0.46)
 	water_mat.roughness = 0.95
@@ -434,12 +444,17 @@ void fragment() {
 					mi.material_override = terrain_mat
 				elif top_nm.begins_with("TrainingGroundPad"):
 					mi.material_override = loam_mat
+				elif top_nm.contains("Waterfall"):
+					var is_water_curtain: bool = (top_ch.get_child_count() >= 2 and mi == top_ch.get_child(1))
+					mi.material_override = waterfall_mat_wb if is_water_curtain else vcol_mat
 				elif top_nm.contains("Water"):
 					mi.material_override = water_mat
 				elif top_nm.begins_with("YaoluMainHall") or top_nm.begins_with("RuinedMountainTemple"):
 					mi.material_override = hall_mat
 				elif top_nm.begins_with("TingyuStoneArchBridge"):
 					mi.material_override = bridge_mat
+				elif top_nm.begins_with("PassPlankBridge"):
+					mi.material_override = timber_bridge_mat
 				else:
 					mi.material_override = vcol_mat
 
@@ -452,7 +467,7 @@ func _id_index_to_rgb(idx: int) -> Array[int]:
 	return [r, g, b]
 
 
-func _classify_top_node(top_nm: String, wall_counter: int) -> Dictionary:
+func _classify_top_node(top_nm: String, wall_counter: int, zone_id: String = "tingyu_town") -> Dictionary:
 	var oid: String = top_nm.to_snake_case()
 	var category: String = "prop"
 	var proxy: String = "card"
@@ -460,14 +475,19 @@ func _classify_top_node(top_nm: String, wall_counter: int) -> Dictionary:
 
 	if top_nm.begins_with("TerrainBluestoneChunk"):
 		return {"object_id": "terrain_ground", "category": "ground", "proxy": "ground", "is_occluder": false}
+	elif top_nm.contains("Waterfall"):
+		return {"object_id": "ravine_waterfall", "category": "waterfall", "proxy": "mesh", "is_occluder": false}
 	elif top_nm.contains("Water"):
-		return {"object_id": "canal_water", "category": "water", "proxy": "ground", "is_occluder": false}
+		var water_oid: String = "canal_water" if zone_id == "tingyu_town" else oid.replace("_3d", "")
+		return {"object_id": water_oid, "category": "water", "proxy": "ground", "is_occluder": false}
 	elif top_nm.contains("Embankment") or top_nm.contains("Canal"):
 		if top_nm.contains("Willow"):
 			return {"object_id": "canal_willow_tree", "category": "tree", "proxy": "card", "is_occluder": true}
 		return {"object_id": "canal_embankment", "category": "embankment", "proxy": "mesh", "is_occluder": false}
 	elif top_nm.begins_with("TingyuStoneArchBridge"):
 		return {"object_id": "stone_arch_bridge", "category": "bridge", "proxy": "mesh", "is_occluder": true}
+	elif top_nm.begins_with("PassPlankBridge"):
+		return {"object_id": oid, "category": "bridge", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.begins_with("WupengBoat"):
 		return {"object_id": oid, "category": "boat", "proxy": "card", "is_occluder": false}
 	elif top_nm.begins_with("YaoluTimberGatehouse"):
@@ -476,6 +496,8 @@ func _classify_top_node(top_nm: String, wall_counter: int) -> Dictionary:
 		return {"object_id": "entry_paifang", "category": "gatehouse", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.begins_with("YaoluMainHall"):
 		return {"object_id": "yaolu_main_hall", "category": "building", "proxy": "card", "is_occluder": true}
+	elif top_nm.begins_with("RuinedMountainTemple"):
+		return {"object_id": "ruined_mountain_temple", "category": "building", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.begins_with("FolkHouse_"):
 		return {"object_id": oid, "category": "building", "proxy": "card", "is_occluder": true}
 	elif top_nm.begins_with("WaysideEarthShrine"):
@@ -486,18 +508,21 @@ func _classify_top_node(top_nm: String, wall_counter: int) -> Dictionary:
 		return {"object_id": oid, "category": "pavilion", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.contains("Tree"):
 		return {"object_id": oid.replace("_3d", ""), "category": "tree", "proxy": "card", "is_occluder": true}
-	elif top_nm.begins_with("TownBamboo_"):
-		return {"object_id": oid, "category": "bamboo", "proxy": "card", "is_occluder": true}
-	elif top_nm.begins_with("TownGardenRock"):
-		return {"object_id": oid, "category": "rockery", "proxy": "mesh", "is_occluder": true}
+	elif top_nm.begins_with("TownBamboo_") or top_nm.contains("Bamboo"):
+		return {"object_id": oid.replace("_3d", ""), "category": "bamboo", "proxy": "card", "is_occluder": true}
+	elif top_nm.begins_with("TownGardenRock") or top_nm.contains("Cliff") or top_nm.contains("SwordPeak"):
+		return {"object_id": oid.replace("_3d", ""), "category": "rockery", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.begins_with("YaoluHerbDryingRack"):
 		return {"object_id": "yaolu_herb_rack", "category": "prop", "proxy": "mesh", "is_occluder": true}
+	elif top_nm.contains("Lantern") or top_nm.contains("SwordMound"):
+		return {"object_id": oid.replace("_3d", ""), "category": "prop", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.begins_with("TrainingGroundPad"):
 		return {"object_id": "terrain_ground", "category": "ground", "proxy": "ground", "is_occluder": false}
 	elif top_nm.begins_with("TrainingGroundFence"):
 		return {"object_id": "training_ground_fence", "category": "wall", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.contains("Wall") or top_nm.begins_with("@MeshInstance3D") or top_nm.begins_with("MeshInstance3D"):
-		return {"object_id": "yaolu_wall_%d" % wall_counter, "category": "wall", "proxy": "mesh", "is_occluder": true}
+		var wall_prefix: String = "yaolu_wall_" if zone_id == "tingyu_town" else ("%s_wall_" % zone_id)
+		return {"object_id": "%s%d" % [wall_prefix, wall_counter], "category": "wall", "proxy": "mesh", "is_occluder": true}
 	return {"object_id": oid, "category": category, "proxy": proxy, "is_occluder": is_occ}
 
 
@@ -535,7 +560,7 @@ func _compute_node_world_aabb(root_n: Node3D, fcache: Dictionary) -> AABB:
 	return merged
 
 
-func _assign_and_apply_id_materials(stage: Node, zone_env_root: Node3D, fcache: Dictionary) -> Array[Dictionary]:
+func _assign_and_apply_id_materials(stage: Node, zone_env_root: Node3D, fcache: Dictionary, zone_id: String = "tingyu_town") -> Array[Dictionary]:
 	var id_sh := Shader.new()
 	id_sh.code = """
 shader_type spatial;
@@ -563,8 +588,9 @@ void fragment() {
 		var top_n3 := top_ch as Node3D
 		if not top_n3.visible:
 			continue
-		var cls: Dictionary = _classify_top_node(top_n3.name, wall_idx)
-		if str(cls["object_id"]).begins_with("yaolu_wall_"):
+		var cls: Dictionary = _classify_top_node(top_n3.name, wall_idx, zone_id)
+		var wall_prefix_chk: String = "yaolu_wall_" if zone_id == "tingyu_town" else ("%s_wall_" % zone_id)
+		if str(cls["object_id"]).begins_with(wall_prefix_chk):
 			wall_idx += 1
 		var oid: String = str(cls["object_id"])
 		if not grouped.has(oid):

@@ -137,7 +137,7 @@ project/
 
 ## 7. 绘制背景合成契约（TA-10 · Painted Backdrop Spike）
 
-对应实施规格 [`../plans/painted-bg-spike.md`](../plans/painted-bg-spike.md)，验证期仅作用于 `tingyu_town`（`ZONE_BOUNDS = Rect2(0, 0, 2400, 1400)`），保持 2D 玩法层与 `QinglanSubViewport3D → Stage3DDisplaySprite` 渲染链路不变，运行时代码组织于 `project/src/presentation/world3d/painted/`：
+对应实施规格 [`../plans/painted-bg-spike.md`](../plans/painted-bg-spike.md)（听雨镇 `tingyu_town` 已于 `2026-12-08` 完成 `R0–R4` 并获 `Go` 裁决合入 `main`）及第二区推广规格 [`../plans/painted-bg-qinglan-pass.md`](../plans/painted-bg-qinglan-pass.md)（`qinglan_pass` 青岚山道，遵循 `ZONE_BOUNDS = Rect2(0, 0, 2400, 1400)` 与 `G3` 高差换算契约），保持 2D 玩法层与 `QinglanSubViewport3D → Stage3DDisplaySprite` 渲染链路不变，运行时代码组织于 `project/src/presentation/world3d/painted/`：
 
 ### 7.1 投影着色契约（`project/src/presentation/shaders_3d/painted_projection.gdshader`）
 
