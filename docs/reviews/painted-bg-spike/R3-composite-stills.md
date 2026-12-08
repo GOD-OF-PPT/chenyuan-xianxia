@@ -1,13 +1,13 @@
 # R3 评审记录：听雨镇游戏内合成静帧、H1/H2 修复、西北屋顶重构、演武空地木桩与待机锁足接地核验
 
 - **评审节点**：`R3`（游戏内 1080p 合成静帧 & 第 14–16 节多轮复审 + `H1/H2`、西北民居、演武空地 3 木桩、待机锁足接地合流验证）
-- **当前状态**：**`R3 审核人已签收（2026-12-07 审核人打分 4 / 5 / 4 / 5 / 4 / 4 · 前 4 项均分 4.50 ≥ 4.0；F4 审核人确认保留沉稳深青色）· 代码门禁 f004d6e（H1/H2 · 西北民居 · 演武空地木桩 · 待机锁足接地）全绿通过 · 待 R4 硬件 GPU 实机验收`**
+- **当前状态**：**`R3 审核人已签收（2026-12-07 审核人打分 4 / 5 / 4 / 5 / 4 / 4 · 前 4 项均分 4.50 ≥ 4.0；F4 审核人确认保留沉稳深青色）· 代码门禁 f004d6e（H1/H2 · 西北民居 · 演武空地木桩 · 待机锁足接地）全绿通过 · R4 已于 2026-12-08 获审核人实机验收通过（Go 裁决）`**
 - **所属分支与四分支合流链**：
   - `codex/painted-bg-docs`（[Draft PR #53](https://github.com/GOD-OF-PPT/chenyuan-xianxia/pull/53) @ `ddfeff6`）
   - `codex/painted-bg-tools`（[Draft PR #54](https://github.com/GOD-OF-PPT/chenyuan-xianxia/pull/54) @ `4e1a507`）
   - `codex/painted-bg-runtime`（[Draft PR #56](https://github.com/GOD-OF-PPT/chenyuan-xianxia/pull/56) @ `9862712`）
   - `codex/painted-bg-tingyu-assets`（[Draft PR #57](https://github.com/GOD-OF-PPT/chenyuan-xianxia/pull/57)，代码门禁基准 `f004d6e`；由 `build_review_page.py` 自动执行四分支 `git merge-base --is-ancestor` 与 `project/ tools/` 零差异强制校验）
-- **前置与后续状态**：`R0`（候选 04）、`R1`（`composition_01` + `sun_dir = [0.4557, -0.7547, 0.4719]`）、`R2`（`4 / 5 / 4 / 5 / N/A / 4`）、`R3`（审核人于 `2026-12-07` 签收 `4 / 5 / 4 / 5 / 4 / 4`）均已通过；本次在不重开正式存档、不违反 13/8 系统预算的前提下合流 `H1/H2` 修复、西北民居屋顶/间距重构、西北演武空地 3 具活跃木桩与待机锁足接地；下一节点 `R4` 硬件 GPU `≥ 30 fps` 实机验收独立预览位于 https://god-of-ppt.github.io/chenyuan-xianxia/painted-bg-r4-preview/ 。
+- **前置与后续状态**：`R0`（候选 04）、`R1`（`composition_01` + `sun_dir = [0.4557, -0.7547, 0.4719]`）、`R2`（`4 / 5 / 4 / 5 / N/A / 4`）、`R3`（审核人于 `2026-12-07` 签收 `4 / 5 / 4 / 5 / 4 / 4`）及 `R4`（审核人于 `2026-12-08` 对 [`painted-bg-r4-preview/`](https://god-of-ppt.github.io/chenyuan-xianxia/painted-bg-r4-preview/) 实机验收通过并拍板 **`Go`**）均已完成；详见 [`R4-dynamic-and-gonogo.md`](R4-dynamic-and-gonogo.md)。
 - **定稿底图**：`project/assets/painted_bg/tingyu_town/backdrop.png`（`2400×1400`，无损导入 `compress/mode=0, detect_3d/compress_to=0, mipmaps/generate=true`）
 - **遮挡、交互高亮与动态数据**：`project/data/painted_bg/tingyu_town.json` + `project/assets/painted_bg/tingyu_town/masks/*.png`（35 项遮挡配置含 34 个非桥梁遮挡物与 1 座石拱桥；10 项树/竹全部为纯净 `"card"` 遮罩，24 项实体结构为 `"mesh"` + 高程丢弃，7 张静止交互物高亮蒙版 + `interact_id_lut.png` + 3 张水波/灯火/树冠动态蒙版）
 - **在线核验页**：https://god-of-ppt.github.io/chenyuan-xianxia/painted-bg-review.html
@@ -86,5 +86,5 @@
 | 5. 角色是否清楚，是否像站在场景里？（R3、R4 适用） | 2 | **4** | 保留 `F4` 沉稳深青主衣方向（街面 `0.726 / 195.5°`、院内 `0.629`），叠加 2-bone 待机锁足与 `2.20 mm` 鞋底贴地、沈 `0.710` / 裴 `0.712` / 货郎 `0.769` 零豁免通过 |
 | 6. 和《永恒之柱》《极乐迪斯科》这类游戏相比，档次差距大吗？（只做人工对比，不入库） | 3 | **4** | 静态合成质感已由审核人签收通过，演武木桩与接地修复已合流至 `f004d6e`，正进入 `R4` 硬件 GPU `≥ 30 fps` 动态实机与帧率终审 |
 
-- **签收结论（审核人 · 2026-12-07）**：**通过（`R3 已签收`）**——审核人打分前 4 项平均分 **`4.50 ≥ 4.0`**，第 5 项角色融画 **`4`** 分，`F4` 审核定稿保留沉稳深青色；经 `f004d6e` 补齐 `H1/H2`、西北民居、演武空地 3 木桩与待机锁足接地验证后，仍需完成 **`R4` 硬件 GPU 实时动态实机与 `≥ 30 fps` 终审**方可做最终 `Go / No-Go` 拍板。
+- **签收结论（审核人 · 2026-12-07 R3 / 2026-12-08 R4）**：**通过（`R3 已签收` · `R4 验收通过` · 最终裁决：`Go`）**——审核人 R3 打分前 4 项平均分 **`4.50 ≥ 4.0`**，第 5 项角色融画 **`4`** 分，`F4` 审核定稿保留沉稳深青色；经 `f004d6e` 补齐 `H1/H2`、西北民居、演武空地 3 木桩与待机锁足接地验证后，审核人已于 `2026-12-08` 完成 R4 实机预览核验并拍板 **`Go`**（详见 [`R4-dynamic-and-gonogo.md`](R4-dynamic-and-gonogo.md)）。
 
