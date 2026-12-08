@@ -594,7 +594,7 @@ func _assemble_tingyu_town() -> void:
 	_append_wall_segment_obstacles(Vector2(2076.0, 1216.0), Vector2(1756.0, 1216.0), 22.0, 24.0)
 	_append_wall_segment_obstacles(Vector2(1756.0, 1216.0), Vector2(1756.0, 1112.0), 22.0, 24.0)
 	# WaysideEarthShrine3D (1980, 315)
-	_append_wall_segment_obstacles(Vector2(1945.0, 295.0), Vector2(2015.0, 295.0), 24.0, 24.0)
+	_append_wall_segment_obstacles(Vector2(1945.0, 295.0), Vector2(2038.0, 300.0), 24.0, 24.0)
 
 	# 3. 右侧全闭合真 35° 斜向围合式【济世药庐】院落（双青石台基 + 晒药竹匾药瓮 + 无缝粉墙搭接零竖向黑缝！）
 	_add_ground_decor_prop("res://assets/world/prop_yaolu_alchemy_terrace.png", Vector2(1406.0, 692.0), "YaoluAlchemyTerrace")
@@ -634,7 +634,7 @@ func _assemble_tingyu_town() -> void:
 	_add_ysort_structure("res://assets/world/prop_camphor_tree.png", Vector2(1818.0, 560.0), 52.0, true)
 	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(128.0, 565.0), 38.0, true)
 	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(2152.0, 886.0), 46.0, true)
-	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(2148.0, 1252.0), 38.0, true)
+	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(2148.0, 1189.0), 34.0, true)
 	_add_ysort_structure("res://assets/world/prop_bamboo_cluster.png", Vector2(88.0, 1286.0), 38.0, true)
 	_add_ysort_structure("res://assets/world/prop_town_fence_vignette.png", Vector2(434.0, 1178.0), 26.0, false)
 	_add_ysort_structure("res://assets/world/prop_town_fence_vignette.png", Vector2(1692.0, 1138.0), 28.0, false)
@@ -707,8 +707,8 @@ func _assemble_tingyu_town() -> void:
 	_add_interactable("yaolu_alchemy", "alchemy", Vector2(1405.0, 646.0), 158.0, "济世青铜丹炉 [F 控火炼丹]", "res://assets/world/prop_alchemy_furnace.png", furnace_obs)
 
 	var counter_obs: int = _combat_ctrl.obstacle_circles.size()
-	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1090.0, 594.0), "radius": 40.0})
-	_add_interactable("yaolu_shop", "shop", Vector2(1090.0, 624.0), 152.0, "药庐外院药肆 [F 购草寄售]", "res://assets/world/prop_yaolu_counter.png", counter_obs)
+	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1226.0, 604.0), "radius": 36.0})
+	_add_interactable("yaolu_shop", "shop", Vector2(1090.0, 624.0), 188.0, "药庐外院药肆 [F 购草寄售]", "res://assets/world/prop_yaolu_counter.png", counter_obs)
 
 	if not CampaignState.opened_containers.has("yaolu_discarded_pill"):
 		_add_interactable("yaolu_discarded_pill", "burnt_pill_pickup", Vector2(1636.0, 588.0), 132.0, "丹炉旁弃置药篓 [F 翻检废丹]", "res://assets/world/prop_discarded_pill_basket.png")
