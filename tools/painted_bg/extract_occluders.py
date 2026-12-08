@@ -511,7 +511,7 @@ def main() -> int:
             continue
 
         node_names: list[str] = [str(n) for n in obj.get("node_names", [])]
-        if oid.startswith("yaolu_wall_"):
+        if oid.startswith("yaolu_wall_") and not node_names:
             wall_idx = oid.split("_")[-1]
             node_names = [f"YaoluWall_{wall_idx}"]
 
