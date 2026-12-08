@@ -1030,15 +1030,19 @@
       "proxy": "card",
       "node_names": [],
       "mask": "masks/interact_yaolu_shop.png",
-      "mask_top_py": 566,
+      "mask_top_py": 578,
       "baseline_px": [
         [
-          1184,
-          632
+          1185,
+          608
         ],
         [
-          1280,
-          632
+          1255,
+          637
+        ],
+        [
+          1273,
+          622
         ]
       ]
     },
@@ -1048,15 +1052,15 @@
       "proxy": "card",
       "node_names": [],
       "mask": "masks/interact_stele_tingyu_gate.png",
-      "mask_top_py": 632,
+      "mask_top_py": 692,
       "baseline_px": [
         [
-          1862,
-          764
+          1877,
+          770
         ],
         [
-          1932,
-          764
+          1923,
+          770
         ]
       ]
     }
@@ -1110,10 +1114,10 @@
       "index": 3,
       "mask": "masks/interact_yaolu_shop.png",
       "bbox_px": [
-        1178,
-        558,
-        1286,
-        646
+        1182,
+        562,
+        1278,
+        642
       ]
     },
     {
@@ -1154,10 +1158,10 @@
       "index": 7,
       "mask": "masks/interact_stele_tingyu_gate.png",
       "bbox_px": [
-        1856,
-        594,
-        1938,
-        780
+        1870,
+        682,
+        1930,
+        778
       ]
     }
   ]
