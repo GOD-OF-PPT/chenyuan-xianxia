@@ -1,0 +1,95 @@
+{
+  "build_sha": "7ed937c",
+  "status_badge": "R3 已由审核人签收（2026-12-08）· R4 独立沙盒 Web 预览已发布 · 待审核人实机验收并作出 Go / No-Go 裁决（代码门禁 7ed937c）",
+  "gates_report_path": "assets_src/painted_bg/qinglan_pass/qa/r3_runtime_gates.json",
+  "capture_manifest_path": "assets_src/painted_bg/qinglan_pass/qa/r3_capture_manifest.json",
+  "r3_section_title": "0. R3 游戏内 1080p 合成静帧并排核验（5 组主审/专项机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 构建 SHA <code>{build_sha}</code>）",
+  "closeups_section_title": "2× 整数无损局部放大核验（破庙石阶 G2 / 青莲古碑描边高亮 / H1 古樟与翠竹零碎洞剪影 / 东栈桥飞瀑）",
+  "header_note": "青岚山道 R3 已于 2026-12-08 获审核人签收通过。本轮 R4（代码门禁 <code>7ed937c</code>）已完成：① 卡片遮挡体离线预计算 <code>mask_bounds_px / mask_seg_bots_24</code>（零 GPU 同步回读）+ 桌面端相邻手绘区后台预热，无缝切区耗时达标 <code>&lt; 1.5 s</code>；② 无损 Mipmap 底图导入与 Web WASM 打包（<code>index.pck + index.wasm = 95.25 MiB &lt; 97 MiB</code>）；③ 165 帧 1080p 连续实走动态录像与 6 张里程碑关键帧；④ 6/6 运行时门禁在 <code>7ed937c</code> 上复验全绿（Gate 1 <code>0.803/255, 0.072 px</code>、Gate 2 8/8、Gate 3 AB-14、Gate 4 0.000 mm、Gate 5 F9、Gate 6 <code>-33.52%</code>）。物理存档隔离 R4 实机试玩预览入口：<a href=\"./qinglan-pass-r4-preview/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent);font-weight:600;\">▶ 启动青岚山道 R4 独立沙盒 Web 试玩预览（物理存档隔离 + F9 自动清零 240 帧硬件 GPU 遥测）↗</a>",
+  "candidates": [
+    {
+      "id": "backdrop_r3_runtime",
+      "code": "R3 入库底图",
+      "title": "青岚山道 2400×1400 运行态底图（宋明矿物 LUT · sat=0.88）",
+      "path": "project/assets/painted_bg/qinglan_pass/backdrop.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/final_src/backdrop_graded_r2_overlay.png",
+      "metrics": "边缘均值 1.15px (≤4) | P98 9.00px (≤12) | 路界偏差 1.54px (≤6) | 2D碰撞 0.00px | 双栈桥通行: 是 | 运行态体积 5.4 MB (≤6.0 MB)",
+      "facts": "由 R2 签收定稿直接入库 project/assets/painted_bg/qinglan_pass/backdrop.png，搭配 25 项遮挡蒙版 + 1 项青莲古碑逐像素高亮蒙版 + 3 项动态水/灯/风叠加层。",
+      "issues": "R3 6/6 运行时门禁全部 PASS；当前停机等待审核人复核并签收 R3，通过后再进入 R4 物理存档隔离 Web 动态试玩预览。"
+    },
+    {
+      "id": "r1_composition_07",
+      "code": "R1 底稿对照",
+      "title": "R1 已拍板整区构图底稿 (composition_07)",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_07.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_07_overlay.png",
+      "metrics": "边缘均值 1.12px | P98 8.39px | 路界偏差 1.70px | 双栈桥通行: 是",
+      "facts": "供与 R3 运行态底图做细节锐度、踏脚石浅滩、青莲古碑与孤峰石匣对照。",
+      "issues": "R1 基准对照稿"
+    }
+  ],
+  "r3_pairs": [
+    {
+      "code": "R3-01",
+      "title": "西北古樟救幼兽与林间空地 Camera2D(960, 540)",
+      "painted_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_01_nw_camphor_rescue_painted.png",
+      "legacy_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_01_nw_camphor_rescue_legacy.png",
+      "metrics": "活体 3D 交互物 injured_beast (560,495) 与 herb_pass_1 (880,470) 常显 | H1 植被 13 处纯净 card",
+      "notes": "核验西北古樟空地三主角落地融合、活体受瘴幼兽与雷击木赤阳火芝保留 3D 实时渲染（采摘/契宠后零残影）、以及北侧浅溪踏脚石与西侧青石山道通行可读性。"
+    },
+    {
+      "code": "R3-02",
+      "title": "西悬木栈桥、LoS 掩体巨石与明雷敌群 Camera2D(980, 760)",
+      "painted_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_02_west_bridge_los_combat_painted.png",
+      "legacy_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_02_west_bridge_los_combat_legacy.png",
+      "metrics": "西栈桥开阔段 (925,812) 误剪影 0 px | 桥面接地高度 0.2575 m (误差 0.000 m) | 前景竹枝 H1 剪影平滑无碎洞",
+      "notes": "核验西悬木栈桥角色跨桥接地、桥南前景竹海 H1 纯净手绘卡片自然遮挡（右侧顾/沈半身透过垂竹呈平滑青灰剪影，左侧裴在开阔桥面零误遮挡）、以及桥西活体 3D 腐爪妖狼与瘴林毒巫可读性。"
+    },
+    {
+      "code": "R3-03",
+      "title": "东悬木栈桥、三叠飞瀑与隔渊孤峰秘匣 Camera2D(1420, 780)",
+      "painted_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_03_east_bridge_waterfall_vista_painted.png",
+      "legacy_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_03_east_bridge_waterfall_vista_legacy.png",
+      "metrics": "东栈桥 (1402,652) 误剪影 0 px / 接地 0.2575 m | -5.8 m 深壑投影误差 0.801/255 / 边缘偏移 0.061 px",
+      "notes": "核验 G3 -5.8 m 绝壁深壑零拉扯投影、三叠飞瀑动态水纹叠加层、东栈桥上顾长青与两头活体 3D 妖狼贴合桥面、沈清禾立于东岸干燥草坡观景，以及隔渊孤峰青铜古修石匣。"
+    },
+    {
+      "code": "R3-04",
+      "title": "破庙前庭、青莲引灵古碑高亮与 G2 石阶 Camera2D(1440, 560)",
+      "painted_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_04_temple_courtyard_stele_painted.png",
+      "legacy_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_04_temple_courtyard_stele_legacy.png",
+      "metrics": "G2 破庙石阶 (1890,582) min_world_y=0.92 m 误剪影 0 px | AB-14 躯干/地面比：顾 0.626 / 沈 0.670 / 裴 0.819 | 240f 待机漂移 0.000 mm",
+      "notes": "核验破庙正殿 G2 高台踏步片元丢弃（裴昭立于石阶中段腿脚零剪影误裁剪）、不透明青莲篆刻古碑原址入画与逐像素暖金矿物描边高亮（3D 旧石碑自动隐藏，F9 可对称切回）、以及三主角在破庙暖灯与湿青石坪上的明度层次与接地。"
+    },
+    {
+      "code": "R3-05",
+      "title": "H1 植被纯净 card 剪影与 LoS 巨石遮挡专项 Camera2D(960, 540)",
+      "painted_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_05_h1_camphor_silhouette_painted.png",
+      "legacy_path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_05_h1_camphor_silhouette_legacy.png",
+      "metrics": "古樟后 (520,385) 遮挡 626 px / 碎洞 1 px | 翠竹后 (885,575) 遮挡 681 px / 碎洞 0 px | LoS 巨石后 (690,682) 遮挡 775 px / 碎洞 0 px",
+      "notes": "核验全区 13 处树竹（1 古樟 + 12 翠竹）统一采用 H1 纯净手绘遮罩卡片（停用碎叶镂空贴图）后，三主角分别躲在古樟、翠竹丛与 LoS 巨石后方呈现完整平滑的单色青灰剪影，彻底杜绝碎洞噪点。"
+    }
+  ],
+  "closeups": [
+    {
+      "title": "2× 放大① · 破庙前庭三主角、青莲古碑暖金描边与 G2 石阶零裁剪",
+      "path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_01_temple_party_stele_2x.png",
+      "notes": "整数 2× 最近邻无损放大：青莲古碑逐像素矿物金边紧贴碑廓无溢色；裴昭立于破庙中段石阶 (1890,582) 双脚与小腿 0 px 误剪影；顾/沈/裴三主角墨线与鞋底接触影清晰。"
+    },
+    {
+      "title": "2× 放大② · H1 古樟树冠后方双视口单色剪影（pinhole = 1 px）",
+      "path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_02_h1_camphor_silhouette_2x.png",
+      "notes": "整数 2× 最近邻无损放大：顾长青站在西北古樟 (520,385) 后方，被树干/枝叶遮挡部分呈平滑青灰单色剪影，露出左臂保持 alpha=1.0 原色无整身染色。"
+    },
+    {
+      "title": "2× 放大③ · H1 翠竹丛后方双视口单色剪影（pinhole = 0 px）",
+      "path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_03_h1_bamboo_silhouette_2x.png",
+      "notes": "整数 2× 最近邻无损放大：沈清禾站在溪畔翠竹丛 (885,575) 后方，681 px 遮挡区 0 px 碎洞，脚底与裤脚未挡部位保持原色。"
+    },
+    {
+      "title": "2× 放大④ · 东悬木栈桥、活体 3D 妖狼、石灯与溪岸接地",
+      "path": "assets_src/painted_bg/qinglan_pass/qa/r3_stills/r3_closeup_04_bridge_waterfall_2x.png",
+      "notes": "整数 2× 最近邻无损放大：顾长青与两头活体 3D 腐爪妖狼稳落东栈桥木板（高度同步误差 0.000 m），沈清禾稳立东岸干燥草坡，石灯笼与桥栏透视严丝合缝。"
+    }
+  ]
+}

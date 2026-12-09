@@ -1,0 +1,35 @@
+{
+  "zone_id": "qinglan_pass",
+  "patches": [
+    {
+      "patch_id": "stele_temple_courtyard",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/qinglan_pass/gen/r2_patches/stele_patch_v02.png",
+      "x": 1480,
+      "y": 420,
+      "w": 400,
+      "h": 300,
+      "paint_polys": [
+        [
+          [
+            1610,
+            495
+          ],
+          [
+            1745,
+            495
+          ],
+          [
+            1755,
+            635
+          ],
+          [
+            1610,
+            635
+          ]
+        ]
+      ],
+      "feather_px": 20,
+      "harmonize_strength": 0.15
+    }
+  ]
+}

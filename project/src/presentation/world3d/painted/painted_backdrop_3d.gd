@@ -143,6 +143,56 @@ func setup_for_stage(
 	return true
 
 
+static var _tex_cache: Dictionary = {} # res_path -> Texture2D
+static var _prewarmed_zones: Dictionary = {} # zone_id -> true
+static var _threaded_paths: Dictionary = {} # res_path -> true
+
+
+static func prewarm_zone_async(target_zone_id: String) -> void:
+	if target_zone_id == "" or _prewarmed_zones.has(target_zone_id) or OS.has_feature("web"):
+		return
+	var json_path: String = "res://data/painted_bg/%s.json" % target_zone_id
+	if not FileAccess.file_exists(json_path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+	if not (parsed is Dictionary):
+		return
+	var cfg := parsed as Dictionary
+	if not bool(cfg.get("enabled", true)):
+		return
+	_prewarmed_zones[target_zone_id] = true
+	var bd_path: String = str(cfg.get("backdrop", ""))
+	var base_dir: String = (bd_path.get_base_dir() + "/") if (bd_path != "" and bd_path.get_base_dir() != "") else ("res://assets/painted_bg/" + target_zone_id + "/")
+	var req_paths: Array[String] = []
+	if bd_path != "":
+		req_paths.append(bd_path)
+	var ilut: String = str(cfg.get("interact_lut", ""))
+	if ilut != "":
+		req_paths.append(ilut if ilut.begins_with("res://") else (base_dir + ilut))
+	for ov_v: Variant in (cfg.get("overlays", []) as Array):
+		if ov_v is Dictionary:
+			var om: String = str((ov_v as Dictionary).get("mask", ""))
+			if om != "":
+				req_paths.append(om if om.begins_with("res://") else (base_dir + om))
+	for occ_v: Variant in (cfg.get("occluders", []) as Array):
+		if occ_v is Dictionary:
+			var occ := occ_v as Dictionary
+			var oc_cat: String = str(occ.get("category", "")).to_lower()
+			var oc_px: String = str(occ.get("proxy", "card"))
+			if oc_px != "card" and oc_cat != "tree" and oc_cat != "bamboo" and oc_cat != "painted_interactable":
+				continue
+			var pm: String = str(occ.get("mask", ""))
+			if pm != "":
+				req_paths.append(pm if pm.begins_with("res://") else (base_dir + pm))
+	for rp: String in req_paths:
+		if _tex_cache.has(rp) or _threaded_paths.has(rp):
+			continue
+		if rp.begins_with("res://") and ResourceLoader.exists(rp):
+			var err: Error = ResourceLoader.load_threaded_request(rp, "Texture2D", false)
+			if err == OK:
+				_threaded_paths[rp] = true
+
+
 func _resolve_tex(path_or_rel: String, base_dir: String, overrides: Dictionary, srgb_color: bool = true) -> Texture2D:
 	if path_or_rel == "":
 		return null
@@ -153,8 +203,20 @@ func _resolve_tex(path_or_rel: String, base_dir: String, overrides: Dictionary, 
 		full_p = base_dir + path_or_rel
 	if overrides.has(full_p) and overrides[full_p] is Texture2D:
 		return overrides[full_p] as Texture2D
+	if _tex_cache.has(full_p):
+		return _tex_cache[full_p] as Texture2D
 	if full_p.begins_with("res://") and ResourceLoader.exists(full_p):
-		return load(full_p) as Texture2D
+		var tex: Texture2D = null
+		if _threaded_paths.has(full_p):
+			var st_th: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(full_p)
+			if st_th == ResourceLoader.THREAD_LOAD_LOADED or st_th == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				tex = ResourceLoader.load_threaded_get(full_p) as Texture2D
+			_threaded_paths.erase(full_p)
+		if tex == null:
+			tex = load(full_p) as Texture2D
+		if tex != null:
+			_tex_cache[full_p] = tex
+		return tex
 	if FileAccess.file_exists(full_p):
 		var im: Image = Image.load_from_file(full_p)
 		if im != null and not im.is_empty():
@@ -420,6 +482,14 @@ func _build_local_light_probe(tex: Texture2D) -> void:
 		Vector2(1460.0, 855.0),
 		Vector2(1940.0, 680.0),
 	]
+	if zone_id == "qinglan_pass":
+		road_pts = [
+			Vector2(360.0, 960.0),
+			Vector2(660.0, 895.0),
+			Vector2(1180.0, 725.0),
+			Vector2(1760.0, 635.0),
+			Vector2(2060.0, 625.0),
+		]
 	var r_lumas: Array[float] = []
 	var rr: float = 0.0
 	var rg: float = 0.0
@@ -599,9 +669,13 @@ func _snapshot_mesh(mi: MeshInstance3D) -> void:
 	})
 
 
+func _is_live_3d_interactable_name(nm: String) -> bool:
+	return nm == "InteractProp3D_injured_beast" or nm == "InteractProp3D_herb_pass_1"
+
+
 func _is_static_interactable_or_disc_top_node(top_n3: Node3D) -> bool:
 	var nm: String = top_n3.name
-	if nm == "InteractProp3D_injured_beast":
+	if _is_live_3d_interactable_name(nm):
 		return false
 	if (
 		nm.begins_with("YaoluBronzeCauldron")
@@ -622,7 +696,7 @@ func _is_static_interactable_or_disc_top_node(top_n3: Node3D) -> bool:
 func register_static_interactable_node(root_n: Node3D) -> void:
 	if not is_loaded or root_n == null or not is_instance_valid(root_n):
 		return
-	if root_n.name == "InteractProp3D_injured_beast":
+	if _is_live_3d_interactable_name(root_n.name):
 		return
 	var stack: Array[Node] = [root_n]
 	while not stack.is_empty():
@@ -667,9 +741,10 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			var nnames: Array = occ.get("node_names", []) as Array
 			for nn_v: Variant in nnames:
 				mesh_proxy_by_node_name[str(nn_v)] = occ
-			if occ_cat_cfg == "wall" and oid.begins_with("yaolu_wall_"):
-				var w_suf: String = oid.trim_prefix("yaolu_wall_")
-				mesh_proxy_by_node_name["YaoluWall_" + w_suf] = occ
+			if occ_cat_cfg == "wall" and (oid.begins_with("yaolu_wall_") or oid.begins_with("qinglan_pass_wall_")):
+				var w_suf: String = oid.trim_prefix("yaolu_wall_") if oid.begins_with("yaolu_wall_") else oid.trim_prefix("qinglan_pass_wall_")
+				if oid.begins_with("yaolu_wall_"):
+					mesh_proxy_by_node_name["YaoluWall_" + w_suf] = occ
 				var w_idx: int = int(w_suf) if w_suf.is_valid_int() else -1
 				if w_idx >= 0 and w_idx < wall_nodes_ordered.size():
 					mesh_proxy_by_node_name[wall_nodes_ordered[w_idx].name] = occ
@@ -691,7 +766,7 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		if not (top_ch is Node3D) or top_ch == self:
 			continue
 		var top_n3 := top_ch as Node3D
-		if top_n3.name == "InteractProp3D_injured_beast":
+		if _is_live_3d_interactable_name(top_n3.name):
 			continue
 
 		var top_nm: String = top_n3.name
@@ -712,6 +787,8 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		if is_mesh_proxy:
 			if top_nm == "YaoluMainHall3D":
 				min_wy = 0.58
+			elif top_nm == "RuinedMountainTemple3D":
+				min_wy = 0.92
 			elif (
 				top_nm.begins_with("FolkHouse_")
 				or top_nm == "WaysideEarthShrine3D"
@@ -839,7 +916,13 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			continue
 		poly_pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 
-		var mask_bounds: Vector4 = _compute_mask_pixel_bounds(mask_tex, int(occ2.get("mask_top_py", -1)))
+		var mask_bounds: Vector4
+		var pre_mb: Variant = occ2.get("mask_bounds_px", null)
+		if pre_mb is Array and (pre_mb as Array).size() >= 4:
+			var mba := pre_mb as Array
+			mask_bounds = Vector4(float(mba[0]), float(mba[1]), float(mba[2]), float(mba[3]))
+		else:
+			mask_bounds = _compute_mask_pixel_bounds(mask_tex, int(occ2.get("mask_top_py", -1)))
 		var min_x: float = maxf(0.0, mask_bounds.x - 3.0)
 		var max_x: float = minf(_size_px.x, mask_bounds.z + 3.0)
 		var top_py: float = maxf(0.0, mask_bounds.y - 4.0)
@@ -859,7 +942,15 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 		elif cat2 == "pavilion" or id_low.contains("pavilion"):
 			card_kind = "overhang"
 		var smooth_gable: bool = (cat2 == "building")
-		var seg_bots: PackedFloat32Array = _compute_mask_segment_bottoms(mask_tex, min_x, max_x, 24, smooth_gable)
+		var seg_bots := PackedFloat32Array()
+		var pre_sb: Variant = occ2.get("mask_seg_bots_24", null)
+		if pre_sb is Array and (pre_sb as Array).size() == 25:
+			var sba := pre_sb as Array
+			seg_bots.resize(25)
+			for sbi: int in range(25):
+				seg_bots[sbi] = float(sba[sbi])
+		else:
+			seg_bots = _compute_mask_segment_bottoms(mask_tex, min_x, max_x, 24, smooth_gable, int(mask_bounds.w))
 
 		var card_mesh: ArrayMesh = _build_vertical_card_mesh(min_x, max_x, top_py, poly_pts, seg_bots, card_kind)
 		var card_mi := MeshInstance3D.new()
@@ -912,22 +1003,48 @@ func _spawn_sil_black_clone(
 	_register_sil_node_for_occ(occ_id, clone)
 
 
+static var _mask_bounds_cache: Dictionary = {}
+static var _mask_segbots_cache: Dictionary = {}
+
+
+static func _image_bytes_per_pixel(fmt: Image.Format) -> int:
+	if fmt == Image.FORMAT_L8 or fmt == Image.FORMAT_R8:
+		return 1
+	if fmt == Image.FORMAT_LA8 or fmt == Image.FORMAT_RG8:
+		return 2
+	if fmt == Image.FORMAT_RGB8:
+		return 3
+	if fmt == Image.FORMAT_RGBA8:
+		return 4
+	return 0
+
+
 func _compute_mask_pixel_bounds(mask_tex: Texture2D, fallback_top_py: int) -> Vector4:
+	var ckey: String = (mask_tex.resource_path + "|" + str(fallback_top_py)) if mask_tex.resource_path != "" else ""
+	if ckey != "" and _mask_bounds_cache.has(ckey):
+		return _mask_bounds_cache[ckey] as Vector4
 	var im: Image = mask_tex.get_image()
 	if im == null or im.is_empty():
 		return Vector4(0.0, maxf(0.0, float(fallback_top_py)), _size_px.x, _size_px.y)
 	if im.is_compressed():
 		im.decompress()
+	var bpp: int = _image_bytes_per_pixel(im.get_format())
+	if bpp == 0:
+		im.convert(Image.FORMAT_L8)
+		bpp = 1
 	var w: int = im.get_width()
 	var h: int = im.get_height()
+	var raw: PackedByteArray = im.get_data()
+	var row_stride: int = w * bpp
 	var min_x: int = w
-	var max_x: int = 0
+	var max_x: int = -1
 	var min_y: int = h
-	var max_y: int = 0
-	# Stride 2 scan for fast millisecond load
-	for y: int in range(0, h, 2):
-		for x: int in range(0, w, 2):
-			if im.get_pixel(x, y).r > 0.35:
+	var max_y: int = -1
+	# Coarse stride-8 byte scan (16x fewer reads than stride-2, zero Color allocations)
+	for y: int in range(0, h, 8):
+		var ro: int = y * row_stride
+		for x: int in range(0, w, 8):
+			if int(raw[ro + x * bpp]) > 90:
 				if x < min_x:
 					min_x = x
 				if x > max_x:
@@ -937,9 +1054,48 @@ func _compute_mask_pixel_bounds(mask_tex: Texture2D, fallback_top_py: int) -> Ve
 				if y > max_y:
 					max_y = y
 	if max_x < min_x:
-		return Vector4(0.0, maxf(0.0, float(fallback_top_py)), 0.0, 0.0)
+		var empty_res := Vector4(0.0, maxf(0.0, float(fallback_top_py)), 0.0, 0.0)
+		if ckey != "":
+			_mask_bounds_cache[ckey] = empty_res
+		return empty_res
+	# Refine exact ±8px border bands at stride-2 so bounds match full stride-2 scan
+	var rx0: int = maxi(0, min_x - 8)
+	var rx1: int = mini(w - 1, max_x + 8)
+	var ry0: int = maxi(0, min_y - 8)
+	var ry1: int = mini(h - 1, max_y + 8)
+	for y_t: int in range(ry0, mini(ry1 + 1, min_y + 2), 2):
+		var ro_t: int = y_t * row_stride
+		for x_t: int in range(rx0, rx1 + 1, 2):
+			if int(raw[ro_t + x_t * bpp]) > 90:
+				if y_t < min_y:
+					min_y = y_t
+				if x_t < min_x:
+					min_x = x_t
+				if x_t > max_x:
+					max_x = x_t
+				break
+	for y_b: int in range(ry1, maxi(ry0 - 1, max_y - 2), -2):
+		var ro_b: int = y_b * row_stride
+		for x_b: int in range(rx0, rx1 + 1, 2):
+			if int(raw[ro_b + x_b * bpp]) > 90:
+				if y_b > max_y:
+					max_y = y_b
+				break
+	for y_s: int in range(ry0, ry1 + 1, 2):
+		var ro_s: int = y_s * row_stride
+		for x_l: int in range(rx0, mini(rx1 + 1, min_x), 2):
+			if int(raw[ro_s + x_l * bpp]) > 90:
+				min_x = x_l
+				break
+		for x_r: int in range(rx1, maxi(rx0 - 1, max_x), -2):
+			if int(raw[ro_s + x_r * bpp]) > 90:
+				max_x = x_r
+				break
 	var top_py: float = float(fallback_top_py) if fallback_top_py >= 0 else float(min_y)
-	return Vector4(float(min_x), minf(top_py, float(min_y)), float(max_x + 2), float(max_y + 2))
+	var res := Vector4(float(min_x), minf(top_py, float(min_y)), float(max_x + 2), float(max_y + 2))
+	if ckey != "":
+		_mask_bounds_cache[ckey] = res
+	return res
 
 
 func _compute_mask_segment_bottoms(
@@ -947,8 +1103,14 @@ func _compute_mask_segment_bottoms(
 	min_x: float,
 	max_x: float,
 	segs: int,
-	smooth_gable_eaves: bool = false
+	smooth_gable_eaves: bool = false,
+	y_start_hint: int = -1
 ) -> PackedFloat32Array:
+	var ckey: String = ""
+	if mask_tex.resource_path != "":
+		ckey = "%s|%d|%d|%d|%d" % [mask_tex.resource_path, int(min_x), int(max_x), segs, 1 if smooth_gable_eaves else 0]
+		if _mask_segbots_cache.has(ckey):
+			return (_mask_segbots_cache[ckey] as PackedFloat32Array).duplicate()
 	var out := PackedFloat32Array()
 	out.resize(segs + 1)
 	out.fill(-1.0)
@@ -957,16 +1119,24 @@ func _compute_mask_segment_bottoms(
 		return out
 	if im.is_compressed():
 		im.decompress()
+	var bpp: int = _image_bytes_per_pixel(im.get_format())
+	if bpp == 0:
+		im.convert(Image.FORMAT_L8)
+		bpp = 1
 	var w: int = im.get_width()
 	var h: int = im.get_height()
+	var raw: PackedByteArray = im.get_data()
+	var row_stride: int = w * bpp
+	var y_hi: int = mini(h - 1, y_start_hint + 6) if y_start_hint > 0 else (h - 1)
 	for i: int in range(segs + 1):
 		var cx: float = lerpf(min_x, max_x, float(i) / float(segs))
 		var x0: int = clampi(int(floor(cx - 7.0)), 0, w - 1)
 		var x1: int = clampi(int(ceil(cx + 7.0)), 0, w - 1)
 		var bot_y: int = -1
 		for x: int in range(x0, x1 + 1, 2):
-			for y: int in range(h - 1, 0, -2):
-				if im.get_pixel(x, y).r > 0.48:
+			var xb: int = x * bpp
+			for y: int in range(y_hi, 0, -2):
+				if int(raw[y * row_stride + xb]) > 122:
 					if y > bot_y:
 						bot_y = y
 					break
@@ -995,6 +1165,8 @@ func _compute_mask_segment_bottoms(
 		for ir: int in range(mid_i + 1, segs + 1):
 			if out[ir - 1] - out[ir] > 36.0:
 				out[ir] = out[ir - 1]
+	if ckey != "":
+		_mask_segbots_cache[ckey] = out.duplicate()
 	return out
 
 

@@ -1,0 +1,120 @@
+{
+  "zone_id": "qinglan_pass",
+  "painted_path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/qinglan_pass/gen/composition_04.png",
+  "overall_pass": true,
+  "failures": [],
+  "summary": {
+    "key_occluder_mean_edge_dist_px": 0.86,
+    "key_occluder_p98_edge_dist_px": 7.39,
+    "walkable_boundary_dev_px": 0.85,
+    "collision_2d_wall_vs_wb_px": 0.0,
+    "collision_2d_wall_max_vs_wb_px": 0.0,
+    "yaolu_gate_open_ok": true,
+    "passability_ok": true,
+    "yaolu_gate_luma": 81.6,
+    "yaolu_street_luma": 110.2,
+    "yaolu_gate_red_excess": 0.0
+  },
+  "per_object": [
+    {
+      "object_id": "pass_plank_bridge_west",
+      "category": "bridge",
+      "contour_px": 7704,
+      "mean_edge_dist_px": 0.67,
+      "p98_edge_dist_px": 4.2,
+      "max_edge_dist_px": 13.98,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "pass_plank_bridge_east",
+      "category": "bridge",
+      "contour_px": 5772,
+      "mean_edge_dist_px": 0.43,
+      "p98_edge_dist_px": 2.2,
+      "max_edge_dist_px": 4.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "pass_beast_camphor_tree",
+      "category": "tree",
+      "contour_px": 22954,
+      "mean_edge_dist_px": 0.38,
+      "p98_edge_dist_px": 3.6,
+      "max_edge_dist_px": 12.59,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "pass_lo_s_cliff_rock_1",
+      "category": "rockery",
+      "contour_px": 3139,
+      "mean_edge_dist_px": 0.45,
+      "p98_edge_dist_px": 4.0,
+      "max_edge_dist_px": 8.4,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "pass_lo_s_cliff_rock_2",
+      "category": "rockery",
+      "contour_px": 4780,
+      "mean_edge_dist_px": 0.93,
+      "p98_edge_dist_px": 6.59,
+      "max_edge_dist_px": 12.19,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "pass_chasm_cliff_1",
+      "category": "rockery",
+      "contour_px": 1682,
+      "mean_edge_dist_px": 0.23,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 2.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "pass_chasm_cliff_2",
+      "category": "rockery",
+      "contour_px": 3904,
+      "mean_edge_dist_px": 0.97,
+      "p98_edge_dist_px": 7.98,
+      "max_edge_dist_px": 10.98,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "pass_vista_sword_peak",
+      "category": "rockery",
+      "contour_px": 6129,
+      "mean_edge_dist_px": 4.09,
+      "p98_edge_dist_px": 27.98,
+      "max_edge_dist_px": 41.77,
+      "pass_mean_le_4px": false,
+      "pass_p98_le_12px": false
+    },
+    {
+      "object_id": "ruined_mountain_temple",
+      "category": "building",
+      "contour_px": 14007,
+      "mean_edge_dist_px": 0.68,
+      "p98_edge_dist_px": 4.0,
+      "max_edge_dist_px": 7.99,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "qinglan_pass_wall_0",
+      "category": "wall",
+      "contour_px": 1214,
+      "mean_edge_dist_px": 0.21,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 2.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+{
+  "ab14_readability_gate": {
+    "actors": {
+      "gu_changqing": {
+        "ground_luma_255": 110.3,
+        "local_light_mult": [
+          0.999,
+          0.988,
+          1.018
+        ],
+        "pass": true,
+        "torso_luma_255": 69.1,
+        "torso_to_ground_ratio": 0.626
+      },
+      "pei_zhao": {
+        "ground_luma_255": 90.2,
+        "local_light_mult": [
+          1.21,
+          1.171,
+          1.214
+        ],
+        "pass": true,
+        "torso_luma_255": 73.9,
+        "torso_to_ground_ratio": 0.819
+      },
+      "shen_qinghe": {
+        "ground_luma_255": 114.3,
+        "local_light_mult": [
+          0.986,
+          0.978,
+          1.029
+        ],
+        "pass": true,
+        "torso_luma_255": 76.7,
+        "torso_to_ground_ratio": 0.671
+      }
+    },
+    "pass": true
+  },
+  "all_gates_pass": true,
+  "failures": [],
+  "grounding_and_idle_gate": {
+    "idle_240f_max_drift_mm": 0,
+    "idle_240f_pass": true,
+    "pass": true,
+    "samples": [
+      {
+        "actor_y_m": 0,
+        "err_m": 0,
+        "ground_y_m": 0,
+        "pass": true,
+        "pos_px": [
+          520,
+          920
+        ],
+        "spot": "west_trail"
+      },
+      {
+        "actor_y_m": -0.0086,
+        "err_m": 0,
+        "ground_y_m": -0.0086,
+        "pass": true,
+        "pos_px": [
+          880,
+          480
+        ],
+        "spot": "north_brook_glade"
+      },
+      {
+        "actor_y_m": 0.2575,
+        "err_m": 0,
+        "ground_y_m": 0.2575,
+        "pass": true,
+        "pos_px": [
+          992,
+          790
+        ],
+        "spot": "west_plank_bridge"
+      },
+      {
+        "actor_y_m": 0.2575,
+        "err_m": 0,
+        "ground_y_m": 0.2575,
+        "pass": true,
+        "pos_px": [
+          1402,
+          652
+        ],
+        "spot": "east_plank_bridge"
+      },
+      {
+        "actor_y_m": 0,
+        "err_m": 0,
+        "ground_y_m": 0,
+        "pass": true,
+        "pos_px": [
+          1820,
+          620
+        ],
+        "spot": "temple_courtyard"
+      }
+    ]
+  },
+  "live_interactables_and_f9_gate": {
+    "f9_toggle_symmetric": true,
+    "herb_pass_1_live_3d_visible": true,
+    "injured_beast_live_3d_visible": true,
+    "pass": true,
+    "stele_3d_hidden_in_painted": true
+  },
+  "occlusion_h1_g2_gate": {
+    "checkpoints": [
+      {
+        "expect_occ": false,
+        "full_px": 771,
+        "id": "01_west_bridge_deck",
+        "occ_px": 0,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          925,
+          812
+        ],
+        "vis_px": 771,
+        "visible_ratio": 1
+      },
+      {
+        "expect_occ": false,
+        "full_px": 780,
+        "id": "02_east_bridge_deck",
+        "occ_px": 0,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1402,
+          652
+        ],
+        "vis_px": 780,
+        "visible_ratio": 1
+      },
+      {
+        "expect_occ": true,
+        "full_px": 1316,
+        "id": "03_behind_camphor_h1",
+        "occ_px": 626,
+        "pass": true,
+        "pinhole_px": 1,
+        "pos_px": [
+          520,
+          385
+        ],
+        "vis_px": 690,
+        "visible_ratio": 0.524
+      },
+      {
+        "expect_occ": true,
+        "full_px": 785,
+        "id": "04_behind_bamboo_h1",
+        "occ_px": 681,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          885,
+          575
+        ],
+        "vis_px": 104,
+        "visible_ratio": 0.132
+      },
+      {
+        "expect_occ": true,
+        "full_px": 775,
+        "id": "05_behind_los_rock_1",
+        "occ_px": 775,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          690,
+          682
+        ],
+        "vis_px": 0,
+        "visible_ratio": 0
+      },
+      {
+        "expect_occ": false,
+        "full_px": 774,
+        "id": "06_temple_steps_g2",
+        "occ_px": 0,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1890,
+          582
+        ],
+        "vis_px": 774,
+        "visible_ratio": 1
+      },
+      {
+        "expect_occ": true,
+        "full_px": 779,
+        "id": "07_behind_lotus_stele",
+        "occ_px": 548,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1695,
+          588
+        ],
+        "vis_px": 231,
+        "visible_ratio": 0.297
+      },
+      {
+        "expect_occ": false,
+        "full_px": 779,
+        "id": "08_front_lotus_stele",
+        "occ_px": 0,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1695,
+          628
+        ],
+        "vis_px": 779,
+        "visible_ratio": 1
+      }
+    ],
+    "pass": true
+  },
+  "performance_frame_time_gate": {
+    "delta_pct": -33.52,
+    "legacy_ms": 3369.07,
+    "painted_ms": 2239.82,
+    "pass": true
+  },
+  "projection_math_gate": {
+    "cameras": [
+      {
+        "cam_pos": [
+          960,
+          700
+        ],
+        "camera_id": "cam1_west_trail",
+        "edge_samples": 12412,
+        "max_abs_err_255": 95,
+        "mean_abs_err_255": 0.784,
+        "mean_edge_shift_px": 0.06
+      },
+      {
+        "cam_pos": [
+          1260,
+          760
+        ],
+        "camera_id": "cam2_bridges_chasm",
+        "edge_samples": 12142,
+        "max_abs_err_255": 94,
+        "mean_abs_err_255": 0.803,
+        "mean_edge_shift_px": 0.051
+      },
+      {
+        "cam_pos": [
+          1440,
+          700
+        ],
+        "camera_id": "cam3_temple_chasm",
+        "edge_samples": 11280,
+        "max_abs_err_255": 86,
+        "mean_abs_err_255": 0.752,
+        "mean_edge_shift_px": 0.072
+      }
+    ],
+    "pass": true,
+    "worst_edge_shift_px": 0.072,
+    "worst_mean_err_255": 0.803
+  },
+  "zone_id": "qinglan_pass",
+  "build_sha": "7ed937c",
+  "generated_at_utc": "2026-12-08T15:38:24Z"
+}

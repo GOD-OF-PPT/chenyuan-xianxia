@@ -470,6 +470,10 @@ func load_zone(zone_id: String, spawn_tag: String = "", use_saved_pos_if_empty: 
 			_stage_3d.set_shortcut_gate_open_3d(bool(CampaignState.world_flags.get("shortcut_gate_opened", false)))
 		_sync_all_world_actors_into_3d(0.0)
 		_stage_3d.sync_camera_2d(spawn_pos, _camera.zoom)
+		if zone_id == "tingyu_town":
+			PaintedBackdrop3D.prewarm_zone_async("qinglan_pass")
+		elif zone_id == "qinglan_pass":
+			PaintedBackdrop3D.prewarm_zone_async("cangmu_cave")
 	_bind_all_actor_footsteps()
 	_rebuild_foreground_bamboo_leaves(zone_id != "cangmu_cave")
 	_sync_foreground_bamboo_positions(0.0)

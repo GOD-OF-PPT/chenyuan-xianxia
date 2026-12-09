@@ -1,0 +1,59 @@
+{
+  "zone_id": "qinglan_pass",
+  "tiles": [
+    {
+      "tile_id": "tile_r0_c0",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/qinglan_pass/gen/tiles/tile_r0_c0_v02.png",
+      "x": 0,
+      "y": 0,
+      "w": 960,
+      "h": 840,
+      "priority": 1.0
+    },
+    {
+      "tile_id": "tile_r0_c1",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/qinglan_pass/gen/tiles/tile_r0_c1_v01.png",
+      "x": 720,
+      "y": 0,
+      "w": 960,
+      "h": 840,
+      "priority": 1.0
+    },
+    {
+      "tile_id": "tile_r0_c2",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/qinglan_pass/gen/tiles/tile_r0_c2_v02.png",
+      "x": 1440,
+      "y": 0,
+      "w": 960,
+      "h": 840,
+      "priority": 1.15
+    },
+    {
+      "tile_id": "tile_r1_c0",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/qinglan_pass/gen/tiles/tile_r1_c0_v01.png",
+      "x": 0,
+      "y": 560,
+      "w": 960,
+      "h": 840,
+      "priority": 1.0
+    },
+    {
+      "tile_id": "tile_r1_c1",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/qinglan_pass/gen/tiles/tile_r1_c1_v01.png",
+      "x": 720,
+      "y": 560,
+      "w": 960,
+      "h": 840,
+      "priority": 1.05
+    },
+    {
+      "tile_id": "tile_r1_c2",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/qinglan_pass/gen/tiles/tile_r1_c2_v01.png",
+      "x": 1440,
+      "y": 560,
+      "w": 960,
+      "h": 840,
+      "priority": 1.0
+    }
+  ]
+}

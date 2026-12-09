@@ -1,0 +1,35 @@
+{
+  "header_note": "青岚山道 R2 六分块 1:1 细化定稿待审（基于 R1 拍板底稿 composition_07 + 锁定 sun_dir=[0.4557, -0.7547, 0.4719]；含北侧浅溪踏石、破庙前庭青莲古碑 (1655,605) 与隔渊孤峰古修秘匣 (1776,1088)）",
+  "candidates": [
+    {
+      "id": "backdrop_graded_r2",
+      "code": "R2 定稿 (LUT)",
+      "title": "青岚山道 6 分块 1:1 细化 + 宋明矿物 LUT (sat=0.88)",
+      "path": "assets_src/painted_bg/qinglan_pass/final_src/backdrop_graded_r2.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/final_src/backdrop_graded_r2_overlay.png",
+      "metrics": "边缘均值 1.14px (≤4) | P98 9.00px (≤12) | 路界偏差 1.55px (≤6) | 2D碰撞 0.00px | 双栈桥通行: 是 | 自动检查: PASS",
+      "facts": "原生 2400×1400（6 张 960×840 重叠分块 4:3 零拉伸直出 + 破庙引灵古碑局部补画 + 6 级拉普拉斯无缝拼接 + 宋明矿物 LUT）。西山道均明度 118.1/255，破庙前坪 109.5/255。",
+      "issues": "已完成 4 处 1:1 局部核验并消除深渊云雾水平色带；待审核人签收后进入 R3 遮罩提取与游戏内实机合成。"
+    },
+    {
+      "id": "backdrop_master",
+      "code": "R2 母版 (未调色)",
+      "title": "青岚山道 6 分块无缝拼接未调色母版 (backdrop_master.png)",
+      "path": "assets_src/painted_bg/qinglan_pass/final_src/backdrop_master.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/final_src/backdrop_graded_r2_overlay.png",
+      "metrics": "原生 2400×1400 未经宋明 LUT 饱和压低前母版（供色温/饱和度对照）",
+      "facts": "保留全部 6 分块与青莲古碑补画的原始笔触与饱和度，可与 R2 LUT 定稿直接对比矿物克制效果。",
+      "issues": "对照用未调色母版，正式入库拟采用 R2 定稿 (LUT)。"
+    },
+    {
+      "id": "r1_composition_07",
+      "code": "R1 底稿对照",
+      "title": "R1 已拍板整区构图底稿 (composition_07)",
+      "path": "assets_src/painted_bg/qinglan_pass/gen/composition_07.png",
+      "overlay_path": "assets_src/painted_bg/qinglan_pass/gen/alignment/composition_07_overlay.png",
+      "metrics": "边缘均值 1.12px | P98 8.39px | 路界偏差 1.70px | 双栈桥通行: 是",
+      "facts": "R1 单张整区构图底稿，用于与 R2 1:1 六分块细化版直观对比瓦片/椽木/栈桥/踏石/古碑/石匣清晰度提升。",
+      "issues": "R1 基准对照稿（尚未含 1:1 分块锐度、浅溪踏石、青莲古碑与孤峰石匣）。"
+    }
+  ]
+}
