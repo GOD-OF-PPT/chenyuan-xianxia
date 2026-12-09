@@ -1,0 +1,35 @@
+{
+  "header_note": "苍木灵枢古窟（cangmu_cave）R2 六分块 1:1 细化定稿待审（基于 R1 签收底稿 composition_04 + sun_dir=[0.4557,-0.7547,0.4719]；含中枢 (1290,725) 与祭坛门前 (1650,505) 两座不透明青莲引灵古碑入画、宋明矿物 LUT sat=0.88）",
+  "candidates": [
+    {
+      "id": "backdrop_graded_r2",
+      "code": "R2 定稿 (LUT)",
+      "title": "苍木灵枢古窟 6 分块 1:1 细化 + 双古碑 + 宋明矿物 LUT (sat=0.88)",
+      "path": "assets_src/painted_bg/cangmu_cave/final_src/backdrop_graded_r2.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/final_src/backdrop_graded_r2_overlay.png",
+      "metrics": "边缘均值 0.38px (≤4) | P98 2.00px (≤12) | 路界偏差 0.44px (≤6) | 均亮度 0.302 | 霓虹 0.0000% | 5.27MB | 自动检查: PASS",
+      "facts": "原生 2400×1400（6 张 960×840 重叠分块 4:3 零拉伸直出 + 中枢/祭坛门前两座不透明青苔篆刻青莲古碑局部入画 + 6 级拉普拉斯无缝融合 + 宋明矿物 LUT warmth=1.0, sat=0.88）。西入口均亮度 120.1/255，八卦祭坛 115.1/255，全图零接缝、零假洞门、零霓虹像素。",
+      "issues": "已完成 4 处 1:1 局部核验（八卦祭坛+门前石碑、双石阶+中枢石碑、南窟碧潭、西入口双兽首青铜火盆）；待审核人签收 R2 后启动 R3 遮罩提取与游戏内 3D 角色合流。"
+    },
+    {
+      "id": "backdrop_master",
+      "code": "R2 母版 (未调色)",
+      "title": "苍木灵枢古窟 6 分块无缝拼接未调色母版 (backdrop_master.png)",
+      "path": "assets_src/painted_bg/cangmu_cave/final_src/backdrop_master.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/final_src/backdrop_graded_r2_overlay.png",
+      "metrics": "原生 2400×1400 未经宋明 LUT 饱和收敛前母版（供色温/饱和度对照）",
+      "facts": "保留全部 6 分块与两座古碑补画原始笔触与饱和度，可与 R2 LUT 定稿直接对比宋明矿物克制效果。",
+      "issues": "对照用未调色母版，正式入库拟采用 R2 定稿 (LUT)。"
+    },
+    {
+      "id": "r1_composition_04",
+      "code": "R1 底稿对照",
+      "title": "R1 已拍板整区构图底稿 (composition_04)",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_04.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_04_overlay.png",
+      "metrics": "边缘均值 0.32px | P98 2.00px | 路界偏差 0.39px | 均亮度 0.286",
+      "facts": "R1 单张整区构图底稿，用于与 R2 六分块 1:1 细化版直观对比八卦残柱浮雕、青铜兽首火盆、石阶栏杆、南窟碧潭及双引灵古碑清晰度提升。",
+      "issues": "R1 基准对照稿（尚未含 1:1 分块锐度与两座不透明引灵古碑）。"
+    }
+  ]
+}

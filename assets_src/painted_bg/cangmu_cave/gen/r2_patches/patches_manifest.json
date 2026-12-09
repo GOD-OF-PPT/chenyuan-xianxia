@@ -1,0 +1,20 @@
+{
+  "patches": [
+    {
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/cangmu_cave/gen/r2_patches/stele_cave_mid_v01.png",
+      "x": 1090,
+      "y": 525,
+      "w": 400,
+      "h": 400,
+      "feather_px": 48
+    },
+    {
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/cangmu_cave/gen/r2_patches/stele_wolf_altar_v01.png",
+      "x": 1450,
+      "y": 305,
+      "w": 400,
+      "h": 400,
+      "feather_px": 48
+    }
+  ]
+}

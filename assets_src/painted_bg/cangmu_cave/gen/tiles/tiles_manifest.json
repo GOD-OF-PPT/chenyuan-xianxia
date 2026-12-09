@@ -1,0 +1,52 @@
+{
+  "tiles": [
+    {
+      "tile_id": "tile_r0_c0",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/cangmu_cave/gen/tiles/tile_r0_c0.png",
+      "x": 0,
+      "y": 0,
+      "w": 960,
+      "h": 840
+    },
+    {
+      "tile_id": "tile_r0_c1",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/cangmu_cave/gen/tiles/tile_r0_c1.png",
+      "x": 720,
+      "y": 0,
+      "w": 960,
+      "h": 840
+    },
+    {
+      "tile_id": "tile_r0_c2",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/cangmu_cave/gen/tiles/tile_r0_c2.png",
+      "x": 1440,
+      "y": 0,
+      "w": 960,
+      "h": 840
+    },
+    {
+      "tile_id": "tile_r1_c0",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/cangmu_cave/gen/tiles/tile_r1_c0.png",
+      "x": 0,
+      "y": 560,
+      "w": 960,
+      "h": 840
+    },
+    {
+      "tile_id": "tile_r1_c1",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/cangmu_cave/gen/tiles/tile_r1_c1.png",
+      "x": 720,
+      "y": 560,
+      "w": 960,
+      "h": 840
+    },
+    {
+      "tile_id": "tile_r1_c2",
+      "path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/cangmu_cave/gen/tiles/tile_r1_c2.png",
+      "x": 1440,
+      "y": 560,
+      "w": 960,
+      "h": 840
+    }
+  ]
+}
