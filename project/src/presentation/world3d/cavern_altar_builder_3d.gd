@@ -203,7 +203,7 @@ static func spawn_carved_cavern_staircase(
 	return root
 
 
-static func spawn_bronze_beast_brazier(parent: Node3D, pos_3d: Vector3) -> MeshInstance3D:
+static func spawn_bronze_beast_brazier(parent: Node3D, pos_3d: Vector3, node_name: String = "") -> MeshInstance3D:
 	if DisplayServer.get_name() == "headless":
 		return null
 	var bmesh: ArrayMesh = null
@@ -240,6 +240,8 @@ static func spawn_bronze_beast_brazier(parent: Node3D, pos_3d: Vector3) -> MeshI
 		_cave_mesh_cache["beast_brazier"] = bmesh
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
+	if node_name != "":
+		mi.name = node_name
 	mi.position = pos_3d
 	mi.mesh = bmesh
 	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()

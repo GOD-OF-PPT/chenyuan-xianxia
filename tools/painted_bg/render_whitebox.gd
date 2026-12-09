@@ -182,7 +182,7 @@ func _run() -> void:
 		bounce_l.light_energy = 0.12
 
 	var foliage_params_cache: Dictionary = _collect_foliage_params(zone_env_root)
-	_apply_color_whitebox_materials(zone_env_root, foliage_params_cache)
+	_apply_color_whitebox_materials(zone_env_root, foliage_params_cache, zone_id)
 
 	await _wait_draw(8)
 	var color_img: Image = sub_vp.get_texture().get_image()
@@ -315,9 +315,26 @@ func _get_primary_material(mi: MeshInstance3D) -> Material:
 	return null
 
 
-func _apply_color_whitebox_materials(zone_env_root: Node3D, fcache: Dictionary) -> void:
+func _apply_color_whitebox_materials(zone_env_root: Node3D, fcache: Dictionary, zone_id: String = "tingyu_town") -> void:
+	var is_cave: bool = (zone_id == "cangmu_cave")
 	var terrain_sh := Shader.new()
-	terrain_sh.code = """
+	if is_cave:
+		terrain_sh.code = """
+shader_type spatial;
+render_mode cull_back, depth_draw_opaque;
+void fragment() {
+	float road_w = clamp(COLOR.r, 0.0, 1.0);
+	vec3 wall_rock_col = vec3(0.24, 0.28, 0.27);
+	vec3 cave_floor_col = vec3(0.55, 0.57, 0.50);
+	vec3 c = mix(wall_rock_col, cave_floor_col, road_w);
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+	METALLIC = 0.0;
+	SPECULAR = 0.0;
+}
+"""
+	else:
+		terrain_sh.code = """
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 void fragment() {
@@ -447,7 +464,7 @@ void fragment() {
 				elif top_nm.contains("Waterfall"):
 					var is_water_curtain: bool = (top_ch.get_child_count() >= 2 and mi == top_ch.get_child(1))
 					mi.material_override = waterfall_mat_wb if is_water_curtain else vcol_mat
-				elif top_nm.contains("Water"):
+				elif top_nm.contains("Water") or top_nm.contains("Pool"):
 					mi.material_override = water_mat
 				elif top_nm.begins_with("YaoluMainHall") or top_nm.begins_with("RuinedMountainTemple"):
 					mi.material_override = hall_mat
@@ -477,9 +494,19 @@ func _classify_top_node(top_nm: String, wall_counter: int, zone_id: String = "ti
 		return {"object_id": "terrain_ground", "category": "ground", "proxy": "ground", "is_occluder": false}
 	elif top_nm.contains("Waterfall"):
 		return {"object_id": "ravine_waterfall", "category": "waterfall", "proxy": "mesh", "is_occluder": false}
-	elif top_nm.contains("Water"):
+	elif top_nm.contains("Water") or top_nm.contains("Pool"):
 		var water_oid: String = "canal_water" if zone_id == "tingyu_town" else oid.replace("_3d", "")
 		return {"object_id": water_oid, "category": "water", "proxy": "ground", "is_occluder": false}
+	elif top_nm.contains("Stairs"):
+		return {"object_id": oid, "category": "stairs", "proxy": "ground", "is_occluder": false}
+	elif top_nm.begins_with("WolfKingStoneAltar"):
+		return {"object_id": "wolf_king_stone_altar", "category": "building", "proxy": "mesh", "is_occluder": true}
+	elif top_nm.begins_with("CaveGnarledRoot"):
+		return {"object_id": oid, "category": "tree", "proxy": "mesh", "is_occluder": true}
+	elif top_nm.begins_with("CaveStalagmite"):
+		return {"object_id": oid, "category": "rockery", "proxy": "mesh", "is_occluder": true}
+	elif top_nm.begins_with("CaveBronzeBrazier"):
+		return {"object_id": oid, "category": "prop", "proxy": "mesh", "is_occluder": true}
 	elif top_nm.contains("Embankment") or top_nm.contains("Canal"):
 		if top_nm.contains("Willow"):
 			return {"object_id": "canal_willow_tree", "category": "tree", "proxy": "card", "is_occluder": true}

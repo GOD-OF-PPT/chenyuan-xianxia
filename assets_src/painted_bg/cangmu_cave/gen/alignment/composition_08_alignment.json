@@ -1,0 +1,190 @@
+{
+  "zone_id": "cangmu_cave",
+  "painted_path": "/home/antigravity/GOD-OF-PPT/chenyuan-xianxia/assets_src/painted_bg/cangmu_cave/gen/composition_08.png",
+  "overall_pass": true,
+  "failures": [],
+  "summary": {
+    "key_occluder_mean_edge_dist_px": 0.47,
+    "key_occluder_p98_edge_dist_px": 4.0,
+    "walkable_boundary_dev_px": 0.56,
+    "collision_2d_wall_vs_wb_px": 0.0,
+    "collision_2d_wall_max_vs_wb_px": 0.0,
+    "yaolu_gate_open_ok": true,
+    "passability_ok": true,
+    "yaolu_gate_luma": 121.7,
+    "yaolu_street_luma": 116.6,
+    "yaolu_gate_red_excess": 0.0
+  },
+  "per_object": [
+    {
+      "object_id": "cave_gnarled_root_0",
+      "category": "tree",
+      "contour_px": 5801,
+      "mean_edge_dist_px": 0.29,
+      "p98_edge_dist_px": 1.4,
+      "max_edge_dist_px": 3.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_gnarled_root_1",
+      "category": "tree",
+      "contour_px": 6065,
+      "mean_edge_dist_px": 0.55,
+      "p98_edge_dist_px": 4.2,
+      "max_edge_dist_px": 12.38,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_gnarled_root_2",
+      "category": "tree",
+      "contour_px": 5478,
+      "mean_edge_dist_px": 0.53,
+      "p98_edge_dist_px": 4.0,
+      "max_edge_dist_px": 7.59,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_gnarled_root_3",
+      "category": "tree",
+      "contour_px": 5721,
+      "mean_edge_dist_px": 0.31,
+      "p98_edge_dist_px": 2.0,
+      "max_edge_dist_px": 4.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_gnarled_root_4",
+      "category": "tree",
+      "contour_px": 5984,
+      "mean_edge_dist_px": 0.15,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 2.8,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "wolf_king_stone_altar",
+      "category": "building",
+      "contour_px": 10557,
+      "mean_edge_dist_px": 0.21,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 5.6,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_bronze_brazier_0",
+      "category": "prop",
+      "contour_px": 893,
+      "mean_edge_dist_px": 0.38,
+      "p98_edge_dist_px": 2.0,
+      "max_edge_dist_px": 4.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_bronze_brazier_1",
+      "category": "prop",
+      "contour_px": 893,
+      "mean_edge_dist_px": 0.24,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 2.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_bronze_brazier_2",
+      "category": "prop",
+      "contour_px": 949,
+      "mean_edge_dist_px": 0.35,
+      "p98_edge_dist_px": 2.0,
+      "max_edge_dist_px": 3.6,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_stalagmite_0",
+      "category": "rockery",
+      "contour_px": 2152,
+      "mean_edge_dist_px": 0.26,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 3.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_stalagmite_1",
+      "category": "rockery",
+      "contour_px": 1616,
+      "mean_edge_dist_px": 0.22,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 4.2,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_stalagmite_2",
+      "category": "rockery",
+      "contour_px": 1492,
+      "mean_edge_dist_px": 0.2,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 2.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_stalagmite_3",
+      "category": "rockery",
+      "contour_px": 1439,
+      "mean_edge_dist_px": 0.45,
+      "p98_edge_dist_px": 2.0,
+      "max_edge_dist_px": 5.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_stalagmite_4",
+      "category": "rockery",
+      "contour_px": 1498,
+      "mean_edge_dist_px": 0.27,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 3.6,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    },
+    {
+      "object_id": "cave_stalagmite_5",
+      "category": "rockery",
+      "contour_px": 1595,
+      "mean_edge_dist_px": 3.64,
+      "p98_edge_dist_px": 18.18,
+      "max_edge_dist_px": 22.77,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": false
+    },
+    {
+      "object_id": "cave_stalagmite_6",
+      "category": "rockery",
+      "contour_px": 1522,
+      "mean_edge_dist_px": 2.47,
+      "p98_edge_dist_px": 15.31,
+      "max_edge_dist_px": 19.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": false
+    },
+    {
+      "object_id": "cave_stalagmite_7",
+      "category": "rockery",
+      "contour_px": 1436,
+      "mean_edge_dist_px": 0.24,
+      "p98_edge_dist_px": 1.0,
+      "max_edge_dist_px": 1.0,
+      "pass_mean_le_4px": true,
+      "pass_p98_le_12px": true
+    }
+  ]
+}

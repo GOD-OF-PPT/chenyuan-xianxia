@@ -1,0 +1,105 @@
+{
+  "header_note": "苍木灵枢古窟（cangmu_cave）R1 整区构图稿：10 张 2400×1400 候选，100% 项目自有输入（白模 + 自有 Master B 纯环境色板 + R0 宋明风格基准），10/10 通过对齐门禁且霓虹像素 0.0000%；待审核人选定 1 张构图底稿并确认洞窟光影基调后再启动 R2 6 分块 1:1 细化。",
+  "candidates": [
+    {
+      "id": "composition_01",
+      "code": "构图 01",
+      "title": "Master B 均衡工笔古窟版",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_01.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_01_overlay.png",
+      "metrics": "边缘均值 0.52px | P98 3.20px | 路界偏差 0.61px | 均亮度 0.308 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "紧密延续 Gate 3 Master B 墨线工笔与苔藓石板质感，火盆炭火暖光与暗岩冷灰对比自然，八卦古祭坛朱砂铭文沉稳清晰。",
+      "issues": "【已知记录】北侧/左上岩壁带有 3 处装饰性暗拱洞口（无实际通道）；中段石阶下方画入一条穿过石阶底部的浅溪，南窟东端古修遗骸处地面偏窄。"
+    },
+    {
+      "id": "composition_02",
+      "code": "构图 02",
+      "title": "石青石绿寒岩轻岚版",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_02.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_02_overlay.png",
+      "metrics": "边缘均值 0.31px | P98 2.00px | 路界偏差 0.35px | 均亮度 0.308 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "对齐精度极高（均值 0.31px / P98 2.00px）；石青斧劈岩壁与右下微岚氛围冷峻古幽，南窟碧潭轮廓自然。",
+      "issues": "【已知记录】左上与中上岩壁各多出 1 处装饰性暗洞口（无实际碰撞开口）；中段通往北室的通道被岩拱略微收窄（若选用需在 R2 抹平洞口并拓宽石道）。"
+    },
+    {
+      "id": "composition_03",
+      "code": "构图 03",
+      "title": "古宣暖褐石板太极八卦版",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_03.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_03_overlay.png",
+      "metrics": "边缘均值 0.35px | P98 2.00px | 路界偏差 0.41px | 均亮度 0.305 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "古宣纸暖褐石板与三座暖焰火盆呼应柔和，八卦祭坛中央绘入太极双鱼纹，南窟八角石泉池精巧利落、东侧遗骸空地宽敞。",
+      "issues": "【已知记录】西侧岩壁保留 1 处装饰性暗洞门；整体色调偏暖褐，与青岚山道阴冷石青过渡较柔和。"
+    },
+    {
+      "id": "composition_04",
+      "code": "构图 04",
+      "title": "高清晰刻石路缘与南窟碧潭版（推荐候选）",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_04.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_04_overlay.png",
+      "metrics": "边缘均值 0.32px | P98 2.00px | 路界偏差 0.39px | 均亮度 0.286 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "全壁纯实心斧劈苔岩（零假洞门、零误导入口！）；四段洞室与回环捷径均以沉稳刻石路缘明确界定，可走边界一眼看清；南窟青碧灵泉带微泉注水，均亮度 0.286 贴合 Master B。",
+      "issues": "【轻微优化点】西侧回环门下方小石框略显工整，5 处盘根古木仍接近白模交错枝干轮廓（均可在 R2 6 分块细化中赋予更苍劲粗壮的盘根树瘤与苔痕）。"
+    },
+    {
+      "id": "composition_05",
+      "code": "构图 05",
+      "title": "湿石幽泉水光倒影版",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_05.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_05_overlay.png",
+      "metrics": "边缘均值 0.63px | P98 4.39px | 路界偏差 0.76px | 均亮度 0.300 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "微湿反光石板与南窟天然苔石幽泉水光通透，地下溶洞潮湿氛围浓郁。",
+      "issues": "【已知记录】左上与中上岩壁带有 2 处装饰性暗洞口；祭坛下阶右侧多出一条多余石阶延伸向南（若选用须在 R2 清理多余台阶并封实洞口）。"
+    },
+    {
+      "id": "composition_06",
+      "code": "构图 06",
+      "title": "左上天光裂隙斜照版",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_06.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_06_overlay.png",
+      "metrics": "边缘均值 0.44px | P98 3.00px | 路界偏差 0.51px | 均亮度 0.309 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "自北室斜射而下的天光束极富叙事张力，明暗层次分明。",
+      "issues": "【已知记录】北室入口多出一段未对应碰撞的石阶；西壁与北壁带 2 处暗洞口；天光直照处地面略亮（可能削弱北室潜行氛围）。"
+    },
+    {
+      "id": "composition_07",
+      "code": "构图 07",
+      "title": "唐宋古道遗址低矮石栏版",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_07.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_07_overlay.png",
+      "metrics": "边缘均值 0.81px | P98 9.20px | 路界偏差 0.98px | 均亮度 0.279 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "青石古道砌边齐整、南窟灵泉带石踏步，整体沉郁古朴。",
+      "issues": "【已知记录】P98=9.20px 为全场最高（北室入口缩成暗拱门且石笋略有位移）；西入口通道过直略偏几何化。"
+    },
+    {
+      "id": "composition_08",
+      "code": "构图 08",
+      "title": "浓苔盘根深窟古木版",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_08.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_08_overlay.png",
+      "metrics": "边缘均值 0.47px | P98 4.00px | 路界偏差 0.56px | 均亮度 0.278 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "浓重苍苔与粗壮盘根古木最贴近“苍木古窟”题眼，均亮度 0.278 精准对齐 Master B，西段石板自然有机。",
+      "issues": "【已知记录】祭坛左上角保留 1 处小暗拱门，且中段南侧多画了一小段石阶（若选用可在 R2 封实小拱门并抚平南侧冗余阶梯）。"
+    },
+    {
+      "id": "composition_09",
+      "code": "构图 09",
+      "title": "界画精琢石阶与八角灵泉版（推荐候选）",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_09.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_09_overlay.png",
+      "metrics": "边缘均值 0.27px | P98 1.40px | 路界偏差 0.30px | 均亮度 0.308 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "全场最高对齐精度（均值 0.27px / P98 1.40px / 路界 0.30px）！全壁零假洞门、宋明界画石工最为利落，南窟砌石八角灵泉带阶、右侧平地完整留给古修遗骸，八卦首领祭坛与盘根石笋严丝合缝。",
+      "issues": "【轻微优化点】中段主道与西侧捷径的砌石护边较工整（若偏好更原始粗犷的洞壁过渡，可在 R2 分块细化时在石边增加自然苍苔与碎石崩角）。"
+    },
+    {
+      "id": "composition_10",
+      "code": "构图 10",
+      "title": "全章青绿工笔过渡融合版",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_10.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_10_overlay.png",
+      "metrics": "边缘均值 0.40px | P98 2.00px | 路界偏差 0.48px | 均亮度 0.305 | 霓虹 0.0000% | 自动检查: PASS",
+      "facts": "与听雨镇、青岚山道 R0 宋明青绿工笔笔触衔接最平滑，苔石过渡自然，对齐精度极高（均值 0.40px / P98 2.00px）。",
+      "issues": "【已知记录】左上与中上岩壁带 2 处装饰性暗洞口，南窟水域延伸偏宽（若选用须在 R2 封实假洞口并收窄南窟水池右侧留出古修遗骸站位）。"
+    }
+  ]
+}

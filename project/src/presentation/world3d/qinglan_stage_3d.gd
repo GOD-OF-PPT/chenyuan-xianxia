@@ -1303,8 +1303,9 @@ func _build_cangmu_cave_3d() -> void:
 		world_landmarks.append(st_wa["root"] as TripoWorldAssetLoader3D)
 	SongArchBuilder3D.spawn_contact_shadow_disc_node(zone_env_root, 0.78, 0.78, pos_2d_to_3d(Vector2(1650.0, 505.0)))
 
-	for bz_pt: Vector2 in [Vector2(384.0, 995.0), Vector2(598.0, 952.0), Vector2(1832.0, 382.0)]:
-		SongCavernBuilder3D.spawn_bronze_beast_brazier(zone_env_root, pos_2d_to_3d(bz_pt))
+	var bz_pts: Array[Vector2] = [Vector2(384.0, 995.0), Vector2(598.0, 952.0), Vector2(1832.0, 382.0)]
+	for bz_i: int in range(bz_pts.size()):
+		SongCavernBuilder3D.spawn_bronze_beast_brazier(zone_env_root, pos_2d_to_3d(bz_pts[bz_i]), "CaveBronzeBrazier_%d" % bz_i)
 
 	var rk_pts: Array[Vector2] = [
 		Vector2(360.0, 860.0), Vector2(655.0, 895.0), Vector2(692.0, 616.0),
