@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "description": "Single source of truth for 3D skeletal clip timing, decoupled gameplay cancel windows, and zero-slip locomotion speeds (TA-09 / CB-09 / C1 / C3 / C5 / C12).",
+  "schema_version": 2,
+  "description": "Single source of truth for 3D skeletal clip timing, hit_u impact-frame delays, decoupled gameplay cancel windows, and zero-slip locomotion speeds (TA-09 / CB-09 / CB-11 / TA-11).",
   "gu_changqing": {
     "walk_mps": 1.03,
     "run_mps": 3.42,
@@ -9,7 +9,8 @@
       "clip": "wuxia/sword_slash_1",
       "clip_len": 0.84,
       "play_rate": 1.15,
-      "hit_u": 0.30,
+      "hit_u": 0.24,
+      "hit_delay_sec": 0.17,
       "cancel_sec": 0.34,
       "visual_duration": 0.75
     },
@@ -17,7 +18,8 @@
       "clip": "wuxia/sword_slash_2",
       "clip_len": 0.72,
       "play_rate": 1.12,
-      "hit_u": 0.28,
+      "hit_u": 0.24,
+      "hit_delay_sec": 0.15,
       "cancel_sec": 0.34,
       "visual_duration": 0.66
     },
@@ -25,9 +27,128 @@
       "clip": "wuxia/sword_slash_3",
       "clip_len": 1.20,
       "play_rate": 1.22,
-      "hit_u": 0.34,
+      "hit_u": 0.22,
+      "hit_delay_sec": 0.21,
       "cancel_sec": 0.42,
       "visual_duration": 1.00
+    },
+    "skill_thrust": {
+      "clip": "wuxia/sword_thrust",
+      "clip_len": 0.78,
+      "play_rate": 1.15,
+      "hit_u": 0.26,
+      "hit_delay_sec": 0.16,
+      "cancel_sec": 0.36,
+      "visual_duration": 0.68
+    },
+    "skill_cleave": {
+      "clip": "wuxia/sword_heavy_cleave",
+      "clip_len": 0.94,
+      "play_rate": 1.15,
+      "hit_u": 0.32,
+      "hit_delay_sec": 0.22,
+      "cancel_sec": 0.44,
+      "visual_duration": 0.82
+    },
+    "skill_sweep": {
+      "clip": "wuxia/sword_sweep_wide",
+      "clip_len": 0.86,
+      "play_rate": 1.15,
+      "hit_u": 0.28,
+      "hit_delay_sec": 0.18,
+      "cancel_sec": 0.40,
+      "visual_duration": 0.75
+    },
+    "skill_ult": {
+      "clip": "wuxia/sword_ult_box",
+      "clip_len": 1.12,
+      "play_rate": 1.12,
+      "hit_u": 0.30,
+      "hit_delay_sec": 0.24,
+      "cancel_sec": 0.56,
+      "visual_duration": 1.00
+    },
+    "cast_release": {
+      "clip": "wuxia/sword_cast_release",
+      "clip_len": 0.66,
+      "play_rate": 1.10,
+      "hit_u": 0.22,
+      "hit_delay_sec": 0.12,
+      "cancel_sec": 0.34,
+      "visual_duration": 0.60
+    }
+  },
+  "shen_qinghe": {
+    "walk_mps": 1.02,
+    "run_mps": 3.30,
+    "walk_to_run_mps": 1.75,
+    "attack_1": {
+      "clip": "shen/needle_flick_1",
+      "clip_len": 0.64,
+      "play_rate": 1.15,
+      "hit_u": 0.24,
+      "hit_delay_sec": 0.13,
+      "cancel_sec": 0.32,
+      "visual_duration": 0.56
+    },
+    "attack_2": {
+      "clip": "shen/needle_flick_2",
+      "clip_len": 0.68,
+      "play_rate": 1.15,
+      "hit_u": 0.26,
+      "hit_delay_sec": 0.14,
+      "cancel_sec": 0.34,
+      "visual_duration": 0.60
+    },
+    "cast_release": {
+      "clip": "shen/lotus_cast_release",
+      "clip_len": 0.68,
+      "play_rate": 1.08,
+      "hit_u": 0.24,
+      "hit_delay_sec": 0.12,
+      "cancel_sec": 0.36,
+      "visual_duration": 0.62
+    }
+  },
+  "pei_zhao": {
+    "walk_mps": 1.06,
+    "run_mps": 3.46,
+    "walk_to_run_mps": 1.82,
+    "attack_1": {
+      "clip": "pei/pei_thrust",
+      "clip_len": 0.74,
+      "play_rate": 1.15,
+      "hit_u": 0.24,
+      "hit_delay_sec": 0.14,
+      "cancel_sec": 0.34,
+      "visual_duration": 0.65
+    },
+    "attack_2": {
+      "clip": "pei/pei_whirl",
+      "clip_len": 0.88,
+      "play_rate": 1.15,
+      "hit_u": 0.28,
+      "hit_delay_sec": 0.18,
+      "cancel_sec": 0.40,
+      "visual_duration": 0.76
+    },
+    "skill_flurry": {
+      "clip": "pei/pei_flurry",
+      "clip_len": 0.92,
+      "play_rate": 1.15,
+      "hit_u": 0.22,
+      "hit_delay_sec": 0.15,
+      "cancel_sec": 0.44,
+      "visual_duration": 0.80
+    },
+    "skill_ult": {
+      "clip": "pei/pei_starfall_ult",
+      "clip_len": 1.08,
+      "play_rate": 1.10,
+      "hit_u": 0.32,
+      "hit_delay_sec": 0.24,
+      "cancel_sec": 0.54,
+      "visual_duration": 0.98
     }
   },
   "humanoid_default": {
@@ -38,6 +159,8 @@
       "start_t": 0.55,
       "end_t": 1.55,
       "play_rate": 1.18,
+      "hit_u": 0.28,
+      "hit_delay_sec": 0.16,
       "cancel_sec": 0.38,
       "visual_duration": 0.86
     },
@@ -45,6 +168,8 @@
       "start_t": 1.85,
       "end_t": 2.95,
       "play_rate": 1.18,
+      "hit_u": 0.30,
+      "hit_delay_sec": 0.18,
       "cancel_sec": 0.40,
       "visual_duration": 0.94
     },
@@ -52,6 +177,8 @@
       "start_t": 3.25,
       "end_t": 4.45,
       "play_rate": 1.20,
+      "hit_u": 0.32,
+      "hit_delay_sec": 0.20,
       "cancel_sec": 0.44,
       "visual_duration": 1.02
     }

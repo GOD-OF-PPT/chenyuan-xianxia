@@ -1487,6 +1487,32 @@ func sync_actor_state_3d(
 
 
 func get_actor_socket_2d(actor_2d: Node2D, slot: String) -> Vector2:
+	if actor_2d != null:
+		var a3: ProceduralActor3D = actor_3d_map.get(actor_2d.get_instance_id(), null) as ProceduralActor3D
+		if a3 != null and is_instance_valid(a3) and a3.is_inside_tree():
+			if slot == "weapon" or slot == "mouth":
+				if a3.weapon_tip_marker != null and is_instance_valid(a3.weapon_tip_marker) and a3.weapon_tip_marker.is_inside_tree():
+					var p_tip: Vector3 = a3.weapon_tip_marker.global_position
+					if slot == "weapon":
+						var fd_v: Variant = actor_2d.get("facing_dir")
+						var fd2: Vector2 = (fd_v as Vector2) if (fd_v is Vector2 and (fd_v as Vector2).length_squared() > 0.001) else Vector2(1.0, 0.35)
+						var tgt_yaw: float = GroundMetric.yaw_from_2d(fd2)
+						var local_off: Vector3 = a3.global_transform.affine_inverse() * p_tip
+						var yaw_err: float = absf(wrapf(tgt_yaw - a3.rotation.y, -PI, PI))
+						if local_off.z < 0.08 or yaw_err > 0.25:
+							var fwd_local := Vector3(clampf(local_off.x, -0.35, 0.35), maxf(1.05, local_off.y), maxf(0.68, absf(local_off.z)))
+							p_tip = a3.global_position + Basis(Vector3.UP, tgt_yaw) * fwd_local
+					return pos_3d_to_2d(p_tip)
+			elif slot == "chest" or slot == "cast":
+				if a3.chest_vfx_marker != null and is_instance_valid(a3.chest_vfx_marker) and a3.chest_vfx_marker.is_inside_tree():
+					var p_ch: Vector3 = a3.chest_vfx_marker.global_position
+					if slot == "cast":
+						p_ch += a3.global_transform.basis.z * 0.22 + Vector3(0.0, 0.08, 0.0)
+					return pos_3d_to_2d(p_ch)
+			elif slot == "overhead":
+				var top_h: float = maxf(0.9, a3._standing_height_m) + 0.18
+				return pos_3d_to_2d(a3.global_position + Vector3(0.0, top_h, 0.0))
+
 	var fdir_v: Variant = actor_2d.get("facing_dir")
 	var fdir: Vector2 = (fdir_v as Vector2) if (fdir_v is Vector2) else Vector2(1.0, 0.35)
 	var sign_x: float = 1.0 if fdir.x >= 0.0 else -1.0
@@ -1528,22 +1554,25 @@ func spawn_slash_arc_3d(origin_2d: Vector2, dir_2d: Vector2, stage_idx: int, ele
 	var roll_tilt: float = -0.38 if stage_idx == 1 else (0.32 if stage_idx == 2 else 0.0)
 	var has_echo: bool = (stage_idx >= 2 or element == "gold_assist")
 
+	var ground_y: float = sample_ground_height(origin_2d)
 	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.layers = 1
 	mi.mesh = CombatVfxBuilder3D.get_crescent_slash_mesh(radius, 0.96, sweep, has_echo)
 	var smat: ShaderMaterial = CombatVfxBuilder3D.make_calligraphic_slash_material(core_c, edge_c, ink_c)
 	mi.material_override = smat
-	mi.position = pos_2d_to_3d(origin_2d, 1.02)
-	var yaw: float = atan2(dir_2d.x, dir_2d.y)
+	mi.position = pos_2d_to_3d(origin_2d, ground_y + 1.02)
+	var yaw: float = GroundMetric.yaw_from_2d(dir_2d)
 	mi.rotation = Vector3(0.0, yaw, roll_tilt)
 	if stage_idx == 2:
 		mi.scale.x = -1.0
 	vfx_root_3d.add_child(mi)
+	var v3_dir: Vector3 = Vector3(sin(yaw), 0.0, cos(yaw))
 	active_slashes.append({
 		"node": mi,
 		"mat": smat,
 		"age": 0.0,
 		"dur": 0.30 if stage_idx == 1 else 0.42,
-		"vel_3d": Vector3(dir_2d.x, 0.0, dir_2d.y / SIN_PITCH).normalized() * (4.5 if stage_idx == 3 else 0.6),
+		"vel_3d": v3_dir * (4.5 if stage_idx == 3 else 0.6),
 	})
 
 
@@ -1554,7 +1583,7 @@ func spawn_dash_afterimage_3d(pos_2d: Vector2, facing_2d: Vector2, sprite_id: St
 	var ghost: ProceduralActor3D = ProceduralActor3D.new()
 	vfx_root_3d.add_child(ghost)
 	ghost.setup_character_3d(sprite_id, 1.0)
-	ghost.position = pos_2d_to_3d(pos_2d, 0.0)
+	ghost.position = pos_2d_to_3d(pos_2d, sample_ground_height(pos_2d))
 	ghost.step_pose_3d(facing_2d, "dash", 0.1, 0.0, 1, 0.0, 1.0, 0.0)
 
 	var gmat: StandardMaterial3D = StandardMaterial3D.new()
@@ -1570,6 +1599,7 @@ func spawn_dash_afterimage_3d(pos_2d: Vector2, facing_2d: Vector2, sprite_id: St
 		var mi_c: MeshInstance3D = ch_n as MeshInstance3D
 		if ghost._contact_shadow_discs.has(mi_c) or mi_c == ghost._sun_shadow_decal_mesh:
 			continue
+		mi_c.layers = 1
 		mi_c.material_override = gmat
 		mi_c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -1593,12 +1623,23 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 		dir = Vector2(1.0, 0.4).normalized()
 
 	var is_pei: bool = (companion_id == "pei_zhao")
+	var imp_h: float = sample_ground_height(impact_2d)
 	var start_h: float = 3.4 if is_pei else 0.6
-	comp.position = pos_2d_to_3d(impact_2d if not is_pei else start_2d.lerp(impact_2d, 0.35), start_h)
-	comp.step_pose_3d(dir, "attack_2" if is_pei else "cast_release", 0.12, 0.0, 2, 0.25, 0.95, 0.0)
+	comp.position = pos_2d_to_3d(impact_2d if not is_pei else start_2d.lerp(impact_2d, 0.35), imp_h + start_h)
+	if is_painted_backdrop_active():
+		comp.set_painted_zone_lighting(
+			true,
+			painted_backdrop.get_zone_ambient_color(),
+			painted_backdrop.get_zone_shadow_tint(),
+			painted_backdrop.get_zone_sun_dir(),
+			painted_backdrop.sample_local_chromatic_sat(impact_2d)
+		)
+		comp.set_painted_local_light(painted_backdrop.sample_local_light_mult(impact_2d))
+	comp.step_pose_3d(dir, "assist_slam" if is_pei else "assist_lotus", 0.08, 0.0, 2, 0.18, 0.95, 0.0)
 
 	# Sculpted 12-spike golden sword-crown ring (Pei) / 8-petal celadon lotus array (Shen)
 	var ring_mi: MeshInstance3D = MeshInstance3D.new()
+	ring_mi.layers = 1
 	ring_mi.mesh = CombatVfxBuilder3D.get_assist_burst_ring_mesh(is_pei)
 	var rmat: StandardMaterial3D = StandardMaterial3D.new()
 	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1607,7 +1648,7 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 	rmat.vertex_color_use_as_albedo = true
 	rmat.albedo_color = Color(0.80, 0.62, 0.28, 0.88) if is_pei else Color(0.32, 0.72, 0.56, 0.86)
 	ring_mi.material_override = rmat
-	ring_mi.position = pos_2d_to_3d(impact_2d, 0.05)
+	ring_mi.position = pos_2d_to_3d(impact_2d, imp_h + 0.05)
 	vfx_root_3d.add_child(ring_mi)
 	active_rings.append({"node": ring_mi, "age": 0.0, "dur": 0.62})
 
@@ -1619,7 +1660,7 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 	active_assists.append({
 		"node": comp,
 		"is_pei": is_pei,
-		"impact_3d": pos_2d_to_3d(impact_2d, 0.0),
+		"impact_3d": pos_2d_to_3d(impact_2d, imp_h),
 		"facing": dir,
 		"age": 0.0,
 		"dur": 0.92,
@@ -1635,14 +1676,15 @@ func spawn_flying_sword_3d(from_2d: Vector2, to_2d: Vector2, element: String = "
 	elif element == "wood":
 		col = Color(0.32, 0.70, 0.50, 0.95)
 	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.layers = 1
 	mi.mesh = CombatVfxBuilder3D.get_flying_sword_projectile_mesh()
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_color = col
 	mi.material_override = mat
-	var p0: Vector3 = pos_2d_to_3d(from_2d, 1.15)
-	var p1: Vector3 = pos_2d_to_3d(to_2d, 0.95)
+	var p0: Vector3 = pos_2d_to_3d(from_2d, sample_ground_height(from_2d) + 1.15)
+	var p1: Vector3 = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 0.95)
 	mi.position = p0
 	vfx_root_3d.add_child(mi)
 	if (p1 - p0).length_squared() > 0.001:
@@ -1834,11 +1876,11 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 			var imp: Vector3 = cd["impact_3d"] as Vector3
 			if bool(cd["is_pei"]):
 				var drop_t: float = clampf(age_c / 0.16, 0.0, 1.0)
-				cnode.position = Vector3(imp.x, lerpf(3.2, 0.0, drop_t * drop_t), imp.z)
+				cnode.position = Vector3(imp.x, lerpf(imp.y + 3.2, imp.y, drop_t * drop_t), imp.z)
 			else:
-				cnode.position = Vector3(imp.x, lerpf(0.45, 0.0, clampf(age_c / 0.18, 0.0, 1.0)), imp.z)
+				cnode.position = Vector3(imp.x, lerpf(imp.y + 0.45, imp.y, clampf(age_c / 0.18, 0.0, 1.0)), imp.z)
 			var alpha_c: float = 1.0 - smoothstep(0.68, 1.0, t_norm)
-			cnode.step_pose_3d(cd["facing"] as Vector2, "attack_2" if bool(cd["is_pei"]) else "cast_release", age_c, combat_delta, 2, maxf(0.0, 0.35 - age_c), alpha_c, 0.0)
+			cnode.step_pose_3d(cd["facing"] as Vector2, "assist_slam" if bool(cd["is_pei"]) else "assist_lotus", age_c, combat_delta, 2, maxf(0.0, 0.35 - age_c), alpha_c, 0.0)
 		i -= 1
 
 	i = active_rings.size() - 1

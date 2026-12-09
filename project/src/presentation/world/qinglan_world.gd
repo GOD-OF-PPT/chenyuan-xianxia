@@ -1059,7 +1059,7 @@ func _sync_single_ambient_actor_3d(act: BattleActor, dt: float) -> void:
 	if act._skeletal_rig != null:
 		act._skeletal_rig.visible = false
 	_stage_3d.ensure_actor_3d(act, 0.96)
-	_stage_3d.sync_actor_state_3d(act, dt, 1, 0.0, act.modulate.a if act.visible else 0.0, 0)
+	_stage_3d.sync_actor_state_3d(act, dt, 1, act.get_hit_flash_ratio(), act.modulate.a if act.visible else 0.0, 0)
 
 
 func _sync_all_world_actors_into_3d(dt: float) -> void:
@@ -1072,15 +1072,15 @@ func _sync_all_world_actors_into_3d(dt: float) -> void:
 			var orb_cnt: int = 0
 			if pa_3d.actor_id == "gu_changqing" and _combat_ctrl.in_combat:
 				orb_cnt = 3 if bool(CampaignState.world_flags.get("met_pei_zhao", false)) else (2 if bool(CampaignState.world_flags.get("peddler_gem_bought", false)) else 1)
-			_stage_3d.sync_actor_state_3d(pa_3d, dt, pa_3d.combo_stage_visual, 0.0, 0.0 if pa_3d.is_assist_standby else 1.0, orb_cnt)
+			_stage_3d.sync_actor_state_3d(pa_3d, dt, pa_3d.combo_stage_visual, pa_3d.get_hit_flash_ratio(), 0.0 if pa_3d.is_assist_standby else 1.0, orb_cnt)
 	if _combat_ctrl.pet_actor != null and is_instance_valid(_combat_ctrl.pet_actor):
 		_stage_3d.ensure_actor_3d(_combat_ctrl.pet_actor, 0.95)
-		_stage_3d.sync_actor_state_3d(_combat_ctrl.pet_actor, dt, 1, 0.0, 1.0, 0)
+		_stage_3d.sync_actor_state_3d(_combat_ctrl.pet_actor, dt, 1, _combat_ctrl.pet_actor.get_hit_flash_ratio(), 1.0, 0)
 	for ea_3d: BattleActor in _combat_ctrl.enemy_actors:
 		if ea_3d != null and is_instance_valid(ea_3d):
 			_stage_3d.ensure_actor_3d(ea_3d, 1.55 if ea_3d.is_boss else 1.0)
 			var ea_alpha: float = 1.0 if ea_3d.alive else clampf(1.0 - ea_3d._death_dissolve / 1.15, 0.0, 1.0)
-			_stage_3d.sync_actor_state_3d(ea_3d, dt, 1, 0.0, ea_alpha, 0)
+			_stage_3d.sync_actor_state_3d(ea_3d, dt, 1, ea_3d.get_hit_flash_ratio(), ea_alpha, 0)
 	for npc_3d: BattleActor in _npc_actors:
 		_sync_single_ambient_actor_3d(npc_3d, dt)
 	_sync_single_ambient_actor_3d(_tea_spy_actor, dt)

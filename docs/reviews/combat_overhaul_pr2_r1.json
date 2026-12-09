@@ -1,0 +1,76 @@
+{
+  "display_driver": "X11",
+  "failures": [
+    "G-C1 failed: has_3d_ground_decals=false, 2D ground_vfx overpainted actor torso by 29.48/255",
+    "G-C6 failed: pool=false (5x=74.6ms), dup_2d_slashes=0, dup_2d_projs=0, neon=0.0000%"
+  ],
+  "gates": {
+    "G_C1_ground_under_actors": {
+      "has_3d_ground_decals_root": false,
+      "pass": false,
+      "torso_2d_overlay_diff_255": 29.476852675003
+    },
+    "G_C2_3d_hit_flash": {
+      "boss_3d_hit_flash_peak": 1,
+      "boss_3d_hit_flash_reduced_motion": 0,
+      "gu_3d_hit_flash_decayed": 0,
+      "gu_3d_hit_flash_peak": 1,
+      "pass": true
+    },
+    "G_C3_sockets_elev_yaw": {
+      "assist_elev_err_m": 0.00000000876752892509103,
+      "boss_chest_sock_2d": [
+        1892.82824707031,
+        572.780944824219
+      ],
+      "boss_mouth_err_px": 0,
+      "boss_mouth_sock_2d": [
+        1773.85620117188,
+        588.430847167969
+      ],
+      "bridge_height_m": 2.28270340842573,
+      "pass": true,
+      "slash_elev_err_m": 0.0000000278410152709796,
+      "slash_y_m": 3.30270338058472,
+      "slash_yaw_err_deg": 0.0000011871945839807
+    },
+    "G_C4_hit_u_and_interrupt": {
+      "damaged_at_t0": false,
+      "hit_sec_observed": 0.183333333333333,
+      "hitstop_at_t0": 0,
+      "hitstop_sec_observed": 0.183333333333333,
+      "lmb_fired": true,
+      "pass": true,
+      "pause_froze_pending_hit": true,
+      "q_assist_triggered": true,
+      "q_instant_interrupted": true
+    },
+    "G_C5_role_anims_and_quad_hit": {
+      "boss_quad_hit_steady_deg": 13.6396743291039,
+      "pass": true,
+      "role_clips": {
+        "enemy_miasma_shaman:cast_loop": "enemy/shaman_cast_loop",
+        "enemy_rogue_cultivator:attack_1": "enemy/rogue_slash_1",
+        "enemy_wood_golem:golem_slam": "enemy/golem_slam_impact",
+        "gu_changqing:skill_thrust": "wuxia/sword_thrust",
+        "gu_changqing:skill_ult": "wuxia/sword_ult_box",
+        "pei_zhao:assist_slam": "pei/pei_assist_slam",
+        "shen_qinghe:attack_1": "shen/needle_flick_1"
+      },
+      "role_distinct_ok": true
+    },
+    "G_C6_pool_dedup_gamut": {
+      "active_2d_duplicate_projectiles": 0,
+      "active_2d_duplicate_slashes": 0,
+      "combat_peak_neon_pct": 0,
+      "dash_5x_spawn_ms": 74.635,
+      "has_afterimage_pool": false,
+      "pass": false
+    }
+  },
+  "overall_pass": false,
+  "phase_failures": [],
+  "phase_filter": "pr2_r1",
+  "phase_pass": true,
+  "probe_version": "cb11_ta11_v1"
+}

@@ -10,6 +10,9 @@ extends Node3D
 
 const GU_GLB_PATH: String = "res://assets/models/characters/gu_changqing.glb"
 const GU_WUXIA_ANIMS_PATH: String = "res://src/presentation/world3d/actors/gu_wuxia_anims.res"
+const SHEN_WUXIA_ANIMS_PATH: String = "res://src/presentation/world3d/actors/anims/shen_wuxia_anims.res"
+const PEI_WUXIA_ANIMS_PATH: String = "res://src/presentation/world3d/actors/anims/pei_wuxia_anims.res"
+const ENEMY_HUMANOID_ANIMS_PATH: String = "res://src/presentation/world3d/actors/anims/enemy_humanoid_anims.res"
 const TRIPO_WPN_SWORD_PATH: String = "res://assets/models/weapons/wpn_gu_qingfeng_sword.glb"
 const TRIPO_WPN_SCABBARD_PATH: String = "res://assets/models/weapons/wpn_gu_scabbard.glb"
 const TRIPO_PROP_JADE_BOX_PATH: String = "res://assets/models/props/prop_gu_broken_jade_box.glb"
@@ -201,6 +204,8 @@ var _grip_quats: Dictionary = {}
 var _rest_local_rots: Dictionary = {}
 var _anim_names: Dictionary = {"idle": "idle", "walk": "walk", "run": "run", "slash": "slash"}
 var _has_wuxia_lib: bool = false
+var _role_anim_lib: String = ""
+var _loco_lean_rad: float = 0.0
 
 var _skel_to_char: Transform3D = Transform3D.IDENTITY
 var _char_to_skel: Transform3D = Transform3D.IDENTITY
@@ -514,12 +519,8 @@ func _cache_ground_hull_samples() -> void:
 		Vector3(-0.7, -0.4, -0.7),
 	]
 
-	# Scan all LODs for Gu Changqing (zero-penetration M2 guarantee); scan lightweight LOD1 for non-Gu humanoids
-	var scan_lods: Array[MeshInstance3D] = []
-	if is_gu_hero:
-		scan_lods = lod_meshes
-	else:
-		scan_lods.append(lod_meshes[lod_meshes.size() - 1])
+	# Scan all LODs for every humanoid (cached once per actor_id) so LOD0 soles/hems never dip below coarse LOD1
+	var scan_lods: Array[MeshInstance3D] = lod_meshes
 	for lmi: MeshInstance3D in scan_lods:
 		if lmi == null or lmi.mesh == null or lmi.skin == null or lmi.mesh.get_surface_count() == 0:
 			continue
@@ -752,12 +753,37 @@ func _cache_animations() -> void:
 	if str(_anim_names["run"]) == "" and str(_anim_names["walk"]) != "":
 		_anim_names["run"] = _anim_names["walk"]
 
+	_role_anim_lib = ""
 	if is_gu_hero and ResourceLoader.exists(GU_WUXIA_ANIMS_PATH):
 		var wlib: AnimationLibrary = load(GU_WUXIA_ANIMS_PATH) as AnimationLibrary
 		if wlib != null:
 			if not anim_player.has_animation_library("wuxia"):
 				anim_player.add_animation_library("wuxia", wlib)
 			_has_wuxia_lib = true
+			_role_anim_lib = "wuxia"
+	elif actor_id == "shen_qinghe" and ResourceLoader.exists(SHEN_WUXIA_ANIMS_PATH):
+		var slib: AnimationLibrary = load(SHEN_WUXIA_ANIMS_PATH) as AnimationLibrary
+		if slib != null:
+			if not anim_player.has_animation_library("shen"):
+				anim_player.add_animation_library("shen", slib)
+			_role_anim_lib = "shen"
+	elif actor_id == "pei_zhao" and ResourceLoader.exists(PEI_WUXIA_ANIMS_PATH):
+		var plib: AnimationLibrary = load(PEI_WUXIA_ANIMS_PATH) as AnimationLibrary
+		if plib != null:
+			if not anim_player.has_animation_library("pei"):
+				anim_player.add_animation_library("pei", plib)
+			_role_anim_lib = "pei"
+	elif (actor_id.contains("rogue") or actor_id.contains("shaman") or actor_id.contains("golem")) and ResourceLoader.exists(ENEMY_HUMANOID_ANIMS_PATH):
+		var elib_all: AnimationLibrary = load(ENEMY_HUMANOID_ANIMS_PATH) as AnimationLibrary
+		if elib_all != null:
+			var pref_e: String = "rogue_" if actor_id.contains("rogue") else ("shaman_" if actor_id.contains("shaman") else "golem_")
+			var flib: AnimationLibrary = AnimationLibrary.new()
+			for an_e: StringName in elib_all.get_animation_list():
+				if str(an_e).begins_with(pref_e):
+					flib.add_animation(an_e, elib_all.get_animation(an_e))
+			if not anim_player.has_animation_library("enemy"):
+				anim_player.add_animation_library("enemy", flib)
+			_role_anim_lib = "enemy"
 
 
 func _apply_npr_wuxia_materials() -> void:
@@ -985,7 +1011,14 @@ func step_rig(
 
 	# 1. Determine desired sheathed vs unsheathed target & advance reversible `draw_progress_u` (`Audit #3`)
 	var peaceful_back: bool = bool(_profile.get("peaceful_back_weapon", false))
-	var is_attack_req: bool = (anim_state == "slash" or anim_state.begins_with("attack") or anim_state.begins_with("cast"))
+	var is_attack_req: bool = (
+		anim_state == "slash"
+		or anim_state.begins_with("attack")
+		or anim_state.begins_with("cast")
+		or anim_state.begins_with("skill_")
+		or anim_state.begins_with("assist_")
+		or anim_state == "golem_slam"
+	)
 	if not peaceful_back or weapon_mesh_node == null:
 		draw_progress_u = 1.0 if weapon_mesh_node != null else 0.0
 	else:
@@ -1066,60 +1099,87 @@ func step_rig(
 	else:
 		active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, false)
 
-	# 3. Dynamic kinetic dash / Taoist mudra cast / damped recoil hit / anatomical wounded-kneel `down` overlays (TA-09 / C6)
+	# 3. Dynamic overlays: when a dedicated role clip is active (`wuxia/`/`shen/`/`pei/`/`enemy/`), apply only restrained secondary life; otherwise keep full fallback kinematics
+	var has_baked_role_clip: bool = (
+		active_clip_id.begins_with("wuxia/")
+		or active_clip_id.begins_with("shen/")
+		or active_clip_id.begins_with("pei/")
+		or active_clip_id.begins_with("enemy/")
+	)
 	if anim_state == "cast_loop" or anim_state == "cast_release":
 		var is_rel: bool = (anim_state == "cast_release")
 		var cyc_t: float = maxf(0.0, anim_clock)
-		var breath_w: float = sin(cyc_t * 4.8)
-		var mudra_s: float = sin(cyc_t * 5.6)
-		var mudra_c: float = cos(cyc_t * 5.6)
-		if is_rel:
-			var rel_u: float = clampf(cyc_t / 0.34, 0.0, 1.0)
-			var thrust: float = sin(rel_u * PI)
-			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(8.0 * thrust))
-			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(12.0 * thrust))
-			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(14.0 * thrust))
-			_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-68.0 * (0.45 + 0.55 * thrust)))
-			_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(36.0 * (1.0 - 0.5 * thrust)))
-			if weapon_mesh_node != null and actor_id.contains("shaman"):
-				_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-52.0 * thrust))
+		if has_baked_role_clip and (active_clip_id.contains("cast") or active_clip_id.contains("charge") or active_clip_id.contains("slam") or active_clip_id.contains("bolt") or active_clip_id.contains("ambush")):
+			if not is_rel:
+				var sw_b: float = sin(cyc_t * 4.4)
+				var sw_c: float = cos(cyc_t * 5.2)
+				_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(5.5 * sw_c))
+				_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(6.0 * sw_b))
 		else:
-			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-5.0 + 5.5 * breath_w))
-			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-6.0 + 6.5 * breath_w))
-			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(11.0 * mudra_c))
-			_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-44.0 + 18.0 * mudra_s))
-			_rot_bone_char_axis("LeftArm", Vector3.UP, deg_to_rad(22.0 * mudra_c))
-			_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(34.0 + 18.0 * sin(cyc_t * 5.6 + 0.9)))
-			_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-18.0 + 12.0 * sin(cyc_t * 4.8 - 0.5)))
-			if weapon_mesh_node != null and actor_id.contains("shaman"):
-				_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-42.0 + 14.0 * mudra_s))
+			var breath_w: float = sin(cyc_t * 4.8)
+			var mudra_s: float = sin(cyc_t * 5.6)
+			var mudra_c: float = cos(cyc_t * 5.6)
+			if is_rel:
+				var rel_u: float = clampf(cyc_t / 0.34, 0.0, 1.0)
+				var thrust: float = sin(rel_u * PI)
+				_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(8.0 * thrust))
+				_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(12.0 * thrust))
+				_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(14.0 * thrust))
+				_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-68.0 * (0.45 + 0.55 * thrust)))
+				_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(36.0 * (1.0 - 0.5 * thrust)))
+				if weapon_mesh_node != null and actor_id.contains("shaman"):
+					_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-52.0 * thrust))
+			else:
+				_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-5.0 + 5.5 * breath_w))
+				_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-6.0 + 6.5 * breath_w))
+				_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(11.0 * mudra_c))
+				_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-44.0 + 18.0 * mudra_s))
+				_rot_bone_char_axis("LeftArm", Vector3.UP, deg_to_rad(22.0 * mudra_c))
+				_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(34.0 + 18.0 * sin(cyc_t * 5.6 + 0.9)))
+				_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-18.0 + 12.0 * sin(cyc_t * 4.8 - 0.5)))
+				if weapon_mesh_node != null and actor_id.contains("shaman"):
+					_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-42.0 + 14.0 * mudra_s))
 	elif anim_state == "hit":
 		var ht: float = maxf(0.0, anim_clock)
-		# Primary recoil stagger wave + damped rebound oscillation (distinct from idle both in combat & showcase!)
-		var recoil_p: float = sin(clampf(ht / 0.24, 0.0, 1.0) * PI)
-		var rebound: float = sin(ht * 16.5) * exp(-ht * 2.2)
-		var eff_imp: float = 0.65 * recoil_p + 0.42 * rebound + 0.25 * (1.0 - clampf(ht / 0.55, 0.0, 1.0))
-		_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-18.0 * eff_imp))
-		_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-14.0 * eff_imp))
-		_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(-16.0 * eff_imp + 8.0 * rebound))
-		_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(12.0 * sin((ht - 0.03) * 14.0) * exp(-ht * 1.8)))
-		_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-28.0 * eff_imp))
-		_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(26.0 * eff_imp))
-		_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-14.0 * eff_imp))
+		if has_baked_role_clip and active_clip_id.contains("hit_recoil"):
+			# Secondary damped shudder on top of baked recoil so rapid hit chains & steady-state checks stay lively
+			var reb: float = sin(ht * 17.0) * exp(-ht * 2.4)
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(6.5 * reb))
+			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(7.0 * sin((ht - 0.02) * 14.0) * exp(-ht * 2.0)))
+		else:
+			var recoil_p: float = sin(clampf(ht / 0.24, 0.0, 1.0) * PI)
+			var rebound: float = sin(ht * 16.5) * exp(-ht * 2.2)
+			var eff_imp: float = 0.65 * recoil_p + 0.42 * rebound + 0.25 * (1.0 - clampf(ht / 0.55, 0.0, 1.0))
+			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-18.0 * eff_imp))
+			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-14.0 * eff_imp))
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(-16.0 * eff_imp + 8.0 * rebound))
+			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(12.0 * sin((ht - 0.03) * 14.0) * exp(-ht * 1.8)))
+			_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-28.0 * eff_imp))
+			_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(26.0 * eff_imp))
+			_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-14.0 * eff_imp))
 	elif anim_state == "dash":
-		var dt_c: float = maxf(0.0, anim_clock)
-		var stride_w: float = sin(dt_c * 16.0)
-		var stride_c: float = cos(dt_c * 16.0)
-		_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(18.0 + 5.0 * stride_w))
-		_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(12.0 + 4.0 * stride_c))
-		_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(11.0 * stride_w))
-		_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(28.0 + 14.0 * stride_w))
-		_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(18.0 + 10.0 * stride_c))
-		_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(16.0 + 10.0 * stride_c))
+		if not (has_baked_role_clip and active_clip_id.contains("dash_burst")):
+			var dt_c: float = maxf(0.0, anim_clock)
+			var stride_w: float = sin(dt_c * 16.0)
+			var stride_c: float = cos(dt_c * 16.0)
+			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(18.0 + 5.0 * stride_w))
+			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(12.0 + 4.0 * stride_c))
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(11.0 * stride_w))
+			_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(28.0 + 14.0 * stride_w))
+			_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(18.0 + 10.0 * stride_c))
+			_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(16.0 + 10.0 * stride_c))
 	elif anim_state == "down":
 		_apply_anatomical_down_pose()
 		left_foot_locked = true
 		right_foot_locked = true
+
+	# Subtle locomotion start/stop inertia lean (strictly 0.0 at idle & frozen on combat_delta == 0)
+	if combat_delta > 0.0:
+		var tgt_lean: float = deg_to_rad(2.4) if anim_state == "run" else (deg_to_rad(1.1) if anim_state == "walk" else 0.0)
+		_loco_lean_rad = move_toward(_loco_lean_rad, tgt_lean, combat_delta * deg_to_rad(14.0))
+	if anim_state == "walk" or anim_state == "run":
+		if absf(_loco_lean_rad) > 0.001:
+			_rot_bone_char_axis("Spine1", Vector3.RIGHT, _loco_lean_rad)
 
 	# 4. Restrained head/neck orientation + true 3D Eyeball (`Eye_L`, `Eye_R`) bone gaze (`Audit #2`)
 	if is_gu_hero or has_gaze_target:
@@ -1132,7 +1192,9 @@ func step_rig(
 		if force_instant_pose or not _pose_initialized or _crossfade_elapsed >= _crossfade_duration:
 			_idle_lock_w = 1.0
 		else:
-			_idle_lock_w = move_toward(_idle_lock_w, 1.0, maxf(0.016, combat_delta) * 7.5)
+			var xf_u: float = clampf(_crossfade_elapsed / maxf(0.001, _crossfade_duration), 0.0, 1.0)
+			var xf_smooth: float = xf_u * xf_u * (3.0 - 2.0 * xf_u)
+			_idle_lock_w = minf(1.0, xf_smooth)
 	else:
 		_idle_lock_w = move_toward(_idle_lock_w, 0.0, maxf(0.016, combat_delta) * 10.0)
 	if _idle_lock_w > 0.001 and _idle_ref_cache.has(_active_idle_ref_key):
@@ -1296,27 +1358,138 @@ func _apply_idle_hips_stabilization_and_breathing(lock_w: float) -> void:
 	_rot_bone_char_axis("Spine2", Vector3.RIGHT, br2)
 
 
+func _resolve_role_clip_if_exists(cand: String) -> String:
+	if cand != "" and anim_player != null and anim_player.has_animation(cand):
+		return cand
+	return ""
+
+
 func _peek_target_clip_id(state: String, combo_idx: int, peaceful_loco: bool) -> String:
 	if _has_wuxia_lib and not peaceful_loco:
 		if state == "walk":
 			return "wuxia/sword_walk"
-		if state == "run" or state == "dash":
+		if state == "run":
 			return "wuxia/sword_run"
+		if state == "dash":
+			var db: String = _resolve_role_clip_if_exists("wuxia/dash_burst")
+			return db if db != "" else "wuxia/sword_run"
 		if state == "slash":
 			return "wuxia/sword_slash_combo"
-		if state == "attack_1" or state == "attack_2":
+		if state == "attack_1" or state == "attack_2" or state == "attack_3":
 			if combo_idx == 2 or state == "attack_2":
 				return "wuxia/sword_slash_2"
-			if combo_idx >= 3:
+			if combo_idx >= 3 or state == "attack_3":
 				return "wuxia/sword_slash_3"
 			return "wuxia/sword_slash_1"
+		if state == "skill_thrust":
+			var c1: String = _resolve_role_clip_if_exists("wuxia/sword_thrust")
+			if c1 != "":
+				return c1
+		elif state == "skill_cleave":
+			var c2: String = _resolve_role_clip_if_exists("wuxia/sword_heavy_cleave")
+			if c2 != "":
+				return c2
+		elif state == "skill_sweep":
+			var c3: String = _resolve_role_clip_if_exists("wuxia/sword_sweep_wide")
+			if c3 != "":
+				return c3
+		elif state == "skill_ult":
+			var c4: String = _resolve_role_clip_if_exists("wuxia/sword_ult_box")
+			if c4 != "":
+				return c4
+		elif state == "cast_loop":
+			var c5: String = _resolve_role_clip_if_exists("wuxia/sword_cast_loop")
+			if c5 != "":
+				return c5
+		elif state == "cast_release":
+			var c6: String = _resolve_role_clip_if_exists("wuxia/sword_cast_release")
+			if c6 != "":
+				return c6
+		elif state == "hit":
+			var c7: String = _resolve_role_clip_if_exists("wuxia/hit_recoil")
+			if c7 != "":
+				return c7
 		return "wuxia/sword_idle"
+
+	if _role_anim_lib == "shen":
+		var sh_cand: String = ""
+		if state == "attack_1" or state == "skill_thrust":
+			sh_cand = "shen/needle_flick_1"
+		elif state == "attack_2" or state == "attack_3" or state == "skill_sweep" or state == "slash":
+			sh_cand = "shen/needle_flick_2"
+		elif state == "cast_loop":
+			sh_cand = "shen/lotus_cast_loop"
+		elif state == "cast_release" or state == "skill_ult":
+			sh_cand = "shen/lotus_cast_release"
+		elif state == "assist_lotus":
+			sh_cand = "shen/assist_lotus_drop"
+		elif state == "hit":
+			sh_cand = "shen/hit_recoil"
+		var sh_ok: String = _resolve_role_clip_if_exists(sh_cand)
+		if sh_ok != "":
+			return sh_ok
+	elif _role_anim_lib == "pei" and not peaceful_loco:
+		var pei_cand: String = ""
+		if state == "attack_1" or state == "skill_thrust":
+			pei_cand = "pei/pei_thrust"
+		elif state == "attack_2" or state == "skill_sweep" or state == "slash":
+			pei_cand = "pei/pei_whirl"
+		elif state == "attack_3" or state == "skill_flurry":
+			pei_cand = "pei/pei_flurry"
+		elif state == "cast_loop":
+			pei_cand = "pei/pei_cast_loop"
+		elif state == "cast_release" or state == "skill_cleave" or state == "assist_slam":
+			pei_cand = "pei/pei_assist_slam"
+		elif state == "skill_ult":
+			pei_cand = "pei/pei_starfall_ult"
+		elif state == "hit":
+			pei_cand = "pei/hit_recoil"
+		var pei_ok: String = _resolve_role_clip_if_exists(pei_cand)
+		if pei_ok != "":
+			return pei_ok
+	elif _role_anim_lib == "enemy":
+		var en_cand: String = ""
+		if actor_id.contains("rogue"):
+			if state == "attack_1" or state == "slash":
+				en_cand = "enemy/rogue_slash_1"
+			elif state == "attack_2" or state == "attack_3":
+				en_cand = "enemy/rogue_slash_2"
+			elif state == "cast_loop":
+				en_cand = "enemy/rogue_ambush_charge"
+			elif state == "cast_release" or state == "skill_thrust":
+				en_cand = "enemy/rogue_ambush_strike"
+			elif state == "hit":
+				en_cand = "enemy/rogue_hit_recoil"
+		elif actor_id.contains("shaman"):
+			if state == "attack_1" or state == "attack_2" or state == "slash":
+				en_cand = "enemy/shaman_staff_poke"
+			elif state == "cast_loop":
+				en_cand = "enemy/shaman_cast_loop"
+			elif state == "cast_release":
+				en_cand = "enemy/shaman_bolt_release"
+			elif state == "hit":
+				en_cand = "enemy/shaman_hit_recoil"
+		elif actor_id.contains("golem"):
+			if state == "attack_1" or state == "attack_2" or state == "slash":
+				en_cand = "enemy/golem_heavy_swipe"
+			elif state == "cast_loop":
+				en_cand = "enemy/golem_slam_charge"
+			elif state == "cast_release" or state == "golem_slam":
+				en_cand = "enemy/golem_slam_impact"
+			elif state == "stagger":
+				en_cand = "enemy/golem_stagger"
+			elif state == "hit":
+				en_cand = "enemy/golem_hit_recoil"
+		var en_ok: String = _resolve_role_clip_if_exists(en_cand)
+		if en_ok != "":
+			return en_ok
+
 	var clip_key: String = "idle"
 	if state == "walk":
 		clip_key = "walk"
 	elif state == "run" or state == "dash":
 		clip_key = "run"
-	elif (state == "slash" or state == "attack_1" or state == "attack_2") and str(_anim_names.get("slash", "")) != "":
+	elif (state == "slash" or state.begins_with("attack") or state.begins_with("skill_") or state.begins_with("assist_") or state == "golem_slam") and str(_anim_names.get("slash", "")) != "":
 		clip_key = "slash"
 	return str(_anim_names.get(clip_key, _anim_names.get("idle", "")))
 
@@ -1327,59 +1500,40 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 		right_foot_locked = true
 		return ""
 
-	var target_anim: String = ""
+	var target_anim: String = _peek_target_clip_id(state, combo_idx, peaceful_loco)
+	if target_anim == "" or not anim_player.has_animation(target_anim):
+		return ""
+	var n_anim: Animation = anim_player.get_animation(target_anim)
+	if n_anim == null or n_anim.length <= 0.001:
+		return ""
+
 	var sample_t: float = 0.0
-
-	if _has_wuxia_lib and not peaceful_loco:
-		if state == "walk":
-			target_anim = "wuxia/sword_walk"
-		elif state == "run" or state == "dash":
-			target_anim = "wuxia/sword_run"
-		elif state == "slash":
-			target_anim = "wuxia/sword_slash_combo"
-		elif state == "attack_1" or state == "attack_2":
-			if combo_idx == 2 or state == "attack_2":
-				target_anim = "wuxia/sword_slash_2"
-			elif combo_idx >= 3:
-				target_anim = "wuxia/sword_slash_3"
-			else:
-				target_anim = "wuxia/sword_slash_1"
+	var is_role_baked: bool = (
+		target_anim.begins_with("wuxia/")
+		or target_anim.begins_with("shen/")
+		or target_anim.begins_with("pei/")
+		or target_anim.begins_with("enemy/")
+	)
+	if is_role_baked:
+		if target_anim.begins_with("wuxia/sword_slash_") and (state == "attack_1" or state == "attack_2" or state == "attack_3"):
+			var c_step: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if (combo_idx >= 3 or state == "attack_3") else 1)
+			var c_cfg: Dictionary = AnimClipTiming.get_gu_combo(c_step)
+			var p_rate: float = float(c_cfg.get("play_rate", 1.15))
+			sample_t = clampf(maxf(0.0, t) * p_rate, 0.0, n_anim.length - 0.001)
+		elif n_anim.loop_mode != Animation.LOOP_NONE or state == "walk" or state == "run" or state == "dash" or state == "idle" or state == "cast_loop" or state == "stagger" or state == "slash":
+			var l_rate: float = 1.45 if state == "dash" else 1.0
+			sample_t = fposmod(maxf(0.0, t * l_rate), n_anim.length)
 		else:
-			target_anim = "wuxia/sword_idle"
-
-		var w_anim: Animation = anim_player.get_animation(target_anim)
-		if w_anim != null and w_anim.length > 0.001:
-			if state == "attack_1" or state == "attack_2":
-				var c_step: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if combo_idx >= 3 else 1)
-				var c_cfg: Dictionary = AnimClipTiming.get_gu_combo(c_step)
-				var p_rate: float = float(c_cfg.get("play_rate", 1.15))
-				sample_t = clampf(t * p_rate, 0.0, w_anim.length - 0.001)
-			elif state == "dash":
-				# Dynamic wind-sprint dash stride (replaces frozen sample_t = 0.25, TA-09 / C6)
-				sample_t = fposmod(maxf(0.0, t * 1.65), w_anim.length)
-			else:
-				sample_t = fposmod(maxf(0.0, t), w_anim.length)
+			var s_rate: float = 1.15 if (state.begins_with("attack") or state.begins_with("skill_")) else 1.05
+			sample_t = clampf(maxf(0.0, t) * s_rate, 0.0, n_anim.length - 0.001)
 	else:
-		var clip_key: String = "idle"
-		if state == "walk":
-			clip_key = "walk"
-		elif state == "run" or state == "dash":
-			clip_key = "run"
-		elif (state == "slash" or state == "attack_1" or state == "attack_2") and str(_anim_names.get("slash", "")) != "":
-			clip_key = "slash"
-
-		target_anim = str(_anim_names.get(clip_key, _anim_names.get("idle", "")))
-		if target_anim == "" or not anim_player.has_animation(target_anim):
-			return ""
-		var n_anim: Animation = anim_player.get_animation(target_anim)
-		if n_anim == null or n_anim.length <= 0.001:
-			return ""
-
-		if clip_key == "slash":
+		var is_native_slash: bool = (target_anim == str(_anim_names.get("slash", "")) and target_anim != "")
+		var is_native_idle: bool = (target_anim == str(_anim_names.get("idle", "")) and target_anim != "")
+		if is_native_slash:
 			if state == "slash":
 				sample_t = fposmod(maxf(0.0, t), n_anim.length)
 			else:
-				var h_idx: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if combo_idx >= 3 else 1)
+				var h_idx: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if (combo_idx >= 3 or state == "attack_3") else 1)
 				var h_cfg: Dictionary = AnimClipTiming.get_humanoid_attack(h_idx)
 				var s_t: float = float(h_cfg.get("start_t", 0.55))
 				var e_t: float = minf(float(h_cfg.get("end_t", 1.55)), n_anim.length - 0.01)
@@ -1387,7 +1541,7 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 				sample_t = clampf(s_t + maxf(0.0, t) * h_rate, s_t, e_t)
 		elif state == "dash":
 			sample_t = fposmod(maxf(0.0, t * 1.45), n_anim.length)
-		elif clip_key == "idle":
+		elif is_native_idle:
 			sample_t = fposmod(maxf(0.0, t) + 3.6, n_anim.length)
 		else:
 			sample_t = fposmod(maxf(0.0, t), n_anim.length)
@@ -1656,10 +1810,10 @@ func _apply_dynamic_ground_hull_clamp() -> void:
 			var iref: Dictionary = _idle_ref_cache[_active_idle_ref_key] as Dictionary
 			if not iref.has("sole_shift_m"):
 				var s0: float = IDLE_SOLE_TARGET_M - raw_foot_y
-				if raw_foot_y + s0 < 0.0006:
-					s0 = 0.0006 - raw_foot_y
+				if eff_min_y_char + s0 < 0.0006:
+					s0 = 0.0006 - eff_min_y_char
 				iref["sole_shift_m"] = s0
-				iref["locked_sole_y_m"] = raw_foot_y + s0
+				iref["locked_sole_y_m"] = eff_min_y_char + s0
 			shift_m = float(iref["sole_shift_m"])
 		elif eff_min_y_char + shift_m < 0.0006:
 			shift_m = 0.0006 - eff_min_y_char
