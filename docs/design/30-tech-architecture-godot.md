@@ -205,4 +205,25 @@ project/
    - 实走验证可无空气墙阻挡步入西北演武空地并受矮栏碰撞阻挡；`Tab`/左键选中木桩、打出普攻连招与至少 1 个单体技 + 1 个范围技命中多木桩，核验木桩受击闪白、受击方向三维弹性倾倒回弹、`sfx_wood_dummy_hit` 音效、3D 木屑/剑气特效、`NotifyHub` 飘字及 0 血/脱战自动回满轻量提示全部触发，且全程 `in_combat == false`、灵石/经验/背包/任务/`cleared_encounters`/剑匣进度与正式存档 `100%` 零变化。
 6. **性能、包体、四分支合流 SHA 与 `H2` 批次核验门禁**：同机位帧时间较基线 `2613cc52` 劣化不超过 `10%`（软件 GL 仅作自动回归，硬件 GPU 桌面与 WebGL `≥ 30 fps` 实测于 R4 单独验证，未测标“待审核人实机验证”）；单区域导出 `.pck` 体积增量 `≤ 6 MB`（双模式 `F9` 同包期 `index.pck + index.wasm < 85 + 6×启用区数 MiB`）；`build_review_page.py` 自动执行 `git merge-base --is-ancestor` 校验四分支合流、执行 **`H2` `r3_capture_manifest.json` 同批次 SHA-256 校验（严禁任何未重采旧图改名 `_<sha7>` 冒充新构建，不一致即报错中止）** 并检查完整门禁字段；`tools/run_all_checks.py`、`tools/manifest_guard.py --check` 与现有 E2E 全部通过。
 
+---
+
+## 8. 统一 3D 战斗特效、真实骨骼挂点投影与动作打击感契约（TA-11 · 2026-12-09）
+
+对应实施计划 [`../plans/character-skill-overhaul.md`](../plans/character-skill-overhaul.md)，与 `CB-11`、`AB-16` 及 `TA-10` 深度代理体系无缝衔接：
+
+1. **严格 3D 渲染层级与遮罩隔离（`LAYER_MAIN_3D = 1`）**：
+   - `QinglanStage3D` 新增 `GroundDecalRoot3D` 承载所有贴地战斗阵纹（八卦施法阵、青囊莲华阵、火莲焦痕、五行地面印记、Boss 朱砂圆环/扇形预警及右键青玉水波）：统一落位于 `y = sample_ground_height(p2) + 0.035 m`，使用 `vfx_ground_decal_3d.gdshader`（`depth_draw_never`、`depth_test` 开启、`render_priority = -2`、`layers = LAYER_MAIN_3D`），确保 3D 角色鞋底与身体永远站立于地面阵纹之上，且建筑/古樟/石柱深度代理可自然遮蔽其后方地面阵纹，同时绝不污染双半分辨率剪影视口（`LAYER_SIL_PROXY_BLACK = 4`、`LAYER_SIL_ACTOR_WHITE = 8`）。
+   - `CombatVfxOverlay`（`_ground_vfx`）保留全部公开数据字段（`active_telegraphs / _ground_arrays / _move_ripples / move_previews`）与 UNSHADED 材质以保持 100% E2E 契约兼容；在 `use_3d_stage == true` 且非无头渲染时，`_ground_vfx._draw()` 仅绘制 2D 战术凝时 `move_previews` 虚线与文字标牌，跳过会压住 3D 角色的 2D 地面贴图绘制。
+2. **真实 3D 骨骼挂点反投与空间对齐**：
+   - `QinglanStage3D.get_actor_socket_2d(actor_2d, slot)` 必须优先读取 `ProceduralActor3D` 实挂于 `BoneAttachment3D` 下的 `weapon_tip_marker`、`chest_vfx_marker` 与头部挂点世界坐标，经与相机完全同源的 `pos_3d_to_2d(w3)` 换算回逻辑 2D 坐标（根除巨兽与高台挂点错位）。
+   - 全部 3D 刀光、飞剑、五行法浪、协战与瞬身残影必须以 `sample_ground_height(pos_2d)` 为基准高度，并以 `GroundMetric.yaw_from_2d(dir_2d)` 计算 3D 偏航角（偏航误差 `≤ 2.0°`）。
+3. **3D 实时受击闪白、技能动态补光与池化水墨残影**：
+   - `QinglanWorld._sync_all_world_actors_into_3d()` 必须每帧向 `sync_actor_state_3d()` 传入 `actor.get_hit_flash_ratio()`（根除写死 `0.0` 断线）；`npr_wuxia_character.gdshader` 在手绘模式下接收 `hit_flash`、`painted_skill_light`（由 `QinglanStage3D` 短时效技能光脉冲衰减调制，限幅 `±18%`）与 `status_aura_tint / status_aura_w`。
+   - `spawn_dash_afterimage_3d()` 严禁在运行时现场 `instantiate()` 完整 GLB 骨架，改为从预分配的轻量低模/静态快照网格池复用并挂载 `vfx_ink_afterimage_3d.gdshader`，消除 `Shift` 瞬身帧尖刺；`dash_to_melee` 同步切至 3D 水墨残影，彻底废弃旧 2D 精灵图残影拷贝。
+   - `spawn_companion_assist_3d()` 必须同步区域 `painted_zone_lighting` 与 `sample_ground_height(impact_2d)`，播放角色专属离线烘焙协战动画（`pei_assist_slam` / `assist_lotus_drop`）。
+4. **2D/3D 去重与 `WeaponTrailRibbon3D` 剑尖拖尾**：
+   - `use_3d_stage == true` 时，近战弧光、飞剑、五行立体法浪、岩柱、剑匣阵与护盾均由 `QinglanStage3D` 唯一主责绘制，并辅以按 `combat_delta` 采样 `sword_grip_world / sword_tip_world` 实时生成的 `WeaponTrailRibbon3D`；`_sky_vfx` 仅保留轻量 2D 墨点/花瓣/火星 `GPUParticles2D`、打断古篆交叉标与 `Space` 凝时 `queued_skill_lines`，彻底消灭双轨贴片重影。
+5. **确定性 `PendingHitTimeline` 与专项门禁**：
+   - `RtwpCombatController` 内置 `PendingHitTimeline` 仅由 `combat_delta` 驱动（`Space` 凝时与 `hitstop` 期间 100% 冻结）；同步配套 [`probe_combat_feel_and_vfx.gd`](../../tools/qa_capture/probe_combat_feel_and_vfx.gd) 对地面层级不压人、3D 受击闪白、高程/挂点/偏航精度、`hit_u` 顿帧时机、连闪无尖刺、霓虹 `< 0.2%` 与 `AB-14` 明度比实施自动化非零退出门禁。
+
 
