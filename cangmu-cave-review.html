@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>《尘缘问道》手绘背景验证 · R3 游戏内 1080p 合成静帧与 6/6 技术门禁 审核台</title>
+  <title>《尘缘问道》手绘背景验证 · R4 动态实走预览与 Go / No-Go 终审（R3 已签收） 审核台</title>
   <style>
     :root {
       --bg: #141615;
@@ -138,11 +138,11 @@
   <div class="wrap">
     <header>
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-        <h1>《尘缘问道》手绘背景加 3D 角色验证 · R3 游戏内 1080p 合成静帧与 6/6 技术门禁 审核台</h1>
+        <h1>《尘缘问道》手绘背景加 3D 角色验证 · R4 动态实走预览与 Go / No-Go 终审（R3 已签收） 审核台</h1>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
           <span class="badge">R0 全章风格已锁定 · 待 R1 拍板</span>
           <span class="badge">构建提交 SHA：<code>505f790</code></span>
-          <span class="badge warn">当前节点：R3 审核中 · 6/6 运行时门禁全绿（构建 505f790）· 待审核人审阅并签收后进入 R4</span>
+          <span class="badge warn">当前节点：R3 已由审核人签收（2026-12-08）· R4 独立沙盒 Web 预览已发布 · 待审核人实机验收并作出 Go / No-Go 裁决（代码门禁 505f790）</span>
         </div>
       </div>
       <div class="meta">
@@ -150,7 +150,7 @@
         <span>主审机位：雾隐狼王祭坛 <code>(1850, 540)</code></span>
         <span>白模主光方向 <code>sun_dir</code>：<code>[0.4557, -0.7547, 0.4719]</code>（左上 45° 暖天光）</span>
         <span>生成提交 SHA：<code>505f790</code>（ | 已验合流祖先: docs@ddfeff6, tools@4e1a507, runtime@9862712, tingyu-assets@60f9a75 | H2 清单已逐张核验 14 张 (505f790)）</span>
-        <span>苍木灵枢古窟 R2 定稿已于 2026-12-08 获审核人签收通过。本轮 R3（构建 SHA <code>505f790</code>）已完成：① 遮罩提取（19 项遮挡体含 5 处实心盘根古木 + 8 处石笋 + 3 座青铜火盆 + 八卦祭坛 + 2 座不透明青莲古碑逐像素高亮蒙版 + 南窟灵泉水波/3 处火盆暖光闪烁叠加层，单区体积 <code>5.5 MB ≤ 6.0 MB</code>）；② <code>WolfKingStoneAltar3D</code> <code>G2</code> 台基片元丢弃（<code>min_world_y = 0.28 m</code>）与双云纹石阶归属地面代理，实测八卦祭坛中心 <code>0 px</code> 误剪影、5 根外圈断柱精确遮挡；③ 首领雾隐狼王 1080p 全屏 <code>LOD0</code> 保持（消除远角低模退化）与活体 3D 毒棘墙质感提亮；④ 6/6 运行时门禁全绿：Gate 1 <code>0.718/255, 0.053 px</code>、Gate 2 <code>9/9</code>、Gate 3 AB-14 <code>0.734 / 0.899 / 0.654</code> + T4-W1-01 <code>luma 0.318 / neon 0.0318%</code>、Gate 4 <code>0.000 mm</code>、Gate 5 <code>5/5 活体 3D + 2/2 古碑隐藏 + F9 对称</code>、Gate 6 软件 GL <code>-11.47%</code>（硬件 GPU 与 WebGL 实机帧率留待 R4 实测）。</span>
+        <span>苍木灵枢古窟 R3 已于 2026-12-08 获审核人签收通过。本轮 R4（代码门禁 <code>505f790</code>）已完成：① 全三区手绘背景 Web WASM 打包校验（<code>index.pck + index.wasm = 100.74 MiB &lt; 103.00 MiB</code>，68 块 ≤1.5 MiB 分片）；② Tier 4 全量 <strong>13 / 13 PASS</strong>（含 <code>T4-W4-01</code> 全三区无缝切图 <code>&lt; 1.5 s</code> + <code>60 Hz P95 &lt; 14.0 ms</code>、<code>T4-W1-01</code> 苍木古窟首领战与 <code>T4-W4-03</code>）；③ Tier 1 <code>91/91</code> + Tier 3 <code>21/21</code> = <code>112/112 PASS</code>；④ 165 帧 1080p 连续实走动态录像（<code>7.1 MB</code>）与 6 张里程碑关键帧；⑤ 6/6 运行时门禁全绿（Gate 1 <code>0.718/255, 0.053 px</code>、Gate 2 9/9、Gate 3 AB-14 + T4-W1-01、Gate 4 0.000 mm、Gate 5 5/5 活体 3D + F9、Gate 6 软件 GL <code>-11.47%</code>）。物理存档隔离 R4 实机试玩预览入口：<a href="./cangmu-cave-r4-preview/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">▶ 启动苍木灵枢古窟 R4 独立沙盒 Web 试玩预览（物理存档隔离 + F9 自动清零 240 帧硬件 GPU 遥测）↗</a></span>
       </div>
       <div class="controls" style="margin-top:12px; margin-bottom:0;">
         <span style="font-size:13px; color:var(--muted);">快速定位：</span>
@@ -368,7 +368,7 @@
     </section>
 
     <section id="scorecard" class="panel">
-      <h2>3. R3 游戏内 1080p 合成静帧与 6/6 技术门禁 审核人 1–5 分打分与签收表</h2>
+      <h2>3. R4 动态实走预览与 Go / No-Go 终审（R3 已签收） 审核人 1–5 分打分与签收表</h2>
       <table>
         <thead>
           <tr><th style="width:44%;">评审问题</th><th style="width:16%;">分数 (1–5)</th><th>批注 / 圈改位置</th></tr>
@@ -521,7 +521,7 @@
     document.getElementById('copyMdBtn').onclick = async () => {
       const rows = document.querySelectorAll('tbody tr');
       const lines = [
-        '### R3 游戏内 1080p 合成静帧与 6/6 技术门禁 评审结论（构建 SHA: `505f790`）',
+        '### R4 动态实走预览与 Go / No-Go 终审（R3 已签收） 评审结论（构建 SHA: `505f790`）',
         '- **阶段签收结论**：' + document.getElementById('pickSelect').value,
         '- **确认主光方向 sun_dir**：' + document.getElementById('sunSelect').value,
         '',
