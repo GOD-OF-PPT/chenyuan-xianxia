@@ -1,0 +1,99 @@
+{
+  "build_sha": "505f790",
+  "status_badge": "R3 已由审核人签收（2026-12-08）· R4 独立沙盒 Web 预览已发布 · 待审核人实机验收并作出 Go / No-Go 裁决（代码门禁 505f790）",
+  "gates_report_path": "assets_src/painted_bg/cangmu_cave/qa/r3_runtime_gates.json",
+  "capture_manifest_path": "assets_src/painted_bg/cangmu_cave/qa/r3_capture_manifest.json",
+  "r3_section_title": "0. R3 游戏内 1080p 合成静帧并排核验（5 组主审/专项机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 构建 SHA <code>{build_sha}</code>）",
+  "closeups_section_title": "2× 整数无损局部放大核验（八卦祭坛 G2 与雾隐狼王对峙 / 中枢青莲古碑描边高亮 / 西入口青铜火盆与活体毒棘墙 / 断柱与古碑零碎洞剪影）",
+  "header_note": "苍木灵枢古窟 R3 已于 2026-12-08 获审核人签收通过。本轮 R4（代码门禁 <code>505f790</code>）已完成：① 全三区手绘背景 Web WASM 打包校验（<code>index.pck + index.wasm = 100.74 MiB &lt; 103.00 MiB</code>，68 块 ≤1.5 MiB 分片）；② Tier 4 全量 <strong>13 / 13 PASS</strong>（含 <code>T4-W4-01</code> 全三区无缝切图 <code>&lt; 1.5 s</code> + <code>60 Hz P95 &lt; 14.0 ms</code>、<code>T4-W1-01</code> 苍木古窟首领战与 <code>T4-W4-03</code>）；③ Tier 1 <code>91/91</code> + Tier 3 <code>21/21</code> = <code>112/112 PASS</code>；④ 165 帧 1080p 连续实走动态录像（<code>7.1 MB</code>）与 6 张里程碑关键帧；⑤ 6/6 运行时门禁全绿（Gate 1 <code>0.718/255, 0.053 px</code>、Gate 2 9/9、Gate 3 AB-14 + T4-W1-01、Gate 4 0.000 mm、Gate 5 5/5 活体 3D + F9、Gate 6 软件 GL <code>-11.47%</code>）。物理存档隔离 R4 实机试玩预览入口：<a href=\"./cangmu-cave-r4-preview/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent);font-weight:600;\">▶ 启动苍木灵枢古窟 R4 独立沙盒 Web 试玩预览（物理存档隔离 + F9 自动清零 240 帧硬件 GPU 遥测）↗</a>",
+  "candidates": [
+    {
+      "id": "backdrop_r3_runtime",
+      "code": "R3 入库底图",
+      "title": "苍木灵枢古窟 2400×1400 运行态底图（宋明矿物 LUT · sat=0.88）",
+      "path": "project/assets/painted_bg/cangmu_cave/backdrop.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/final_src/backdrop_graded_r2_overlay.png",
+      "metrics": "边缘均值 0.38px (≤4) | P98 2.00px (≤12) | 路界偏差 0.44px (≤6) | 均亮度 0.302 | 霓虹 0.0000% | 运行态体积 5.5 MB (≤6.0 MB)",
+      "facts": "由 R2 签收定稿直接入库 project/assets/painted_bg/cangmu_cave/backdrop.png（无损 Mipmap 导入），搭配 19 项遮挡蒙版 + 2 项青莲古碑逐像素高亮蒙版 + 3 项动态叠加层。",
+      "issues": "R3 6/6 运行时门禁全部 PASS；当前停机等待审核人复核并签收 R3，通过后再进入 R4 物理存档隔离 Web 动态试玩预览与全章 Go/No-Go 验收。"
+    },
+    {
+      "id": "r1_composition_04",
+      "code": "R1 底稿对照",
+      "title": "R1 已拍板整区构图底稿 (composition_04)",
+      "path": "assets_src/painted_bg/cangmu_cave/gen/composition_04.png",
+      "overlay_path": "assets_src/painted_bg/cangmu_cave/gen/alignment/composition_04_overlay.png",
+      "metrics": "边缘均值 0.32px | P98 2.00px | 均亮度 0.286 | 霓虹 0.0000%",
+      "facts": "供与 R3 运行态底图做 6 分块 1:1 细化锐度、双青莲引灵古碑入画与八卦祭坛细节对照。",
+      "issues": "R1 基准对照稿"
+    }
+  ],
+  "r3_pairs": [
+    {
+      "code": "R3-01",
+      "title": "西入口、兽首青铜火盆、活体毒棘墙与回环石门 Camera2D(960, 860)",
+      "painted_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_01_west_entry_braziers_vine_painted.png",
+      "legacy_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_01_west_entry_braziers_vine_legacy.png",
+      "metrics": "活体 3D barrier_vine (640,1085) & shortcut_gate (490,885) 常显 | 开阔段 occ=0px | 远角狼王 LOD0",
+      "notes": "核验西入口三主角落地融合、双青铜火盆暖光闪烁、活体 3D 腐瘴毒棘墙与回环断龙石门（焚毁/开启后零底图残影）以及远景中枢古碑与南窟灵泉。"
+    },
+    {
+      "code": "R3-02",
+      "title": "北侧潜行石室、巡逻守窟木傀与活体拾取物 Camera2D(1040, 540)",
+      "painted_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_02_north_stealth_golem_painted.png",
+      "legacy_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_02_north_stealth_golem_legacy.png",
+      "metrics": "活体 3D herb_cave_stealth (835,235) & chest_poxue_pendant (1125,235) 常显 | 巡逻木傀清晰接地",
+      "notes": "核验北侧敛息符潜行支路：巡逻守窟木傀 3D 描边与投影融入洞窟苔石地面，一次性拾取物腐骨幽花与破邪秘匣维持活体 3D 实时可见。"
+    },
+    {
+      "code": "R3-03",
+      "title": "中枢云纹石阶、引灵古碑暖金高亮与南窟灵泉遗骸 Camera2D(1220, 820)",
+      "painted_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_03_mid_stairs_stele_pool_painted.png",
+      "legacy_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_03_mid_stairs_stele_pool_legacy.png",
+      "metrics": "中枢石阶地面代理 occ=0px, y=0.2649m(err=0.000) | stele_cave_mid 暖金描边 | 远角狼王 LOD0",
+      "notes": "核验中枢石阶上裴昭自然抬升且零误剪影、中枢青莲古碑逐像素暖金描边高亮（旧 3D 发光石碑自动隐藏）、南窟翠碧灵泉波纹与活体 3D 坐化古修遗骸。"
+    },
+    {
+      "code": "R3-04",
+      "title": "雾隐狼王八卦古祭坛 G2 对峙与祭坛门前古碑高亮 Camera2D(1440, 560)",
+      "painted_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_04_wolf_king_bagua_altar_painted.png",
+      "legacy_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_04_wolf_king_bagua_altar_legacy.png",
+      "metrics": "八卦祭坛 G2 occ=0px | AB-14 顾 0.734 / 沈 0.899 / 裴 0.654 | T4-W1-01 luma=0.318 neon=0.0318%",
+      "notes": "核验章节最终首领雾隐狼王与三主角在八卦祭坛正面对峙：G2 台基片元丢弃（min_world_y=0.28m）确保全员足底贴坪零误剪影，祭坛门前古碑同步点亮暖金描边。"
+    },
+    {
+      "code": "R3-05",
+      "title": "八卦祭坛断柱、门前古碑与千年盘根古木遮挡专项 Camera2D(1440, 560)",
+      "painted_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_05_root_pillar_occlusion_painted.png",
+      "legacy_path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_05_root_pillar_occlusion_legacy.png",
+      "metrics": "断柱后 occ=461px, pin=0 | 祭坛古碑后 occ=420px, pin=0 | 盘根古木0后 occ=368px, pin=1",
+      "notes": "核验三类核心遮挡体并列遮挡：顾长青立于八卦祭坛南侧断柱后、沈清禾立于祭坛古碑后、裴昭立于盘根古木后，均呈现纯净平滑青灰剪影且露出部分保持不透明原色。"
+    }
+  ],
+  "closeups": [
+    {
+      "code": "2× 局部 01",
+      "title": "八卦首领祭坛对峙（2× 整数无损：G2 零误剪影 + 雾隐狼王 LOD0 + AB-14）",
+      "path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_01_wolf_king_bagua_2x.png",
+      "notes": "顾长青（0.734）、沈清禾（0.899）、裴昭（0.654）与雾隐狼王 15,000 面高清毛发模型立于朱砂八卦台坪，墨线、方向投影与接触影一致进画。"
+    },
+    {
+      "code": "2× 局部 02",
+      "title": "中枢青莲引灵古碑暖金高亮与云纹石阶（2× 整数无损）",
+      "path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_02_steles_highlight_2x.png",
+      "notes": "不透明青苔篆刻青莲古碑外缘逐像素暖金描边紧贴碑廓，裴昭踏于中枢石阶高程 0.2649m 误差 0.000m 且零腿部裁剪。"
+    },
+    {
+      "code": "2× 局部 03",
+      "title": "西入口兽首青铜火盆与活体 3D 毒棘墙（2× 整数无损）",
+      "path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_03_braziers_vine_gate_2x.png",
+      "notes": "双青铜火盆浮雕与炭火细部锐利，提亮后的活体 3D 腐瘴毒棘墙棕褐枝刺与暗红毒苞层次清楚，与三主角同屏自然融合。"
+    },
+    {
+      "code": "2× 局部 04",
+      "title": "八卦祭坛断柱与门前古碑零碎洞剪影（2× 整数无损）",
+      "path": "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_04_root_pillar_silhouette_2x.png",
+      "notes": "顾长青在南侧残柱后（occ=461px, pin=0）与沈清禾在门前古碑后（occ=420px, pin=0）均呈现干净青灰剪影，露出头肩保持 alpha=1.0 不透明原色。"
+    }
+  ]
+}

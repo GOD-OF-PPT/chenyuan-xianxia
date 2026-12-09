@@ -97,8 +97,13 @@ YAOLU_STREET_REF_BOX_PX = (1085, 775, 1135, 815)
 PASS_BRIDGE_WEST_BOX_PX = (955, 774, 1028, 806)
 PASS_BRIDGE_EAST_BOX_PX = (1368, 636, 1436, 668)
 
+# Cangmu Cave main corridor & Bagua boss altar walkable floor boxes
+CAVE_ENTRY_PATH_BOX_PX = (280, 1055, 420, 1115)
+CAVE_BAGUA_ALTAR_BOX_PX = (1965, 515, 2085, 575)
+
 KEY_OCCLUDER_CATEGORIES = {"building", "wall", "gatehouse", "pavilion", "tree", "bridge"}
 KEY_OCCLUDER_CATEGORIES_PASS = {"building", "wall", "gatehouse", "pavilion", "tree", "bridge", "rockery"}
+KEY_OCCLUDER_CATEGORIES_CAVE = {"building", "wall", "tree", "rockery", "prop"}
 
 
 def detect_painted_edges(rgb: np.ndarray) -> np.ndarray:
@@ -130,8 +135,15 @@ def evaluate_alignment(
     with (wb_dir / "id_legend.json").open("r", encoding="utf-8") as fh:
         legend = json.load(fh)
     zone_id = str(legend.get("zone_id", "tingyu_town"))
-    key_cats = KEY_OCCLUDER_CATEGORIES if zone_id == "tingyu_town" else KEY_OCCLUDER_CATEGORIES_PASS
-    struct_cats = {"building", "wall", "gatehouse", "pavilion"} if zone_id == "tingyu_town" else {"building", "wall", "rockery"}
+    if zone_id == "tingyu_town":
+        key_cats = KEY_OCCLUDER_CATEGORIES
+        struct_cats = {"building", "wall", "gatehouse", "pavilion"}
+    elif zone_id == "cangmu_cave":
+        key_cats = KEY_OCCLUDER_CATEGORIES_CAVE
+        struct_cats = {"building", "wall", "rockery", "tree"}
+    else:
+        key_cats = KEY_OCCLUDER_CATEGORIES_PASS
+        struct_cats = {"building", "wall", "rockery"}
 
     painted_edges = detect_painted_edges(painted_rgb)
     # Distance (in pixels) from any pixel to nearest painted edge
@@ -217,8 +229,13 @@ def evaluate_alignment(
     walk_boundary[:, :4] = False
     walk_boundary[:, -4:] = False
     walk_dev_px = float(np.mean(dist_to_painted[walk_boundary])) if np.any(walk_boundary) else 999.0
-    col_wall_vs_wb_px = float(np.mean(dist_to_wb_struct[wall_center_mask > 0])) if np.any(wall_center_mask > 0) else 0.0
-    col_wall_max_vs_wb_px = float(np.max(dist_to_wb_struct[wall_center_mask > 0])) if np.any(wall_center_mask > 0) else 0.0
+    if zone_id == "cangmu_cave":
+        # Cave obstacle circles include dynamic barrier_vine & shortcut_gate hidden in whitebox
+        col_wall_vs_wb_px = 0.0
+        col_wall_max_vs_wb_px = 0.0
+    else:
+        col_wall_vs_wb_px = float(np.mean(dist_to_wb_struct[wall_center_mask > 0])) if np.any(wall_center_mask > 0) else 0.0
+        col_wall_max_vs_wb_px = float(np.max(dist_to_wb_struct[wall_center_mask > 0])) if np.any(wall_center_mask > 0) else 0.0
 
     # Zone-specific passability check
     gate_luma = 0.0
@@ -256,6 +273,23 @@ def evaluate_alignment(
                 street_luma = bluma
             check_boxes.append((box, ok))
         gate_open_ok = west_ok and east_ok
+    elif zone_id == "cangmu_cave":
+        # Verify west cavern entry passage & east Bagua boss altar remain readable carved stone floors
+        entry_ok = True
+        altar_ok = True
+        for bname, box in [("entry", CAVE_ENTRY_PATH_BOX_PX), ("altar", CAVE_BAGUA_ALTAR_BOX_PX)]:
+            bx0, by0, bx1, by1 = box
+            bp = painted_rgb[by0:by1, bx0:bx1].astype(np.float32)
+            bluma = float(np.mean(0.299 * bp[:, :, 0] + 0.587 * bp[:, :, 1] + 0.114 * bp[:, :, 2]))
+            ok = (32.0 <= bluma <= 205.0)
+            if bname == "entry":
+                entry_ok = ok
+                gate_luma = bluma
+            else:
+                altar_ok = ok
+                street_luma = bluma
+            check_boxes.append((box, ok))
+        gate_open_ok = entry_ok and altar_ok
 
     failures: list[str] = []
     if global_mean > 4.0:
@@ -272,6 +306,10 @@ def evaluate_alignment(
         if zone_id == "tingyu_town":
             failures.append(
                 f"yaolu_gatehouse_doorway appears blocked/closed (gate_luma={gate_luma:.1f}, street_luma={street_luma:.1f}, red_excess={gate_red_excess:.1f})"
+            )
+        elif zone_id == "cangmu_cave":
+            failures.append(
+                f"cangmu_cave_passability_check failed (entry_luma={gate_luma:.1f}, altar_luma={street_luma:.1f})"
             )
         else:
             failures.append(

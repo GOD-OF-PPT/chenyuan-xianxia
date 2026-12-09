@@ -531,8 +531,8 @@ func _sync_uniforms_and_lod(hit_flash_val: float, alpha_val: float, occluded_val
 				var cam_fwd: Vector3 = -cam.global_transform.basis.z
 				var to_actor: Vector3 = global_position - cam.global_position
 				var lateral_dist: float = (to_actor - cam_fwd * to_actor.dot(cam_fwd)).length()
-				var focal_r: float = 10.5 if _is_boss else 7.5
-				if cam.size >= 21.0 or (cam.size >= 13.5 and lateral_dist >= focal_r):
+				var focal_r: float = 26.0 if _is_boss else 7.5
+				if (not _is_boss and cam.size >= 21.0) or (cam.size >= 13.5 and lateral_dist >= focal_r):
 					target_lod = 1
 			else:
 				if cam.global_position.distance_to(global_position) >= 9.5:

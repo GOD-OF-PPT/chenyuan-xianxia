@@ -1,0 +1,302 @@
+{
+  "ab14_readability_gate": {
+    "actors": {
+      "gu_changqing": {
+        "ground_luma_255": 113.8,
+        "local_light_mult": [
+          1.156,
+          1.16,
+          1.162
+        ],
+        "pass": true,
+        "torso_luma_255": 83.5,
+        "torso_to_ground_ratio": 0.734
+      },
+      "pei_zhao": {
+        "ground_luma_255": 130.4,
+        "local_light_mult": [
+          1.153,
+          1.178,
+          1.184
+        ],
+        "pass": true,
+        "torso_luma_255": 85.3,
+        "torso_to_ground_ratio": 0.654
+      },
+      "shen_qinghe": {
+        "ground_luma_255": 104.9,
+        "local_light_mult": [
+          1.174,
+          1.195,
+          1.205
+        ],
+        "pass": true,
+        "torso_luma_255": 94.3,
+        "torso_to_ground_ratio": 0.899
+      }
+    },
+    "pass": true,
+    "t4_w1_01_cave_palette": {
+      "mean_luma": 0.318,
+      "neon_pct": 0.0318,
+      "pass": true
+    }
+  },
+  "all_gates_pass": true,
+  "failures": [],
+  "grounding_and_idle_gate": {
+    "idle_240f_max_drift_mm": 0,
+    "idle_240f_pass": true,
+    "pass": true,
+    "samples": [
+      {
+        "actor_y_m": 0,
+        "err_m": 0,
+        "ground_y_m": 0,
+        "pass": true,
+        "pos_px": [
+          360,
+          1085
+        ],
+        "spot": "west_entry_corridor"
+      },
+      {
+        "actor_y_m": 0,
+        "err_m": 0,
+        "ground_y_m": 0,
+        "pass": true,
+        "pos_px": [
+          980,
+          320
+        ],
+        "spot": "north_stealth_chamber"
+      },
+      {
+        "actor_y_m": 0.2649,
+        "err_m": 0,
+        "ground_y_m": 0.2649,
+        "pass": true,
+        "pos_px": [
+          1078,
+          912
+        ],
+        "spot": "mid_stone_stairs"
+      },
+      {
+        "actor_y_m": 0.3087,
+        "err_m": 0,
+        "ground_y_m": 0.3087,
+        "pass": true,
+        "pos_px": [
+          1485,
+          612
+        ],
+        "spot": "altar_stone_stairs"
+      },
+      {
+        "actor_y_m": 0,
+        "err_m": 0,
+        "ground_y_m": 0,
+        "pass": true,
+        "pos_px": [
+          1980,
+          545
+        ],
+        "spot": "bagua_wolf_altar"
+      }
+    ]
+  },
+  "live_interactables_and_f9_gate": {
+    "f9_toggle_symmetric": true,
+    "live_3d_visible": {
+      "InteractProp3D_ancient_remains": true,
+      "InteractProp3D_barrier_vine": true,
+      "InteractProp3D_chest_poxue_pendant": true,
+      "InteractProp3D_herb_cave_stealth": true,
+      "InteractProp3D_shortcut_gate": true
+    },
+    "pass": true,
+    "stele_cave_mid_hidden_in_painted": true,
+    "stele_wolf_altar_hidden_in_painted": true
+  },
+  "occlusion_h1_g2_gate": {
+    "checkpoints": [
+      {
+        "expect_occ": false,
+        "full_px": 771,
+        "id": "01_west_entry_clear",
+        "occ_px": 0,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          460,
+          1085
+        ],
+        "vis_px": 771,
+        "visible_ratio": 1
+      },
+      {
+        "expect_occ": true,
+        "full_px": 772,
+        "id": "02_behind_gnarled_root_0",
+        "occ_px": 368,
+        "pass": true,
+        "pinhole_px": 1,
+        "pos_px": [
+          242,
+          910
+        ],
+        "vis_px": 404,
+        "visible_ratio": 0.523
+      },
+      {
+        "expect_occ": false,
+        "full_px": 781,
+        "id": "03_mid_stone_stairs_walkable",
+        "occ_px": 0,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1078,
+          912
+        ],
+        "vis_px": 781,
+        "visible_ratio": 1
+      },
+      {
+        "expect_occ": true,
+        "full_px": 782,
+        "id": "04_behind_stele_cave_mid",
+        "occ_px": 767,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1290,
+          745
+        ],
+        "vis_px": 15,
+        "visible_ratio": 0.019
+      },
+      {
+        "expect_occ": false,
+        "full_px": 782,
+        "id": "05_front_stele_cave_mid",
+        "occ_px": 0,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1290,
+          795
+        ],
+        "vis_px": 782,
+        "visible_ratio": 1
+      },
+      {
+        "expect_occ": false,
+        "full_px": 786,
+        "id": "06_altar_stone_stairs_walkable",
+        "occ_px": 0,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1485,
+          612
+        ],
+        "vis_px": 786,
+        "visible_ratio": 1
+      },
+      {
+        "expect_occ": false,
+        "full_px": 781,
+        "id": "07_bagua_altar_center_g2",
+        "occ_px": 0,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1980,
+          545
+        ],
+        "vis_px": 781,
+        "visible_ratio": 1
+      },
+      {
+        "expect_occ": true,
+        "full_px": 778,
+        "id": "08_behind_altar_broken_pillar",
+        "occ_px": 461,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1905,
+          668
+        ],
+        "vis_px": 317,
+        "visible_ratio": 0.407
+      },
+      {
+        "expect_occ": true,
+        "full_px": 774,
+        "id": "09_behind_stele_wolf_altar",
+        "occ_px": 420,
+        "pass": true,
+        "pinhole_px": 0,
+        "pos_px": [
+          1654,
+          480
+        ],
+        "vis_px": 354,
+        "visible_ratio": 0.457
+      }
+    ],
+    "pass": true
+  },
+  "performance_frame_time_gate": {
+    "delta_pct": -11.47,
+    "legacy_ms": 2705.16,
+    "painted_ms": 2394.82,
+    "pass": true,
+    "renderer_note": "software_opengl3_llvmpipe_headless_only"
+  },
+  "projection_math_gate": {
+    "cameras": [
+      {
+        "cam_pos": [
+          960,
+          860
+        ],
+        "camera_id": "cam1_west_entry",
+        "edge_samples": 2966,
+        "max_abs_err_255": 13,
+        "mean_abs_err_255": 0.589,
+        "mean_edge_shift_px": 0.053
+      },
+      {
+        "cam_pos": [
+          1180,
+          540
+        ],
+        "camera_id": "cam2_north_mid",
+        "edge_samples": 4275,
+        "max_abs_err_255": 13,
+        "mean_abs_err_255": 0.679,
+        "mean_edge_shift_px": 0.049
+      },
+      {
+        "cam_pos": [
+          1440,
+          560
+        ],
+        "camera_id": "cam3_wolf_altar",
+        "edge_samples": 4743,
+        "max_abs_err_255": 13,
+        "mean_abs_err_255": 0.718,
+        "mean_edge_shift_px": 0.052
+      }
+    ],
+    "pass": true,
+    "worst_edge_shift_px": 0.053,
+    "worst_mean_err_255": 0.718
+  },
+  "zone_id": "cangmu_cave",
+  "build_sha": "505f790"
+}

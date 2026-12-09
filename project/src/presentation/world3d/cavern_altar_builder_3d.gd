@@ -203,7 +203,7 @@ static func spawn_carved_cavern_staircase(
 	return root
 
 
-static func spawn_bronze_beast_brazier(parent: Node3D, pos_3d: Vector3) -> MeshInstance3D:
+static func spawn_bronze_beast_brazier(parent: Node3D, pos_3d: Vector3, node_name: String = "") -> MeshInstance3D:
 	if DisplayServer.get_name() == "headless":
 		return null
 	var bmesh: ArrayMesh = null
@@ -240,6 +240,8 @@ static func spawn_bronze_beast_brazier(parent: Node3D, pos_3d: Vector3) -> MeshI
 		_cave_mesh_cache["beast_brazier"] = bmesh
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
+	if node_name != "":
+		mi.name = node_name
 	mi.position = pos_3d
 	mi.mesh = bmesh
 	mi.material_override = ProceduralMeshLib3D.get_shared_arch_material()
@@ -385,10 +387,10 @@ static func populate_interactable_prop_3d(root_n: Node3D, kind: String) -> void:
 
 	elif kind == "fire_barrier":
 		# 交织苍褐枯棘毒藤墙
-		var thorn_dark: Color = Color(0.18, 0.14, 0.13, TAG_TIMBER)
-		var thorn_mid: Color = Color(0.30, 0.23, 0.20, TAG_TIMBER)
-		var barb_col: Color = Color(0.46, 0.38, 0.32, TAG_TIMBER)
-		var pod_col: Color = Color(0.44, 0.26, 0.24, TAG_SCULPT)
+		var thorn_dark: Color = Color(0.28, 0.22, 0.19, TAG_TIMBER)
+		var thorn_mid: Color = Color(0.44, 0.34, 0.27, TAG_TIMBER)
+		var barb_col: Color = Color(0.58, 0.48, 0.38, TAG_TIMBER)
+		var pod_col: Color = Color(0.56, 0.32, 0.28, TAG_SCULPT)
 		for vi: int in range(7):
 			var vx: float = -1.44 + float(vi) * 0.48
 			var vz: float = sin(float(vi) * 1.9) * 0.28

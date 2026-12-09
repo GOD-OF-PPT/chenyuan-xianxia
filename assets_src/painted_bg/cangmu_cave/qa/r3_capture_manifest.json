@@ -1,0 +1,111 @@
+{
+  "zone_id": "cangmu_cave",
+  "build_sha": "505f790",
+  "gates_build_sha": "505f790",
+  "generated_at_utc": "2026-12-09T01:16:28Z",
+  "source_files": {
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_01_west_entry_braziers_vine_legacy.png": "a0ef4b78c00db27da54af68b5e43b5e1d07dd3f67c68ba99d82d831d7f358f62",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_01_west_entry_braziers_vine_painted.png": "4a565ea137497d783ee04f08755e5322e5172985c5489fb85930f6359ca5fb4a",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_02_north_stealth_golem_legacy.png": "6197dc3d6c5dbd4f1b799d042f45eabd3a93d3c3ac2aabb49831e3779d004202",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_02_north_stealth_golem_painted.png": "55a7b9598f288fca011ac23d48842daad3a7db9c7d3159bc9a3ea9fa05d0d7e6",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_03_mid_stairs_stele_pool_legacy.png": "e4a33be78567e68dd15f7729904e51cfba26a6518a3c3507964ba20d575e2eee",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_03_mid_stairs_stele_pool_painted.png": "7bbab7a88b4a5ee004c33f6f9282aabb744c9e19b7376aeaa3501bf6b3f26f8a",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_04_wolf_king_bagua_altar_legacy.png": "1536f971a00063d41540aaf1330dc8baaee47d5758174a6ea30365af87984c1f",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_04_wolf_king_bagua_altar_painted.png": "294a500f95003817aa09ea8efc6f02374dfb8ea5f150a23ef321d13c8a01f0bb",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_05_root_pillar_occlusion_legacy.png": "543caa3d630c90e398b143c631af9ac6d1d43ad77142dded6d9f97a761eda1f6",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_05_root_pillar_occlusion_painted.png": "8d43aac2e1f1ac43da5a2b08fcbc16feb704ccec84b196b86a383558b2a7d98c",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_01_wolf_king_bagua_2x.png": "5cdc9191da1d754e073916d6ea7c698ba5d0822a94a451ad5d183f5fc3984f50",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_02_steles_highlight_2x.png": "f15a30093a67df794994bd77854ef03578aa0afd40a659615ac9fbe4fa9ac37f",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_03_braziers_vine_gate_2x.png": "a4e36aaffb3d6f36512978036bee1c058a58fbaf25bded8f143d442dbd4a059d",
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_04_root_pillar_silhouette_2x.png": "496730e18b0632966bbd5bfdc771741dafdaae4b44b374297eeb151dc97085b5",
+    "project/assets/painted_bg/cangmu_cave/backdrop.png": "139954924a1f0811a96c1863c1a68c6683786af5d1cda26c0c08082fe184cc74",
+    "project/data/painted_bg/cangmu_cave.json": "728a041765cb97b63fbfbe5de7d1814fb8b262e16496c01a374809db054faf7a",
+    "assets_src/painted_bg/cangmu_cave/whitebox/color.png": "5297a5147674ad3266ea4316348926a8eb3e571a1cbf7944be1ccf00e1602edb"
+  },
+  "artifacts": {
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_01_west_entry_braziers_vine_legacy.png": {
+      "sha256": "a0ef4b78c00db27da54af68b5e43b5e1d07dd3f67c68ba99d82d831d7f358f62",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_01_west_entry_braziers_vine_painted.png": {
+      "sha256": "4a565ea137497d783ee04f08755e5322e5172985c5489fb85930f6359ca5fb4a",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_02_north_stealth_golem_legacy.png": {
+      "sha256": "6197dc3d6c5dbd4f1b799d042f45eabd3a93d3c3ac2aabb49831e3779d004202",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_02_north_stealth_golem_painted.png": {
+      "sha256": "55a7b9598f288fca011ac23d48842daad3a7db9c7d3159bc9a3ea9fa05d0d7e6",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_03_mid_stairs_stele_pool_legacy.png": {
+      "sha256": "e4a33be78567e68dd15f7729904e51cfba26a6518a3c3507964ba20d575e2eee",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_03_mid_stairs_stele_pool_painted.png": {
+      "sha256": "7bbab7a88b4a5ee004c33f6f9282aabb744c9e19b7376aeaa3501bf6b3f26f8a",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_04_wolf_king_bagua_altar_legacy.png": {
+      "sha256": "1536f971a00063d41540aaf1330dc8baaee47d5758174a6ea30365af87984c1f",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_04_wolf_king_bagua_altar_painted.png": {
+      "sha256": "294a500f95003817aa09ea8efc6f02374dfb8ea5f150a23ef321d13c8a01f0bb",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_05_root_pillar_occlusion_legacy.png": {
+      "sha256": "543caa3d630c90e398b143c631af9ac6d1d43ad77142dded6d9f97a761eda1f6",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_05_root_pillar_occlusion_painted.png": {
+      "sha256": "8d43aac2e1f1ac43da5a2b08fcbc16feb704ccec84b196b86a383558b2a7d98c",
+      "width": 1920,
+      "height": 1080,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_01_wolf_king_bagua_2x.png": {
+      "sha256": "5cdc9191da1d754e073916d6ea7c698ba5d0822a94a451ad5d183f5fc3984f50",
+      "width": 960,
+      "height": 600,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_02_steles_highlight_2x.png": {
+      "sha256": "f15a30093a67df794994bd77854ef03578aa0afd40a659615ac9fbe4fa9ac37f",
+      "width": 880,
+      "height": 560,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_03_braziers_vine_gate_2x.png": {
+      "sha256": "a4e36aaffb3d6f36512978036bee1c058a58fbaf25bded8f143d442dbd4a059d",
+      "width": 920,
+      "height": 580,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    },
+    "assets_src/painted_bg/cangmu_cave/qa/r3_stills/r3_closeup_04_root_pillar_silhouette_2x.png": {
+      "sha256": "496730e18b0632966bbd5bfdc771741dafdaae4b44b374297eeb151dc97085b5",
+      "width": 920,
+      "height": 580,
+      "generator": "verify_and_capture_cangmu_cave_r3.gd"
+    }
+  }
+}

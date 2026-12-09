@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import sys
 from typing import Any
@@ -124,6 +125,41 @@ QINGLAN_PASS_PAINTED_INTERACTABLES: list[dict[str, Any]] = [
         "diff_patch_before": "assets_src/painted_bg/qinglan_pass/gen/r2_patches/stele_patch_input.png",
         "diff_patch_after": "assets_src/painted_bg/qinglan_pass/gen/r2_patches/stele_patch_v02.png",
         "diff_patch_origin": [1480, 420],
+    },
+]
+
+# Zone 3 (cangmu_cave) 3 bronze beast brazier ember flicker spots (measured directly from backdrop_graded_r2.png)
+CANGMU_CAVE_FLICKER_SPOTS_PX: list[tuple[int, int, int, str]] = [
+    (380, 943, 38, "cave_brazier_west_0"),
+    (594, 898, 38, "cave_brazier_west_1"),
+    (1832, 333, 40, "cave_brazier_altar_2"),
+]
+
+# Zone 3 (cangmu_cave) two permanent static spirit steles painted into backdrop (opaque mossy lotus steles)
+CANGMU_CAVE_PAINTED_INTERACTABLES: list[dict[str, Any]] = [
+    {
+        "id": "stele_cave_mid",
+        "index": 1,
+        "center_px": [1292, 706],
+        "bbox_px": [1248, 636, 1340, 774],
+        "core_axes_px": [34, 60],
+        "is_card_occluder": True,
+        "baseline_px": [[1254, 766], [1328, 766]],
+        "diff_patch_before": "assets_src/painted_bg/cangmu_cave/gen/r2_patches/stele_cave_mid_input.png",
+        "diff_patch_after": "assets_src/painted_bg/cangmu_cave/gen/r2_patches/stele_cave_mid_v01.png",
+        "diff_patch_origin": [1090, 525],
+    },
+    {
+        "id": "stele_wolf_altar",
+        "index": 2,
+        "center_px": [1652, 456],
+        "bbox_px": [1620, 408, 1684, 502],
+        "core_axes_px": [24, 42],
+        "is_card_occluder": True,
+        "baseline_px": [[1624, 498], [1678, 498]],
+        "diff_patch_before": "assets_src/painted_bg/cangmu_cave/gen/r2_patches/stele_wolf_altar_input.png",
+        "diff_patch_after": "assets_src/painted_bg/cangmu_cave/gen/r2_patches/stele_wolf_altar_v01.png",
+        "diff_patch_origin": [1450, 305],
     },
 ]
 
@@ -652,9 +688,12 @@ def main() -> int:
             continue
 
         # H1: Trees & bamboo MUST use clean painted-mask `"card"` proxies (never perforated 3D foliage cutout cards),
-        # while solid structures retain `"mesh"` + G2 elevation subtraction.
+        # while solid structures (including cangmu_cave sculpted banyan roots which have zero foliage cards) retain `"mesh"`.
         proxy_mode = obj.get("default_proxy", "card")
-        if cat in {"tree", "bamboo"}:
+        if oid.startswith("cave_gnarled_root") and len(node_names) > 0:
+            cat = "cave_root"
+            proxy_mode = "mesh"
+        elif cat in {"tree", "bamboo"}:
             proxy_mode = "card"
         elif (
             cat in {"building", "pavilion", "gatehouse", "bridge", "wall", "rockery", "prop"}
@@ -691,7 +730,7 @@ def main() -> int:
                 final_mask[(solid_occluder_union > 127) & (raw_mask == 0)] = 0
             use_baseline = obj.get("baseline_px", [[0, 0], [0, 0]])
 
-        if cat in {"tree", "bamboo"}:
+        if cat in {"tree", "bamboo"} and zone_name != "cangmu_cave":
             ys_t, _ = np.where(final_mask > 127)
             if len(ys_t) > 0:
                 y_cut = int(ys_t.min() + 0.70 * (ys_t.max() - ys_t.min()))
@@ -724,11 +763,14 @@ def main() -> int:
 
     interactables_json: list[dict[str, Any]] = []
     interact_lut_rel = ""
-    zone_inter_specs = (
-        TINGYU_PAINTED_INTERACTABLES
-        if zone_name == "tingyu_town"
-        else (QINGLAN_PASS_PAINTED_INTERACTABLES if zone_name == "qinglan_pass" else [])
-    )
+    if zone_name == "tingyu_town":
+        zone_inter_specs = TINGYU_PAINTED_INTERACTABLES
+    elif zone_name == "qinglan_pass":
+        zone_inter_specs = QINGLAN_PASS_PAINTED_INTERACTABLES
+    elif zone_name == "cangmu_cave":
+        zone_inter_specs = CANGMU_CAVE_PAINTED_INTERACTABLES
+    else:
+        zone_inter_specs = []
     if args.include_painted_interactables and zone_inter_specs:
         lut_rgb = np.zeros((1400, 2400, 3), dtype=np.uint8)
         k_outer = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
@@ -779,6 +821,16 @@ def main() -> int:
         Image.fromarray(lut_rgb, mode="RGB").save(masks_dir / "interact_id_lut.png", format="PNG", optimize=True)
         interact_lut_rel = f"{args.masks_rel_prefix}interact_id_lut.png"
 
+    # For cangmu_cave, extract the painted south turquoise mineral spring water surface for subtle water ripple overlay
+    if zone_name == "cangmu_cave":
+        rgb_f = cv2.cvtColor(bgr_full, cv2.COLOR_BGR2RGB).astype(np.float32)
+        sub_r = rgb_f[1050:1245, 1040:1430]
+        wm = (sub_r[:, :, 2] > sub_r[:, :, 0] + 6.0) & (sub_r[:, :, 1] > sub_r[:, :, 0] + 14.0) & (sub_r[:, :, 1] > 105.0)
+        wm_u8 = (wm.astype(np.uint8) * 255)
+        wm_u8 = cv2.morphologyEx(wm_u8, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+        wm_u8 = cv2.morphologyEx(wm_u8, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+        water_union[1050:1245, 1040:1430] = np.maximum(water_union[1050:1245, 1040:1430], wm_u8)
+
     # Save overlay masks: water, flicker, sway
     water_smooth = cv2.GaussianBlur(water_union, (7, 7), 1.8)
     Image.fromarray(water_smooth, mode="L").save(masks_dir / "canal_water.png", format="PNG", optimize=True)
@@ -789,7 +841,12 @@ def main() -> int:
     flicker_mask = np.zeros((1400, 2400), dtype=np.float32)
     yy, xx = np.mgrid[0:1400, 0:2400]
     light_ids: list[str] = []
-    flicker_spots = QINGLAN_PASS_FLICKER_SPOTS_PX if zone_name == "qinglan_pass" else TINGYU_FLICKER_SPOTS_PX
+    if zone_name == "qinglan_pass":
+        flicker_spots = QINGLAN_PASS_FLICKER_SPOTS_PX
+    elif zone_name == "cangmu_cave":
+        flicker_spots = CANGMU_CAVE_FLICKER_SPOTS_PX
+    else:
+        flicker_spots = TINGYU_FLICKER_SPOTS_PX
     for lx, ly, rad, lid in flicker_spots:
         d2 = (xx - lx) ** 2 + (yy - ly) ** 2
         spot = np.exp(-d2 / (2.0 * (rad * 0.55) ** 2))
