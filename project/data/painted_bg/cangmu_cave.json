@@ -1,0 +1,567 @@
+{
+  "zone_id": "cangmu_cave",
+  "enabled": true,
+  "backdrop": "res://assets/painted_bg/cangmu_cave/backdrop.png",
+  "origin_px": [
+    0,
+    0
+  ],
+  "size_px": [
+    2400,
+    1400
+  ],
+  "light": {
+    "sun_dir": [
+      0.4557,
+      -0.7547,
+      0.4719
+    ],
+    "sun_color": [
+      1.0,
+      0.93,
+      0.8
+    ],
+    "ambient_color": [
+      0.38,
+      0.54,
+      0.68
+    ],
+    "shadow_tint": [
+      0.42,
+      0.47,
+      0.52
+    ]
+  },
+  "occluders": [
+    {
+      "id": "cave_gnarled_root_0",
+      "category": "cave_root",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveGnarledRoot_0"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_0.png",
+      "mask_top_py": 682,
+      "baseline_px": [
+        [
+          182.5,
+          967
+        ],
+        [
+          300.5,
+          967
+        ]
+      ]
+    },
+    {
+      "id": "cave_gnarled_root_1",
+      "category": "cave_root",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveGnarledRoot_1"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_1.png",
+      "mask_top_py": 109,
+      "baseline_px": [
+        [
+          663,
+          392
+        ],
+        [
+          780.5,
+          392
+        ]
+      ]
+    },
+    {
+      "id": "cave_gnarled_root_2",
+      "category": "cave_root",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveGnarledRoot_2"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_2.png",
+      "mask_top_py": 212,
+      "baseline_px": [
+        [
+          1379.5,
+          497
+        ],
+        [
+          1497.5,
+          497
+        ]
+      ]
+    },
+    {
+      "id": "cave_gnarled_root_3",
+      "category": "cave_root",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveGnarledRoot_3"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_3.png",
+      "mask_top_py": 84,
+      "baseline_px": [
+        [
+          1906,
+          367
+        ],
+        [
+          2024,
+          367
+        ]
+      ]
+    },
+    {
+      "id": "cave_gnarled_root_4",
+      "category": "cave_root",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveGnarledRoot_4"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_4.png",
+      "mask_top_py": 412,
+      "baseline_px": [
+        [
+          2156,
+          694.5
+        ],
+        [
+          2273.5,
+          694.5
+        ]
+      ]
+    },
+    {
+      "id": "wolf_king_stone_altar",
+      "category": "building",
+      "proxy": "mesh",
+      "node_names": [
+        "WolfKingStoneAltar3D"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/wolf_king_stone_altar.png",
+      "mask_top_py": 264,
+      "baseline_px": [
+        [
+          1685.0,
+          728.2
+        ],
+        [
+          1741.6,
+          728.2
+        ],
+        [
+          1798.2,
+          728.2
+        ],
+        [
+          1854.8,
+          728.2
+        ],
+        [
+          1911.3,
+          728.2
+        ],
+        [
+          1967.9,
+          640.6
+        ],
+        [
+          2024.5,
+          553.0
+        ],
+        [
+          2081.1,
+          553.0
+        ],
+        [
+          2137.7,
+          553.0
+        ],
+        [
+          2194.2,
+          553.0
+        ],
+        [
+          2250.8,
+          529.6
+        ],
+        [
+          2307.4,
+          605.4
+        ],
+        [
+          2364.0,
+          605.4
+        ]
+      ]
+    },
+    {
+      "id": "cave_bronze_brazier_0",
+      "category": "prop",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveBronzeBrazier_0"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_bronze_brazier_0.png",
+      "mask_top_py": 917,
+      "baseline_px": [
+        [
+          348,
+          1015
+        ],
+        [
+          420,
+          1015
+        ]
+      ]
+    },
+    {
+      "id": "cave_bronze_brazier_1",
+      "category": "prop",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveBronzeBrazier_1"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_bronze_brazier_1.png",
+      "mask_top_py": 874,
+      "baseline_px": [
+        [
+          562,
+          972
+        ],
+        [
+          634,
+          972
+        ]
+      ]
+    },
+    {
+      "id": "cave_bronze_brazier_2",
+      "category": "prop",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveBronzeBrazier_2"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_bronze_brazier_2.png",
+      "mask_top_py": 304,
+      "baseline_px": [
+        [
+          1796,
+          402
+        ],
+        [
+          1868,
+          402
+        ]
+      ]
+    },
+    {
+      "id": "cave_stalagmite_0",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveStalagmite_0"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_stalagmite_0.png",
+      "mask_top_py": 699,
+      "baseline_px": [
+        [
+          273,
+          896.5
+        ],
+        [
+          448.5,
+          896.5
+        ]
+      ]
+    },
+    {
+      "id": "cave_stalagmite_1",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveStalagmite_1"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_stalagmite_1.png",
+      "mask_top_py": 735,
+      "baseline_px": [
+        [
+          576,
+          934.5
+        ],
+        [
+          742,
+          934.5
+        ]
+      ]
+    },
+    {
+      "id": "cave_stalagmite_2",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveStalagmite_2"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_stalagmite_2.png",
+      "mask_top_py": 457,
+      "baseline_px": [
+        [
+          614.5,
+          653
+        ],
+        [
+          780,
+          653
+        ]
+      ]
+    },
+    {
+      "id": "cave_stalagmite_3",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveStalagmite_3"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_stalagmite_3.png",
+      "mask_top_py": 0,
+      "baseline_px": [
+        [
+          894,
+          193
+        ],
+        [
+          1066.5,
+          193
+        ]
+      ]
+    },
+    {
+      "id": "cave_stalagmite_4",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveStalagmite_4"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_stalagmite_4.png",
+      "mask_top_py": 354,
+      "baseline_px": [
+        [
+          1240.5,
+          552
+        ],
+        [
+          1409.5,
+          552
+        ]
+      ]
+    },
+    {
+      "id": "cave_stalagmite_5",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveStalagmite_5"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_stalagmite_5.png",
+      "mask_top_py": 174,
+      "baseline_px": [
+        [
+          1531,
+          379
+        ],
+        [
+          1700.5,
+          379
+        ]
+      ]
+    },
+    {
+      "id": "cave_stalagmite_6",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveStalagmite_6"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_stalagmite_6.png",
+      "mask_top_py": 767,
+      "baseline_px": [
+        [
+          1475,
+          964.5
+        ],
+        [
+          1650.5,
+          964.5
+        ]
+      ]
+    },
+    {
+      "id": "cave_stalagmite_7",
+      "category": "rockery",
+      "proxy": "mesh",
+      "node_names": [
+        "CaveStalagmite_7"
+      ],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/cave_stalagmite_7.png",
+      "mask_top_py": 195,
+      "baseline_px": [
+        [
+          2156,
+          394.5
+        ],
+        [
+          2322,
+          394.5
+        ]
+      ]
+    },
+    {
+      "id": "painted_stele_cave_mid",
+      "category": "painted_interactable",
+      "proxy": "card",
+      "node_names": [],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/interact_stele_cave_mid.png",
+      "mask_top_py": 640,
+      "baseline_px": [
+        [
+          1254,
+          766
+        ],
+        [
+          1328,
+          766
+        ]
+      ],
+      "mask_bounds_px": [
+        1254.0,
+        640.0,
+        1340.0,
+        774.0
+      ],
+      "mask_seg_bots_24": [
+        765.0,
+        765.0,
+        767.0,
+        767.0,
+        767.0,
+        769.0,
+        771.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0,
+        773.0
+      ]
+    },
+    {
+      "id": "painted_stele_wolf_altar",
+      "category": "painted_interactable",
+      "proxy": "card",
+      "node_names": [],
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/interact_stele_wolf_altar.png",
+      "mask_top_py": 410,
+      "baseline_px": [
+        [
+          1624,
+          498
+        ],
+        [
+          1678,
+          498
+        ]
+      ],
+      "mask_bounds_px": [
+        1626.0,
+        410.0,
+        1684.0,
+        502.0
+      ],
+      "mask_seg_bots_24": [
+        493.0,
+        493.0,
+        495.0,
+        495.0,
+        495.0,
+        495.0,
+        497.0,
+        497.0,
+        499.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0,
+        501.0
+      ]
+    }
+  ],
+  "overlays": [
+    {
+      "type": "water",
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/canal_water.png"
+    },
+    {
+      "type": "flicker",
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/lanterns.png",
+      "light_ids": [
+        "cave_brazier_west_0",
+        "cave_brazier_west_1",
+        "cave_brazier_altar_2"
+      ]
+    },
+    {
+      "type": "sway",
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/canopy.png"
+    }
+  ],
+  "interact_lut": "res://assets/painted_bg/cangmu_cave/masks/interact_id_lut.png",
+  "interactables": [
+    {
+      "id": "stele_cave_mid",
+      "index": 1,
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/interact_stele_cave_mid.png",
+      "bbox_px": [
+        1248,
+        636,
+        1340,
+        774
+      ]
+    },
+    {
+      "id": "stele_wolf_altar",
+      "index": 2,
+      "mask": "res://assets/painted_bg/cangmu_cave/masks/interact_stele_wolf_altar.png",
+      "bbox_px": [
+        1620,
+        408,
+        1684,
+        502
+      ]
+    }
+  ]
+}

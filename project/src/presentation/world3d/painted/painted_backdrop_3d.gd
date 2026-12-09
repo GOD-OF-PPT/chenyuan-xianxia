@@ -490,6 +490,14 @@ func _build_local_light_probe(tex: Texture2D) -> void:
 			Vector2(1760.0, 635.0),
 			Vector2(2060.0, 625.0),
 		]
+	elif zone_id == "cangmu_cave":
+		road_pts = [
+			Vector2(300.0, 1090.0),
+			Vector2(960.0, 440.0),
+			Vector2(1220.0, 760.0),
+			Vector2(1580.0, 560.0),
+			Vector2(2000.0, 540.0),
+		]
 	var r_lumas: Array[float] = []
 	var rr: float = 0.0
 	var rg: float = 0.0
@@ -670,7 +678,15 @@ func _snapshot_mesh(mi: MeshInstance3D) -> void:
 
 
 func _is_live_3d_interactable_name(nm: String) -> bool:
-	return nm == "InteractProp3D_injured_beast" or nm == "InteractProp3D_herb_pass_1"
+	return (
+		nm == "InteractProp3D_injured_beast"
+		or nm == "InteractProp3D_herb_pass_1"
+		or nm == "InteractProp3D_barrier_vine"
+		or nm == "InteractProp3D_shortcut_gate"
+		or nm == "InteractProp3D_herb_cave_stealth"
+		or nm == "InteractProp3D_chest_poxue_pendant"
+		or nm == "InteractProp3D_ancient_remains"
+	)
 
 
 func _is_static_interactable_or_disc_top_node(top_n3: Node3D) -> bool:
@@ -775,6 +791,8 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 			top_nm.begins_with("TerrainBluestoneChunk")
 			or top_nm.begins_with("TrainingGroundPad")
 			or top_nm.contains("Water")
+			or top_nm.contains("Pool")
+			or top_nm.contains("Stairs")
 			or top_nm.contains("Embankment")
 		)
 		var is_mesh_proxy: bool = (not is_static_inter) and mesh_proxy_by_node_name.has(top_nm)
@@ -789,6 +807,8 @@ func _build_proxies(occluders: Array, base_dir: String, overrides: Dictionary, o
 				min_wy = 0.58
 			elif top_nm == "RuinedMountainTemple3D":
 				min_wy = 0.92
+			elif top_nm == "WolfKingStoneAltar3D":
+				min_wy = 0.28
 			elif (
 				top_nm.begins_with("FolkHouse_")
 				or top_nm == "WaysideEarthShrine3D"

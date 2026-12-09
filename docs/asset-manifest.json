@@ -4672,6 +4672,256 @@
       "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff + G2 step subtraction + H1 pinhole-free botany card masks)",
       "generated_date": "2026-12-08",
       "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "assets_src/painted_bg/cangmu_cave/final_src/backdrop_graded_r2.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/final_src/backdrop_master.png",
+      "category": "painted_bg_source_master",
+      "dimensions": "2400x1400",
+      "sha256": "139954924a1f0811a96c1863c1a68c6683786af5d1cda26c0c08082fe184cc74",
+      "creation_method": "Gemini Image Generation (generate_image 4:3 context-padded 1120x840->960x840 x 6 tiles + dual opaque lotus stele patches, prompt prompts_v2.0_r2_tiles.md) + tools/painted_bg/stitch_and_grade.py + tools/build_step2_assets.py::apply_song_ming_lut(warmth=1.0, sat_scale=0.88)",
+      "generated_date": "2026-12-08",
+      "license": "AI-Assisted First-Party Original Asset (Owned Whitebox + Master B Cave Env Swatch + R0 Approved Style Reference Only, Zero Third-Party Inputs, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/backdrop.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/final_src/backdrop_graded_r2.png",
+      "category": "painted_bg_runtime_backdrop",
+      "dimensions": "2400x1400",
+      "sha256": "139954924a1f0811a96c1863c1a68c6683786af5d1cda26c0c08082fe184cc74",
+      "creation_method": "Promoted from R2 approved assets_src/painted_bg/cangmu_cave/final_src/backdrop_graded_r2.png",
+      "generated_date": "2026-12-08",
+      "license": "AI-Assisted First-Party Original Asset (Owned Whitebox + Master B Cave Env Swatch + R0 Approved Style Reference Only, Zero Third-Party Inputs, Commercial Rights Cleared)"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/canal_water.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "2d3fb55c3688847b861d2df8e0320425c937e0c7ea65d9ab4ac25cdf4ad5e266",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/canopy.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "4e19e080c2db0ddfd43e7c595f8c87053d1316c549c8912ad9e62ffdee38da9f",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_bronze_brazier_0.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "870879ce7cc6152c707e9026163ca49a9d32e437669427949bce1289980e8c50",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_bronze_brazier_1.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "dadcfb34bd62c88bf098c5e5d2f302588cb2fdd3f40cce7657a4bcb95c1b85a1",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_bronze_brazier_2.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "2217c3a3a9cc1be7d85becbd8176bebb7d50b0e3cf184fa989b05095f0c76a7f",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_0.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "b0cbef4b56fe6ab4094a2186281405c14e36e29b2d5c7725fba081636062e37d",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_1.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "11d16b3e4fd80b6fe58309fe7850789e3ce5109b69f16aa812721aac04ab70d4",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_2.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "91427629e41b2435ee132f2d01464a216527291c6b0f89560a2d6238646033d5",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_3.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "10e4746a82a2fa29126e98c7ce95b1e5551a2c2e3fd68d11a1f2ff0fc28cff77",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_gnarled_root_4.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "3e33d0594eff1a3923a1d4cc4e2b788e015bf488d9361795bd119a85188205fa",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_stalagmite_0.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "b21892070002a21fb14a725c1d55c4d92a0e3a8116b5edcee8abfb44ea8d89cf",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_stalagmite_1.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "cdc24ef73551feb72fb2af6b8f97efa7c1c847a5bf5da1f0a2fcf99841e1c2fc",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_stalagmite_2.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "c39467dddb42bcfce77d171e0c1fa70ffaa211778b2df001247ba7badfddb4f6",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_stalagmite_3.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "917c2b2a200d8ee68c694b9e92c9ca0e0f5921a57be26c3af9942afe7778c9e4",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_stalagmite_4.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "2b4e69678d68ab71f9b2f698329a4d7b0dc83c4ea99ddcddcd843d45682f6b07",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_stalagmite_5.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "19e33f37d2c3b5612b85c585cb04b58b3f01aff0381dee37f533137accda7171",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_stalagmite_6.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "9e4ab61aae56220ccd5605e3000efbb0c428c96af6c2cbd7728895827e54ea19",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/cave_stalagmite_7.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "ff388c2af15dc86f98abccfe38e400b731ca573088f0548fb74276da8103969f",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/interact_id_lut.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "4d261cddbae462519b9b64535e28f1a625505a8a58398b3ac2b4e728ee4ae6e7",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/interact_stele_cave_mid.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "b4abb4547fe9bde12733be7500c568d74ed2a8de50ac55ef1746b9e63b317bd2",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/interact_stele_wolf_altar.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "d1031ec4f3ec9ac6a90a706d2d790e2fe58c854a39006cc9476138b693d098b5",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/lanterns.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "2ca16ee4280d7c4dc84b815e6277d7ffecf517d836283f24eacff058e94d437e",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
+    },
+    {
+      "path": "project/assets/painted_bg/cangmu_cave/masks/wolf_king_stone_altar.png",
+      "source_path": "assets_src/painted_bg/cangmu_cave/whitebox/id.png",
+      "category": "painted_bg_runtime_mask",
+      "dimensions": "2400x1400",
+      "sha256": "d98db57306bbbf534b33d9295e79310e8403e7b2e78127ad7b4a519478866878",
+      "creation_method": "tools/painted_bg/extract_occluders.py (whitebox id.png + GrabCut/patch-diff dual steles + solid cave_root mesh proxies + south mineral pool water overlay)",
+      "generated_date": "2026-12-08",
+      "license": "First-Party Original Procedural/Derived Asset"
     }
   ],
   "version": "0.9.0"

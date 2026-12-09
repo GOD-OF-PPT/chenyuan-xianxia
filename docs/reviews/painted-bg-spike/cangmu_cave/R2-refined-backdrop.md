@@ -7,7 +7,7 @@
   - 宋明 LUT 定稿：`assets_src/painted_bg/cangmu_cave/final_src/backdrop_graded_r2.png`（`2400×1400`，`5.27 MB`，SHA-256 `139954924a1f0811…`）
   - 未调色拼接母版：`assets_src/painted_bg/cangmu_cave/final_src/backdrop_master.png`（`2400×1400`，`5.36 MB`）
 - **在线审核页**：`https://god-of-ppt.github.io/chenyuan-xianxia/cangmu-cave-review.html`
-- **当前状态**：**`待审核人审阅 R2 细化定稿并签收`**（签收后再启动 R3 遮罩提取、`WolfKingStoneAltar3D` `G2` 接入与游戏内 3D 角色合流）
+- **当前状态**：**`已签收（2026-12-08，审核人回复「同意签收」）`** —— 已进入 **R3（遮罩提取、`WolfKingStoneAltar3D` `G2 min_world_y = 0.28 m` 运行时接入、1080p 实机合成静帧与全量自动化门禁）**。
 
 ---
 
@@ -25,7 +25,7 @@
 
 ---
 
-## 2. 审核人 R2 签收区（待审核人回复）
+## 2. 审核人 R2 签收区
 
-- [ ] **同意签收 R2 定稿 (`backdrop_graded_r2.png`)**：准予进入 **R3（遮罩提取、`WolfKingStoneAltar3D` `G2 min_world_y = 0.28 m` 运行时接入、1080p 实机合成静帧与全量自动化门禁）**。
-- [ ] **需局部微调**：请指出需要局部重绘的坐标或区域。
+- [x] **同意签收 R2 定稿 (`backdrop_graded_r2.png`)**（`2026-12-08` 审核人明确回复「同意签收」）：准予进入 **R3（遮罩提取、`WolfKingStoneAltar3D` `G2 min_world_y = 0.28 m` 运行时接入、1080p 实机合成静帧与全量自动化门禁）**。
+- [ ] **需局部微调**：无。

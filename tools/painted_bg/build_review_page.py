@@ -183,7 +183,8 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
             raise RuntimeError(f"[build_review_page] ABORT: E1/F2 未测! Missing gates report file: {gp}")
         return ""
     gdoc = json.loads(gp.read_text(encoding="utf-8"))
-    if str(gdoc.get("zone_id", "")) == "qinglan_pass":
+    g_zid = str(gdoc.get("zone_id", ""))
+    if g_zid in ("qinglan_pass", "cangmu_cave"):
         pm = gdoc.get("projection_math_gate", {})
         oc = gdoc.get("occlusion_h1_g2_gate", {})
         ab = gdoc.get("ab14_readability_gate", {})
@@ -207,17 +208,41 @@ def _render_gates_table_html(cfg: dict[str, Any], build_sha: str, enforce_e1_f2:
         g_samples = ", ".join(
             f"{s.get('spot')}: {s.get('err_m')}m" for s in (gr.get("samples", []) or [])
         )
+        zone_cn = "苍木灵枢古窟" if g_zid == "cangmu_cave" else "青岚山道"
+        g1_desc = "Gate 1 投影数学（含石阶与八卦祭坛）" if g_zid == "cangmu_cave" else "Gate 1 投影数学（含 -5.8m 断崖 G3）"
+        g2_hdr = "Gate 2 遮挡 / 盘根石笋 / G2 八卦祭坛台基 / 双古碑检查点" if g_zid == "cangmu_cave" else "Gate 2 遮挡 / H1 树竹无碎洞 / G2 破庙台阶 / 古碑检查点"
+        g4_desc = "Gate 4 接地、双云纹石阶与 240 帧待机锁足" if g_zid == "cangmu_cave" else "Gate 4 接地、双栈桥与 240 帧待机锁足"
+        if g_zid == "cangmu_cave":
+            live_map = lv.get("live_3d_visible") or {}
+            live_ok_v = lv.get("live_3d_props_visible") if "live_3d_props_visible" in lv else (bool(live_map) and all(live_map.values()))
+            steles_ok_v = lv.get("steles_3d_hidden_in_painted") if "steles_3d_hidden_in_painted" in lv else (
+                bool(lv.get("stele_cave_mid_hidden_in_painted")) and bool(lv.get("stele_wolf_altar_hidden_in_painted"))
+            )
+            t4 = ab.get("t4_w1_01_cave_palette") or {}
+            t4_str = f" · T4-W1-01 均亮度 <code>{t4.get('mean_luma')}</code> / 霓虹 <code>{t4.get('neon_pct')}%</code>" if t4 else ""
+            g5_detail = (
+                f"毒棘墙/石门/幽花/石匣/遗骸 5 项活体 3D 保留: <code>{live_ok_v}</code> · "
+                f"双引灵古碑手绘态隐藏旧 3D: <code>{steles_ok_v}</code> · "
+                f"F9 对称还原: <code>{lv.get('f9_toggle_symmetric')}</code>{t4_str}"
+            )
+        else:
+            g5_detail = (
+                f"受瘴幼兽 3D 可见: <code>{lv.get('injured_beast_live_3d_visible')}</code> · "
+                f"赤阳火芝 3D 可见: <code>{lv.get('herb_pass_1_live_3d_visible')}</code> · "
+                f"引灵古碑手绘态隐藏旧 3D: <code>{lv.get('stele_3d_hidden_in_painted')}</code> · "
+                f"F9 对称还原: <code>{lv.get('f9_toggle_symmetric')}</code>"
+            )
         return f"""
       <div id="gates-table" style="margin-top:18px;border:1px solid var(--border);border-radius:8px;padding:12px 14px;background:#171a19;">
-        <h3 style="margin:0 0 8px 0;font-size:15px;">青岚山道 R3 运行时技术门禁实测表（构建 SHA: <code>{build_sha}</code> · 全部门禁: <span class="badge">{'PASS' if gdoc.get('all_gates_pass') else 'FAIL'}</span>）</h3>
+        <h3 style="margin:0 0 8px 0;font-size:15px;">{zone_cn} R3 运行时技术门禁实测表（构建 SHA: <code>{build_sha}</code> · 全部门禁: <span class="badge">{'PASS' if gdoc.get('all_gates_pass') else 'FAIL'}</span>）</h3>
         <div style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px;">
-          <div>• <strong>Gate 1 投影数学（含 -5.8m 断崖 G3）</strong>：<code>{'PASS' if pm.get('pass') else 'FAIL'}</code>（3 机位最差像素误差 <code>{pm.get('worst_mean_err_255')}/255</code> ≤2.5，边缘偏移 <code>{pm.get('worst_edge_shift_px')} px</code> ≤1.0）</div>
-          <div>• <strong>Gate 4 接地、双栈桥与 240 帧待机锁足</strong>：<code>{'PASS' if gr.get('pass') else 'FAIL'}</code>（240 帧脚部最大漂移 <code>{gr.get('idle_240f_max_drift_mm')} mm</code> ≤2.0 mm；采样：<code>{g_samples}</code>）</div>
-          <div>• <strong>Gate 5 活体 3D 交互与 F9 对称切换</strong>：<code>{'PASS' if lv.get('pass') else 'FAIL'}</code>（受瘴幼兽 3D 可见: <code>{lv.get('injured_beast_live_3d_visible')}</code> · 赤阳火芝 3D 可见: <code>{lv.get('herb_pass_1_live_3d_visible')}</code> · 引灵古碑手绘态隐藏旧 3D: <code>{lv.get('stele_3d_hidden_in_painted')}</code> · F9 对称还原: <code>{lv.get('f9_toggle_symmetric')}</code>）</div>
+          <div>• <strong>{g1_desc}</strong>：<code>{'PASS' if pm.get('pass') else 'FAIL'}</code>（3 机位最差像素误差 <code>{pm.get('worst_mean_err_255')}/255</code> ≤2.5，边缘偏移 <code>{pm.get('worst_edge_shift_px')} px</code> ≤1.0）</div>
+          <div>• <strong>{g4_desc}</strong>：<code>{'PASS' if gr.get('pass') else 'FAIL'}</code>（240 帧脚部最大漂移 <code>{gr.get('idle_240f_max_drift_mm')} mm</code> ≤2.0 mm；采样：<code>{g_samples}</code>）</div>
+          <div>• <strong>Gate 5 活体 3D 交互与 F9 对称切换</strong>：<code>{'PASS' if lv.get('pass') else 'FAIL'}</code>（{g5_detail}）</div>
           <div>• <strong>Gate 6 1080p 帧耗时性能</strong>：<code>{'PASS' if pf.get('pass') else 'FAIL'}</code>（手绘 <code>{pf.get('painted_ms')} ms</code> vs 旧版 <code>{pf.get('legacy_ms')} ms</code>，增幅 <code>{pf.get('delta_pct')}%</code> ≤+10%）</div>
         </div>
         <table style="margin-bottom:10px;">
-          <thead><tr><th>Gate 2 遮挡 / H1 树竹无碎洞 / G2 破庙台阶 / 古碑检查点</th><th>坐标 (px)</th><th>实测数值</th></tr></thead>
+          <thead><tr><th>{g2_hdr}</th><th>坐标 (px)</th><th>实测数值</th></tr></thead>
           <tbody>{ck_rows}</tbody>
         </table>
         <table>
