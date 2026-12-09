@@ -1,9 +1,11 @@
 {
-  "build_tag": "e635ba5",
-  "commit_sha": "e635ba5",
+  "build_tag": "21b0376",
+  "commit_sha": "21b0376",
   "active_painted_zones": [
     "tingyu_town",
-    "qinglan_pass"
+    "qinglan_pass",
+    "cangmu_cave"
   ],
-  "gate_sha": "7ed937c"
+  "gate_sha": "505f790",
+  "milestone": "VS-05 Chapter 1 All-3-Zones Painted Backdrop Go"
 }
