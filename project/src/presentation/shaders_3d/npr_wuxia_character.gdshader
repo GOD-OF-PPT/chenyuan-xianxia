@@ -34,6 +34,7 @@ uniform float sway_amp : hint_range(0.0, 2.5) = 0.0;
 uniform float sway_turn_lag : hint_range(-1.0, 1.0) = 0.0;
 
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 hit_flash_tint = vec3(0.42, 0.68, 0.70);
 uniform float alpha_mul : hint_range(0.0, 1.0) = 1.0;
 uniform float occlusion_tint : hint_range(0.0, 1.0) = 0.0;
 uniform bool painted_light_active = false;
@@ -254,8 +255,12 @@ void fragment() {
 	AO = tex_ao;
 	v_ao = tex_ao;
 
-	vec3 flash_col = vec3(0.85, 0.79, 0.65) * hit_flash * 0.70;
-	EMISSION = clamp(flash_col, vec3(0.0), vec3(1.2));
+	// AB-17 ④: Rim-weighted ink-cyan / element hit-flash (0.45-0.60 peak, zero whole-model pure-white blowout)
+	vec3 v_view_hit = (PROJECTION_MATRIX[3][3] > 0.5) ? vec3(0.0, 0.0, 1.0) : normalize(-VERTEX);
+	float hit_rim = pow(clamp(1.0 - max(dot(normalize(n_out), v_view_hit), 0.0), 0.0, 1.0), 1.65);
+	float hit_weight = mix(0.16, 0.88, hit_rim);
+	vec3 flash_col = hit_flash_tint * hit_flash * hit_weight * 0.72;
+	EMISSION = clamp(flash_col, vec3(0.0), vec3(0.62));
 }
 
 void light() {

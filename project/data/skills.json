@@ -17,8 +17,7 @@
       "ward_damage": 28.0,
       "icon": "res://assets/ui/icons/sk_metal_sword.png",
       "anim_state": "skill_thrust",
-      "vfx_style": "metal_sword_qi",
-      "hit_delay_sec": 0.14
+      "vfx_style": "metal_sword_qi"
     },
     {
       "id": "sk_gu_flame_sword",
@@ -38,9 +37,8 @@
       "dot_dps_coeff": 0.25,
       "dot_duration_sec": 4.0,
       "icon": "res://assets/ui/icons/sk_fire_blade.png",
-      "anim_state": "skill_sweep",
-      "vfx_style": "fire_lotus_slash",
-      "hit_delay_sec": 0.16
+      "anim_state": "sword_qi_release",
+      "vfx_style": "fire_lotus_slash"
     },
     {
       "id": "sk_gu_frost_stream",
@@ -61,8 +59,7 @@
       "slow_duration_sec": 4.0,
       "icon": "res://assets/ui/icons/sk_water_stream.png",
       "anim_state": "cast_release",
-      "vfx_style": "water_dragon_wave",
-      "hit_delay_sec": 0.13
+      "vfx_style": "water_dragon_wave"
     },
     {
       "id": "sk_gu_gale_blades",
@@ -82,8 +79,7 @@
       "ward_damage": 32.0,
       "icon": "res://assets/ui/icons/sk_wood_gale.png",
       "anim_state": "cast_release",
-      "vfx_style": "wood_gale_blades",
-      "hit_delay_sec": 0.0
+      "vfx_style": "wood_gale_blades"
     },
     {
       "id": "sk_gu_earth_cleave",
@@ -103,8 +99,7 @@
       "flat_threat": 35.0,
       "icon": "res://assets/ui/icons/sk_earth_cleave.png",
       "anim_state": "skill_cleave",
-      "vfx_style": "earth_crag_cleave",
-      "hit_delay_sec": 0.2
+      "vfx_style": "earth_crag_cleave"
     },
     {
       "id": "sk_gu_metal_rend",
@@ -123,8 +118,7 @@
       "ward_damage": 46.0,
       "icon": "res://assets/ui/icons/sk_metal_sword.png",
       "anim_state": "skill_cleave",
-      "vfx_style": "metal_rend_cross",
-      "hit_delay_sec": 0.18
+      "vfx_style": "metal_rend_cross"
     },
     {
       "id": "sk_gu_searing_sweep",
@@ -143,8 +137,7 @@
       "ward_damage": 32.0,
       "icon": "res://assets/ui/icons/sk_fire_blade.png",
       "anim_state": "skill_sweep",
-      "vfx_style": "fire_sweep",
-      "hit_delay_sec": 0.17
+      "vfx_style": "fire_sweep"
     },
     {
       "id": "sk_gu_mountain_stance",
@@ -163,9 +156,8 @@
       "dr_pct": 0.2,
       "buff_duration_sec": 6.0,
       "icon": "res://assets/ui/icons/sk_earth_cleave.png",
-      "anim_state": "cast_release",
-      "vfx_style": "earth_aegis",
-      "hit_delay_sec": 0.0
+      "anim_state": "sword_guard_stance",
+      "vfx_style": "earth_aegis"
     },
     {
       "id": "sk_gu_throat_seal",
@@ -185,9 +177,8 @@
       "power_coeff": 0.75,
       "ward_damage": 22.0,
       "icon": "res://assets/ui/icons/sk_interrupt_seal.png",
-      "anim_state": "skill_thrust",
-      "vfx_style": "metal_interrupt_seal",
-      "hit_delay_sec": 0.0
+      "anim_state": "sword_seal_snap",
+      "vfx_style": "metal_interrupt_seal"
     },
     {
       "id": "sk_gu_ward_guard",
@@ -205,9 +196,8 @@
       "dr_pct": 0.25,
       "buff_duration_sec": 5.0,
       "icon": "res://assets/ui/icons/sk_lotus_shield.png",
-      "anim_state": "cast_release",
-      "vfx_style": "jade_ward_guard",
-      "hit_delay_sec": 0.0
+      "anim_state": "sword_guard_stance",
+      "vfx_style": "jade_ward_guard"
     },
     {
       "id": "sk_gu_taunt_decree",
@@ -228,8 +218,7 @@
       "flat_threat": 180.0,
       "icon": "res://assets/ui/icons/sk_taunt_bell.png",
       "anim_state": "skill_cleave",
-      "vfx_style": "earth_taunt_bell",
-      "hit_delay_sec": 0.0
+      "vfx_style": "earth_taunt_bell"
     },
     {
       "id": "sk_gu_sword_box_burst",
@@ -249,8 +238,7 @@
       "attunement_gain": 20.0,
       "icon": "res://assets/ui/icons/tr_sword_box.png",
       "anim_state": "skill_ult",
-      "vfx_style": "sword_box_array",
-      "hit_delay_sec": 0.22
+      "vfx_style": "sword_box_array"
     },
     {
       "id": "sk_shen_rejuvenate",
@@ -268,9 +256,8 @@
       "hot_coeff": 0.35,
       "hot_duration_sec": 6.0,
       "icon": "res://assets/ui/icons/sk_wood_heal.png",
-      "anim_state": "cast_release",
-      "vfx_style": "wood_lotus_heal",
-      "hit_delay_sec": 0.0
+      "anim_state": "needle_heal_point",
+      "vfx_style": "wood_lotus_heal"
     },
     {
       "id": "sk_shen_sweet_rain",
@@ -288,9 +275,8 @@
       "heal_coeff": 2.35,
       "cleanse_debuff": true,
       "icon": "res://assets/ui/icons/sk_sweet_rain.png",
-      "anim_state": "cast_release",
-      "vfx_style": "wood_lotus_heal",
-      "hit_delay_sec": 0.0
+      "anim_state": "lotus_cast_release",
+      "vfx_style": "wood_lotus_heal"
     },
     {
       "id": "sk_shen_spring_wave",
@@ -309,9 +295,8 @@
       "heal_coeff": 1.65,
       "cleanse_debuff": true,
       "icon": "res://assets/ui/icons/sk_water_stream.png",
-      "anim_state": "cast_release",
-      "vfx_style": "water_spring_wave",
-      "hit_delay_sec": 0.0
+      "anim_state": "lotus_cast_release",
+      "vfx_style": "water_spring_wave"
     },
     {
       "id": "sk_shen_vine_bind",
@@ -331,9 +316,8 @@
       "slow_pct": 0.35,
       "slow_duration_sec": 4.5,
       "icon": "res://assets/ui/icons/sk_wood_gale.png",
-      "anim_state": "attack_1",
-      "vfx_style": "wood_needle_bind",
-      "hit_delay_sec": 0.12
+      "anim_state": "needle_flick_1",
+      "vfx_style": "wood_needle_bind"
     },
     {
       "id": "sk_shen_wither_thorn",
@@ -353,9 +337,8 @@
       "dot_duration_sec": 5.0,
       "leech_party_heal_pct": 0.45,
       "icon": "res://assets/ui/icons/sk_wood_gale.png",
-      "anim_state": "attack_2",
-      "vfx_style": "wood_needle_thorn",
-      "hit_delay_sec": 0.12
+      "anim_state": "needle_flick_2",
+      "vfx_style": "wood_needle_thorn"
     },
     {
       "id": "sk_shen_leech_briar",
@@ -375,9 +358,8 @@
       "ward_damage": 28.0,
       "leech_party_heal_pct": 0.6,
       "icon": "res://assets/ui/icons/sk_wood_heal.png",
-      "anim_state": "cast_release",
-      "vfx_style": "wood_briar_surge",
-      "hit_delay_sec": 0.0
+      "anim_state": "lotus_cast_release",
+      "vfx_style": "wood_briar_surge"
     },
     {
       "id": "sk_shen_frost_dew",
@@ -394,9 +376,8 @@
       "power_coeff": 1.28,
       "ward_damage": 24.0,
       "icon": "res://assets/ui/icons/sk_water_stream.png",
-      "anim_state": "attack_1",
-      "vfx_style": "water_needle_dew",
-      "hit_delay_sec": 0.12
+      "anim_state": "needle_flick_1",
+      "vfx_style": "water_needle_dew"
     },
     {
       "id": "sk_shen_needle_seal",
@@ -414,9 +395,8 @@
       "power_coeff": 0.65,
       "ward_damage": 18.0,
       "icon": "res://assets/ui/icons/eq_needle_silver.png",
-      "anim_state": "attack_1",
-      "vfx_style": "metal_needle_interrupt",
-      "hit_delay_sec": 0.0
+      "anim_state": "needle_seal_snap",
+      "vfx_style": "metal_needle_interrupt"
     },
     {
       "id": "sk_shen_lotus_aegis",
@@ -434,9 +414,8 @@
       "cleanse_debuff": true,
       "buff_duration_sec": 6.0,
       "icon": "res://assets/ui/icons/sk_lotus_shield.png",
-      "anim_state": "cast_release",
-      "vfx_style": "wood_lotus_aegis",
-      "hit_delay_sec": 0.0
+      "anim_state": "lotus_cast_release",
+      "vfx_style": "wood_lotus_aegis"
     },
     {
       "id": "sk_shen_bloom_burst",
@@ -452,9 +431,8 @@
       "heal_coeff": 1.75,
       "cleanse_debuff": true,
       "icon": "res://assets/ui/icons/sk_sweet_rain.png",
-      "anim_state": "cast_release",
-      "vfx_style": "wood_lotus_heal",
-      "hit_delay_sec": 0.0
+      "anim_state": "lotus_cast_release",
+      "vfx_style": "wood_lotus_heal"
     },
     {
       "id": "sk_shen_herb_field",
@@ -473,9 +451,8 @@
       "cleanse_debuff": true,
       "attunement_gain": 15.0,
       "icon": "res://assets/ui/icons/tr_qingnang.png",
-      "anim_state": "cast_release",
-      "vfx_style": "wood_herb_field",
-      "hit_delay_sec": 0.0
+      "anim_state": "herb_field_kneel",
+      "vfx_style": "wood_herb_field"
     },
     {
       "id": "sk_pei_jinghong_thrust",
@@ -492,9 +469,8 @@
       "power_coeff": 1.5,
       "ward_damage": 42.0,
       "icon": "res://assets/ui/icons/sk_metal_sword.png",
-      "anim_state": "skill_thrust",
-      "vfx_style": "metal_pei_thrust",
-      "hit_delay_sec": 0.14
+      "anim_state": "pei_thrust",
+      "vfx_style": "metal_pei_thrust"
     },
     {
       "id": "sk_pei_flash_flurry",
@@ -511,9 +487,8 @@
       "power_coeff": 1.82,
       "ward_damage": 48.0,
       "icon": "res://assets/ui/icons/eq_sword_qingyun.png",
-      "anim_state": "skill_flurry",
-      "vfx_style": "metal_pei_flurry",
-      "hit_delay_sec": 0.15
+      "anim_state": "pei_flurry",
+      "vfx_style": "metal_pei_flurry"
     },
     {
       "id": "sk_pei_sun_flare",
@@ -531,9 +506,8 @@
       "power_coeff": 1.48,
       "ward_damage": 34.0,
       "icon": "res://assets/ui/icons/sk_fire_blade.png",
-      "anim_state": "skill_sweep",
-      "vfx_style": "fire_pei_whirl",
-      "hit_delay_sec": 0.17
+      "anim_state": "pei_whirl",
+      "vfx_style": "fire_pei_whirl"
     },
     {
       "id": "sk_pei_sky_pierce",
@@ -551,9 +525,8 @@
       "power_coeff": 2.15,
       "ward_damage": 62.0,
       "icon": "res://assets/ui/icons/sk_metal_sword.png",
-      "anim_state": "skill_cleave",
-      "vfx_style": "metal_sky_pierce",
-      "hit_delay_sec": 0.0
+      "anim_state": "pei_sky_pierce",
+      "vfx_style": "metal_sky_pierce"
     },
     {
       "id": "sk_pei_blaze_slash",
@@ -570,9 +543,8 @@
       "power_coeff": 1.44,
       "ward_damage": 32.0,
       "icon": "res://assets/ui/icons/sk_fire_blade.png",
-      "anim_state": "skill_sweep",
-      "vfx_style": "fire_pei_slash",
-      "hit_delay_sec": 0.15
+      "anim_state": "pei_whirl",
+      "vfx_style": "fire_pei_slash"
     },
     {
       "id": "sk_pei_crimson_whirl",
@@ -590,9 +562,8 @@
       "power_coeff": 1.6,
       "ward_damage": 36.0,
       "icon": "res://assets/ui/icons/sk_fire_blade.png",
-      "anim_state": "skill_sweep",
-      "vfx_style": "fire_pei_whirl",
-      "hit_delay_sec": 0.17
+      "anim_state": "pei_whirl",
+      "vfx_style": "fire_pei_whirl"
     },
     {
       "id": "sk_pei_prairie_array",
@@ -613,9 +584,8 @@
       "dot_dps_coeff": 0.3,
       "dot_duration_sec": 4.0,
       "icon": "res://assets/ui/icons/sk_fire_blade.png",
-      "anim_state": "skill_cleave",
-      "vfx_style": "fire_prairie_array",
-      "hit_delay_sec": 0.0
+      "anim_state": "pei_assist_slam",
+      "vfx_style": "fire_prairie_array"
     },
     {
       "id": "sk_pei_sword_interrupt",
@@ -634,9 +604,8 @@
       "power_coeff": 0.85,
       "ward_damage": 30.0,
       "icon": "res://assets/ui/icons/sk_interrupt_seal.png",
-      "anim_state": "skill_thrust",
-      "vfx_style": "metal_interrupt_seal",
-      "hit_delay_sec": 0.0
+      "anim_state": "pei_seal_snap",
+      "vfx_style": "metal_interrupt_seal"
     },
     {
       "id": "sk_pei_qingyun_challenge",
@@ -656,9 +625,8 @@
       "buff_duration_sec": 5.0,
       "flat_threat": 210.0,
       "icon": "res://assets/ui/icons/sk_taunt_bell.png",
-      "anim_state": "cast_release",
-      "vfx_style": "metal_taunt_bell",
-      "hit_delay_sec": 0.0
+      "anim_state": "pei_challenge_point",
+      "vfx_style": "metal_taunt_bell"
     },
     {
       "id": "sk_pei_flame_mantle",
@@ -675,9 +643,8 @@
       "dr_pct": 0.2,
       "buff_duration_sec": 5.0,
       "icon": "res://assets/ui/icons/sk_lotus_shield.png",
-      "anim_state": "cast_release",
-      "vfx_style": "fire_mantle",
-      "hit_delay_sec": 0.0
+      "anim_state": "pei_mantle_ignite",
+      "vfx_style": "fire_mantle"
     },
     {
       "id": "sk_pei_starfall_sword",
@@ -696,9 +663,8 @@
       "ward_damage": 95.0,
       "attunement_gain": 20.0,
       "icon": "res://assets/ui/icons/tr_tassel.png",
-      "anim_state": "skill_ult",
-      "vfx_style": "metal_starfall",
-      "hit_delay_sec": 0.22
+      "anim_state": "pei_starfall_ult",
+      "vfx_style": "metal_starfall"
     },
     {
       "id": "ult_qinglian_sword",
@@ -722,8 +688,7 @@
       "cleanse_debuff": true,
       "icon": "res://assets/ui/icons/sk_bond_qinglian.png",
       "anim_state": "skill_ult",
-      "vfx_style": "bond_qinglian_array",
-      "hit_delay_sec": 0.22
+      "vfx_style": "bond_qinglian_array"
     },
     {
       "id": "stunt_jingqing_jade",
@@ -740,8 +705,7 @@
       "cleanse_debuff": true,
       "icon": "res://assets/ui/icons/eq_pendant_jade.png",
       "anim_state": "cast_release",
-      "vfx_style": "water_cleanse_jade",
-      "hit_delay_sec": 0.0
+      "vfx_style": "water_cleanse_jade"
     },
     {
       "id": "stunt_poxue_assault",
@@ -759,8 +723,7 @@
       "ward_damage": 76.0,
       "icon": "res://assets/ui/icons/eq_pendant_tiger.png",
       "anim_state": "skill_sweep",
-      "vfx_style": "metal_poxue_cross",
-      "hit_delay_sec": 0.15
+      "vfx_style": "metal_poxue_cross"
     },
     {
       "id": "sk_pet_fox_flame",
@@ -777,8 +740,7 @@
       "ward_damage": 35.0,
       "icon": "res://assets/ui/icons/sk_fire_blade.png",
       "anim_state": "fox_flare",
-      "vfx_style": "fire_fox_flare",
-      "hit_delay_sec": 0.0
+      "vfx_style": "fire_fox_flare"
     },
     {
       "id": "sk_pet_fox_haste",
@@ -793,8 +755,7 @@
       "attunement_gain": 12.0,
       "icon": "res://assets/ui/icons/sk_wood_gale.png",
       "anim_state": "fox_flare",
-      "vfx_style": "wood_fox_haste",
-      "hit_delay_sec": 0.0
+      "vfx_style": "wood_fox_haste"
     },
     {
       "id": "sk_pet_turtle_guard",
@@ -809,8 +770,7 @@
       "buff_duration_sec": 8.0,
       "icon": "res://assets/ui/icons/sk_lotus_shield.png",
       "anim_state": "turtle_guard",
-      "vfx_style": "water_turtle_guard",
-      "hit_delay_sec": 0.0
+      "vfx_style": "water_turtle_guard"
     },
     {
       "id": "sk_pet_turtle_mist",
@@ -828,8 +788,7 @@
       "party_heal_coeff": 0.85,
       "icon": "res://assets/ui/icons/sk_water_stream.png",
       "anim_state": "turtle_guard",
-      "vfx_style": "water_turtle_mist",
-      "hit_delay_sec": 0.0
+      "vfx_style": "water_turtle_mist"
     },
     {
       "id": "sk_enemy_miasma_bolt",
@@ -843,9 +802,8 @@
       "range_px": 390.0,
       "power_coeff": 1.75,
       "apply_miasma": true,
-      "anim_state": "cast_release",
-      "vfx_style": "miasma_bolt",
-      "hit_delay_sec": 0.0
+      "anim_state": "shaman_bolt_release",
+      "vfx_style": "miasma_bolt"
     },
     {
       "id": "sk_enemy_rogue_ambush",
@@ -858,9 +816,8 @@
       "cooldown_sec": 8.0,
       "range_px": 180.0,
       "power_coeff": 1.65,
-      "anim_state": "cast_release",
-      "vfx_style": "rogue_ambush_slash",
-      "hit_delay_sec": 0.0
+      "anim_state": "rogue_ambush_strike",
+      "vfx_style": "rogue_ambush_slash"
     },
     {
       "id": "sk_enemy_golem_slam",
@@ -875,8 +832,7 @@
       "telegraph_radius_px": 135.0,
       "power_coeff": 2.05,
       "anim_state": "golem_slam",
-      "vfx_style": "golem_earth_slam",
-      "hit_delay_sec": 0.0
+      "vfx_style": "golem_earth_slam"
     },
     {
       "id": "sk_boss_roar_miasma",
@@ -893,7 +849,7 @@
       "apply_miasma": true,
       "anim_state": "wolf_roar",
       "vfx_style": "boss_miasma_roar",
-      "hit_delay_sec": 0.0
+      "cast_anim_state": "wolf_roar_windup"
     },
     {
       "id": "sk_boss_fan_pounce",
@@ -911,7 +867,7 @@
       "apply_miasma": true,
       "anim_state": "wolf_pounce",
       "vfx_style": "boss_claw_pounce",
-      "hit_delay_sec": 0.0
+      "cast_anim_state": "wolf_pounce_windup"
     }
   ]
 }

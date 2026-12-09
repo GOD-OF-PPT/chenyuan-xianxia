@@ -212,11 +212,38 @@ func trigger_dummy_hit_impulse(hit_dir_2d: Vector2, strength: float = 1.0) -> vo
 		d3 = Vector2(0.0, -1.0)
 	else:
 		d3 = d3.normalized()
-	_dummy_tilt_vel += d3 * (4.9 * clampf(strength, 0.5, 1.85))
+	_dummy_tilt_vel += d3 * (6.8 * clampf(strength, 0.55, 1.90))
 
 
 func get_dummy_tilt_deg() -> float:
 	return rad_to_deg(_dummy_tilt_vec.length())
+
+
+func _hit_dir_2d_to_local_3d(hit_dir_2d: Vector2) -> Vector3:
+	var w3 := Vector3(hit_dir_2d.x, 0.0, hit_dir_2d.y / 0.573576436)
+	if w3.length_squared() < 0.0001:
+		return Vector3(0.0, 0.0, -1.0)
+	w3 = w3.normalized()
+	return (Basis(Vector3.UP, -_cur_yaw) * w3).normalized()
+
+
+func set_hit_feedback_context(hit_tint: Color, hit_dir_2d: Vector2) -> void:
+	var tint_v := Vector3(hit_tint.r, hit_tint.g, hit_tint.b)
+	var loc_dir: Vector3 = _hit_dir_2d_to_local_3d(hit_dir_2d)
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		tripo_rig.hit_flash_tint = tint_v
+		tripo_rig.hit_dir_local = loc_dir
+	elif quad_rig != null and is_instance_valid(quad_rig):
+		quad_rig.hit_flash_tint = tint_v
+		quad_rig.hit_dir_local = loc_dir
+
+
+func trigger_upper_body_shudder_2d(hit_dir_2d: Vector2, dur_sec: float = 0.18) -> void:
+	var loc_dir: Vector3 = _hit_dir_2d_to_local_3d(hit_dir_2d)
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		tripo_rig.trigger_upper_body_shudder(loc_dir, dur_sec)
+	elif quad_rig != null and is_instance_valid(quad_rig):
+		quad_rig.trigger_upper_body_shudder(loc_dir, dur_sec)
 
 
 func _notification(what: int) -> void:
@@ -1446,10 +1473,10 @@ func step_pose_3d(
 	if is_training_dummy:
 		if combat_delta > 0.0:
 			var step_dt: float = minf(combat_delta, 0.05)
-			var accel: Vector2 = -140.0 * _dummy_tilt_vec - 11.5 * _dummy_tilt_vel
+			var accel: Vector2 = -125.0 * _dummy_tilt_vec - 9.0 * _dummy_tilt_vel
 			_dummy_tilt_vel += accel * step_dt
 			_dummy_tilt_vec += _dummy_tilt_vel * step_dt
-			var max_tilt: float = deg_to_rad(22.0)
+			var max_tilt: float = deg_to_rad(24.0)
 			if _dummy_tilt_vec.length() > max_tilt:
 				_dummy_tilt_vec = _dummy_tilt_vec.normalized() * max_tilt
 			if _dummy_tilt_vec.length() < 0.001 and _dummy_tilt_vel.length() < 0.004:

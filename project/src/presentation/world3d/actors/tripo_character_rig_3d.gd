@@ -221,6 +221,19 @@ var enable_pose_smoothing_filter: bool = false # Audit #5: 默认关闭常驻低
 var expression_override: String = "auto"       # auto / neutral / blink_half / blink_closed / smile / combat_focus
 var lod_override: int = -1                     # -1=按视距自动, 0=LOD0, 1=LOD1, 2=LOD2
 var ground_offset_y: float = 0.0
+var hit_dir_local: Vector3 = Vector3(0.0, 0.0, -1.0)
+var _additive_shudder_t: float = -1.0
+var _additive_shudder_dur: float = 0.18
+var _additive_shudder_dir: Vector3 = Vector3(0.0, 0.0, -1.0)
+var _combat_stance_active: bool = false
+var hit_flash_tint: Vector3 = Vector3(0.42, 0.68, 0.70)
+
+
+func trigger_upper_body_shudder(local_dir: Vector3 = Vector3(0.0, 0.0, -1.0), dur_sec: float = 0.18) -> void:
+	_additive_shudder_t = 0.0
+	_additive_shudder_dur = clampf(dur_sec, 0.10, 0.20)
+	_additive_shudder_dir = local_dir.normalized() if local_dir.length_squared() > 0.001 else Vector3(0.0, 0.0, -1.0)
+
 
 ## 拔收剑连续可逆状态机（Audit #3：0.0=完全在鞘, 0.34=手柄接触交接帧, 0.78=剑尖出鲤口, 1.0=执剑护身）
 var draw_progress_u: float = 0.0
@@ -1009,30 +1022,27 @@ func step_rig(
 	elif force_instant_pose:
 		_life_clock = anim_clock
 
-	# 1. Determine desired sheathed vs unsheathed target & advance reversible `draw_progress_u` (`Audit #3`)
+	# 1. Determine desired sheathed vs unsheathed target & advance reversible `draw_progress_u` (`Audit #3` / AB-17 ⑥)
 	var peaceful_back: bool = bool(_profile.get("peaceful_back_weapon", false))
 	var is_attack_req: bool = (
-		anim_state == "slash"
-		or anim_state.begins_with("attack")
-		or anim_state.begins_with("cast")
-		or anim_state.begins_with("skill_")
-		or anim_state.begins_with("assist_")
-		or anim_state == "golem_slam"
+		anim_state != "idle"
+		and anim_state != "walk"
+		and anim_state != "run"
+		and anim_state != "down"
 	)
+	var combat_on: bool = false
+	if is_inside_tree() and get_tree() != null and get_tree().root != null:
+		var nh: Node = get_tree().root.get_node_or_null("NotifyHub")
+		if nh != null:
+			combat_on = bool(nh.get("combat_active"))
+	_combat_stance_active = combat_on or is_attack_req or force_unsheathed_override == 1
+	if force_unsheathed_override == 0 and not is_attack_req:
+		_combat_stance_active = false
+
 	if not peaceful_back or weapon_mesh_node == null:
 		draw_progress_u = 1.0 if weapon_mesh_node != null else 0.0
 	else:
-		var combat_on: bool = false
-		if is_inside_tree() and get_tree() != null and get_tree().root != null:
-			var nh: Node = get_tree().root.get_node_or_null("NotifyHub")
-			if nh != null:
-				combat_on = bool(nh.get("combat_active"))
-		var want_unsheathed: bool = combat_on or is_attack_req
-		if force_unsheathed_override == 0 and not is_attack_req:
-			want_unsheathed = false
-		elif force_unsheathed_override == 1:
-			want_unsheathed = true
-
+		var want_unsheathed: bool = _combat_stance_active
 		var target_u: float = 1.0 if want_unsheathed else 0.0
 		if force_instant_pose and absf(draw_progress_u - target_u) > 0.95:
 			draw_progress_u = target_u
@@ -1041,8 +1051,9 @@ func step_rig(
 			draw_progress_u = move_toward(draw_progress_u, target_u, combat_delta * draw_speed)
 
 	var combo_tag: int = combo_idx if anim_state.begins_with("attack") else 0
-	var primary_clip_id: String = _peek_target_clip_id(anim_state, combo_idx, peaceful_back and draw_progress_u < 0.0001)
-	var draw_mode_tag: int = 1 if (not peaceful_back or draw_progress_u > 0.0001) else 0
+	var is_peaceful_now: bool = (peaceful_back and draw_progress_u < 0.0001) or (not peaceful_back and not _combat_stance_active)
+	var primary_clip_id: String = _peek_target_clip_id(anim_state, combo_idx, is_peaceful_now)
+	var draw_mode_tag: int = 1 if (not is_peaceful_now) else 0
 	var xfade_state_key: String = "%s|%s|%d|%d" % [primary_clip_id if not peaceful_back else "hero", anim_state, combo_tag, draw_mode_tag]
 	_cur_anim_state_for_clamp = anim_state
 	_active_idle_ref_key = "%s|%d" % [primary_clip_id, draw_mode_tag]
@@ -1063,7 +1074,7 @@ func step_rig(
 		return
 
 	if anim_state == "idle":
-		_ensure_idle_ref_pose(_active_idle_ref_key, peaceful_back and draw_progress_u < 0.0001)
+		_ensure_idle_ref_pose(_active_idle_ref_key, is_peaceful_now)
 
 	# 2. Sample base skeletal animation with C1-continuous peaceful->unsheathed blend across u in [0.78, 1.00]
 	skeleton.reset_bone_poses()
@@ -1097,7 +1108,7 @@ func step_rig(
 				left_foot_locked = peace_ll
 				right_foot_locked = peace_rl
 	else:
-		active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, false)
+		active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, is_peaceful_now)
 
 	# 3. Dynamic overlays: when a dedicated role clip is active (`wuxia/`/`shen/`/`pei/`/`enemy/`), apply only restrained secondary life; otherwise keep full fallback kinematics
 	var has_baked_role_clip: bool = (
@@ -1139,12 +1150,18 @@ func step_rig(
 				_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-18.0 + 12.0 * sin(cyc_t * 4.8 - 0.5)))
 				if weapon_mesh_node != null and actor_id.contains("shaman"):
 					_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-42.0 + 14.0 * mudra_s))
-	elif anim_state == "hit":
+	elif anim_state == "hit" or anim_state == "hit_heavy":
 		var ht: float = maxf(0.0, anim_clock)
-		if has_baked_role_clip and active_clip_id.contains("hit_recoil"):
-			# Secondary damped shudder on top of baked recoil so rapid hit chains & steady-state checks stay lively
+		var is_hvy: bool = (anim_state == "hit_heavy")
+		var hd: Vector3 = hit_dir_local.normalized() if hit_dir_local.length_squared() > 0.001 else Vector3(0.0, 0.0, -1.0)
+		var dir_env: float = sin(clampf(ht / (0.36 if is_hvy else 0.26), 0.0, 1.0) * PI)
+		if has_baked_role_clip and (active_clip_id.contains("hit_recoil") or active_clip_id.contains("hit_heavy")):
+			# Directional front/back/left/right recoil lean + damped secondary shudder (AB-17 ④)
 			var reb: float = sin(ht * 17.0) * exp(-ht * 2.4)
-			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(6.5 * reb))
+			var amp_dir: float = 12.0 if is_hvy else 7.5
+			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(hd.z * amp_dir * dir_env))
+			_rot_bone_char_axis("Spine2", Vector3.FORWARD, deg_to_rad(-hd.x * amp_dir * dir_env))
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad((6.5 * reb) - hd.x * 8.0 * dir_env))
 			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(7.0 * sin((ht - 0.02) * 14.0) * exp(-ht * 2.0)))
 		else:
 			var recoil_p: float = sin(clampf(ht / 0.24, 0.0, 1.0) * PI)
@@ -1172,6 +1189,20 @@ func step_rig(
 		_apply_anatomical_down_pose()
 		left_foot_locked = true
 		right_foot_locked = true
+
+	# Elite Super-Armor Additive Upper-Body Shudder (<= 0.20s, NEVER interrupts attack/cast windups — CB-12 ⑦ / AB-17 ④)
+	if _additive_shudder_t >= 0.0:
+		if combat_delta > 0.0:
+			_additive_shudder_t += combat_delta
+		if _additive_shudder_t >= _additive_shudder_dur:
+			_additive_shudder_t = -1.0
+		else:
+			var sh_u: float = clampf(_additive_shudder_t / maxf(0.05, _additive_shudder_dur), 0.0, 1.0)
+			var sh_env: float = sin(sh_u * PI) * (1.0 - 0.35 * sh_u)
+			var sh_osc: float = sin(_additive_shudder_t * 42.0) * (1.0 - sh_u)
+			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(_additive_shudder_dir.z * 9.0 * sh_env))
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(7.5 * sh_osc - _additive_shudder_dir.x * 8.0 * sh_env))
+			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(-6.0 * sh_env))
 
 	# Subtle locomotion start/stop inertia lean (strictly 0.0 at idle & frozen on combat_delta == 0)
 	if combat_delta > 0.0:
@@ -1365,133 +1396,43 @@ func _resolve_role_clip_if_exists(cand: String) -> String:
 
 
 func _peek_target_clip_id(state: String, combo_idx: int, peaceful_loco: bool) -> String:
-	if _has_wuxia_lib and not peaceful_loco:
-		if state == "walk":
-			return "wuxia/sword_walk"
-		if state == "run":
-			return "wuxia/sword_run"
-		if state == "dash":
-			var db: String = _resolve_role_clip_if_exists("wuxia/dash_burst")
-			return db if db != "" else "wuxia/sword_run"
-		if state == "slash":
-			return "wuxia/sword_slash_combo"
-		if state == "attack_1" or state == "attack_2" or state == "attack_3":
-			if combo_idx == 2 or state == "attack_2":
-				return "wuxia/sword_slash_2"
-			if combo_idx >= 3 or state == "attack_3":
-				return "wuxia/sword_slash_3"
-			return "wuxia/sword_slash_1"
-		if state == "skill_thrust":
-			var c1: String = _resolve_role_clip_if_exists("wuxia/sword_thrust")
-			if c1 != "":
-				return c1
-		elif state == "skill_cleave":
-			var c2: String = _resolve_role_clip_if_exists("wuxia/sword_heavy_cleave")
-			if c2 != "":
-				return c2
-		elif state == "skill_sweep":
-			var c3: String = _resolve_role_clip_if_exists("wuxia/sword_sweep_wide")
-			if c3 != "":
-				return c3
-		elif state == "skill_ult":
-			var c4: String = _resolve_role_clip_if_exists("wuxia/sword_ult_box")
-			if c4 != "":
-				return c4
-		elif state == "cast_loop":
-			var c5: String = _resolve_role_clip_if_exists("wuxia/sword_cast_loop")
-			if c5 != "":
-				return c5
-		elif state == "cast_release":
-			var c6: String = _resolve_role_clip_if_exists("wuxia/sword_cast_release")
-			if c6 != "":
-				return c6
-		elif state == "hit":
-			var c7: String = _resolve_role_clip_if_exists("wuxia/hit_recoil")
-			if c7 != "":
-				return c7
-		return "wuxia/sword_idle"
+	if state == "idle":
+		if not peaceful_loco:
+			if _has_wuxia_lib:
+				return "wuxia/sword_idle"
+			var idle_c: String = _resolve_role_clip_if_exists(AnimClipTiming.get_clip_id(actor_id, "idle_combat", 1))
+			if idle_c != "":
+				return idle_c
+		return str(_anim_names.get("idle", ""))
 
-	if _role_anim_lib == "shen":
-		var sh_cand: String = ""
-		if state == "attack_1" or state == "skill_thrust":
-			sh_cand = "shen/needle_flick_1"
-		elif state == "attack_2" or state == "attack_3" or state == "skill_sweep" or state == "slash":
-			sh_cand = "shen/needle_flick_2"
-		elif state == "cast_loop":
-			sh_cand = "shen/lotus_cast_loop"
-		elif state == "cast_release" or state == "skill_ult":
-			sh_cand = "shen/lotus_cast_release"
-		elif state == "assist_lotus":
-			sh_cand = "shen/assist_lotus_drop"
-		elif state == "hit":
-			sh_cand = "shen/hit_recoil"
-		var sh_ok: String = _resolve_role_clip_if_exists(sh_cand)
-		if sh_ok != "":
-			return sh_ok
-	elif _role_anim_lib == "pei" and not peaceful_loco:
-		var pei_cand: String = ""
-		if state == "attack_1" or state == "skill_thrust":
-			pei_cand = "pei/pei_thrust"
-		elif state == "attack_2" or state == "skill_sweep" or state == "slash":
-			pei_cand = "pei/pei_whirl"
-		elif state == "attack_3" or state == "skill_flurry":
-			pei_cand = "pei/pei_flurry"
-		elif state == "cast_loop":
-			pei_cand = "pei/pei_cast_loop"
-		elif state == "cast_release" or state == "skill_cleave" or state == "assist_slam":
-			pei_cand = "pei/pei_assist_slam"
-		elif state == "skill_ult":
-			pei_cand = "pei/pei_starfall_ult"
-		elif state == "hit":
-			pei_cand = "pei/hit_recoil"
-		var pei_ok: String = _resolve_role_clip_if_exists(pei_cand)
-		if pei_ok != "":
-			return pei_ok
-	elif _role_anim_lib == "enemy":
-		var en_cand: String = ""
-		if actor_id.contains("rogue"):
-			if state == "attack_1" or state == "slash":
-				en_cand = "enemy/rogue_slash_1"
-			elif state == "attack_2" or state == "attack_3":
-				en_cand = "enemy/rogue_slash_2"
-			elif state == "cast_loop":
-				en_cand = "enemy/rogue_ambush_charge"
-			elif state == "cast_release" or state == "skill_thrust":
-				en_cand = "enemy/rogue_ambush_strike"
-			elif state == "hit":
-				en_cand = "enemy/rogue_hit_recoil"
-		elif actor_id.contains("shaman"):
-			if state == "attack_1" or state == "attack_2" or state == "slash":
-				en_cand = "enemy/shaman_staff_poke"
-			elif state == "cast_loop":
-				en_cand = "enemy/shaman_cast_loop"
-			elif state == "cast_release":
-				en_cand = "enemy/shaman_bolt_release"
-			elif state == "hit":
-				en_cand = "enemy/shaman_hit_recoil"
-		elif actor_id.contains("golem"):
-			if state == "attack_1" or state == "attack_2" or state == "slash":
-				en_cand = "enemy/golem_heavy_swipe"
-			elif state == "cast_loop":
-				en_cand = "enemy/golem_slam_charge"
-			elif state == "cast_release" or state == "golem_slam":
-				en_cand = "enemy/golem_slam_impact"
-			elif state == "stagger":
-				en_cand = "enemy/golem_stagger"
-			elif state == "hit":
-				en_cand = "enemy/golem_hit_recoil"
-		var en_ok: String = _resolve_role_clip_if_exists(en_cand)
-		if en_ok != "":
-			return en_ok
-
-	var clip_key: String = "idle"
 	if state == "walk":
-		clip_key = "walk"
-	elif state == "run" or state == "dash":
-		clip_key = "run"
-	elif (state == "slash" or state.begins_with("attack") or state.begins_with("skill_") or state.begins_with("assist_") or state == "golem_slam") and str(_anim_names.get("slash", "")) != "":
-		clip_key = "slash"
-	return str(_anim_names.get(clip_key, _anim_names.get("idle", "")))
+		if _has_wuxia_lib and not peaceful_loco:
+			return "wuxia/sword_walk"
+		return str(_anim_names.get("walk", _anim_names.get("idle", "")))
+
+	if state == "run":
+		if _has_wuxia_lib and not peaceful_loco:
+			return "wuxia/sword_run"
+		return str(_anim_names.get("run", _anim_names.get("walk", _anim_names.get("idle", ""))))
+
+	if state == "slash":
+		if _has_wuxia_lib and not peaceful_loco:
+			return "wuxia/sword_slash_combo"
+		var atk1_c: String = _resolve_role_clip_if_exists(AnimClipTiming.get_clip_id(actor_id, "attack_1", 1))
+		if atk1_c != "":
+			return atk1_c
+
+	# SSOT lookup in AnimClipTiming (covers ALL Gu/Shen/Pei/Rogue/Shaman/Golem combat clips, 0 silent fallbacks!)
+	var ssot_clip: String = _resolve_role_clip_if_exists(AnimClipTiming.get_clip_id(actor_id, state, combo_idx))
+	if ssot_clip != "":
+		return ssot_clip
+
+	if state == "dash":
+		if _has_wuxia_lib and not peaceful_loco:
+			return "wuxia/sword_run"
+		return str(_anim_names.get("run", _anim_names.get("idle", "")))
+
+	return str(_anim_names.get("idle", ""))
 
 
 func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_loco: bool) -> String:
@@ -1515,31 +1456,30 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 		or target_anim.begins_with("enemy/")
 	)
 	if is_role_baked:
-		if target_anim.begins_with("wuxia/sword_slash_") and (state == "attack_1" or state == "attack_2" or state == "attack_3"):
-			var c_step: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if (combo_idx >= 3 or state == "attack_3") else 1)
-			var c_cfg: Dictionary = AnimClipTiming.get_gu_combo(c_step)
-			var p_rate: float = float(c_cfg.get("play_rate", 1.15))
-			sample_t = clampf(maxf(0.0, t) * p_rate, 0.0, n_anim.length - 0.001)
-		elif n_anim.loop_mode != Animation.LOOP_NONE or state == "walk" or state == "run" or state == "dash" or state == "idle" or state == "cast_loop" or state == "stagger" or state == "slash":
-			var l_rate: float = 1.45 if state == "dash" else 1.0
-			sample_t = fposmod(maxf(0.0, t * l_rate), n_anim.length)
-		else:
-			var s_rate: float = 1.15 if (state.begins_with("attack") or state.begins_with("skill_")) else 1.05
-			sample_t = clampf(maxf(0.0, t) * s_rate, 0.0, n_anim.length - 0.001)
-	else:
-		var is_native_slash: bool = (target_anim == str(_anim_names.get("slash", "")) and target_anim != "")
-		var is_native_idle: bool = (target_anim == str(_anim_names.get("idle", "")) and target_anim != "")
-		if is_native_slash:
-			if state == "slash":
-				sample_t = fposmod(maxf(0.0, t), n_anim.length)
-			else:
-				var h_idx: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if (combo_idx >= 3 or state == "attack_3") else 1)
-				var h_cfg: Dictionary = AnimClipTiming.get_humanoid_attack(h_idx)
-				var s_t: float = float(h_cfg.get("start_t", 0.55))
-				var e_t: float = minf(float(h_cfg.get("end_t", 1.55)), n_anim.length - 0.01)
-				var h_rate: float = float(h_cfg.get("play_rate", 1.18))
-				sample_t = clampf(s_t + maxf(0.0, t) * h_rate, s_t, e_t)
+		var eff_state: String = "idle_combat" if (state == "idle" and (target_anim.ends_with("_idle_combat") or target_anim == "wuxia/sword_idle")) else state
+		var p_rate: float = 1.0
+		if AnimClipTiming.has_role_action_timing(actor_id, eff_state, combo_idx):
+			p_rate = AnimClipTiming.get_play_rate(actor_id, eff_state, combo_idx)
 		elif state == "dash":
+			p_rate = 1.45
+		var is_looping_clip: bool = (
+			n_anim.loop_mode != Animation.LOOP_NONE
+			or state == "walk"
+			or state == "run"
+			or state == "dash"
+			or state == "idle"
+			or state == "idle_combat"
+			or state == "cast_loop"
+			or state == "stagger"
+			or state == "slash"
+		)
+		if is_looping_clip:
+			sample_t = fposmod(maxf(0.0, t * p_rate), n_anim.length)
+		else:
+			sample_t = clampf(maxf(0.0, t) * p_rate, 0.0, n_anim.length - 0.001)
+	else:
+		var is_native_idle: bool = (target_anim == str(_anim_names.get("idle", "")) and target_anim != "")
+		if state == "dash":
 			sample_t = fposmod(maxf(0.0, t * 1.45), n_anim.length)
 		elif is_native_idle:
 			sample_t = fposmod(maxf(0.0, t) + 3.6, n_anim.length)
@@ -1551,7 +1491,7 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 	anim_player.seek(sample_t, true)
 	anim_player.advance(0.0)
 
-	# Read authored foot-contact lock metadata tracks if present (`Audit #4`)
+	# Read authored foot-contact lock metadata tracks if present (`Audit #4` / AB-17 ②)
 	var cur_a: Animation = anim_player.get_animation(target_anim)
 	left_foot_locked = (state == "idle")
 	right_foot_locked = (state == "idle")
@@ -2833,6 +2773,7 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 		character_mat.set_shader_parameter("head_inv_skin_mat", Projection(head_inv_skin_xf))
 		character_mat.set_shader_parameter("head_skin_basis", head_skin_xf.basis)
 		character_mat.set_shader_parameter("hit_flash", hit_flash_val)
+		character_mat.set_shader_parameter("hit_flash_tint", hit_flash_tint)
 		character_mat.set_shader_parameter("alpha_mul", al_c)
 		character_mat.set_shader_parameter("occlusion_tint", occluded_val)
 

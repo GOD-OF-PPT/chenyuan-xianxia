@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "description": "Single source of truth for all Combat/Character/VFX overhaul quantitative gate thresholds (CB-12 / AB-17 / TA-12). Consumed by probe_combat_feel_and_vfx.gd, lint_combat_anims.py, and stage_combat_overhaul_preview.py.",
+  "bundle_budget": {
+    "base_mib": 85.0,
+    "per_painted_zone_mib": 6.0,
+    "measurement": "index.pck + index.wasm"
+  },
+  "G_C1": {
+    "torso_2d_overlay_diff_max_255": 0.5,
+    "ground_height_err_max_m": 0.05
+  },
+  "G_C2": {
+    "hit_flash_peak_min": 0.45,
+    "hit_flash_peak_max": 0.60,
+    "hit_flash_duration_min_sec": 0.06,
+    "hit_flash_duration_max_sec": 0.09,
+    "hit_flash_decayed_max": 0.05,
+    "hit_flash_decay_window_sec": 0.16,
+    "hit_flash_reduced_motion_max": 0.001
+  },
+  "G_C3": {
+    "elev_err_max_m": 0.05,
+    "yaw_err_max_deg": 2.0,
+    "boss_mouth_err_max_px": 14.0,
+    "boss_mouth_above_chest_min_px": 1.0
+  },
+  "G_C4": {
+    "hit_u_window_tol_sec": 0.06,
+    "lmb_hit_min_sec": 0.10,
+    "lmb_hit_max_sec": 0.24,
+    "interrupt_max_sec": 0.05
+  },
+  "G_C4_plus": {
+    "light_sync_err_max_ms": 17.0,
+    "heavy_ult_sync_err_max_ms": 33.0,
+    "interrupt_max_ms": 50.0,
+    "cast_pre_release_sec": 0.16,
+    "windows_sec": {
+      "player_light": [0.12, 0.20],
+      "player_heavy": [0.28, 0.40],
+      "player_ult": [0.35, 0.50],
+      "enemy_normal_min": 0.35,
+      "elite_heavy_min": 0.55,
+      "boss_post_cast_windup": [0.25, 0.35],
+      "instant_snap_max": 0.05,
+      "cast_release": [0.12, 0.20]
+    }
+  },
+  "G_C5": {
+    "quad_hit_steady_min_deg": 8.0
+  },
+  "G_C5_plus": {
+    "max_fallbacks": 0,
+    "cross_role_traj_mean_diff_min_m": 0.12
+  },
+  "G_C6": {
+    "dash_5x_spawn_max_ms": 10.0,
+    "neon_max_pct": 0.20,
+    "ab14_luma_ratio_min": 0.60,
+    "ab14_luma_ratio_max": 0.85
+  },
+  "G_C10": {
+    "foot_lock_world_drift_max_mm": 5.0,
+    "foot_unlock_key_move_threshold_mm": 5.0
+  },
+  "G_C11": {
+    "boss_windup_pose_dist_min_deg": 18.0,
+    "boss_pounce_jump_min_hip_ratio": 0.35
+  }
+}
