@@ -1,4 +1,9 @@
 {
-  "build_tag": "6c77505f",
-  "commit_sha": "6c77505fe5b51ee8878bbc75ccd38ff25663c2e6"
+  "build_tag": "e635ba5",
+  "commit_sha": "e635ba5",
+  "active_painted_zones": [
+    "tingyu_town",
+    "qinglan_pass"
+  ],
+  "gate_sha": "7ed937c"
 }
