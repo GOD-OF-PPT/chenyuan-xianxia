@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-build-tag="2bc8a6e" data-stage="r1_1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《尘缘问道》R1.1 专项整改评审台 · 全员差异化动作语义 / SSOT 打击帧闭环 / 60Hz 足锁与狼王腾空扑杀 (2bc8a6e)</title>
+<style>
+  :root {
+    --bg: #111415; --card: #191e20; --card-alt: #15191b; --border: #685638;
+    --gold: #d6b26e; --jade: #82cbb2; --crimson: #d97062; --txt: #e8e2d5; --sub: #a8b5b0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 20px 72px; background: var(--bg); color: var(--txt);
+    font-family: "Noto Serif SC", "Source Han Serif SC", "PingFang SC", "Microsoft YaHei", serif; line-height: 1.6;
+  }
+  .wrap { max-width: 1620px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, #1d2325 0%, #141819 100%);
+    border: 1px solid var(--border); border-radius: 8px; padding: 22px 26px; margin-bottom: 22px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 23px; color: var(--gold); }
+  .hero p { margin: 0; font-size: 14px; color: var(--sub); max-width: 980px; }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px;
+    border: 1px solid var(--jade); color: var(--jade); margin-right: 8px; vertical-align: middle;
+  }
+  .pill-safe { border-color: var(--gold); color: var(--gold); }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 10px 18px; border-radius: 6px; text-decoration: none;
+    font-weight: bold; font-size: 14.5px; border: 1px solid var(--gold);
+  }
+  .btn-primary { background: #295f4f; color: #fff9ee; }
+  .btn-amber { background: #5a411f; color: #fff6e0; }
+  .btn-sec { background: #232829; color: var(--gold); }
+  h2 { font-size: 19px; color: var(--gold); border-left: 4px solid var(--jade); padding-left: 12px; margin: 28px 0 14px; }
+  h3 { font-size: 16px; color: var(--jade); margin: 18px 0 6px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--card); border: 1px solid #323c3a; border-radius: 6px; padding: 12px 15px; }
+  .kpi .k-lbl { font-size: 12px; color: var(--sub); }
+  .kpi .k-val { font-size: 18px; font-weight: bold; color: var(--jade); margin: 3px 0; }
+  .kpi .k-sub { font-size: 12px; color: #8c9a95; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid #35403e; border-radius: 6px; overflow: hidden; font-size: 13.5px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #2b3332; text-align: left; vertical-align: top; }
+  th { background: #151a1c; color: var(--gold); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+  .badge.pass { background: #224d3e; color: #b7f5dc; border: 1px solid #4ca183; }
+  .badge.pending { background: #3b3322; color: #edd19b; border: 1px solid #8a7342; }
+  .badge.fail { background: #5a2320; color: #ffd0c9; border: 1px solid #c95d52; }
+  .vid-grid, .cmp-grid, .kf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 16px; }
+  .kf-grid { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
+  .card { background: var(--card); border: 1px solid #35403e; border-radius: 8px; overflow: hidden; }
+  .card img, .card video { width: 100%; display: block; background: #141819; }
+  .card .cap { padding: 11px 14px; font-size: 13.5px; color: var(--txt); border-top: 1px solid #2b3332; }
+  .card .cap strong { color: var(--jade); display: block; margin-bottom: 3px; font-size: 14.5px; }
+  .cmp-block { margin-bottom: 22px; background: var(--card-alt); border: 1px solid #2d3635; border-radius: 8px; padding: 14px 16px; }
+  .note { font-size: 13.5px; color: var(--sub); margin: 4px 0 12px; }
+  ul.role-list { columns: 2; gap: 24px; background: var(--card); border: 1px solid #35403e; border-radius: 6px; padding: 14px 28px; font-size: 13.5px; }
+  code { background: #232a2c; padding: 2px 6px; border-radius: 4px; color: #d8e6e0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <div>
+        <span class="pill">PR-2 R1.1 / Review Gate R1.1</span>
+        <span class="pill pill-safe">物理存档隔离 · persistentPaths: []</span>
+        <span class="pill">统一阈值源 · combat_gate_thresholds.json</span>
+      </div>
+      <h1>《尘缘问道》R1.1 专项整改评审台 · 全员差异化动作语义 / SSOT 打击帧闭环 / 60Hz 足锁与狼王腾空扑杀</h1>
+      <p>构建标记：<code>2bc8a6e</code>（提交 <code>2bc8a6e8c46d</code>）。严格落实 R1 评审意见与 CB-12 / AB-17 / TA-12 契约：① 消除 skills.json 双源时间并建立 AnimClipTiming 单一真相源（0 静默回落、全 46 技能语义映射）；② 补齐 10 支新动作（顾/沈/裴/劫修/毒巫/狼王）并重构裴照单手孤傲突刺/360°旋斩/三连疾刺/双手星落、沈清禾半跪药阵、狼王伏地扑前摇 vs 昂首吼前摇及真正腾空飞扑；③ 3D 受击边光压顶 ≤0.60 杜绝惨白过曝 + 首领霸体微震 + 伤害数字躯干错列；④ 开放全阵容 1080p 0.25x 动作审查台（?viewer=roster）。注：G-C1 与 G-C6 计划于 PR-3 / R2 落地。</p>
+    </div>
+    <div class="btns">
+      <a class="btn btn-primary" href="./index.html?b=2bc8a6e" target="_blank" rel="noopener">▶ 启动独立隔离 WebGL2 试玩预览 ↗</a>
+      <a class="btn btn-amber" href="./index.html?viewer=roster&b=2bc8a6e" target="_blank" rel="noopener">✦ 打开全阵容 3D 动作审查台 (?viewer=roster) ↗</a>
+      <a class="btn btn-sec" href="../index.html" target="_blank" rel="noopener">对照正式线版本 (main) ↗</a>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="k-lbl">当前阶段门禁状态</div><div class="k-val">ALL PASS</div><div class="k-sub">phase_filter = pr2_r1_1</div></div>
+    <div class="kpi"><div class="k-lbl">Web 包体 (pck + wasm)</div><div class="k-val">101.54 MiB</div><div class="k-sub">统一红线上限 103.00 MiB（余量 1.46 MiB）</div></div>
+    <div class="kpi"><div class="k-lbl">60Hz 实机锁足漂移 (G-C10)</div><div class="k-val">3.62 mm</div><div class="k-sub">红线 ≤ 5.0 mm（0 静默回落）</div></div>
+    <div class="kpi"><div class="k-lbl">狼王前摇区分 / 腾空 (G-C11)</div><div class="k-val">92.1° / +44%</div><div class="k-sub">前摇 ≥ 18°，腾空 ≥ 35% hip_h</div></div>
+  </div>
+
+  <h2>一、定量门禁对比表（G-C1 ~ G-C11 · 阈值单源读取自 combat_gate_thresholds.json）</h2>
+  <table>
+    <thead>
+      <tr><th>门禁</th><th>检验项</th><th>改造前基线 (main)</th><th>当前阶段 (R1.1)</th><th>契约红线</th><th>结论</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>G-C1</code></td><td><strong>3D 地面贴花压在角色脚底</strong></td><td>3D贴花=False, 胸口2D覆盖=29.48/255</td><td>3D贴花=False, 胸口2D覆盖=32.03/255</td><td>3D贴花=true 且 覆盖 ≤ 0.5/255（PR-3）</td><td><span class="badge pending">待后续阶段</span></td></tr>
+<tr><td><code>G-C2</code></td><td><strong>3D 受击边光压顶 + 减动效尊重</strong></td><td>顾=0.00, 首领=0.00</td><td>顾=0.56, 首领=0.60, 衰减=0.00, 减动效=0.000</td><td>峰值 [0.45, 0.6]，衰减 ≤ 0.05，减动效 ≤ 0.001</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td><code>G-C3</code></td><td><strong>去循环 3D 骨骼锚点 / 桥面剑尖高程 / 等距偏航</strong></td><td>剑光高差=2.283m, 助阵高差=2.283m, 偏航=15.16°, 狼口=124.0px</td><td>剑尖高差=0.0000m, 助阵高差=0.0000m, 偏航=0.000°, 狼口独立骨骼差=0.0px (高于胸口 13.4px)</td><td>高差 ≤ 0.05m, 偏航 ≤ 2.0°, 狼口 ≤ 14.0px 且高于胸口 ≥ 1.0px</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td><code>G-C4</code></td><td><strong>contact_u 打击帧同步 / 凝时冻结 / Q即时打断</strong></td><td>t0扣血=True, t0顿帧=0.038s, 凝时冻结=False, Q打断=True</td><td>t0扣血=False, 命中=0.200s (SSOT 0.197s), 凝时冻结=True, Q打断=True</td><td>t0零扣血, LMB命中 [0.1, 0.24]s, 凝时冻结=true, Q打断 ≤ 50ms</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td><code>G-C4+</code></td><td><strong>全量 46 技能 SSOT 时序窗 + 实机多段/后摇同步</strong></td><td>R1 仅测 LMB + Q（存在 skills.json 双源时间）</td><td>核验技能=46, 违规=0; 实机误差: LMB=2.7ms, 重劈=12.2ms, 裴三连=11.4ms, 狼扑后摇=2.4ms</td><td>0 违规; 轻击误差 ≤ 17ms, 重/终结/多段/首领 ≤ 33ms</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td><code>G-C5</code></td><td><strong>全角色差异化动作库 + 四足动态受击</strong></td><td>角色差异化=False, 狼王受击摆角=0.90°</td><td>角色差异化=True, 狼王受击摆角=13.64°</td><td>角色库独立=true, 狼王受击摆角 ≥ 8.0°</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td><code>G-C5+</code></td><td><strong>零静默回落 + 跨角色 3D 动作轨迹差异</strong></td><td>R1 存在 humanoid_default 静默回落风险</td><td>fallback_count=0; 轨迹均差: gu_sweep_vs_pei_whirl=0.57m, gu_thrust_vs_pei_thrust=0.67m, gu_ult_vs_pei_ult=0.65m</td><td>fallback_count ≤ 0, 跨角色归一化轨迹均差 ≥ 0.12m</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td><code>G-C10</code></td><td><strong>60Hz 实机足底锁定一致性（防滑步）</strong></td><td>R1 未检（存在固定 0.16s 滑步窗口）</td><td>实机最大锁足漂移=3.62mm（覆盖 6 支核心跨步动作）</td><td>锁足阶段世界 XZ 漂移 ≤ 5.0mm</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td><code>G-C11</code></td><td><strong>狼王双前摇姿态区分 + 真正腾空飞扑</strong></td><td>R1 扑/吼共用 run 循环，根骨抬升仅 1.2cm</td><td>扑/吼前摇角差=92.08°, 扑杀最高抬升=44.0% hip_h, 使用run循环=False</td><td>前摇姿态角差 ≥ 18.0°, 腾空 ≥ 35% hip_h 且禁用 run 循环</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td><code>G-C6</code></td><td><strong>冲刺残影池 / 2D去重 / 色域合规</strong></td><td>池=False (5x=66.8ms), 2D重复=1, 霓虹=0.00%</td><td>池=False (5x=31.8ms), 2D重复=0, 霓虹=0.00%</td><td>池=true (≤10ms), 2D重复=0, 霓虹 &lt; 0.20%（PR-3）</td><td><span class="badge pending">待后续阶段</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>全角色差异化骨骼动作路由实测（G-C5 · 14 项代表招式）</h3>
+  <ul class="role-list"><li><code>enemy_miasma_shaman:shaman_bolt_release</code> → <code>enemy/shaman_bolt_release</code></li><li><code>enemy_rogue_cultivator:rogue_ambush_strike</code> → <code>enemy/rogue_ambush_strike</code></li><li><code>enemy_wood_golem:golem_slam</code> → <code>enemy/golem_slam_impact</code></li><li><code>gu_changqing:skill_thrust</code> → <code>wuxia/sword_thrust</code></li><li><code>gu_changqing:skill_ult</code> → <code>wuxia/sword_ult_box</code></li><li><code>gu_changqing:sword_guard_stance</code> → <code>wuxia/sword_guard_stance</code></li><li><code>gu_changqing:sword_seal_snap</code> → <code>wuxia/sword_seal_snap</code></li><li><code>pei_zhao:pei_flurry</code> → <code>pei/pei_flurry</code></li><li><code>pei_zhao:pei_starfall_ult</code> → <code>pei/pei_starfall_ult</code></li><li><code>pei_zhao:pei_thrust</code> → <code>pei/pei_thrust</code></li><li><code>pei_zhao:pei_whirl</code> → <code>pei/pei_whirl</code></li><li><code>shen_qinghe:herb_field_kneel</code> → <code>shen/herb_field_kneel</code></li><li><code>shen_qinghe:lotus_cast_release</code> → <code>shen/lotus_cast_release</code></li><li><code>shen_qinghe:needle_heal_point</code> → <code>shen/needle_heal_point</code></li></ul>
+
+  <h2>二、全阵容逐招 1080p 0.25× 慢动作展示台（含 contact_u 打击帧与足锁状态条）</h2>
+  <p class="note">以下视频在中性灰棚下以 1920×1080、0.25× 逐帧采集，底部实时标出 SSOT <code>contact_u</code> 菱形标记与左右足锁定状态（绿=LOCKED / 橙=STEP），可直接校验发力、脚跟离地、重心转移与裴照单手孤傲体态。</p>
+  <div class="vid-grid">
+    
+    <div class="card">
+      <video controls loop muted playsinline preload="metadata" src="review-media/showcase_gu_r1_1.mp4?b=2bc8a6e"></video>
+      <div class="cap"><strong>① 顾长青 · 0.25× 逐招展示（1080p）</strong>锁喉瞬封(Q) / 青冥剑气 / 回锋御守 / 踏步突刺(侧视90°) / 拍匣万剑落（三段式拍匣→擎指→下压）。</div>
+    </div>
+    <div class="card">
+      <video controls loop muted playsinline preload="metadata" src="review-media/showcase_shen_r1_1.mp4?b=2bc8a6e"></video>
+      <div class="cap"><strong>② 沈清禾 · 0.25× 逐招展示（1080p）</strong>医修战斗待机 / 金针瞬封(Q) / 点穴渡气 / 半跪种药阵(侧视90°清晰膝脚贴地) / 莲华法印。</div>
+    </div>
+    <div class="card">
+      <video controls loop muted playsinline preload="metadata" src="review-media/showcase_pei_r1_1.mp4?b=2bc8a6e"></video>
+      <div class="cap"><strong>③ 裴照 · 0.25× 逐招展示（1080p）</strong>单手孤傲待机 / 单手孤傲前刺(左手负后，侧视90°) / 360°旋斩 / 三连疾刺(3个contact_u刻度) / 指剑挑衅 / 双手星落斩。</div>
+    </div>
+    <div class="card">
+      <video controls loop muted playsinline preload="metadata" src="review-media/showcase_boss_enemies_r1_1.mp4?b=2bc8a6e"></video>
+      <div class="cap"><strong>④ 雾隐狼王 &amp; 三大敌怪 · 0.25× 展示（1080p）</strong>狼王伏地扑前摇 vs 腾空飞扑(+44% hip_h 零run循环) vs 昂首吼前摇 / 木石傀儡沉重蓄力(0.84x) / 散修伏击瞬劈 / 毒巫瘴弹。</div>
+    </div>
+  </div>
+
+  <h2>三、实机 1080p 战斗演练与首领战回放（1× 原速 &amp; 0.5× 慢动作）</h2>
+  <div class="vid-grid">
+    
+    <div class="card">
+      <video controls loop muted playsinline preload="metadata" src="review-media/dummy_combo_1x.mp4?b=2bc8a6e"></video>
+      <div class="cap"><strong>⑤ 听雨镇演武木人桩 · 1× 原速（1080p）</strong>清晰居框无顶部挤压、仅击中木桩显名牌、明显弹性受击回晃 + 顾长青三连/烈焰/拍匣终结。</div>
+    </div>
+    <div class="card">
+      <video controls loop muted playsinline preload="metadata" src="review-media/dummy_combo_05x.mp4?b=2bc8a6e"></video>
+      <div class="cap"><strong>⑥ 听雨镇演武木人桩 · 0.5× 慢动作（1080p）</strong>半速校验 60Hz 足底锁地防滑、contact_u 命中帧与木桩弹性受击摆动。</div>
+    </div>
+    <div class="card">
+      <video controls loop muted playsinline preload="metadata" src="review-media/boss_combat_1x.mp4?b=2bc8a6e"></video>
+      <div class="cap"><strong>⑦ 苍木古窟首领祭坛 · 1× 原速（1080p）</strong>全队协同：顾重劈触发边光受击(无惨白过曝)与躯干错列伤害数字、沈半跪药阵、裴三连疾刺、Q 瞬断吼前摇、狼王伏地蓄扑→腾空飞扑。</div>
+    </div>
+    <div class="card">
+      <video controls loop muted playsinline preload="metadata" src="review-media/boss_combat_05x.mp4?b=2bc8a6e"></video>
+      <div class="cap"><strong>⑧ 苍木古窟首领祭坛 · 0.5× 慢动作（1080p）</strong>半速检视狼王边光压顶色温、霸体受击微震不打断读条、读条结束持续预警至腾空扑落帧。</div>
+    </div>
+  </div>
+
+  <h2>四、改造前 vs 当前阶段同机位关键帧对照</h2>
+  
+  <div class="cmp-block">
+    <h3>对照 A · 苍木古窟首领祭坛高光瞬间</h3>
+    <p class="note">观察首领 3D 边光受击（告别惨白过曝）、狼王前摇与各角色独立战斗体态。</p>
+    <div class="cmp-grid">
+      <div class="card">
+        <a href="review-media/baseline_cangmu_boss_combat_peak.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/baseline_cangmu_boss_combat_peak.png?b=2bc8a6e" alt="Baseline"></a>
+        <div class="cap"><strong>改造前基线（Baseline @ main）</strong></div>
+      </div>
+      <div class="card">
+        <a href="review-media/r1_1_cangmu_boss_combat_peak.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/r1_1_cangmu_boss_combat_peak.png?b=2bc8a6e" alt="Current Stage"></a>
+        <div class="cap"><strong>当前阶段实机（R1.1 @ 2bc8a6e）</strong></div>
+      </div>
+    </div>
+  </div>
+  <div class="cmp-block">
+    <h3>对照 B · 听雨镇演武木人桩挥剑瞬间</h3>
+    <p class="note">观察顾长青持剑动作、真实武器剑尖高程对齐与精确等距偏航。</p>
+    <div class="cmp-grid">
+      <div class="card">
+        <a href="review-media/baseline_dummy_combo_impact.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/baseline_dummy_combo_impact.png?b=2bc8a6e" alt="Baseline"></a>
+        <div class="cap"><strong>改造前基线（Baseline @ main）</strong></div>
+      </div>
+      <div class="card">
+        <a href="review-media/r1_1_dummy_combo_impact.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/r1_1_dummy_combo_impact.png?b=2bc8a6e" alt="Current Stage"></a>
+        <div class="cap"><strong>当前阶段实机（R1.1 @ 2bc8a6e）</strong></div>
+      </div>
+    </div>
+  </div>
+  <div class="cmp-block">
+    <h3>对照 C · 地面法阵/预警叠层对照（PR-3 重点攻关项）</h3>
+    <p class="note">持续追踪 G-C1（当前 R1.1 仍保留旧 2D 预警圈，PR-3 / R2 将切换为 3D 贴地贴花彻底压在角色脚底）。</p>
+    <div class="cmp-grid">
+      <div class="card">
+        <a href="review-media/baseline_ground_telegraph_on_hero.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/baseline_ground_telegraph_on_hero.png?b=2bc8a6e" alt="Baseline"></a>
+        <div class="cap"><strong>改造前基线（Baseline @ main）</strong></div>
+      </div>
+      <div class="card">
+        <a href="review-media/r1_1_ground_telegraph_on_hero.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/r1_1_ground_telegraph_on_hero.png?b=2bc8a6e" alt="Current Stage"></a>
+        <div class="cap"><strong>当前阶段实机（R1.1 @ 2bc8a6e）</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>五、1080p 关键帧逐项检视图谱（灰棚侧视体态 + 实机木人桩与首领战）</h2>
+  <div class="kf-grid">
+    
+    <div class="card">
+      <a href="review-media/kf_s1_pei_thrust_profile.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_s1_pei_thrust_profile.png?b=2bc8a6e" alt="Studio-01 · 裴照单手孤傲前刺（侧视 90°）"></a>
+      <div class="cap"><strong>Studio-01 · 裴照单手孤傲前刺（侧视 90°）</strong>单手直刺探身、左手稳负身后、后足跟自然离地蹬伸，与顾长青双手剑诀体态截然不同。</div>
+    </div>
+    <div class="card">
+      <a href="review-media/kf_s2_shen_kneel_profile.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_s2_shen_kneel_profile.png?b=2bc8a6e" alt="Studio-02 · 沈清禾半跪种药阵（侧视 90°）"></a>
+      <div class="cap"><strong>Studio-02 · 沈清禾半跪种药阵（侧视 90°）</strong>清晰单膝跪地贴地种阵，膝足均受 120Hz 地面限位守护，零穿模零浮空。</div>
+    </div>
+    <div class="card">
+      <a href="review-media/kf_s3_wolf_pounce_apex.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_s3_wolf_pounce_apex.png?b=2bc8a6e" alt="Studio-03 · 雾隐狼王腾空飞扑最高点（侧视 90°）"></a>
+      <div class="cap"><strong>Studio-03 · 雾隐狼王腾空飞扑最高点（侧视 90°）</strong>根骨实测抬升 ≥ +35% 臀高、后肢蹬离、前爪前探，彻底告别原地跑步循环。</div>
+    </div>
+    <div class="card">
+      <a href="review-media/kf_s4_wolf_windup_roar.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_s4_wolf_windup_roar.png?b=2bc8a6e" alt="Studio-04 · 雾隐狼王昂首蓄啸前摇（侧视 90°）"></a>
+      <div class="cap"><strong>Studio-04 · 雾隐狼王昂首蓄啸前摇（侧视 90°）</strong>弓背抬首吸气，与伏地蓄扑形成清晰可辨的剪影角差（G-C11 ≥ 18°）。</div>
+    </div>
+    <div class="card">
+      <a href="review-media/kf_01_dummy_lmb_hit.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_01_dummy_lmb_hit.png?b=2bc8a6e" alt="Game-01 · 木人桩受击回晃与单一清晰名牌"></a>
+      <div class="cap"><strong>Game-01 · 木人桩受击回晃与单一清晰名牌</strong>居中 1080p 构图、消除相邻桩名牌重叠、弹性受击倾斜幅度清晰可读。</div>
+    </div>
+    <div class="card">
+      <a href="review-media/kf_02_dummy_gu_skills.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_02_dummy_gu_skills.png?b=2bc8a6e" alt="Game-02 · 顾长青拍匣万剑落终结技"></a>
+      <div class="cap"><strong>Game-02 · 顾长青拍匣万剑落终结技</strong>拍匣→御剑→下压完整节奏与 3D 剑尖锚点同步。</div>
+    </div>
+    <div class="card">
+      <a href="review-media/kf_03_boss_hit_recoil.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_03_boss_hit_recoil.png?b=2bc8a6e" alt="Game-03 · 狼王边光受击压顶 + 躯干错列伤害数字"></a>
+      <div class="cap"><strong>Game-03 · 狼王边光受击压顶 + 躯干错列伤害数字</strong>Fresnel 边光压顶 ≤0.60 保留毛发暗部层次，彻底消除 R1 惨白过曝，伤害数字错列不遮脸。</div>
+    </div>
+    <div class="card">
+      <a href="review-media/kf_04_shen_lotus_healer.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_04_shen_lotus_healer.png?b=2bc8a6e" alt="Game-04 · 沈清禾实机半跪药阵施法"></a>
+      <div class="cap"><strong>Game-04 · 沈清禾实机半跪药阵施法</strong>战斗内独立医修动作树与草木灵气协同。</div>
+    </div>
+    <div class="card">
+      <a href="review-media/kf_05_pei_flurry_and_q.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_05_pei_flurry_and_q.png?b=2bc8a6e" alt="Game-05 · 裴照三连疾刺多段命中"></a>
+      <div class="cap"><strong>Game-05 · 裴照三连疾刺多段命中</strong>三段 contact_events 分段跳字，尾击独占顿帧与母印。</div>
+    </div>
+    <div class="card">
+      <a href="review-media/kf_06_boss_pounce_leap.png?b=2bc8a6e" target="_blank" rel="noopener"><img src="review-media/kf_06_boss_pounce_leap.png?b=2bc8a6e" alt="Game-06 · 首领读条后飞扑实战"></a>
+      <div class="cap"><strong>Game-06 · 首领读条后飞扑实战</strong>暗红读条结束后预警保持至腾空扑落帧结算，零早判零瞬移。</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
