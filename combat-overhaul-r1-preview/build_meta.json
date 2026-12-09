@@ -1,0 +1,8 @@
+{
+  "stage": "r1",
+  "build_tag": "3cbfc49",
+  "commit_sha": "3cbfc49ed70fdda9a0359d64c2e7481795c00c7e",
+  "save_isolation": "persistentPaths=[]",
+  "bundle_mib": 101.52,
+  "limit_mib": 103
+}
