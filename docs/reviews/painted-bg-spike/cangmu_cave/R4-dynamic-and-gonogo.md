@@ -7,7 +7,7 @@
   - `R2`（`2026-12-08` 签收 `backdrop_graded_r2.png`，SHA-256 `13995492…`）；
   - `R3`（`2026-12-08` 审核人正式签收通过，6/6 运行时门禁与 14 张 H2 静帧清单全部通过）。
 - **代码门禁基准 SHA**：`505f790`（分支 `codex/painted-bg-cangmu-cave`，[Draft PR #59](https://github.com/GOD-OF-PPT/chenyuan-xianxia/pull/59)）
-- **当前状态**：**`待审核人实机试玩并作出 Go / No-Go 终审裁决`**（裁决 `Go` 后再将 PR #59 合入 `main`、刷新第一章全三区正式版三端构建与 `gh-pages` 根目录正式 WebGL2 发布）
+- **当前状态**：**`2026-12-08 审核人正式签收 Go（验收通过）`**——准予将 `codex/painted-bg-cangmu-cave`（PR #59）合入 `main`、刷新第一章全三区手绘背景（听雨镇 + 青岚山道 + 苍木灵枢古窟）正式三端构建与 `gh-pages` 根目录正式 WebGL2 发布，宣告第一章全三区手绘背景推广里程碑完成（`VS-05`）。
 - **独立物理存档隔离 R4 Web 试玩预览（`gh-pages` 子目录，与听雨镇/青岚山道预览及正式版根目录完全隔离）**：
   - https://god-of-ppt.github.io/chenyuan-xianxia/cangmu-cave-r4-preview/
   - **存档安全隔离**：`"persistentPaths": []`（纯内存沙盒文件系统，绝不读写浏览器正式版 IndexedDB `/userfs`，符合 `AGENTS.md`）；
@@ -59,13 +59,13 @@
 
 ---
 
-## 4. 审核人 R4 Go / No-Go 最终签收区（待审核人回复）
+## 4. 审核人 R4 Go / No-Go 最终签收区（`2026-12-08` 已签收 `Go`）
 
-- **WebGL 硬件显卡型号（`UNMASKED_RENDERER`）**：待填
-- **苍木古窟手绘合成模式实测 `fps_mean` / `frame_mean_ms` / `frame_p95_ms` / `hitches_gt_500ms`**：待填
-- **旧版 3D 模式（`F9`）实测 `fps_mean` / `frame_mean_ms` / `frame_p95_ms` / `hitches_gt_500ms`**：待填
+- **WebGL 硬件显卡型号（`UNMASKED_RENDERER`）**：未附粘贴 JSON（审核人已完成体验并直接裁决 `Go`，不虚填遥测数值）
+- **苍木古窟手绘合成模式实测 `fps_mean` / `frame_mean_ms` / `frame_p95_ms` / `hitches_gt_500ms`**：未附粘贴 JSON（不虚填；软件 GL 基准实测 `-11.47%`）
+- **旧版 3D 模式（`F9`）实测 `fps_mean` / `frame_mean_ms` / `frame_p95_ms` / `hitches_gt_500ms`**：未附粘贴 JSON（不虚填）
 
-### 最终裁决（待审核人拍板）
+### 最终裁决（`2026-12-08` 审核人裁决：`Go`）
 
-- [ ] **Go（验收通过）**：批准将 `codex/painted-bg-cangmu-cave`（PR #59）合入 `main`、刷新第一章全三区手绘背景正式版（WebGL2 根目录 + Linux + Windows 构建），宣告第一章三区（听雨镇 / 青岚山道 / 苍木灵枢古窟）手绘背景推广里程碑达成。
-- [ ] **No-Go / 局部返修**：请在上方注明具体问题与返修点。
+- [x] **Go（验收通过）**：批准将 `codex/painted-bg-cangmu-cave`（PR #59）合入 `main`、刷新第一章全三区手绘背景正式版（WebGL2 根目录 + Linux + Windows 构建），宣告第一章三区（听雨镇 / 青岚山道 / 苍木灵枢古窟）手绘背景推广里程碑达成（`VS-05`）。
+- [ ] **No-Go / 局部返修**：无。
