@@ -1,11 +1,11 @@
 {
   "build_sha": "505f790",
-  "status_badge": "R3 审核中 · 6/6 运行时门禁全绿（构建 505f790）· 待审核人审阅并签收后进入 R4",
+  "status_badge": "R3 已由审核人签收（2026-12-08）· R4 独立沙盒 Web 预览已发布 · 待审核人实机验收并作出 Go / No-Go 裁决（代码门禁 505f790）",
   "gates_report_path": "assets_src/painted_bg/cangmu_cave/qa/r3_runtime_gates.json",
   "capture_manifest_path": "assets_src/painted_bg/cangmu_cave/qa/r3_capture_manifest.json",
   "r3_section_title": "0. R3 游戏内 1080p 合成静帧并排核验（5 组主审/专项机位：左=旧版 3D，右=手绘背景+3D 角色合成 · 构建 SHA <code>{build_sha}</code>）",
   "closeups_section_title": "2× 整数无损局部放大核验（八卦祭坛 G2 与雾隐狼王对峙 / 中枢青莲古碑描边高亮 / 西入口青铜火盆与活体毒棘墙 / 断柱与古碑零碎洞剪影）",
-  "header_note": "苍木灵枢古窟 R2 定稿已于 2026-12-08 获审核人签收通过。本轮 R3（构建 SHA <code>505f790</code>）已完成：① 遮罩提取（19 项遮挡体含 5 处实心盘根古木 + 8 处石笋 + 3 座青铜火盆 + 八卦祭坛 + 2 座不透明青莲古碑逐像素高亮蒙版 + 南窟灵泉水波/3 处火盆暖光闪烁叠加层，单区体积 <code>5.5 MB ≤ 6.0 MB</code>）；② <code>WolfKingStoneAltar3D</code> <code>G2</code> 台基片元丢弃（<code>min_world_y = 0.28 m</code>）与双云纹石阶归属地面代理，实测八卦祭坛中心 <code>0 px</code> 误剪影、5 根外圈断柱精确遮挡；③ 首领雾隐狼王 1080p 全屏 <code>LOD0</code> 保持（消除远角低模退化）与活体 3D 毒棘墙质感提亮；④ 6/6 运行时门禁全绿：Gate 1 <code>0.718/255, 0.053 px</code>、Gate 2 <code>9/9</code>、Gate 3 AB-14 <code>0.734 / 0.899 / 0.654</code> + T4-W1-01 <code>luma 0.318 / neon 0.0318%</code>、Gate 4 <code>0.000 mm</code>、Gate 5 <code>5/5 活体 3D + 2/2 古碑隐藏 + F9 对称</code>、Gate 6 软件 GL <code>-11.47%</code>（硬件 GPU 与 WebGL 实机帧率留待 R4 实测）。",
+  "header_note": "苍木灵枢古窟 R3 已于 2026-12-08 获审核人签收通过。本轮 R4（代码门禁 <code>505f790</code>）已完成：① 全三区手绘背景 Web WASM 打包校验（<code>index.pck + index.wasm = 100.74 MiB &lt; 103.00 MiB</code>，68 块 ≤1.5 MiB 分片）；② Tier 4 全量 <strong>13 / 13 PASS</strong>（含 <code>T4-W4-01</code> 全三区无缝切图 <code>&lt; 1.5 s</code> + <code>60 Hz P95 &lt; 14.0 ms</code>、<code>T4-W1-01</code> 苍木古窟首领战与 <code>T4-W4-03</code>）；③ Tier 1 <code>91/91</code> + Tier 3 <code>21/21</code> = <code>112/112 PASS</code>；④ 165 帧 1080p 连续实走动态录像（<code>7.1 MB</code>）与 6 张里程碑关键帧；⑤ 6/6 运行时门禁全绿（Gate 1 <code>0.718/255, 0.053 px</code>、Gate 2 9/9、Gate 3 AB-14 + T4-W1-01、Gate 4 0.000 mm、Gate 5 5/5 活体 3D + F9、Gate 6 软件 GL <code>-11.47%</code>）。物理存档隔离 R4 实机试玩预览入口：<a href=\"./cangmu-cave-r4-preview/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent);font-weight:600;\">▶ 启动苍木灵枢古窟 R4 独立沙盒 Web 试玩预览（物理存档隔离 + F9 自动清零 240 帧硬件 GPU 遥测）↗</a>",
   "candidates": [
     {
       "id": "backdrop_r3_runtime",
