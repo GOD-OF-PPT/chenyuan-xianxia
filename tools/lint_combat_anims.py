@@ -298,6 +298,8 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
     missing_res_clips: list[str] = []
     foot_lock_failures: list[str] = []
     anatomy_failures: list[str] = []
+    runtime_failures: list[str] = []
+    runtime_states_checked = 0
     total_res_clips = 0
     max_observed_drift_mm = 0.0
     anat_limits = thresholds.get("anatomy_limits", {})
@@ -312,6 +314,7 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
         "max_knee_hinge_err_deg": 0.0,
         "max_knee_flex_deg": 0.0,
         "max_upper_arm_twist_deg": 0.0,
+        "max_forearm_back_fold": 0.0,
         "max_thigh_twist_deg": 0.0,
         "max_hip_foot_yaw_delta_deg": 0.0,
         "max_neck_chest_yaw_deg": 0.0,
@@ -324,6 +327,13 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
         "max_finger_hyperext_deg": 0.0,
         "max_finger_joint_bend_deg": 0.0,
         "min_weapon_grip_inward_deg": 180.0,
+    }
+    runtime_worst: dict[str, Any] = {
+        "max_upper_arm_twist_deg": 0.0,
+        "max_elbow_hinge_err_deg": 0.0,
+        "max_elbow_flex_deg": 0.0,
+        "max_forearm_back_fold": 0.0,
+        "max_wrist_bend_deg": 0.0,
     }
 
     if not skip_godot:
@@ -363,18 +373,24 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
                 )
 
         # Check 60Hz biomechanical / anatomical constraints:
-        # - Wrist, 5-digit finger, 1-DOF elbow/knee hinge alignment, and knee flexion limits apply to ALL baked clips (M2 + R1.1).
-        # - Torso clearance, axial twist, cervical/pelvic yaw, foot flatness, and thrust elevation checks apply to all R1.1 clips.
+        # - Wrist, 5-digit finger, 1-DOF elbow/knee hinge alignment, knee flexion, and combat arm biomechanics
+        #   (upper_arm_twist, elbow_flex_max, forearm_back_fold) apply to ALL combat clips (including Gu M2 slash clips!).
+        # - Only non-combat M2 locomotion/down clips (`wuxia/sword_run`, `wuxia/sword_down`) are exempted from forearm_back_fold.
         wb_lim = float(anat_limits.get("wrist_bend_max_deg", 30.0))
         wfl_lim = float(anat_limits.get("wrist_flex_max_deg", 28.0))
         wdv_lim = float(anat_limits.get("wrist_dev_max_deg", 22.0))
         wt_lim = float(anat_limits.get("wrist_twist_max_deg", 18.0))
         ef_min = float(anat_limits.get("elbow_flex_min_deg", 7.0))
-        ef_max = float(anat_limits.get("elbow_flex_max_deg", 148.0))
+        ef_max = float(anat_limits.get("elbow_flex_max_deg", 118.0))
         eh_lim = float(anat_limits.get("elbow_hinge_err_max_deg", 12.0))
         kh_lim = float(anat_limits.get("knee_hinge_err_max_deg", 12.0))
         kf_lim = float(anat_limits.get("knee_flex_max_deg", 142.0))
-        uat_lim = float(anat_limits.get("upper_arm_twist_max_deg", 94.0))
+        uat_lim = float(anat_limits.get("upper_arm_twist_max_deg", 84.0))
+        fbf_lim = float(anat_limits.get("forearm_back_fold_max", 0.28))
+        rt_uat_lim = float(anat_limits.get("runtime_upper_arm_twist_max_deg", 84.0))
+        rt_eh_lim = float(anat_limits.get("runtime_elbow_hinge_err_max_deg", 12.0))
+        rt_ef_lim = float(anat_limits.get("runtime_elbow_flex_max_deg", 118.0))
+        rt_fbf_lim = float(anat_limits.get("runtime_forearm_back_fold_max", 0.28))
         tht_lim = float(anat_limits.get("thigh_twist_max_deg", 50.0))
         hfy_lim = float(anat_limits.get("hip_foot_yaw_delta_max_deg", 54.0))
         ncy_lim = float(anat_limits.get("neck_chest_yaw_max_deg", 48.0))
@@ -387,6 +403,8 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
         fhyp_lim = float(anat_limits.get("finger_hyperext_max_deg", 15.0))
         fjb_lim = float(anat_limits.get("finger_joint_bend_max_deg", 65.0))
         grip_min = float(anat_limits.get("weapon_grip_inward_min_deg", 35.0))
+
+        m2_non_combat_arm_exempt = {"wuxia/sword_run", "wuxia/sword_down"}
 
         for achk in insp.get("anatomy_checks", []):
             is_m2 = bool(achk.get("is_m2_preserved"))
@@ -401,6 +419,9 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
             eh = float(achk.get("max_elbow_hinge_err_deg", 0.0))
             kh = float(achk.get("max_knee_hinge_err_deg", 0.0))
             kf = float(achk.get("max_knee_flex_deg", 0.0))
+            el_hi_all = float(achk.get("max_elbow_flex_deg", 0.0))
+            uat_all = float(achk.get("max_upper_arm_twist_deg", 0.0))
+            fbf_all = float(achk.get("max_forearm_back_fold", 0.0))
 
             anat_worst["max_wrist_bend_deg"] = max(anat_worst["max_wrist_bend_deg"], wb)
             anat_worst["max_wrist_flex_deg"] = max(anat_worst["max_wrist_flex_deg"], wfl)
@@ -436,10 +457,20 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
             if kf > kf_lim:
                 clip_issues.append(f"knee_flex={kf:.1f}deg>{kf_lim:.1f}")
 
+            # Enforce combat arm biomechanics across ALL combat clips (including M2 sword_slash_1/2/3/combo!)
+            if cn not in m2_non_combat_arm_exempt:
+                anat_worst["max_elbow_flex_deg"] = max(anat_worst["max_elbow_flex_deg"], el_hi_all)
+                anat_worst["max_upper_arm_twist_deg"] = max(anat_worst["max_upper_arm_twist_deg"], uat_all)
+                anat_worst["max_forearm_back_fold"] = max(anat_worst["max_forearm_back_fold"], fbf_all)
+                if el_hi_all > ef_max:
+                    clip_issues.append(f"elbow_flex_max={el_hi_all:.1f}deg>{ef_max:.1f}")
+                if uat_all > uat_lim:
+                    clip_issues.append(f"upper_arm_twist={uat_all:.1f}deg>{uat_lim:.1f}")
+                if fbf_all > fbf_lim:
+                    clip_issues.append(f"forearm_back_fold={fbf_all:.2f}>{fbf_lim:.2f} ({achk.get('worst_forearm_back_fold')})")
+
             if not is_m2:
                 el_lo = float(achk.get("min_elbow_flex_deg", 180.0))
-                el_hi = float(achk.get("max_elbow_flex_deg", 0.0))
-                uat = float(achk.get("max_upper_arm_twist_deg", 0.0))
                 tht = float(achk.get("max_thigh_twist_deg", 0.0))
                 hfy = float(achk.get("max_hip_foot_yaw_delta_deg", 0.0))
                 ncy = float(achk.get("max_neck_chest_yaw_deg", 0.0))
@@ -450,8 +481,6 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
                 sky = float(achk.get("max_locked_sole_skyward_deg", 0.0))
                 toe = float(achk.get("max_locked_toe_pitch_deg", 0.0))
                 anat_worst["min_elbow_flex_deg"] = min(anat_worst["min_elbow_flex_deg"], el_lo)
-                anat_worst["max_elbow_flex_deg"] = max(anat_worst["max_elbow_flex_deg"], el_hi)
-                anat_worst["max_upper_arm_twist_deg"] = max(anat_worst["max_upper_arm_twist_deg"], uat)
                 anat_worst["max_thigh_twist_deg"] = max(anat_worst["max_thigh_twist_deg"], tht)
                 anat_worst["max_hip_foot_yaw_delta_deg"] = max(anat_worst["max_hip_foot_yaw_delta_deg"], hfy)
                 anat_worst["max_neck_chest_yaw_deg"] = max(anat_worst["max_neck_chest_yaw_deg"], ncy)
@@ -464,10 +493,6 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
                 anat_worst["max_locked_toe_pitch_deg"] = max(anat_worst["max_locked_toe_pitch_deg"], toe)
                 if el_lo < ef_min:
                     clip_issues.append(f"elbow_flex_min={el_lo:.1f}deg<{ef_min:.1f}")
-                if el_hi > ef_max:
-                    clip_issues.append(f"elbow_flex_max={el_hi:.1f}deg>{ef_max:.1f}")
-                if uat > uat_lim:
-                    clip_issues.append(f"upper_arm_twist={uat:.1f}deg>{uat_lim:.1f}")
                 if tht > tht_lim:
                     clip_issues.append(f"thigh_twist={tht:.1f}deg>{tht_lim:.1f}")
                 if hfy > hfy_lim:
@@ -492,6 +517,39 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
                 anatomy_failures.append(msg)
                 errors.append(f"Anatomy limit failure on {msg}")
 
+        # Check live 60Hz TripoCharacterRig3D.step_rig() runtime checks (catches slew-lag / crossfade / spin defects!)
+        rt_list = insp.get("runtime_checks", [])
+        if not rt_list:
+            errors.append("Missing runtime_checks from inspect_anim_libs.gd (live 60Hz step_rig verification required)")
+        for rchk in rt_list:
+            runtime_states_checked += 1
+            rlabel = f"{rchk.get('role')}/{rchk.get('state')} ({rchk.get('clip')})"
+            r_uat = float(rchk.get("max_upper_arm_twist_deg", 0.0))
+            r_eh = float(rchk.get("max_elbow_hinge_err_deg", 0.0))
+            r_ef = float(rchk.get("max_elbow_flex_deg", 0.0))
+            r_fbf = float(rchk.get("max_forearm_back_fold", 0.0))
+            r_wb = float(rchk.get("max_wrist_bend_deg", 0.0))
+            runtime_worst["max_upper_arm_twist_deg"] = max(runtime_worst["max_upper_arm_twist_deg"], r_uat)
+            runtime_worst["max_elbow_hinge_err_deg"] = max(runtime_worst["max_elbow_hinge_err_deg"], r_eh)
+            runtime_worst["max_elbow_flex_deg"] = max(runtime_worst["max_elbow_flex_deg"], r_ef)
+            runtime_worst["max_forearm_back_fold"] = max(runtime_worst["max_forearm_back_fold"], r_fbf)
+            runtime_worst["max_wrist_bend_deg"] = max(runtime_worst["max_wrist_bend_deg"], r_wb)
+            rt_issues: list[str] = []
+            if r_uat > rt_uat_lim:
+                rt_issues.append(f"rt_upper_arm_twist={r_uat:.1f}deg>{rt_uat_lim:.1f} ({rchk.get('worst_upper_arm_twist')})")
+            if r_eh > rt_eh_lim:
+                rt_issues.append(f"rt_elbow_hinge_err={r_eh:.1f}deg>{rt_eh_lim:.1f} ({rchk.get('worst_elbow_hinge')})")
+            if r_ef > rt_ef_lim:
+                rt_issues.append(f"rt_elbow_flex={r_ef:.1f}deg>{rt_ef_lim:.1f}")
+            if r_fbf > rt_fbf_lim:
+                rt_issues.append(f"rt_forearm_back_fold={r_fbf:.2f}>{rt_fbf_lim:.2f} ({rchk.get('worst_forearm_back_fold')})")
+            if r_wb > wb_lim + 1.0:
+                rt_issues.append(f"rt_wrist_bend={r_wb:.1f}deg>{wb_lim + 1.0:.1f}")
+            if rt_issues:
+                rmsg = f"{rlabel}: " + "; ".join(rt_issues)
+                runtime_failures.append(rmsg)
+                errors.append(f"Runtime 60Hz rig failure on {rmsg}")
+
     summary = {
         "skills_checked": len(skills_list),
         "required_role_state_pairs": len(required_pairs),
@@ -504,6 +562,9 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
         "foot_lock_failures": foot_lock_failures,
         "anatomy_worst": anat_worst,
         "anatomy_failures": anatomy_failures,
+        "runtime_states_checked": runtime_states_checked,
+        "runtime_worst": runtime_worst,
+        "runtime_failures": runtime_failures,
         "error_count": len(errors),
         "passed": len(errors) == 0,
     }
