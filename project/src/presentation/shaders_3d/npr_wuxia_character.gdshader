@@ -16,6 +16,7 @@ uniform sampler2D orm_tex : filter_linear_mipmap, repeat_enable;
 uniform bool has_normal_tex = true;
 uniform bool has_orm_tex = true;
 uniform bool has_open_eyesocket = true;
+uniform bool is_humanoid_mask = true;
 uniform float normal_strength : hint_range(0.0, 1.5) = 0.90;
 uniform float mesh_to_meter : hint_range(0.1, 10.0) = 1.8147;
 
@@ -122,29 +123,35 @@ void fragment() {
 
 	vec3 raw_alb = texture(albedo_tex, UV).rgb;
 
-	vec3 rel_head = v_world_pos - head_center_world;
-	float head_dist = length(rel_head);
-	float head_fwd_d = dot(rel_head, normalize(head_forward_world));
-	float in_head_skin = (1.0 - smoothstep(0.125, 0.185, head_dist)) * smoothstep(-0.045, 0.020, head_fwd_d);
-	float skin_chroma = smoothstep(0.055, 0.115, raw_alb.r - raw_alb.b) * smoothstep(0.20, 0.36, raw_alb.r);
-	float face_mask = clamp(in_head_skin * skin_chroma, 0.0, 1.0);
-	v_face_mask = face_mask;
-	float hand_region = smoothstep(0.68, 0.78, v_head_rest_m.y)
-		* (1.0 - smoothstep(1.00, 1.08, v_head_rest_m.y))
-		* smoothstep(0.24, 0.30, abs(v_head_rest_m.x));
-	float skin_region = clamp(max(in_head_skin, hand_region), 0.0, 1.0);
-	float skin_warm = smoothstep(0.080, 0.140, raw_alb.r - raw_alb.b)
-		* smoothstep(0.030, 0.090, raw_alb.r - raw_alb.g)
-		* smoothstep(0.26, 0.44, raw_alb.r)
-		* skin_region;
-	v_skin_any_mask = clamp(max(face_mask, skin_warm * 0.85), 0.0, 1.0);
-
+	float face_mask = 0.0;
+	float skin_any_mask = 0.0;
+	float hair_mask = 0.0;
 	float max_rgb = max(raw_alb.r, max(raw_alb.g, raw_alb.b));
 	float min_rgb = min(raw_alb.r, min(raw_alb.g, raw_alb.b));
-	float low_chroma_dark = 1.0 - smoothstep(0.020, 0.055, max_rgb - min_rgb);
-	float head_hair_z = smoothstep(1.42, 1.52, v_head_rest_m.y) * (1.0 - smoothstep(0.14, 0.22, max_rgb));
-	float strand_hair_z = smoothstep(1.06, 1.20, v_head_rest_m.y) * (1.0 - smoothstep(0.075, 0.125, max_rgb)) * low_chroma_dark;
-	float hair_mask = clamp(max(head_hair_z, strand_hair_z), 0.0, 1.0) * (1.0 - face_mask);
+	if (is_humanoid_mask) {
+		vec3 rel_head = v_world_pos - head_center_world;
+		float head_dist = length(rel_head);
+		float head_fwd_d = dot(rel_head, normalize(head_forward_world));
+		float in_head_skin = (1.0 - smoothstep(0.125, 0.185, head_dist)) * smoothstep(-0.045, 0.020, head_fwd_d);
+		float skin_chroma = smoothstep(0.055, 0.115, raw_alb.r - raw_alb.b) * smoothstep(0.20, 0.36, raw_alb.r);
+		face_mask = clamp(in_head_skin * skin_chroma, 0.0, 1.0);
+		float hand_region = smoothstep(0.68, 0.78, v_head_rest_m.y)
+			* (1.0 - smoothstep(1.00, 1.08, v_head_rest_m.y))
+			* smoothstep(0.24, 0.30, abs(v_head_rest_m.x));
+		float skin_region = clamp(max(in_head_skin, hand_region), 0.0, 1.0);
+		float skin_warm = smoothstep(0.080, 0.140, raw_alb.r - raw_alb.b)
+			* smoothstep(0.030, 0.090, raw_alb.r - raw_alb.g)
+			* smoothstep(0.26, 0.44, raw_alb.r)
+			* skin_region;
+		skin_any_mask = clamp(max(face_mask, skin_warm * 0.85), 0.0, 1.0);
+
+		float low_chroma_dark = 1.0 - smoothstep(0.020, 0.055, max_rgb - min_rgb);
+		float head_hair_z = smoothstep(1.42, 1.52, v_head_rest_m.y) * (1.0 - smoothstep(0.14, 0.22, max_rgb));
+		float strand_hair_z = smoothstep(1.06, 1.20, v_head_rest_m.y) * (1.0 - smoothstep(0.075, 0.125, max_rgb)) * low_chroma_dark;
+		hair_mask = clamp(max(head_hair_z, strand_hair_z), 0.0, 1.0) * (1.0 - face_mask);
+	}
+	v_face_mask = face_mask;
+	v_skin_any_mask = skin_any_mask;
 	v_hair_mask = hair_mask;
 
 	float teal_cloth_mask = smoothstep(0.012, 0.070, max(raw_alb.g, raw_alb.b) - raw_alb.r)
@@ -296,40 +303,57 @@ void light() {
 			}
 		} else if (LIGHT_IS_DIRECTIONAL) {
 			if (world_l.y > 0.0) {
-				// TA-10 D1: Exact per-pixel sRGB albedo * scalar exposure * scalar vertex-normal N·L toon ramp * scalar local_light
+				// TA-10 D1 / AB-18: Exact per-pixel sRGB albedo * scalar exposure * Xuan-paper soft-edge N·L toon ramp * local_light
 				vec3 alb_srgb = linear_to_srgb_ch(ALBEDO);
 				float m0 = max(max(alb_srgb.r, alb_srgb.g), max(alb_srgb.b, 0.0001));
 				float k_exp = painted_exposure_gain;
+				float height_w = is_humanoid_mask ? smoothstep(0.50, 0.64, v_head_rest_m.y) : 1.0;
+				float warm_guard = is_humanoid_mask ? (1.0 - smoothstep(0.012, 0.035, alb_srgb.r - alb_srgb.b)) : 1.0;
 				float upper_garment_w = (1.0 - smoothstep(0.18, 0.54, m0))
-					* smoothstep(0.50, 0.64, v_head_rest_m.y)
+					* height_w
 					* (1.0 - v_hair_mask)
 					* (1.0 - v_skin_any_mask)
-					* (1.0 - smoothstep(0.012, 0.035, alb_srgb.r - alb_srgb.b));
+					* warm_guard;
 				float base_dark_lift = mix(1.16, 1.0, smoothstep(0.18, 0.42, m0));
 				float eff_gain = (k_exp >= 1.0)
 					? mix(base_dark_lift, k_exp, upper_garment_w)
 					: mix(0.88, k_exp, smoothstep(0.28, 0.74, m0));
 				vec3 base_srgb = alb_srgb * eff_gain;
 
-				// Scalar 3-band vertex-normal N·L toon ramp
-				float band_mid = smoothstep(-0.18, -0.05, ndotl_raw);
-				float band_lit = smoothstep(0.24, 0.38, ndotl_raw);
+				// AB-18 Xuan-paper soft-edge toon band transition (zero flat-zone camo blotches, feather strictly along terminator)
+				float paper_wave = 0.5 + 0.5 * sin(v_head_rest_m.x * 165.0 + cos(v_head_rest_m.y * 140.0) * 1.35);
+				float paper_jitter = (paper_wave - 0.5) * 0.042 * (1.0 - v_face_mask * 0.80);
+				float ndotl_paper = ndotl_raw + paper_jitter;
+				float band_mid = smoothstep(-0.19, -0.04, ndotl_paper);
+				float band_lit = smoothstep(0.23, 0.39, ndotl_paper);
 				float toon_scalar = mix(mix(0.85, 0.99, band_mid), 1.07, band_lit);
 				float shadow_band_w = 1.0 - band_mid;
 
 				float raw_loc = dot(painted_local_light, vec3(0.299, 0.587, 0.114));
 				float loc_scalar = clamp(mix(1.0, raw_loc, 0.55), 0.84, 1.16);
-				vec3 lit_srgb = clamp(base_srgb * toon_scalar * loc_scalar, vec3(0.0), vec3(0.95));
+				// Bidirectional +-18% skill light pulse (negative values subtly ink-darken)
+				vec3 sk_neg = clamp(vec3(1.0) + min(clamp(painted_skill_light, vec3(-0.18), vec3(0.18)), vec3(0.0)), vec3(0.82), vec3(1.0));
+				vec3 lit_srgb = clamp(base_srgb * toon_scalar * loc_scalar * sk_neg, vec3(0.0), vec3(0.95));
 
-				// Mix shadow_tint ONLY on shadow band (band0) with weight 0.06 <= 0.30
+				// Mix shadow_tint + subtle painted_ambient_color ONLY on shadow band (keeps warm ivory robes from complementary cool desaturation)
 				float lit_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
-				float st_luma = max(0.05, dot(painted_shadow_tint, vec3(0.299, 0.587, 0.114)));
-				vec3 shd_tinted = clamp(painted_shadow_tint * (lit_luma / st_luma), vec3(0.0), vec3(0.95));
-				lit_srgb = mix(lit_srgb, shd_tinted, shadow_band_w * 0.06);
+				vec3 shd_env = mix(painted_shadow_tint, painted_ambient_color, 0.18);
+				float st_luma = max(0.05, dot(shd_env, vec3(0.299, 0.587, 0.114)));
+				vec3 shd_tinted = clamp(shd_env * (lit_luma / st_luma), vec3(0.0), vec3(0.95));
+				float cur_max0 = max(lit_srgb.r, max(lit_srgb.g, max(lit_srgb.b, 0.001)));
+				float cur_min0 = min(lit_srgb.r, min(lit_srgb.g, lit_srgb.b));
+				float cur_sat0 = (cur_max0 - cur_min0) / cur_max0;
+				float shd_w = shadow_band_w * mix(0.035, 0.065, smoothstep(0.10, 0.28, cur_sat0));
+				lit_srgb = mix(lit_srgb, shd_tinted, shd_w);
 
-				// Single-pass Song-Ming mineral saturation match (0.94x, zero black-lift fog, zero double LUT), then back to linear
+				// Single-pass Song-Ming mineral saturation match harmonized with painted_target_sat (preserves >=0.85 sat retention on ivory)
 				float fin_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
-				vec3 fin_srgb = clamp(mix(vec3(fin_luma), lit_srgb, 0.94), vec3(0.0), vec3(0.95));
+				float cur_max = max(lit_srgb.r, max(lit_srgb.g, max(lit_srgb.b, 0.001)));
+				float cur_min = min(lit_srgb.r, min(lit_srgb.g, lit_srgb.b));
+				float cur_sat = (cur_max - cur_min) / cur_max;
+				float sat_nudge = (cur_sat > 0.05) ? clamp(painted_target_sat / cur_sat, 0.90, 1.08) : 1.0;
+				float eff_sat_mul = clamp(mix(0.95, 0.95 * sat_nudge, 0.25), 0.92, 1.02);
+				vec3 fin_srgb = clamp(mix(vec3(fin_luma), lit_srgb, eff_sat_mul), vec3(0.0), vec3(0.95));
 				vec3 fin_linear = srgb_to_linear_ch(fin_srgb);
 				DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, fin_linear / max(ALBEDO, vec3(0.0004)));
 			}

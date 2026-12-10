@@ -6,6 +6,7 @@ extends Node3D
 ## - 在 NOTIFICATION_PREDELETE 中主动清空 surface_override_material，根除同步 Node.free() 时的 GLES3 材质析构报错。
 
 const WORLD_PROP_SHADER_PATH: String = "res://src/presentation/shaders_3d/npr_tripo_world_prop.gdshader"
+const PROP_OUTLINE_SHADER_PATH: String = "res://src/presentation/shaders_3d/npr_wuxia_outline.gdshader"
 
 const ASSET_PATHS: Dictionary = {
 	"wpn_gu_qingfeng_sword": "res://assets/models/weapons/wpn_gu_qingfeng_sword.glb",
@@ -29,11 +30,13 @@ const ASSET_PATHS: Dictionary = {
 
 static var _packed_cache: Dictionary = {}
 static var _prop_shader: Shader = null
+static var _prop_outline_shader: Shader = null
 
 var asset_key: String = ""
 var lod_meshes: Array[MeshInstance3D] = []
 var lod_tri_counts: Array[int] = []
 var primary_mat: ShaderMaterial = null
+var outline_mat: ShaderMaterial = null
 var active_lod_level: int = 0
 var _base_cast_shadow: bool = true
 
@@ -54,6 +57,12 @@ static func _get_world_prop_shader() -> Shader:
 	if _prop_shader == null and ResourceLoader.exists(WORLD_PROP_SHADER_PATH):
 		_prop_shader = load(WORLD_PROP_SHADER_PATH) as Shader
 	return _prop_shader
+
+
+static func _get_prop_outline_shader() -> Shader:
+	if _prop_outline_shader == null and ResourceLoader.exists(PROP_OUTLINE_SHADER_PATH):
+		_prop_outline_shader = load(PROP_OUTLINE_SHADER_PATH) as Shader
+	return _prop_outline_shader
 
 
 static func spawn_world_landmark(
@@ -81,6 +90,8 @@ static func spawn_world_landmark(
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		if primary_mat != null:
+			primary_mat.next_pass = null
 		for lmi: MeshInstance3D in lod_meshes:
 			if is_instance_valid(lmi) and lmi.mesh != null:
 				for si: int in range(lmi.mesh.get_surface_count()):
@@ -154,6 +165,19 @@ func setup_static_asset(p_key_or_path: String, opts: Dictionary = {}) -> bool:
 			primary_mat.set_shader_parameter("emissive_tint", Vector3(et.r, et.g, et.b))
 		primary_mat.set_shader_parameter("emissive_strength", float(opts.get("emissive_strength", 0.0)))
 
+		if bool(opts.get("is_actor_attachment", false)):
+			var osh: Shader = _get_prop_outline_shader()
+			if osh != null:
+				outline_mat = ShaderMaterial.new()
+				outline_mat.shader = osh
+				outline_mat.set_shader_parameter("is_humanoid_face_mask", false)
+				outline_mat.set_shader_parameter("ink_color", Color(0.07, 0.09, 0.11, 1.0))
+				outline_mat.set_shader_parameter("outline_width", 0.0018)
+				outline_mat.set_shader_parameter("max_screen_px", 0.60)
+				outline_mat.set_shader_parameter("painted_screen_px", 1.06)
+				outline_mat.set_shader_parameter("mesh_to_meter", 1.0)
+				primary_mat.next_pass = outline_mat
+
 		if orig_mat is BaseMaterial3D:
 			var bm: BaseMaterial3D = orig_mat as BaseMaterial3D
 			if bm.albedo_texture != null:
@@ -193,11 +217,35 @@ func set_lod_level(lv: int) -> void:
 		lod_meshes[i].visible = (i == clamped)
 
 
-func set_actor_tint(hit_flash_val: float, alpha_val: float) -> void:
+func set_painted_lighting(active: bool, shd_tint: Color, exp_gain: float = 1.04) -> void:
+	if primary_mat != null:
+		primary_mat.set_shader_parameter("painted_light_active", active)
+		primary_mat.set_shader_parameter("painted_shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
+		primary_mat.set_shader_parameter("painted_exposure_gain", exp_gain if active else 1.0)
+	if outline_mat != null:
+		outline_mat.set_shader_parameter("painted_light_active", active)
+
+
+func set_painted_local_light(mult: Vector3) -> void:
+	if primary_mat != null:
+		primary_mat.set_shader_parameter("painted_local_light", mult)
+
+
+func set_debug_raw_albedo_unshaded(enabled: bool, painted_active: bool) -> void:
+	if primary_mat != null:
+		primary_mat.set_shader_parameter("debug_raw_albedo_unshaded", enabled)
+	if outline_mat != null:
+		outline_mat.set_shader_parameter("painted_light_active", painted_active and not enabled)
+
+
+func set_actor_tint(hit_flash_val: float, alpha_val: float, hit_tint: Vector3 = Vector3(0.42, 0.68, 0.70)) -> void:
 	var al_c: float = clampf(alpha_val, 0.0, 1.0)
 	if primary_mat != null:
 		primary_mat.set_shader_parameter("hit_flash", clampf(hit_flash_val, 0.0, 1.0))
+		primary_mat.set_shader_parameter("hit_flash_tint", hit_tint)
 		primary_mat.set_shader_parameter("alpha_mul", al_c)
+	if outline_mat != null:
+		outline_mat.set_shader_parameter("alpha_mul", al_c)
 	var shd_mode: GeometryInstance3D.ShadowCastingSetting = (
 		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if (_base_cast_shadow and al_c > 0.001)

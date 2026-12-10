@@ -831,17 +831,20 @@ func _apply_npr_wuxia_materials() -> void:
 	if _eye_sh_cached == null:
 		_eye_sh_cached = load("res://src/presentation/shaders_3d/npr_wuxia_eyeball.gdshader") as Shader
 
+	var use_humanoid_masks: bool = (actor_id != "enemy_wood_golem")
 	outline_mat = ShaderMaterial.new()
 	outline_mat.shader = _out_sh_cached
 	outline_mat.set_shader_parameter("ink_color", Color(0.07, 0.09, 0.11, 1.0))
 	outline_mat.set_shader_parameter("outline_width", float(_profile.get("outline_w", 0.0024)))
 	outline_mat.set_shader_parameter("max_screen_px", 0.78)
 	outline_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
+	outline_mat.set_shader_parameter("is_humanoid_face_mask", use_humanoid_masks)
 
 	character_mat = ShaderMaterial.new()
 	character_mat.shader = _char_sh_cached
 	character_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
 	character_mat.set_shader_parameter("has_open_eyesocket", is_gu_hero)
+	character_mat.set_shader_parameter("is_humanoid_mask", use_humanoid_masks)
 	character_mat.set_shader_parameter("ink_celadon_grade", float(_profile.get("celadon_grade", 0.16)))
 	character_mat.next_pass = outline_mat
 
@@ -892,7 +895,7 @@ func _apply_npr_wuxia_materials() -> void:
 func _spawn_static_prop_wrapper(key_or_path: String, wrap_name: String) -> TripoWorldAssetLoader3D:
 	var inst: TripoWorldAssetLoader3D = TripoWorldLoaderMod.new()
 	inst.name = wrap_name
-	if inst.setup_static_asset(key_or_path, {"ground_ao_height": 0.0, "ground_ao_strength": 0.0}):
+	if inst.setup_static_asset(key_or_path, {"ground_ao_height": 0.0, "ground_ao_strength": 0.0, "is_actor_attachment": true}):
 		return inst
 	inst.free()
 	return null
@@ -3024,5 +3027,5 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 
 	for prop_n: Node3D in [weapon_mesh_node, scabbard_mesh_node, dorsal_prop_node]:
 		if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n):
-			(prop_n as TripoWorldAssetLoader3D).set_actor_tint(hit_flash_val, al_c)
+			(prop_n as TripoWorldAssetLoader3D).set_actor_tint(hit_flash_val, al_c, hit_flash_tint)
 

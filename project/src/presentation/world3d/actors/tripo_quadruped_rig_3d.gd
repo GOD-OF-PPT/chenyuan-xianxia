@@ -515,12 +515,15 @@ func _apply_materials(prof: Dictionary) -> void:
 	outline_mat.set_shader_parameter("ink_color", Color(0.06, 0.08, 0.10, 1.0))
 	outline_mat.set_shader_parameter("outline_width", float(prof["outline_w"]))
 	outline_mat.set_shader_parameter("max_screen_px", 0.95 if _is_boss else 0.78)
+	outline_mat.set_shader_parameter("painted_screen_px", 1.42 if _is_boss else 1.28)
 	outline_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
+	outline_mat.set_shader_parameter("is_humanoid_face_mask", false)
 
 	character_mat = ShaderMaterial.new()
 	character_mat.shader = _char_shader
 	character_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
 	character_mat.set_shader_parameter("has_open_eyesocket", false)
+	character_mat.set_shader_parameter("is_humanoid_mask", false)
 	character_mat.set_shader_parameter("ink_celadon_grade", float(prof["celadon_grade"]))
 	character_mat.set_shader_parameter("hair_sheen_strength", 0.12)
 	character_mat.set_shader_parameter("hit_flash_tint", hit_flash_tint)
