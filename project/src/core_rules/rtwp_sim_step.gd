@@ -249,10 +249,10 @@ static func update_threat_and_pick_target(
 	var chosen_cand: Dictionary = alive_map[chosen_id] as Dictionary
 	var chosen_is_tank: bool = bool(chosen_cand.get("is_tank_role", false))
 
-	# 计算姓名板杀意变色：青玉稳固 / 琥珀预警(90%-109%) / 朱砂OT
+	# 计算姓名板杀意变色：青玉稳固 / 琥珀预警(90%-109%) / 朱砂OT（单人在场/协战待命态下不误报 OT 红框）
 	var nameplate_state: String = "jade_safe"
-	if not chosen_is_tank and chosen_id == controlled_actor_id:
-		nameplate_state = "cinnabar_ot"
+	if alive_map.size() <= 1:
+		nameplate_state = "jade_safe"
 	elif not chosen_is_tank:
 		nameplate_state = "cinnabar_ot"
 	else:

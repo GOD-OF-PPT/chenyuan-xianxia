@@ -741,9 +741,9 @@ func _assemble_tingyu_town() -> void:
 	_add_interactable("stele_tingyu_gate", "stele", Vector2(1896.0, 768.0), 156.0, "听雨镇驿口 · 引灵石碑 [F 休整/夜话/传送]", "res://assets/world/prop_stele_lit.png", stele_obs)
 
 	# 西北演武空地（x in [622, 818], y in [106, 232]）低栏碰撞与 3 尊常驻 3D 演武木人桩（正南/西南全敞通行）
-	_append_wall_segment_obstacles(Vector2(624.0, 108.0), Vector2(816.0, 108.0), 18.0, 14.0)
-	_append_wall_segment_obstacles(Vector2(816.0, 108.0), Vector2(816.0, 204.0), 18.0, 14.0)
-	_append_wall_segment_obstacles(Vector2(624.0, 108.0), Vector2(624.0, 182.0), 18.0, 14.0)
+	_append_wall_segment_obstacles(Vector2(624.0, 108.0), Vector2(816.0, 108.0), 10.0, 18.0)
+	_append_wall_segment_obstacles(Vector2(816.0, 108.0), Vector2(816.0, 204.0), 10.0, 18.0)
+	_append_wall_segment_obstacles(Vector2(624.0, 108.0), Vector2(624.0, 182.0), 10.0, 18.0)
 	var dummy_positions: Array[Vector2] = [
 		Vector2(656.0, 184.0),
 		Vector2(720.0, 166.0),
@@ -1082,7 +1082,7 @@ func _sync_all_world_actors_into_3d(dt: float) -> void:
 		_stage_3d.sync_actor_state_3d(_combat_ctrl.pet_actor, dt, 1, _combat_ctrl.pet_actor.get_hit_flash_ratio(), 1.0, 0)
 	for ea_3d: BattleActor in _combat_ctrl.enemy_actors:
 		if ea_3d != null and is_instance_valid(ea_3d):
-			_stage_3d.ensure_actor_3d(ea_3d, 1.55 if ea_3d.is_boss else 1.0)
+			_stage_3d.ensure_actor_3d(ea_3d, ea_3d.base_scale_mult)
 			var ea_alpha: float = 1.0 if ea_3d.alive else clampf(1.0 - ea_3d._death_dissolve / 1.15, 0.0, 1.0)
 			_stage_3d.sync_actor_state_3d(ea_3d, dt, 1, ea_3d.get_hit_flash_ratio(), ea_alpha, 0)
 	for npc_3d: BattleActor in _npc_actors:
@@ -1856,7 +1856,7 @@ func _check_dynamic_zone_triggers() -> void:
 			_narrative.start_dialogue("dlg_ch01_temple_clash")
 
 	elif CampaignState.current_zone_id == "cangmu_cave":
-		if not bool(CampaignState.world_flags.get("wolf_king_defeated", false)) and ppos.distance_to(Vector2(1875.0, 505.0)) <= 145.0:
+		if not bool(CampaignState.world_flags.get("wolf_king_defeated", false)) and (ppos.distance_to(Vector2(1875.0, 505.0)) <= 175.0 or ppos.distance_to(Vector2(2025.0, 545.0)) <= 325.0):
 			if not CampaignState.read_dialogues.has("dlg_ch01_wolf_king_intro"):
 				_narrative.start_dialogue("dlg_ch01_wolf_king_intro")
 

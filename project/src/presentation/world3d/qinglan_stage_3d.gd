@@ -1565,6 +1565,19 @@ func ensure_actor_3d(actor_2d: Node2D, scale_mult: float = 1.0) -> ProceduralAct
 	return node3d
 
 
+func get_actor_standing_height_px_3d(actor_2d: Node2D) -> float:
+	if actor_2d == null or not is_instance_valid(actor_2d):
+		return 0.0
+	var iid: int = actor_2d.get_instance_id()
+	if not actor_3d_map.has(iid):
+		return 0.0
+	var a3: ProceduralActor3D = actor_3d_map[iid] as ProceduralActor3D
+	if a3 == null or not is_instance_valid(a3):
+		return 0.0
+	var h_m: float = maxf(0.65, a3._standing_height_m)
+	return (h_m * COS_PITCH) / METERS_PER_PX
+
+
 func sync_actor_state_3d(
 	actor_2d: Node2D,
 	combat_delta: float,
@@ -1577,7 +1590,9 @@ func sync_actor_state_3d(
 	if not actor_3d_map.has(iid):
 		if not actor_2d.visible:
 			return
-		ensure_actor_3d(actor_2d, 1.0)
+		var sm_v: Variant = actor_2d.get("base_scale_mult")
+		var eff_sm: float = float(sm_v) if ((sm_v is float or sm_v is int) and float(sm_v) > 0.05) else (1.55 if bool(actor_2d.get("is_boss")) else 1.0)
+		ensure_actor_3d(actor_2d, eff_sm)
 	var a3: ProceduralActor3D = actor_3d_map[iid] as ProceduralActor3D
 	if not is_instance_valid(a3):
 		return

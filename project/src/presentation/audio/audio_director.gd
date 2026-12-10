@@ -18,11 +18,14 @@ var _bgm_special: AudioStreamPlayer
 var _amb_player: AudioStreamPlayer
 
 var _sfx_pools: Dictionary = {}
+var _sfx_voice_meta: Dictionary = {} # AudioStreamPlayer -> {seq: int, base_db: float, tier: int}
+var _sfx_play_seq: int = 0
 var _streams_cache: Dictionary = {}
 
 var _in_field_dual_stem: bool = false
 var _combat_engaged: bool = false
 var _special_mode_id: String = ""
+var _tactical_pause_filter_active: bool = false
 var _calm_vol_db: float = 0.0
 var _combat_vol_db: float = -60.0
 var _special_vol_db: float = -60.0
@@ -54,6 +57,7 @@ func _exit_tree() -> void:
 			if sp != null:
 				sp.stop()
 				sp.stream = null
+	_sfx_voice_meta.clear()
 	_streams_cache.clear()
 
 
@@ -69,7 +73,23 @@ func _init_sfx_pool(tier: int, max_voices: int, bus_name: String) -> void:
 	for i: int in range(max_voices):
 		var p: AudioStreamPlayer = _make_player(bus_name)
 		arr.append(p)
+		_sfx_voice_meta[p] = {"seq": 0, "base_db": 0.0, "tier": tier}
 	_sfx_pools[tier] = arr
+
+
+func _pick_pool_voice(pool: Array) -> AudioStreamPlayer:
+	var oldest: AudioStreamPlayer = null
+	var oldest_seq: int = 2147483647
+	for raw_p: Variant in pool:
+		var p: AudioStreamPlayer = raw_p as AudioStreamPlayer
+		if not p.playing:
+			return p
+		var meta: Dictionary = _sfx_voice_meta.get(p, {}) as Dictionary
+		var seq_v: int = int(meta.get("seq", 0))
+		if oldest == null or seq_v < oldest_seq:
+			oldest = p
+			oldest_seq = seq_v
+	return oldest if oldest != null else (pool[0] as AudioStreamPlayer)
 
 
 func _process(delta: float) -> void:
@@ -79,6 +99,17 @@ func _process(delta: float) -> void:
 	if _duck_timer > 0.0:
 		_duck_timer = maxf(0.0, _duck_timer - delta)
 		duck_offset_db = -5.0
+
+	# 对正在播放中的 Tier B/C 通道施加即时 -5dB 侧链压限（Ducking），突出 Tier S 警报与大招
+	for d_tier: int in [TIER_B, TIER_C]:
+		var d_pool: Array = _sfx_pools.get(d_tier, []) as Array
+		var extra_duck: float = (-4.0 if d_tier == TIER_B else -5.0) if _duck_timer > 0.0 else 0.0
+		for raw_dp: Variant in d_pool:
+			var dp: AudioStreamPlayer = raw_dp as AudioStreamPlayer
+			if dp != null and dp.playing:
+				var meta_d: Dictionary = _sfx_voice_meta.get(dp, {}) as Dictionary
+				var target_db: float = float(meta_d.get("base_db", -8.0)) + extra_duck
+				dp.volume_db = move_toward(dp.volume_db, target_db, delta * 60.0)
 
 	if _in_field_dual_stem and _special_mode_id == "":
 		var target_calm: float = 0.0 + duck_offset_db
@@ -98,6 +129,10 @@ func _process(delta: float) -> void:
 		_calm_vol_db = move_toward(_calm_vol_db, -60.0, delta * 75.0)
 		_combat_vol_db = move_toward(_combat_vol_db, -60.0, delta * 75.0)
 		_special_vol_db = move_toward(_special_vol_db, 0.0 + duck_offset_db, delta * 75.0)
+		if _calm_vol_db <= -58.0 and _stem_calm.playing:
+			_stem_calm.stop()
+		if _combat_vol_db <= -58.0 and _stem_combat.playing:
+			_stem_combat.stop()
 
 	_stem_calm.volume_db = _calm_vol_db
 	_stem_combat.volume_db = _combat_vol_db
@@ -155,10 +190,19 @@ func set_tactical_pause_filter(paused: bool) -> void:
 		var idx: int = AudioServer.get_bus_index(bus_name)
 		if idx >= 0 and AudioServer.get_bus_effect_count(idx) > 0:
 			AudioServer.set_bus_effect_enabled(idx, 0, paused)
+	if paused == _tactical_pause_filter_active:
+		return
+	_tactical_pause_filter_active = paused
 	play_sfx("sfx_pause_enter" if paused else "sfx_pause_exit", TIER_A)
 
 
-func play_sfx(sfx_name: String, tier: int = TIER_A, is_ui_bus: bool = false) -> void:
+func play_sfx(
+	sfx_name: String,
+	tier: int = TIER_A,
+	is_ui_bus: bool = false,
+	pitch_override: float = -1.0,
+	vol_offset_db: float = 0.0
+) -> void:
 	var path: String = "res://assets/audio/sfx/%s.ogg" % sfx_name
 	var stream: AudioStream = _get_ogg(path, false)
 	if stream == null:
@@ -171,31 +215,35 @@ func play_sfx(sfx_name: String, tier: int = TIER_A, is_ui_bus: bool = false) -> 
 	if pool.is_empty():
 		return
 
-	var chosen: AudioStreamPlayer = null
-	for raw_p: Variant in pool:
-		var p: AudioStreamPlayer = raw_p as AudioStreamPlayer
-		if not p.playing:
-			chosen = p
-			break
-	if chosen == null:
-		# 超出并发上限时覆盖最早通道（保持战场清爽）
-		chosen = pool[0] as AudioStreamPlayer
+	var chosen: AudioStreamPlayer = _pick_pool_voice(pool)
+	_sfx_play_seq += 1
 
 	chosen.bus = "Ambient_UI_Bus" if is_ui_bus else "Combat_SFX_Bus"
 	chosen.stream = stream
-	var base_db: float = 0.0
+	var base_db: float = vol_offset_db
 	var pitch: float = 1.0
 	if tier == TIER_A:
-		base_db = -3.0
+		base_db = -3.0 + vol_offset_db
 		pitch = randf_range(0.97, 1.03)
 	elif tier == TIER_B:
-		base_db = -8.0 - (4.0 if _duck_timer > 0.0 else 0.0)
+		base_db = -8.0 + vol_offset_db
 		pitch = randf_range(0.94, 1.06)
 	elif tier == TIER_C:
-		base_db = -13.0 - (5.0 if _duck_timer > 0.0 else 0.0)
+		base_db = -13.0 + vol_offset_db
 		pitch = randf_range(0.93, 1.07)
 
-	chosen.volume_db = base_db
+	if pitch_override > 0.1:
+		pitch = clampf(pitch_override * randf_range(0.97, 1.03), 0.55, 1.85)
+
+	var duck_db: float = 0.0
+	if _duck_timer > 0.0:
+		if tier == TIER_B:
+			duck_db = -4.0
+		elif tier == TIER_C:
+			duck_db = -5.0
+
+	_sfx_voice_meta[chosen] = {"seq": _sfx_play_seq, "base_db": base_db, "tier": tier}
+	chosen.volume_db = base_db + duck_db
 	chosen.pitch_scale = pitch
 	chosen.play(0.0)
 
@@ -234,20 +282,15 @@ func play_footstep_sfx(surface_kind: String, is_left_foot: bool, is_controlled: 
 	var pool: Array = _sfx_pools.get(TIER_C, []) as Array
 	if pool.is_empty():
 		return
-	var chosen: AudioStreamPlayer = null
-	for raw_p: Variant in pool:
-		var p: AudioStreamPlayer = raw_p as AudioStreamPlayer
-		if not p.playing:
-			chosen = p
-			break
-	if chosen == null:
-		chosen = pool[0] as AudioStreamPlayer
+	var chosen: AudioStreamPlayer = _pick_pool_voice(pool)
+	_sfx_play_seq += 1
 	chosen.bus = "Ambient_UI_Bus" if AudioServer.get_bus_index("Ambient_UI_Bus") >= 0 else "Master"
 	chosen.stream = stream
 	var vol: float = -10.5 if is_controlled else -16.5
 	if _combat_engaged:
 		vol -= 4.5
-	chosen.volume_db = vol - (4.0 if _duck_timer > 0.0 else 0.0)
+	_sfx_voice_meta[chosen] = {"seq": _sfx_play_seq, "base_db": vol, "tier": TIER_C}
+	chosen.volume_db = vol - (5.0 if _duck_timer > 0.0 else 0.0)
 	chosen.pitch_scale = (0.95 if is_left_foot else 1.04) + randf_range(-0.025, 0.025)
 	chosen.play(0.0)
 

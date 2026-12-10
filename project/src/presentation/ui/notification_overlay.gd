@@ -242,12 +242,15 @@ func _on_combat_floater(payload: Dictionary) -> void:
 	var is_heal: bool = bool(payload.get("is_heal", false))
 	var is_crit: bool = bool(payload.get("is_crit", false))
 	var elem: String = str(payload.get("element", "none"))
+	var prefix_lbl: String = str(payload.get("prefix_label", "")).strip_edges()
 
 	var txt: String = ("+%d" % amt) if is_heal else ("-%d" % amt)
 	if is_crit:
 		txt = "【暴】" + txt
 	elif is_heal and amt >= 28:
 		txt = "◆ " + txt
+	if prefix_lbl != "":
+		txt = prefix_lbl + " " + txt
 	if hits > 1:
 		txt += " (×%d合)" % hits
 
@@ -267,14 +270,15 @@ func _on_combat_floater(payload: Dictionary) -> void:
 	lbl.add_theme_constant_override("outline_size", 5 if is_crit else 4)
 	lbl.pivot_offset = base_sz * 0.5
 
+	# AB-17 ⑤: 单源左右交替外抛并向上舒展，彻底避开角色躯干与头顶血条！
 	_floater_side_seq += 1
 	var side: float = -1.0 if (_floater_side_seq % 2 == 0) else 1.0
 	var lane: int = (_floater_side_seq / 2) % 3
-	var x0: float = side * (48.0 + float(lane) * 14.0) if not is_heal else (side * 24.0)
-	var vx: float = side * (46.0 + float(lane) * 10.0) if not is_heal else (side * 22.0)
-	var vy0: float = (-72.0 if is_crit else -62.0) if not is_heal else -54.0
-	var grav: float = 250.0 if not is_heal else 88.0
-	var base_y_drop: float = 48.0 if not is_heal else 34.0
+	var x0: float = side * (50.0 + float(lane) * 14.0) if not is_heal else (side * (26.0 + float(lane) * 10.0))
+	var vx: float = side * (42.0 + float(lane) * 10.0) if not is_heal else (side * 20.0)
+	var vy0: float = (-112.0 if is_crit else -96.0) if not is_heal else -76.0
+	var grav: float = 165.0 if not is_heal else 58.0
+	var base_y_drop: float = 0.0
 
 	var wpos: Vector2 = payload.get("world_pos", Vector2.ZERO) as Vector2
 	var init_spos: Vector2 = _world_to_screen(wpos) + Vector2(x0 - base_sz.x * 0.5, base_y_drop)

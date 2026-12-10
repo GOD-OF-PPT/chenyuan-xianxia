@@ -96,6 +96,14 @@ var _boss_hp_fill: ColorRect
 var _boss_hp_lbl: Label
 var _boss_ward_fill: ColorRect
 var _boss_ward_lbl: Label
+var _boss_status_row: HBoxContainer
+var _boss_seal_badge: PanelContainer
+var _boss_seal_sb: StyleBoxFlat
+var _boss_seal_lbl: Label
+var _boss_lockout_badge: PanelContainer
+var _boss_lockout_lbl: Label
+var _boss_debuff_badge: PanelContainer
+var _boss_debuff_lbl: Label
 var _boss_cast_box: PanelContainer
 var _boss_cast_sb: StyleBoxFlat
 var _boss_cast_fill: ColorRect
@@ -395,6 +403,82 @@ func _build_top_boss_bar() -> void:
 	_boss_ward_fill.color = UIThemeBuilder.COL_JADE_GREEN
 	_boss_ward_lbl = ward_info["label"] as Label
 	vb.add_child(ward_wrap)
+
+	# 五行母印（含倒计时）+ 破功封脉 + 异常状态徽章行（零新增常驻入口，按需显现）
+	_boss_status_row = HBoxContainer.new()
+	_boss_status_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_status_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_boss_status_row.add_theme_constant_override("separation", 10)
+	_boss_status_row.visible = false
+	vb.add_child(_boss_status_row)
+
+	_boss_seal_badge = PanelContainer.new()
+	_boss_seal_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_seal_sb = StyleBoxFlat.new()
+	_boss_seal_sb.bg_color = Color(0.11, 0.09, 0.08, 0.92)
+	_boss_seal_sb.border_color = UIThemeBuilder.COL_BRONZE_GOLD
+	_boss_seal_sb.set_border_width_all(2)
+	_boss_seal_sb.set_corner_radius_all(4)
+	_boss_seal_sb.content_margin_left = 10.0
+	_boss_seal_sb.content_margin_right = 10.0
+	_boss_seal_sb.content_margin_top = 2.0
+	_boss_seal_sb.content_margin_bottom = 2.0
+	_boss_seal_badge.add_theme_stylebox_override("panel", _boss_seal_sb)
+	_boss_seal_lbl = Label.new()
+	_boss_seal_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_seal_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_boss_seal_lbl.add_theme_font_size_override("font_size", 16)
+	_boss_seal_lbl.add_theme_constant_override("outline_size", 3)
+	_boss_seal_lbl.add_theme_color_override("font_outline_color", Color("#0E0B09"))
+	_boss_seal_badge.add_child(_boss_seal_lbl)
+	_boss_seal_badge.visible = false
+	_boss_status_row.add_child(_boss_seal_badge)
+
+	_boss_lockout_badge = PanelContainer.new()
+	_boss_lockout_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lk_sb: StyleBoxFlat = StyleBoxFlat.new()
+	lk_sb.bg_color = Color(0.16, 0.12, 0.06, 0.94)
+	lk_sb.border_color = UIThemeBuilder.COL_BRONZE_GOLD
+	lk_sb.set_border_width_all(2)
+	lk_sb.set_corner_radius_all(4)
+	lk_sb.content_margin_left = 10.0
+	lk_sb.content_margin_right = 10.0
+	lk_sb.content_margin_top = 2.0
+	lk_sb.content_margin_bottom = 2.0
+	_boss_lockout_badge.add_theme_stylebox_override("panel", lk_sb)
+	_boss_lockout_lbl = Label.new()
+	_boss_lockout_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_lockout_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_boss_lockout_lbl.add_theme_font_size_override("font_size", 16)
+	_boss_lockout_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT)
+	_boss_lockout_lbl.add_theme_constant_override("outline_size", 3)
+	_boss_lockout_lbl.add_theme_color_override("font_outline_color", Color("#0E0B09"))
+	_boss_lockout_badge.add_child(_boss_lockout_lbl)
+	_boss_lockout_badge.visible = false
+	_boss_status_row.add_child(_boss_lockout_badge)
+
+	_boss_debuff_badge = PanelContainer.new()
+	_boss_debuff_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var db_sb: StyleBoxFlat = StyleBoxFlat.new()
+	db_sb.bg_color = Color(0.14, 0.10, 0.14, 0.90)
+	db_sb.border_color = Color("#B580D8")
+	db_sb.set_border_width_all(1)
+	db_sb.set_corner_radius_all(4)
+	db_sb.content_margin_left = 9.0
+	db_sb.content_margin_right = 9.0
+	db_sb.content_margin_top = 2.0
+	db_sb.content_margin_bottom = 2.0
+	_boss_debuff_badge.add_theme_stylebox_override("panel", db_sb)
+	_boss_debuff_lbl = Label.new()
+	_boss_debuff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_debuff_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_boss_debuff_lbl.add_theme_font_size_override("font_size", 15)
+	_boss_debuff_lbl.add_theme_color_override("font_color", Color("#F0D9B5"))
+	_boss_debuff_lbl.add_theme_constant_override("outline_size", 2)
+	_boss_debuff_lbl.add_theme_color_override("font_outline_color", Color("#0E0B09"))
+	_boss_debuff_badge.add_child(_boss_debuff_lbl)
+	_boss_debuff_badge.visible = false
+	_boss_status_row.add_child(_boss_debuff_badge)
 
 	# 琥珀金 (#D6A244) 可打断 vs 暗红 (#8E2822) 锁链危招 30px 大读条
 	var cast_info: Dictionary = _make_framed_bar_row(580.0, 30.0, Color("#22190E"), Color("#F5D580"), 2, 18, true)
@@ -1857,6 +1941,35 @@ func _process(delta: float) -> void:
 				int(round(_tracked_boss.ward_current)),
 				int(round(_tracked_boss.ward_max))
 			]
+
+		var boss_u: Dictionary = combat_ctrl.unit_states.get(_tracked_boss.actor_id, {}) as Dictionary if combat_ctrl != null else {}
+		var has_seal_b: bool = _tracked_boss.mother_seal_element != "" and _tracked_boss.mother_seal_timer > 0.0
+		var has_lk_b: bool = _tracked_boss.lockout_timer > 0.0
+		var debuff_tags: Array[String] = []
+		if float(boss_u.get("slow_timer", 0.0)) > 0.0:
+			debuff_tags.append("缓速 %.1fs" % float(boss_u.get("slow_timer", 0.0)))
+		if float(boss_u.get("atk_slow_timer", 0.0)) > 0.0:
+			debuff_tags.append("滞攻 %.1fs" % float(boss_u.get("atk_slow_timer", 0.0)))
+		if float(boss_u.get("dot_timer", 0.0)) > 0.0:
+			debuff_tags.append("持续伤 %.1fs" % float(boss_u.get("dot_timer", 0.0)))
+		var has_db_b: bool = not debuff_tags.is_empty()
+		if _boss_status_row != null:
+			_boss_status_row.visible = has_seal_b or has_lk_b or has_db_b
+			if has_seal_b:
+				var seal_col: Color = UIThemeBuilder.get_element_color(_tracked_boss.mother_seal_element)
+				_boss_seal_sb.border_color = seal_col
+				_boss_seal_lbl.add_theme_color_override("font_color", seal_col)
+				_boss_seal_lbl.text = "【母印 · %s %.1fs】" % [
+					UIThemeBuilder.get_element_dual_badge(_tracked_boss.mother_seal_element),
+					_tracked_boss.mother_seal_timer
+				]
+			_boss_seal_badge.visible = has_seal_b
+			if has_lk_b:
+				_boss_lockout_lbl.text = "【破功封脉 %.1fs】" % _tracked_boss.lockout_timer
+			_boss_lockout_badge.visible = has_lk_b
+			if has_db_b:
+				_boss_debuff_lbl.text = " · ".join(debuff_tags)
+			_boss_debuff_badge.visible = has_db_b
 
 		if _tracked_boss.is_casting and _tracked_boss.cast_duration > 0.0:
 			_boss_cast_box.visible = true
