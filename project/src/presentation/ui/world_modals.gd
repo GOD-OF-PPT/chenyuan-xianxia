@@ -830,7 +830,7 @@ func _start_15s_fire_minigame(recipe_id: String) -> void:
 	for raw_ing: Variant in (rdef.get("ingredients", []) as Array):
 		if raw_ing is Dictionary:
 			var ing_d: Dictionary = raw_ing as Dictionary
-			_brew_consumed_ings.append({"id": str(ing_d.get("id", "")), "count": int(ing_d.get("count", 1))})
+			_brew_consumed_ings.append({"id": str(ing_d.get("item_id", "")), "count": int(ing_d.get("count", 1))})
 	_add_header("【丹鼎行火中】A/D、滚轮或点按控温尺调火 · 按 E 施【凝丹手印】稳脉凝纹！")
 
 	_brew_recipe_id = recipe_id
