@@ -252,3 +252,19 @@ project/
    - G-C10 足锁一致：锁定为 `1` 期间脚的世界位移 `≤ 5mm`。
    - G-C11 Boss 前摇可辨：不同危险招式前摇稳态骨骼姿态距离 `≥ 阈值`（以阈值文件登记）。
 5. **全员动作审查台**：扩展 `GuCharacterShowcase` 为全员（顾/沈/裴/劫修/毒巫/木傀/狼王/灵宠）逐剪辑审查台：隐藏 HUD 与 2D 特效、`1920×1080`、游戏视角 + 侧视双机位、`0.25×` 慢放、叠加 `contact_u` 竖线与足锁状态条；评审页每个剪辑单独一段，与实机对局视频（镜头跟随战斗中心）并列呈现。审查台为非正式模式，沿用 `persistentPaths: []` 物理隔离，不读写正式存档。
+
+## 10. 第一章全量稳定性、资产无损风格化与核心架构加固契约（TA-13 · 2026-12-10）
+
+承接 [`ch01-full-optimization-plan.md`](../plans/ch01-full-optimization-plan.md)，针对技能、动作、工笔材质、战斗与附属系统全量审计结果定立以下工程强制规范：
+
+1. **全技能 3D 武器拖尾与协战对象池化**：
+   - `QinglanStage3D` 的武器拖尾激活判定必须覆盖 `anim_clip_timing.json` 登记的全部近战/持械技能 `anim_state`（杜绝残留旧状态名），并由预热的 2 槽协战角色对象池（`_assist_actor_pool`）复用裴照/沈清禾 3D 骨架与拖尾，彻底消除 Q/E 协战运行时实例化完整 GLB 的帧尖刺。
+2. **离线 GLB 图像块无损原地风格化（PR-4 · O7）**：
+   - `tools/stylize_ch01_character_textures.py` 严格只读 `assets_src/` 4K 原母盘，原地仅重写运行时 GLB 的嵌入图像 `bufferView` 与纹理 MIME 类型，保持网格/蒙皮/动画/accessor 与 `asset.generator="Tripo"`、`AIGC`、`local_alignment`、`runtime_pipeline` 等元数据字节级不变，确保 48/48 水密流形、`verify_m2_gu_quantitative_gate` 零回归、资产清单 `100%` SHA-256 同步及 Web 三区总包 `< 103.00 MiB`。
+3. **迭代扫掠碰撞与单源坐标**：
+   - `_resolve_move_collision()` 升级为多轮迭代解算与 `≤ 12px` 分步扫掠，覆盖普通走位、LMB 前冲、`Shift` 瞬身与 `dash_to_melee`，根除薄围栏隧穿与卡死；头顶血条统一读取 3D 实际站立高度投影，飘字偏移唯一归口于 `NotificationOverlay` 避免双源反相抵消。
+4. **原子存档安全、模式栈防穿透与重绑键隔离**：
+   - `SaveManager` 写盘先完整落盘 `.tmp` 并备份原文件至 `.bak` 后执行安全替换，主槽缺失但 `.bak` 完整时允许直接从 `.bak` 恢复，滚动自动槽游标随设置持久化；切区自动存档严格晚于 `load_zone` 落位执行，标题页继续/读档尊重 `saved_player_pos`；`GuCharacterShowcase` 入口强制置 `CampaignState.sandbox_mode = true`。
+   - `InputRouter` 增设 `rebinding_active` 捕获态以放行 `Esc`/`Space`/全局热键至重绑 UI，保留系统功能键，导入键位采用“清表后批量写入”消除两键互换丢配置，并放行 `M` 键在 `MODE_MODAL_MENU` 开关舆图；`NarrativeStage` 先执行 `_close_stage()` 再派发会打开模态窗的终结动作（如章末结算卷轴），`DefeatRecapScroll` 在读档取消后自动复现，杜绝 0 HP 尸体态或键位穿透软锁。
+   - 主线破庙妖狼（`enc_temple_wolves`）与支线竹林劫修（`enc_rogue_ambush`）触发门控改为检查战果标志而非前置对话标志，保证团灭重整后可稳定再战不软锁。
+
