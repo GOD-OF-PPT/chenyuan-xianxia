@@ -5,6 +5,8 @@ extends SceneTree
 ## and 60Hz biomechanical / anatomical sanity metrics (`anatomy_limits`).
 
 const GuRigCalibMod = preload("res://src/presentation/world3d/actors/gu_rig_calibration.gd")
+const TripoRigMod = preload("res://src/presentation/world3d/actors/tripo_character_rig_3d.gd")
+const AnimTimingMod = preload("res://src/core_rules/anim_clip_timing.gd")
 
 const LIB_SPECS: Array[Dictionary] = [
 	{
@@ -61,6 +63,7 @@ func _initialize() -> void:
 		"libraries": {},
 		"foot_lock_checks": [],
 		"anatomy_checks": [],
+		"runtime_checks": [],
 		"errors": [],
 	}
 	var glb_cache: Dictionary = {}
@@ -113,6 +116,8 @@ func _initialize() -> void:
 		var inst: Node = rd.get("inst", null) as Node
 		if inst != null and is_instance_valid(inst):
 			inst.free()
+
+	_run_runtime_60hz_checks(report)
 
 	print("INSPECT_JSON_START")
 	print(JSON.stringify(report))
@@ -394,6 +399,8 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 	var worst_knee_hinge: String = ""
 	var max_knee_flex_deg: float = 0.0
 	var max_upper_arm_twist_deg: float = 0.0
+	var max_forearm_back_fold: float = 0.0
+	var worst_forearm_back_fold: String = ""
 	var max_thigh_twist_deg: float = 0.0
 	var max_hip_foot_yaw_delta_deg: float = 0.0
 	var max_neck_chest_yaw_deg: float = 0.0
@@ -527,7 +534,17 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			max_neck_chest_yaw_deg = maxf(max_neck_chest_yaw_deg, absf(rad_to_deg(atan2(f_cerv.x, f_cerv.z))))
 			max_neck_chest_pitch_deg = maxf(max_neck_chest_pitch_deg, absf(rad_to_deg(asin(clampf(-f_cerv.y, -1.0, 1.0)))))
 
-		# 3. Upper-limb biomechanics: elbow flexion, 1-DOF elbow hinge alignment, humerus twist, torso clearance, wrist & fingers
+		# 3. Upper-limb biomechanics: elbow flexion, 1-DOF elbow hinge alignment, humerus twist, back-fold, torso clearance, wrist & fingers
+		var b_la_tor: int = int((arm_bones["Left"] as Dictionary)["arm"])
+		var b_ra_tor: int = int((arm_bones["Right"] as Dictionary)["arm"])
+		var x_tor: Vector3 = Vector3(1.0, 0.0, 0.0)
+		if b_la_tor >= 0 and b_ra_tor >= 0:
+			var xt_v: Vector3 = _fk_char_xf(sk, s2c, b_la_tor, memo).origin - _fk_char_xf(sk, s2c, b_ra_tor, memo).origin
+			xt_v.y = 0.0
+			if xt_v.length_squared() > 1e-6:
+				x_tor = xt_v.normalized()
+		var z_tor: Vector3 = x_tor.cross(Vector3.UP).normalized()
+
 		for side: String in ["Left", "Right"]:
 			var ab: Dictionary = arm_bones[side] as Dictionary
 			var b_a: int = int(ab["arm"])
@@ -553,6 +570,13 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			max_elbow_flex_deg = maxf(max_elbow_flex_deg, elbow_deg)
 			var ua_tw: float = _measure_axial_twist_deg(sk, b_a, b_fa, ab["q_arm_rest"] as Quaternion)
 			max_upper_arm_twist_deg = maxf(max_upper_arm_twist_deg, ua_tw)
+			if elbow_deg >= 35.0:
+				var u_fa_z: float = u_fa.dot(z_tor)
+				if u_fa_z < -0.25:
+					var bf_v: float = -u_fa_z
+					if bf_v > max_forearm_back_fold:
+						max_forearm_back_fold = bf_v
+						worst_forearm_back_fold = "%s(flex=%.0f,bk=%.2f)@%.2fs" % [side, elbow_deg, bf_v, t]
 			if elbow_deg >= 15.0 and limb_hinges.has(b_a):
 				var el_geom: Vector3 = u_ua.cross(u_fa)
 				if el_geom.length_squared() > 1e-6:
@@ -712,6 +736,8 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			"worst_knee_hinge": worst_knee_hinge,
 			"max_knee_flex_deg": snappedf(max_knee_flex_deg, 0.1),
 			"max_upper_arm_twist_deg": snappedf(max_upper_arm_twist_deg, 0.1),
+			"max_forearm_back_fold": snappedf(max_forearm_back_fold, 0.001),
+			"worst_forearm_back_fold": worst_forearm_back_fold,
 			"max_thigh_twist_deg": snappedf(max_thigh_twist_deg, 0.1),
 			"max_hip_foot_yaw_delta_deg": snappedf(max_hip_foot_yaw_delta_deg, 0.1),
 			"max_neck_chest_yaw_deg": snappedf(max_neck_chest_yaw_deg, 0.1),
@@ -728,3 +754,255 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			"min_weapon_grip_inward_deg": snappedf(min_weapon_grip_inward_deg, 0.1) if armed_r else null,
 		},
 	}
+
+
+func _sample_live_rig_arms(
+	rig: TripoCharacterRig3D,
+	q_arm_rest_map: Dictionary,
+	limb_hinges: Dictionary,
+	tag_t: float,
+	acc: Dictionary
+) -> void:
+	var sk: Skeleton3D = rig.skeleton
+	if sk == null:
+		return
+	var b_la: int = rig._bidx("LeftArm")
+	var b_ra: int = rig._bidx("RightArm")
+	var x_tor: Vector3 = Vector3(1.0, 0.0, 0.0)
+	if b_la >= 0 and b_ra >= 0:
+		var xt_v: Vector3 = rig._char_pos(b_la) - rig._char_pos(b_ra)
+		xt_v.y = 0.0
+		if xt_v.length_squared() > 1e-6:
+			x_tor = xt_v.normalized()
+	var z_tor: Vector3 = x_tor.cross(Vector3.UP).normalized()
+
+	for side: String in ["Left", "Right"]:
+		var b_a: int = rig._bidx(side + "Arm")
+		var b_fa: int = rig._bidx(side + "ForeArm")
+		var b_h: int = rig._bidx(side + "Hand")
+		var b_m1: int = rig._bidx(side + "HandMiddle1")
+		if b_a < 0 or b_fa < 0 or b_h < 0 or b_m1 < 0:
+			continue
+		var p_a: Vector3 = rig._char_pos(b_a)
+		var p_fa: Vector3 = rig._char_pos(b_fa)
+		var p_h: Vector3 = rig._char_pos(b_h)
+		var p_m1: Vector3 = rig._char_pos(b_m1)
+		var u_ua: Vector3 = (p_fa - p_a).normalized()
+		var u_fa: Vector3 = (p_h - p_fa).normalized()
+		var u_hand: Vector3 = (p_m1 - p_h).normalized()
+
+		var elbow_deg: float = rad_to_deg(acos(clampf(u_ua.dot(u_fa), -1.0, 1.0)))
+		if elbow_deg > float(acc["max_elbow_flex_deg"]):
+			acc["max_elbow_flex_deg"] = elbow_deg
+
+		var ua_tw: float = _measure_axial_twist_deg(sk, b_a, b_fa, q_arm_rest_map[b_a] as Quaternion)
+		if ua_tw > float(acc["max_upper_arm_twist_deg"]):
+			acc["max_upper_arm_twist_deg"] = ua_tw
+			acc["worst_upper_arm_twist"] = "%s(tw=%.1f,fl=%.0f)@%.2fs" % [side, ua_tw, elbow_deg, tag_t]
+
+		if elbow_deg >= 15.0 and limb_hinges.has(b_a):
+			var el_geom: Vector3 = u_ua.cross(u_fa)
+			if el_geom.length_squared() > 1e-6:
+				el_geom = el_geom.normalized()
+				var el_h: Vector3 = (rig._char_basis_ortho(b_a) * (limb_hinges[b_a] as Vector3)).normalized()
+				el_h = (el_h - u_ua * el_h.dot(u_ua)).normalized()
+				var el_err: float = rad_to_deg(acos(clampf(el_h.dot(el_geom), -1.0, 1.0)))
+				if el_err > float(acc["max_elbow_hinge_err_deg"]):
+					acc["max_elbow_hinge_err_deg"] = el_err
+					acc["worst_elbow_hinge"] = "%s(flex=%.0f,err=%.1f)@%.2fs" % [side, elbow_deg, el_err, tag_t]
+
+		if elbow_deg >= 35.0:
+			var u_fa_z: float = u_fa.dot(z_tor)
+			if u_fa_z < -0.25:
+				var bf_v: float = -u_fa_z
+				if bf_v > float(acc["max_forearm_back_fold"]):
+					acc["max_forearm_back_fold"] = bf_v
+					acc["worst_forearm_back_fold"] = "%s(flex=%.0f,bk=%.2f)@%.2fs" % [side, elbow_deg, bf_v, tag_t]
+
+		var wb_deg: float = rad_to_deg(acos(clampf(u_fa.dot(u_hand), -1.0, 1.0)))
+		if wb_deg > float(acc["max_wrist_bend_deg"]):
+			acc["max_wrist_bend_deg"] = wb_deg
+
+
+func _run_runtime_60hz_checks(report: Dictionary) -> void:
+	var role_specs: Array[Dictionary] = [
+		{
+			"role": "gu_changqing",
+			"states": [
+				["attack_1", 1, 1],
+				["attack_2", 2, 2],
+				["attack_3", 3, 1],
+				["slash", 1, 1],
+				["skill_sweep", 1, 1],
+				["cast_release", 1, 1],
+				["hit_heavy", 1, 1],
+			],
+			"transitions": [["attack_1", 1, "attack_2", 2]],
+		},
+		{
+			"role": "shen_qinghe",
+			"states": [
+				["attack_1", 1, 1],
+				["attack_2", 2, 2],
+				["cast_release", 1, 1],
+				["assist_lotus", 1, 1],
+				["hit_heavy", 1, 1],
+			],
+			"transitions": [["attack_1", 1, "attack_2", 2]],
+		},
+		{
+			"role": "pei_zhao",
+			"states": [
+				["attack_1", 1, 1],
+				["attack_2", 2, 2],
+				["attack_3", 3, 1],
+				["cast_release", 1, 1],
+				["pei_sky_pierce", 1, 1],
+				["hit_heavy", 1, 1],
+			],
+			"transitions": [["attack_1", 1, "attack_2", 2]],
+		},
+		{
+			"role": "enemy_rogue_cultivator",
+			"states": [
+				["attack_1", 1, 1],
+				["attack_2", 2, 2],
+				["cast_release", 1, 1],
+				["hit", 1, 1],
+			],
+			"transitions": [["attack_1", 1, "attack_2", 2]],
+		},
+		{
+			"role": "enemy_miasma_shaman",
+			"states": [
+				["attack_1", 1, 1],
+				["attack_2", 2, 2],
+				["cast_release", 1, 1],
+				["hit", 1, 1],
+			],
+			"transitions": [],
+		},
+		{
+			"role": "enemy_wood_golem",
+			"states": [
+				["attack_1", 1, 1],
+				["attack_2", 2, 2],
+				["cast_release", 1, 1],
+				["hit", 1, 1],
+			],
+			"transitions": [],
+		},
+	]
+
+	var dt: float = 1.0 / 60.0
+	var out_list: Array = report["runtime_checks"] as Array
+
+	for rspec: Dictionary in role_specs:
+		var role_id: String = str(rspec["role"])
+		var rig: TripoCharacterRig3D = TripoRigMod.new() as TripoCharacterRig3D
+		root.add_child(rig)
+		var ok_setup: bool = rig.setup_gu_changqing() if role_id == "gu_changqing" else rig.setup_humanoid(role_id)
+		if not ok_setup or rig.skeleton == null:
+			(report["errors"] as Array).append("Failed runtime setup for role: " + role_id)
+			root.remove_child(rig)
+			rig.free()
+			continue
+		rig.force_unsheathed_override = 1
+		rig.draw_progress_u = 1.0
+
+		var q_arm_rest_map: Dictionary = {}
+		for side_r: String in ["Left", "Right"]:
+			var ba_r: int = rig._bidx(side_r + "Arm")
+			if ba_r >= 0:
+				q_arm_rest_map[ba_r] = rig.skeleton.get_bone_rest(ba_r).basis.orthonormalized().get_rotation_quaternion()
+		var limb_hinges: Dictionary = GuRigCalibMod.compute_limb_rest_hinge_axes(rig.skeleton, rig._skel_to_char)
+
+		for st_arr: Array in (rspec["states"] as Array):
+			var st_name: String = str(st_arr[0])
+			var combo_i: int = int(st_arr[1])
+			var cycles: int = int(st_arr[2])
+			var vdur: float = 1.65
+			if st_name != "slash":
+				vdur = maxf(0.24, AnimTimingMod.get_visual_duration(role_id, st_name, combo_i))
+			elif rig.anim_player != null and rig.anim_player.has_animation("wuxia/sword_slash_combo"):
+				vdur = rig.anim_player.get_animation("wuxia/sword_slash_combo").length
+			var clip_id: String = rig._peek_target_clip_id(st_name, combo_i, false)
+			var acc: Dictionary = {
+				"max_upper_arm_twist_deg": 0.0,
+				"worst_upper_arm_twist": "",
+				"max_elbow_hinge_err_deg": 0.0,
+				"worst_elbow_hinge": "",
+				"max_elbow_flex_deg": 0.0,
+				"max_forearm_back_fold": 0.0,
+				"worst_forearm_back_fold": "",
+				"max_wrist_bend_deg": 0.0,
+			}
+			rig.force_instant_pose = true
+			rig.step_rig(st_name, 0.0, dt, combo_i, 0.0, 1.0, 0.0, 0.0)
+			rig.force_instant_pose = false
+			var n_frames: int = maxi(2, int(ceil(vdur / dt)))
+			for cyc: int in range(cycles):
+				for fi: int in range(n_frames + 1):
+					var t_now: float = minf(vdur, float(fi) * dt)
+					rig.step_rig(st_name, t_now, dt, combo_i, 0.0, 1.0, 0.0, 0.0)
+					_sample_live_rig_arms(rig, q_arm_rest_map, limb_hinges, float(cyc) * vdur + t_now, acc)
+			out_list.append({
+				"role": role_id,
+				"state": st_name,
+				"clip": clip_id,
+				"cycles": cycles,
+				"max_upper_arm_twist_deg": snappedf(float(acc["max_upper_arm_twist_deg"]), 0.1),
+				"worst_upper_arm_twist": str(acc["worst_upper_arm_twist"]),
+				"max_elbow_hinge_err_deg": snappedf(float(acc["max_elbow_hinge_err_deg"]), 0.1),
+				"worst_elbow_hinge": str(acc["worst_elbow_hinge"]),
+				"max_elbow_flex_deg": snappedf(float(acc["max_elbow_flex_deg"]), 0.1),
+				"max_forearm_back_fold": snappedf(float(acc["max_forearm_back_fold"]), 0.001),
+				"worst_forearm_back_fold": str(acc["worst_forearm_back_fold"]),
+				"max_wrist_bend_deg": snappedf(float(acc["max_wrist_bend_deg"]), 0.1),
+			})
+
+		for tr_arr: Array in (rspec["transitions"] as Array):
+			var st_a: String = str(tr_arr[0])
+			var c_a: int = int(tr_arr[1])
+			var st_b: String = str(tr_arr[2])
+			var c_b: int = int(tr_arr[3])
+			var vdur_a: float = maxf(0.24, AnimTimingMod.get_visual_duration(role_id, st_a, c_a))
+			var vdur_b: float = maxf(0.24, AnimTimingMod.get_visual_duration(role_id, st_b, c_b))
+			var acc_t: Dictionary = {
+				"max_upper_arm_twist_deg": 0.0,
+				"worst_upper_arm_twist": "",
+				"max_elbow_hinge_err_deg": 0.0,
+				"worst_elbow_hinge": "",
+				"max_elbow_flex_deg": 0.0,
+				"max_forearm_back_fold": 0.0,
+				"worst_forearm_back_fold": "",
+				"max_wrist_bend_deg": 0.0,
+			}
+			rig.force_instant_pose = true
+			rig.step_rig(st_a, 0.0, dt, c_a, 0.0, 1.0, 0.0, 0.0)
+			rig.force_instant_pose = false
+			var n_a: int = maxi(4, int(ceil((vdur_a * 0.55) / dt)))
+			for fa: int in range(n_a):
+				rig.step_rig(st_a, float(fa) * dt, dt, c_a, 0.0, 1.0, 0.0, 0.0)
+			var n_b: int = maxi(4, int(ceil(vdur_b / dt)))
+			for fb: int in range(n_b + 1):
+				var tb: float = minf(vdur_b, float(fb) * dt)
+				rig.step_rig(st_b, tb, dt, c_b, 0.0, 1.0, 0.0, 0.0)
+				_sample_live_rig_arms(rig, q_arm_rest_map, limb_hinges, tb, acc_t)
+			out_list.append({
+				"role": role_id,
+				"state": st_a + "->" + st_b,
+				"clip": rig._peek_target_clip_id(st_b, c_b, false),
+				"cycles": 1,
+				"max_upper_arm_twist_deg": snappedf(float(acc_t["max_upper_arm_twist_deg"]), 0.1),
+				"worst_upper_arm_twist": str(acc_t["worst_upper_arm_twist"]),
+				"max_elbow_hinge_err_deg": snappedf(float(acc_t["max_elbow_hinge_err_deg"]), 0.1),
+				"worst_elbow_hinge": str(acc_t["worst_elbow_hinge"]),
+				"max_elbow_flex_deg": snappedf(float(acc_t["max_elbow_flex_deg"]), 0.1),
+				"max_forearm_back_fold": snappedf(float(acc_t["max_forearm_back_fold"]), 0.001),
+				"worst_forearm_back_fold": str(acc_t["worst_forearm_back_fold"]),
+				"max_wrist_bend_deg": snappedf(float(acc_t["max_wrist_bend_deg"]), 0.1),
+			})
+
+		root.remove_child(rig)
+		rig.free()
