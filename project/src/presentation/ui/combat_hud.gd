@@ -472,7 +472,7 @@ func _build_top_boss_bar() -> void:
 	_boss_debuff_lbl = Label.new()
 	_boss_debuff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_debuff_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
-	_boss_debuff_lbl.add_theme_font_size_override("font_size", 15)
+	_boss_debuff_lbl.add_theme_font_size_override("font_size", 16)
 	_boss_debuff_lbl.add_theme_color_override("font_color", Color("#F0D9B5"))
 	_boss_debuff_lbl.add_theme_constant_override("outline_size", 2)
 	_boss_debuff_lbl.add_theme_color_override("font_outline_color", Color("#0E0B09"))

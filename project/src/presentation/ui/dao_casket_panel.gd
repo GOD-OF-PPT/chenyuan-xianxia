@@ -1813,18 +1813,18 @@ func _build_tab_specialization() -> void:
 	rv.add_child(_dark_label(swap_hint_txt, 17, Color("#1F5240") if _pending_formation_swap_slot > 0 else Color("#4A2818")))
 
 	var compass_stage: _BaguaCompassCanvas = _BaguaCompassCanvas.new()
-	compass_stage.custom_minimum_size = Vector2(736.0, 464.0)
-	compass_stage.size = Vector2(736.0, 464.0)
+	compass_stage.custom_minimum_size = Vector2(736.0, 386.0)
+	compass_stage.size = Vector2(736.0, 386.0)
 	compass_stage.disc_tex = _get_cached_tex(TEX_BAGUA_DISC)
 	compass_stage.active_swap_idx = _pending_formation_swap_slot - 1
 	rv.add_child(compass_stage)
 
 	# 四个方位节点排布（左：1号青龙阵眼 | 上：2号玄武镇岳 | 下：3号朱雀灵枢 | 右：4号白虎破锐）
 	var slot_rects: Array[Rect2] = [
-		Rect2(10.0, 178.0, 224.0, 108.0),
-		Rect2(256.0, 6.0, 224.0, 104.0),
-		Rect2(256.0, 354.0, 224.0, 104.0),
-		Rect2(502.0, 178.0, 224.0, 108.0),
+		Rect2(10.0, 140.0, 224.0, 104.0),
+		Rect2(256.0, 4.0, 224.0, 100.0),
+		Rect2(256.0, 280.0, 224.0, 100.0),
+		Rect2(502.0, 140.0, 224.0, 104.0),
 	]
 	for sr: Rect2 in slot_rects:
 		compass_stage.node_centers.append(sr.get_center())
@@ -1917,7 +1917,7 @@ func _build_tab_specialization() -> void:
 			mod_parts.append("速×%.2f" % ms_f)
 		var mod_l: Label = Label.new()
 		mod_l.text = " · ".join(mod_parts)
-		mod_l.add_theme_font_size_override("font_size", 15)
+		mod_l.add_theme_font_size_override("font_size", 16)
 		mod_l.add_theme_color_override("font_color", Color("#9EE0C4"))
 		nvb.add_child(mod_l)
 
@@ -1938,46 +1938,61 @@ func _build_tab_specialization() -> void:
 		quick_swap_hb.add_child(swap_b)
 
 	# 同道战策预设（AI 切换）与灵宠脱战姿态切换栏
-	var tact_hb: HBoxContainer = HBoxContainer.new()
-	tact_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	tact_hb.add_theme_constant_override("separation", 8)
-	rv.add_child(tact_hb)
+	var tact_v: VBoxContainer = VBoxContainer.new()
+	tact_v.add_theme_constant_override("separation", 6)
+	rv.add_child(tact_v)
 
 	if selected_char_id != "gu_changqing" and CampaignState.party_members.has(selected_char_id):
 		var m_ai: Dictionary = CampaignState.party_members[selected_char_id] as Dictionary
 		var cur_preset: int = int(m_ai.get("ai_preset_index", 0))
-		var preset_names: Array[String] = (
-			["稳健护脉(72%疗)", "均衡策应(52%疗)", "专注攻伐(不抢断)"]
-			if selected_char_id == "shen_qinghe"
-			else ["锋锐游走", "镇岳主坦(吸仇)", "稳守蓄势"]
-		)
-		tact_hb.add_child(_dark_label("同道战策：", 16, Color("#4A2818")))
+		var preset_names: Array[String] = ["稳健护脉(72%疗)", "均衡策应(52%疗)", "专注攻伐(不抢断)"]
+		if selected_char_id != "shen_qinghe":
+			preset_names = ["锋锐游走", "镇岳主坦(吸仇)", "稳守蓄势"]
+		var ai_hb: HBoxContainer = HBoxContainer.new()
+		ai_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		ai_hb.add_theme_constant_override("separation", 8)
+		tact_v.add_child(ai_hb)
+		var ai_lbl: Label = _dark_label("同道战策：", 16, Color("#4A2818"))
+		ai_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		ai_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ai_hb.add_child(ai_lbl)
 		for pi: int in range(preset_names.size()):
 			var p_btn: Button = _make_xuan_slip_button(
 				("★ " if cur_preset == pi else "") + preset_names[pi],
 				cur_preset == pi
 			)
+			p_btn.custom_minimum_size = Vector2(0.0, 34.0)
+			p_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			p_btn.pressed.connect(func() -> void:
 				m_ai["ai_preset_index"] = pi
 				CampaignState.party_updated.emit()
 				rebuild_current_tab()
 			)
-			tact_hb.add_child(p_btn)
+			ai_hb.add_child(p_btn)
 
 	if CampaignState.active_pet_id != "":
-		tact_hb.add_child(_dark_label("灵宠姿态：", 16, Color("#245242")))
+		var pet_hb: HBoxContainer = HBoxContainer.new()
+		pet_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		pet_hb.add_theme_constant_override("separation", 8)
+		tact_v.add_child(pet_hb)
+		var pet_lbl: Label = _dark_label("灵宠姿态：", 16, Color("#245242"))
+		pet_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		pet_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pet_hb.add_child(pet_lbl)
 		for pet_pair: Array in [["assist", "协助"], ["follow", "跟随"], ["hold", "坚守"]]:
 			var st_k: String = str(pet_pair[0])
 			var st_b: Button = _make_xuan_slip_button(
 				("★ " if CampaignState.pet_stance == st_k else "") + str(pet_pair[1]),
 				CampaignState.pet_stance == st_k
 			)
+			st_b.custom_minimum_size = Vector2(104.0, 34.0)
+			st_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			st_b.pressed.connect(func() -> void:
 				CampaignState.pet_stance = st_k
 				CampaignState.party_updated.emit()
 				rebuild_current_tab()
 			)
-			tact_hb.add_child(st_b)
+			pet_hb.add_child(st_b)
 
 
 ## ==================== Tab 3：【行囊 · 剑匣】（4列玄玉图标宝格 + 可视机关暗格【断玉剑匣】装置） ====================
@@ -2304,7 +2319,7 @@ func _build_tab_inventory_and_sword_box() -> void:
 				var cmp_char_hb: HBoxContainer = HBoxContainer.new()
 				cmp_char_hb.add_theme_constant_override("separation", 6)
 				dv.add_child(cmp_char_hb)
-				cmp_char_hb.add_child(_dark_label("比对：", 15, Color("#5C4C3A")))
+				cmp_char_hb.add_child(_dark_label("比对：", 16, Color("#5C4C3A")))
 				for cmp_cid: String in CampaignState.recruited_order:
 					var cmp_cn: String = DataDB.loc(str(DataDB.get_character(cmp_cid).get("name_key", cmp_cid)))
 					var cmp_btn: Button = _make_xuan_slip_button(cmp_cn, cmp_cid == selected_char_id)

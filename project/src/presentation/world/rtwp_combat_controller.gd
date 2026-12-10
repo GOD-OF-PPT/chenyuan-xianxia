@@ -1285,7 +1285,10 @@ func step_world_and_combat(raw_delta: float, zone_bounds: Rect2) -> void:
 		_enforce_enemy_surround_spacing(combat_delta, zone_bounds)
 		_check_combat_resolution()
 
-	_update_overhead_nameplate_nudges()
+	_nameplate_nudge_accum += ui_delta
+	if _nameplate_nudge_accum >= 0.08:
+		_nameplate_nudge_accum = 0.0
+		_update_overhead_nameplate_nudges()
 	# 3. 同步地面危招阵纹与凝时走位预览线（即使 Space 凝时也 60fps 实时刷新，同时把粒子锁定为 0.0！）
 	_refresh_vfx_overlays(combat_delta, ui_delta)
 
@@ -2470,6 +2473,9 @@ func _enforce_party_spacing(dt: float, zone_bounds: Rect2) -> void:
 					a.position = _resolve_move_collision(a.position, a.position + sep_step, zone_bounds)
 				if not b_is_ctrl and not b.has_move_waypoint:
 					b.position = _resolve_move_collision(b.position, b.position - sep_step, zone_bounds)
+
+
+var _nameplate_nudge_accum: float = 0.0
 
 
 func _update_overhead_nameplate_nudges() -> void:
@@ -4911,15 +4917,17 @@ func _resolve_move_collision(from_pt: Vector2, to_pt: Vector2, bounds: Rect2) ->
 		for _pass_c: int in range(3):
 			var pushed: bool = false
 			for obs: Dictionary in obstacle_circles:
-				var c: Vector2 = obs.get("pos", Vector2.ZERO) as Vector2
-				var r: float = float(obs.get("radius", 40.0))
-				var diff: Vector2 = cur - c
-				var dist: float = diff.length()
-				if dist < r:
+				var c: Vector2 = obs["pos"] as Vector2
+				var r: float = float(obs["radius"])
+				var dx: float = cur.x - c.x
+				var dy: float = cur.y - c.y
+				var d2: float = dx * dx + dy * dy
+				if d2 < r * r:
 					hit_wall = true
 					pushed = true
-					if dist > 0.01:
-						cur = c + diff.normalized() * r
+					if d2 > 0.0001:
+						var inv_d: float = r / sqrt(d2)
+						cur = Vector2(c.x + dx * inv_d, c.y + dy * inv_d)
 					else:
 						cur = prev_cur
 			cur = Vector2(

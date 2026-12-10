@@ -1108,11 +1108,19 @@ func _draw_persistent_aura() -> void:
 		_aura_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+var _cached_top_px_3d: float = -1.0
+var _cached_top_scale_3d: float = -1.0
+
+
 func get_overhead_top_px_3d() -> float:
+	if use_3d_stage and _cached_top_px_3d > 24.0 and is_equal_approx(_cached_top_scale_3d, base_scale_mult):
+		return _cached_top_px_3d
 	if use_3d_stage and stage_3d_ref != null and is_instance_valid(stage_3d_ref) and stage_3d_ref.has_method("get_actor_standing_height_px_3d"):
 		var h_px: float = float(stage_3d_ref.call("get_actor_standing_height_px_3d", self))
 		if h_px > 24.0:
-			return h_px + 14.0
+			_cached_top_px_3d = h_px + 14.0
+			_cached_top_scale_3d = base_scale_mult
+			return _cached_top_px_3d
 	if is_boss or sprite_id == "boss_mist_wolf_king":
 		return 184.0
 	if sprite_id == "enemy_wood_golem":
