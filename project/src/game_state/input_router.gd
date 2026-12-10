@@ -68,6 +68,7 @@ var _dialogue_cooldown_sec: float = 0.0
 var _last_f_slot: int = -1
 var _last_f_tap_time: float = 0.0
 var _clock: float = 0.0
+var rebinding_active: bool = false
 
 
 func _ready() -> void:
@@ -86,6 +87,8 @@ func _process(delta: float) -> void:
 
 func set_mode(new_mode: int) -> void:
 	current_mode = new_mode
+	if new_mode != MODE_MODAL_MENU:
+		rebinding_active = false
 	if new_mode == MODE_DIALOGUE or new_mode == MODE_MODAL_MENU or new_mode == MODE_CUTSCENE_CG:
 		_dialogue_cooldown_sec = DIALOGUE_LOCK_DURATION_SEC
 		if alt_held:
@@ -124,6 +127,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if rebinding_active:
+		return
+
 	if not (event is InputEventKey):
 		return
 	var kev: InputEventKey = event as InputEventKey
@@ -144,7 +150,8 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if current_mode == MODE_DIALOGUE or current_mode == MODE_CUTSCENE_CG:
-		if code == KEY_ENTER or code == KEY_KP_ENTER:
+		var dlg_key: int = int(keybinds.get("dialogue_confirm", KEY_ENTER))
+		if int(code) == dlg_key or (dlg_key == KEY_ENTER and code == KEY_KP_ENTER):
 			if can_advance_dialogue():
 				dialogue_advance_requested.emit()
 		# 对话期间彻底屏蔽战斗与菜单键位
@@ -155,6 +162,10 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if current_mode == MODE_MODAL_MENU:
+		if int(code) == int(keybinds.get("world_map", KEY_M)):
+			map_toggled.emit()
+			get_viewport().set_input_as_handled()
+			return
 		# 允许按同一功能页签热键快速切换页签或关闭道匣
 		var tab_hit: String = _match_casket_hotkey(code)
 		if tab_hit != "":
@@ -254,13 +265,22 @@ func reset_default_keybinds() -> void:
 	keybinds_updated.emit()
 
 
-func check_key_conflict(action_id: String, new_key: int) -> String:
+func _is_reserved_or_forbidden_key(action_id: String, new_key: int) -> String:
 	if new_key == KEY_SPACE and action_id == "dialogue_confirm":
 		return "FORBIDDEN_SPACE_DIALOGUE"
 	if new_key == KEY_ENTER and action_id != "dialogue_confirm":
 		return "dialogue_confirm"
+	if new_key == KEY_ESCAPE or new_key == KEY_F1 or new_key == KEY_F2 or new_key == KEY_F3 or new_key == KEY_F4 or new_key == KEY_CTRL or new_key == KEY_ALT or new_key == KEY_META:
+		return "RESERVED_SYSTEM_KEY"
 	if new_key == DEBUG_PAINTED_BG_KEY and OS.is_debug_build():
 		return "debug_painted_bg"
+	return ""
+
+
+func check_key_conflict(action_id: String, new_key: int) -> String:
+	var reserved_err: String = _is_reserved_or_forbidden_key(action_id, new_key)
+	if reserved_err != "":
+		return reserved_err
 	for existing_var: Variant in keybinds.keys():
 		var existing_action: String = str(existing_var)
 		if existing_action != action_id and int(keybinds[existing_action]) == new_key:
@@ -289,13 +309,32 @@ func export_keybinds_dict() -> Dictionary:
 
 
 func import_keybinds_dict(saved: Dictionary) -> void:
-	reset_default_keybinds()
-	for k_var: Variant in saved.keys():
+	var staged: Dictionary = {}
+	var used_keys: Dictionary = {}
+	for k_var: Variant in DEFAULT_KEYBINDS.keys():
 		var k_str: String = str(k_var)
-		if DEFAULT_KEYBINDS.has(k_str):
+		if saved.has(k_str):
 			var code_val: int = int(saved[k_str])
-			if check_key_conflict(k_str, code_val) == "":
-				keybinds[k_str] = code_val
+			if code_val > 0 and _is_reserved_or_forbidden_key(k_str, code_val) == "" and not used_keys.has(code_val):
+				staged[k_str] = code_val
+				used_keys[code_val] = k_str
+	# Fill unspecified actions with defaults; if a partial saved dict collided with an unspecified default, revert the colliding override
+	for k_var2: Variant in DEFAULT_KEYBINDS.keys():
+		var k_str2: String = str(k_var2)
+		if staged.has(k_str2):
+			continue
+		var def_code: int = int(DEFAULT_KEYBINDS[k_str2])
+		if used_keys.has(def_code):
+			var taker: String = str(used_keys[def_code])
+			staged.erase(taker)
+			used_keys.erase(def_code)
+			var taker_def: int = int(DEFAULT_KEYBINDS[taker])
+			if not used_keys.has(taker_def):
+				staged[taker] = taker_def
+				used_keys[taker_def] = taker
+		staged[k_str2] = def_code
+		used_keys[def_code] = k_str2
+	keybinds = staged
 	keybinds_updated.emit()
 
 

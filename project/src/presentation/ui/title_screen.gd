@@ -7,6 +7,7 @@ var _audio: AudioDirector
 var _modals: WorldModals
 var _notify: NotificationOverlay
 var _selected_diff: String = "cultivation"
+var _diff_btns: Dictionary = {}
 var _gallery_modal: ColorRect
 var _gallery_tex: TextureRect
 var _gallery_lbl: Label
@@ -25,6 +26,7 @@ func _ready() -> void:
 		call_deferred("_enter_gu_showcase")
 		return
 
+	_selected_diff = CampaignState.difficulty if CampaignState.difficulty in ["ask_heart", "cultivation", "tribulation"] else "cultivation"
 	theme = UIThemeBuilder.get_global_theme()
 	InputRouter.set_mode(InputRouter.MODE_MODAL_MENU)
 	if ResourceLoader.exists("res://assets/ui/cursors/cursor_jade_pin.png"):
@@ -156,20 +158,17 @@ func _build_left_calligraphy_menu() -> void:
 	diff_hb.add_theme_constant_override("separation", 8)
 	vb.add_child(diff_hb)
 
-	var diff_btns: Dictionary = {}
+	_diff_btns.clear()
 	for dpair: Array in [["ask_heart", "问心(剧情)"], ["cultivation", "修行(标准)"], ["tribulation", "渡劫(苦修)"]]:
 		var dk: String = str(dpair[0])
 		var db: Button = Button.new()
 		db.focus_mode = Control.FOCUS_NONE
 		db.text = ("★ " if dk == _selected_diff else "") + str(dpair[1])
-		diff_btns[dk] = db
+		_diff_btns[dk] = db
 		db.pressed.connect(func() -> void:
 			_selected_diff = dk
-			for k_var: Variant in diff_btns.keys():
-				var k: String = str(k_var)
-				var b_ref: Button = diff_btns[k] as Button
-				var base_t: String = b_ref.text.trim_prefix("★ ")
-				b_ref.text = ("★ " if k == _selected_diff else "") + base_t
+			CampaignState.difficulty = dk
+			_refresh_diff_buttons()
 		)
 		diff_hb.add_child(db)
 
@@ -302,11 +301,27 @@ func _build_modals_and_gallery() -> void:
 	add_child(_notify)
 
 	InputRouter.escape_pressed.connect(func() -> void:
-		if _gallery_modal.visible:
+		if _notify != null and _notify.is_crisis_modal_open():
+			_notify.dismiss_crisis_modal()
+		elif _gallery_modal.visible:
 			_gallery_modal.visible = false
 		elif _modals.visible:
 			_modals.close_modal()
 	)
+	_modals.visibility_changed.connect(func() -> void:
+		if not _modals.visible and CampaignState.difficulty in ["ask_heart", "cultivation", "tribulation"]:
+			_selected_diff = CampaignState.difficulty
+			_refresh_diff_buttons()
+	)
+
+
+func _refresh_diff_buttons() -> void:
+	for k_var: Variant in _diff_btns.keys():
+		var k: String = str(k_var)
+		var b_ref: Button = _diff_btns[k] as Button
+		if b_ref != null and is_instance_valid(b_ref):
+			var base_t: String = b_ref.text.trim_prefix("★ ")
+			b_ref.text = ("★ " if k == _selected_diff else "") + base_t
 
 
 func _open_gallery(idx: int) -> void:

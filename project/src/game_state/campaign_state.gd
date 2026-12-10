@@ -79,9 +79,12 @@ var read_dialogues: Dictionary = {}
 var world_flags: Dictionary = {}
 var cleared_encounters: Dictionary = {}
 var opened_containers: Dictionary = {}
+var pending_load_use_saved_pos: bool = false
 
 
 func _process(delta: float) -> void:
+	if InputRouter.current_mode != InputRouter.MODE_WORLD_COMBAT:
+		return
 	playtime_sec += delta
 	if not active_elixir.is_empty():
 		var rem: float = float(active_elixir.get("remaining_sec", 0.0)) - delta
@@ -101,6 +104,7 @@ func start_new_campaign(selected_difficulty: String = "cultivation") -> void:
 	DataDB.load_all()
 	bump_scene_epoch()
 	sandbox_mode = false
+	pending_load_use_saved_pos = false
 	difficulty = selected_difficulty
 	chapter_id = "ch01_qinglan"
 	current_zone_id = "tingyu_town"
@@ -279,6 +283,15 @@ func swap_formation_slots(slot_a: int, slot_b: int) -> void:
 	var tmp: String = formation_slots[ia]
 	formation_slots[ia] = formation_slots[ib]
 	formation_slots[ib] = tmp
+	if controlled_slot == ia + 1:
+		controlled_slot = ib + 1 if formation_slots[ib] != "" else ia + 1
+	elif controlled_slot == ib + 1:
+		controlled_slot = ia + 1 if formation_slots[ia] != "" else ib + 1
+	if controlled_slot >= 1 and controlled_slot <= 4 and formation_slots[controlled_slot - 1] == "":
+		for idx_f: int in range(formation_slots.size()):
+			if formation_slots[idx_f] != "":
+				controlled_slot = idx_f + 1
+				break
 	recalculate_all_party_stats(false)
 	party_updated.emit()
 
@@ -499,6 +512,24 @@ func equip_item_on_member(char_id: String, equip_id: String) -> bool:
 	return true
 
 
+func unequip_item_on_member(char_id: String, slot: String) -> bool:
+	if NotifyHub.combat_active or not party_members.has(char_id):
+		return false
+	if slot == "treasure" or not StatLedger.EQUIP_SLOTS.has(slot):
+		return false
+	var m: Dictionary = party_members[char_id] as Dictionary
+	var eq_map: Dictionary = m.get("equipped", {}) as Dictionary
+	var prev_id: String = str(eq_map.get(slot, ""))
+	if prev_id == "":
+		return false
+	eq_map[slot] = ""
+	add_item(prev_id, 1, true)
+	recalculate_all_party_stats(false)
+	party_updated.emit()
+	inventory_updated.emit()
+	return true
+
+
 func advance_member_realm(char_id: String, target_realm_id: String, grade: String = "solid") -> void:
 	if not party_members.has(char_id):
 		return
@@ -507,7 +538,11 @@ func advance_member_realm(char_id: String, target_realm_id: String, grade: Strin
 	var new_rdef: Dictionary = DataDB.get_realm(target_realm_id)
 	if new_rdef.is_empty():
 		return
-	var diff_idx: int = maxi(0, int(new_rdef.get("sub_realm_total_index", 0)) - int(old_rdef.get("sub_realm_total_index", 0)))
+	var old_idx: int = int(old_rdef.get("sub_realm_total_index", 0))
+	var new_idx: int = int(new_rdef.get("sub_realm_total_index", 0))
+	if new_idx < old_idx:
+		return
+	var diff_idx: int = new_idx - old_idx
 	m["realm_id"] = target_realm_id
 	m["dao_foundation_grade"] = grade
 	m["free_potential"] = int(m.get("free_potential", 0)) + diff_idx * 5
@@ -609,9 +644,21 @@ func use_out_of_combat_item(item_id: String) -> Dictionary:
 		party_updated.emit()
 		return {"ok": true, "msg": DataDB.loc(str(idef.get("name_key", item_id)))}
 	elif category == "instant_pill":
-		remove_item(item_id, 1)
 		var heal_pct: float = float(idef.get("heal_hp_pct", 0.35))
 		var cleanse_bruise: bool = bool(idef.get("cleanse_meridian_bruise", false))
+		var needs_effect: bool = false
+		for cid_chk: String in get_active_party_ids():
+			var m_chk: Dictionary = party_members[cid_chk] as Dictionary
+			var m_max: int = int((m_chk.get("sheet", {}) as Dictionary).get("max_hp", 120))
+			if int(m_chk.get("hp", m_max)) < m_max:
+				needs_effect = true
+				break
+			if cleanse_bruise and int(m_chk.get("meridian_bruise", 0)) > 0:
+				needs_effect = true
+				break
+		if not needs_effect:
+			return {"ok": false, "msg": "全队气血充盈且无经脉暗伤，无需服丹"}
+		remove_item(item_id, 1)
 		for cid: String in get_active_party_ids():
 			var m: Dictionary = party_members[cid] as Dictionary
 			if cleanse_bruise:
@@ -638,6 +685,9 @@ func use_out_of_combat_item(item_id: String) -> Dictionary:
 		var grant_recipe: String = str(idef.get("grant_recipe", ""))
 		if grant_recipe != "" and not unlocked_recipes.has(grant_recipe):
 			unlocked_recipes.append(grant_recipe)
+			var rdef: Dictionary = DataDB.recipes.get(grant_recipe, {}) as Dictionary
+			var rname: String = DataDB.loc(str(rdef.get("name_key", grant_recipe)))
+			NotifyHub.push_explore_slip("习得新丹方", rname, "unlock")
 		return {"ok": true, "msg": tr("MSG_POUCH_OPENED")}
 	return {"ok": false, "msg": tr("MSG_CANNOT_USE_HERE")}
 
@@ -666,9 +716,10 @@ func start_sword_box_purify(item_id: String) -> bool:
 func advance_sword_box_progress(steps: int = 1) -> void:
 	if sword_box_slot.is_empty():
 		return
-	var rem: int = maxi(0, int(sword_box_slot.get("battles_remaining", 0)) - steps)
+	var prev_rem: int = int(sword_box_slot.get("battles_remaining", 0))
+	var rem: int = maxi(0, prev_rem - steps)
 	sword_box_slot["battles_remaining"] = rem
-	if rem == 0:
+	if prev_rem > 0 and rem == 0:
 		NotifyHub.push_explore_slip(tr("NOTIFY_SWORD_BOX_READY"), tr("NOTIFY_SWORD_BOX_READY_DESC"), "sword_box")
 	sword_box_updated.emit()
 
@@ -805,6 +856,7 @@ func _serialize_party_members() -> Dictionary:
 func deserialize_payload(payload: Dictionary) -> void:
 	DataDB.load_all()
 	bump_scene_epoch()
+	pending_load_use_saved_pos = true
 	difficulty = str(payload.get("difficulty", "cultivation"))
 	chapter_id = str(payload.get("chapter_id", "ch01_qinglan"))
 	current_zone_id = str(payload.get("current_zone_id", "tingyu_town"))
@@ -834,7 +886,21 @@ func deserialize_payload(payload: Dictionary) -> void:
 	for cid_var: Variant in saved_pm.keys():
 		var cid: String = str(cid_var)
 		if saved_pm[cid] is Dictionary:
-			party_members[cid] = (saved_pm[cid] as Dictionary).duplicate(true)
+			var saved_m: Dictionary = (saved_pm[cid] as Dictionary).duplicate(true)
+			if party_members.has(cid) and party_members[cid] is Dictionary:
+				var base_m: Dictionary = (party_members[cid] as Dictionary).duplicate(true)
+				for mk_var: Variant in saved_m.keys():
+					var mk: String = str(mk_var)
+					if mk == "equipped" and saved_m[mk] is Dictionary and base_m.get("equipped", null) is Dictionary:
+						var eq_merged: Dictionary = (base_m["equipped"] as Dictionary).duplicate(true)
+						for ek_var: Variant in (saved_m[mk] as Dictionary).keys():
+							eq_merged[str(ek_var)] = (saved_m[mk] as Dictionary)[ek_var]
+						base_m["equipped"] = eq_merged
+					else:
+						base_m[mk] = saved_m[mk]
+				party_members[cid] = base_m
+			else:
+				party_members[cid] = saved_m
 
 	active_pet_id = str(payload.get("active_pet_id", ""))
 	unlocked_pets = _to_str_array(payload.get("unlocked_pets", []) as Array)

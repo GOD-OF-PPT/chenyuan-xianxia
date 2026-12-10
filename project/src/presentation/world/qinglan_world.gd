@@ -91,6 +91,8 @@ var _cliff_mist_nodes: Array[Dictionary] = []
 var _pending_auto_interact: Dictionary = {}
 var _zone_fade_rect: ColorRect = null
 var _zone_fade_tween: Tween = null
+var _recap_return_on_modal_close: bool = false
+var _last_defeat_recap: Dictionary = {}
 
 
 func _ready() -> void:
@@ -120,7 +122,9 @@ func _ready() -> void:
 	_build_scene_layers()
 	_build_ui_layers()
 	_connect_global_signals()
-	load_zone(CampaignState.current_zone_id, CampaignState.current_spawn_tag, true)
+	var use_exact_saved: bool = CampaignState.pending_load_use_saved_pos
+	CampaignState.pending_load_use_saved_pos = false
+	load_zone(CampaignState.current_zone_id, "" if use_exact_saved else CampaignState.current_spawn_tag, true)
 
 
 func _load_custom_cursors() -> void:
@@ -338,9 +342,18 @@ func _connect_global_signals() -> void:
 		load_zone(t_zone, t_spawn, false, true)
 	)
 	_modals.save_loaded_reload_zone.connect(func() -> void:
+		_recap_return_on_modal_close = false
+		CampaignState.pending_load_use_saved_pos = false
 		load_zone(CampaignState.current_zone_id, "", true)
 	)
+	_modals.modal_closed.connect(func(_closed_kind: String) -> void:
+		if _recap_return_on_modal_close:
+			_recap_return_on_modal_close = false
+			_recap_scroll.show_recap(_last_defeat_recap)
+	)
 	_modals.return_to_title_requested.connect(func() -> void:
+		_recap_return_on_modal_close = false
+		NotifyHub.clear_all_transient()
 		_set_cursor_mode(0)
 		get_tree().change_scene_to_file("res://src/presentation/ui/title_screen.tscn")
 	)
@@ -350,24 +363,41 @@ func _connect_global_signals() -> void:
 	_narrative.dialogue_finished.connect(_on_dialogue_finished)
 
 	_combat_ctrl.encounter_cleared.connect(_on_encounter_cleared)
-	_combat_ctrl.party_wiped.connect(func(recap: Dictionary) -> void: _recap_scroll.show_recap(recap))
+	_combat_ctrl.party_wiped.connect(func(recap: Dictionary) -> void:
+		_last_defeat_recap = recap.duplicate(true)
+		_recap_return_on_modal_close = false
+		_recap_scroll.show_recap(recap)
+	)
 
-	_recap_scroll.respawn_at_stele_requested.connect(_respawn_at_latest_stele)
-	_recap_scroll.open_load_menu_requested.connect(func() -> void: _modals.open_save_load_modal(false))
+	_recap_scroll.respawn_at_stele_requested.connect(func() -> void:
+		_recap_return_on_modal_close = false
+		_respawn_at_latest_stele()
+	)
+	_recap_scroll.open_load_menu_requested.connect(func() -> void:
+		_recap_return_on_modal_close = true
+		_modals.open_save_load_modal(false)
+	)
 
 	_notify_overlay.backup_recovery_chosen.connect(func(slot_id: String) -> void:
 		var res: Dictionary = SaveManager.load_slot(slot_id, true)
 		if bool(res.get("ok", false)):
+			_recap_return_on_modal_close = false
+			CampaignState.pending_load_use_saved_pos = false
 			load_zone(CampaignState.current_zone_id, "", true)
 	)
 
 
 func _on_escape_key() -> void:
+	if _notify_overlay != null and _notify_overlay.is_crisis_modal_open():
+		_notify_overlay.dismiss_crisis_modal()
+		return
 	if _narrative.visible:
 		return
 	if _recap_scroll.visible:
 		return
 	if _casket.visible:
+		if _casket.try_close_submodal():
+			return
 		_casket.close_casket()
 		return
 	if _modals.visible:
@@ -864,10 +894,11 @@ func _assemble_qinglan_pass() -> void:
 	_add_stage_c_point_light(Vector2(1655.0, 600.0), Color(0.38, 0.90, 0.82, 1.0), 0.94, 2.15, -1.0)
 	_add_stage_c_point_light(Vector2(1890.0, 560.0), Color(0.98, 0.64, 0.28, 1.0), 0.86, 2.05, 2.6)
 
-	# 破庙主事件或地底古窟入口
-	if not bool(CampaignState.world_flags.get("met_pei_zhao", false)):
-		_add_interactable("temple_event_trigger", "temple_clash", Vector2(1890.0, 640.0), 145.0, "踏入【青岚破庙】查探狼啸异变 [F]", "")
-	elif CampaignState.cleared_encounters.has("enc_temple_wolves"):
+	# 破庙主事件或地底古窟入口（若初阵团灭仍未清剿 enc_temple_wolves，保留重战入口防软锁！）
+	if not CampaignState.cleared_encounters.has("enc_temple_wolves"):
+		var temple_prompt: String = "踏入【青岚破庙】查探狼啸异变 [F]" if not bool(CampaignState.world_flags.get("met_pei_zhao", false)) else "重返【青岚破庙】清剿腐狼群 [F]"
+		_add_interactable("temple_event_trigger", "temple_clash", Vector2(1890.0, 640.0), 145.0, temple_prompt, "")
+	else:
 		_add_zone_portal(Rect2(2060.0, 565.0, 150.0, 130.0), "cangmu_cave", "from_pass", "破庙地脉石阶 ──▶ 苍木灵枢古窟")
 
 	_add_zone_portal(Rect2(10.0, 870.0, 120.0, 220.0), "tingyu_town", "from_pass", "◀── 南返听雨镇")
@@ -967,12 +998,13 @@ func _assemble_cangmu_cave() -> void:
 	# 南侧五行禁制 ②：水净瘴池（贴地层，不遮挡人物） & 坐化古修遗骸
 	var pool_clean: bool = bool(CampaignState.world_flags.get("miasma_pool_cleansed", false))
 	_add_interactable(
-		"barrier_pool", "water_barrier", Vector2(1120.0, 1155.0), 125.0,
+		"barrier_pool", "water_barrier", Vector2(1120.0, 1155.0), 0.0 if pool_clean else 125.0,
 		"清冽灵泉池" if pool_clean else "【五行禁制】死水腐瘴潭 [按 F 唤沈清禾玄水净池]",
 		"res://assets/world/prop_miasma_pool_clean.png" if pool_clean else "res://assets/world/prop_miasma_pool.png",
 		-1, true
 	)
-	_add_interactable("ancient_remains", "remains", Vector2(1310.0, 1165.0), 105.0, "百年前坐化古修遗骸 [F 参悟遗刻]", "res://assets/world/prop_ancient_remains.png")
+	var remains_read: bool = CampaignState.read_dialogues.has("dlg_ch01_ancient_remains")
+	_add_interactable("ancient_remains", "remains", Vector2(1310.0, 1165.0), 0.0 if remains_read else 105.0, "百年前坐化古修遗骸 [F 参悟遗刻]", "res://assets/world/prop_ancient_remains.png")
 
 	# 古窟中段明雷群（拉开 135px 横向站位间距，使双怪头顶姓名血条清晰并列零叠压！）
 	if not CampaignState.cleared_encounters.has("enc_cave_pack_1"):
@@ -986,7 +1018,7 @@ func _assemble_cangmu_cave() -> void:
 		gate_obs = _combat_ctrl.obstacle_circles.size()
 		_combat_ctrl.obstacle_circles.append({"pos": Vector2(490.0, 885.0), "radius": 96.0})
 	_add_interactable(
-		"shortcut_gate", "shortcut_gate", Vector2(490.0, 885.0), 135.0,
+		"shortcut_gate", "shortcut_gate", Vector2(490.0, 885.0), 0.0 if gate_open else 135.0,
 		"回环捷径石门（已贯通）" if gate_open else "古窟回环机关石门 [F 自北侧内廊开启]",
 		"res://assets/world/prop_cave_arch_gate.png", gate_obs
 	)
@@ -1587,8 +1619,10 @@ func _update_interact_prompt_and_cursor(has_world_override: bool = false, world_
 					best_world_anchor = npc2.position + Vector2(0.0, -168.0)
 
 		for inter: Dictionary in _interactables:
-			var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
 			var rad: float = float(inter.get("radius", 120.0))
+			if rad <= 0.0:
+				continue
+			var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
 			var di: float = _interact_distance_to(ctrl_pos, ipos)
 			if di <= rad and di < best_d + 25.0:
 				best_d = di
@@ -1664,9 +1698,12 @@ func _try_interact_nearest() -> void:
 	var best_inter: Dictionary = {}
 	var best_idist: float = 9999.0
 	for inter: Dictionary in _interactables:
+		var irad: float = float(inter.get("radius", 120.0))
+		if irad <= 0.0:
+			continue
 		var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
 		var di: float = _interact_distance_to(ctrl_pos, ipos)
-		if di <= float(inter.get("radius", 120.0)) and di < best_idist:
+		if di <= irad and di < best_idist:
 			best_idist = di
 			best_inter = inter
 
@@ -1771,7 +1808,10 @@ func _activate_interactable(inter: Dictionary) -> void:
 			CampaignState.quest_states["q_side_spirit_pet"] = "stage_rescue_beast"
 			_narrative.start_dialogue("dlg_ch01_rescue_beast")
 		"temple_clash":
-			_narrative.start_dialogue("dlg_ch01_temple_clash")
+			if not bool(CampaignState.world_flags.get("met_pei_zhao", false)):
+				_narrative.start_dialogue("dlg_ch01_temple_clash")
+			elif not CampaignState.cleared_encounters.has("enc_temple_wolves") and not _has_living_enemy_group("enc_temple_wolves"):
+				_execute_dialogue_action({"type": "spawn_temple_pack"})
 		"fire_barrier":
 			# 五行破禁 ①：火焚毒棘墙
 			CampaignState.world_flags["vine_wall_burned"] = true
@@ -1790,6 +1830,7 @@ func _activate_interactable(inter: Dictionary) -> void:
 				if _stage_3d != null:
 					_stage_3d.set_cave_pool_cleansed_3d(true)
 				inter["title"] = "清冽灵泉池（已由沈清禾玄水净化）"
+				inter["radius"] = 0.0
 				CampaignState.add_item("item_marrow_dew", 1, false)
 				NotifyHub.push_explore_slip("五行破禁 · 玄水净池", "死水化作清泉，池畔古修遗刻显露真容！", "unlock")
 		"remains":
@@ -1817,10 +1858,21 @@ func _activate_interactable(inter: Dictionary) -> void:
 					if _stage_3d != null:
 						_stage_3d.set_shortcut_gate_open_3d(true)
 					inter["title"] = "回环捷径石门（已贯通）"
+					inter["radius"] = 0.0
 		"boss_intro":
 			_narrative.start_dialogue("dlg_ch01_wolf_king_intro")
 		"alley_culprit":
 			_narrative.start_dialogue("dlg_ch01_alley_culprit")
+
+
+func _has_living_enemy_group(group_id: String) -> bool:
+	for ea: BattleActor in _combat_ctrl.enemy_actors:
+		if not is_instance_valid(ea) or not ea.alive:
+			continue
+		var eu: Dictionary = _combat_ctrl.unit_states.get(ea.actor_id, {}) as Dictionary
+		if str(eu.get("group_id", "")) == group_id:
+			return true
+	return false
 
 
 func _on_peddler_treasure_bought() -> void:
@@ -1845,15 +1897,21 @@ func _check_dynamic_zone_triggers() -> void:
 		return
 	var ppos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
 
-	# 山道竹林“怀璧招劫”事件链：在地摊捡漏古剑魄残铁后路过竹林触发黑衣劫修二人组伏击！
+	# 山道竹林“怀璧招劫”事件链：在地摊捡漏古剑魄残铁后路过竹林触发黑衣劫修二人组伏击（败退重返可再战防软锁）
 	if CampaignState.current_zone_id == "qinglan_pass":
 		if bool(CampaignState.world_flags.get("peddler_gem_bought", false)) and not bool(CampaignState.world_flags.get("rogue_ambush_cleared", false)):
-			if not CampaignState.read_dialogues.has("dlg_ch01_rogue_ambush") and ppos.distance_to(Vector2(1120.0, 820.0)) <= 220.0:
-				_narrative.start_dialogue("dlg_ch01_rogue_ambush")
+			if ppos.distance_to(Vector2(1120.0, 820.0)) <= 220.0 and not _has_living_enemy_group("enc_rogue_ambush"):
+				if not CampaignState.read_dialogues.has("dlg_ch01_rogue_ambush"):
+					_narrative.start_dialogue("dlg_ch01_rogue_ambush")
+				else:
+					_execute_dialogue_action({"type": "spawn_rogue_ambush"})
 
-		# 走近破庙大门自动触发破庙初阵与全屏动态 CG
-		if not bool(CampaignState.world_flags.get("met_pei_zhao", false)) and ppos.distance_to(Vector2(1890.0, 640.0)) <= 155.0:
-			_narrative.start_dialogue("dlg_ch01_temple_clash")
+		# 走近破庙大门自动触发破庙初阵与全屏动态 CG（若初阵败退未清剿腐狼群，重返大门直接再战防软锁）
+		if not CampaignState.cleared_encounters.has("enc_temple_wolves") and ppos.distance_to(Vector2(1890.0, 640.0)) <= 155.0 and not _has_living_enemy_group("enc_temple_wolves"):
+			if not bool(CampaignState.world_flags.get("met_pei_zhao", false)):
+				_narrative.start_dialogue("dlg_ch01_temple_clash")
+			else:
+				_execute_dialogue_action({"type": "spawn_temple_pack"})
 
 	elif CampaignState.current_zone_id == "cangmu_cave":
 		if not bool(CampaignState.world_flags.get("wolf_king_defeated", false)) and (ppos.distance_to(Vector2(1875.0, 505.0)) <= 175.0 or ppos.distance_to(Vector2(2025.0, 545.0)) <= 325.0):
@@ -1870,8 +1928,8 @@ func _check_portal_overlap() -> void:
 		if prect.has_point(ppos):
 			var tzone: String = str(portal["target_zone"])
 			var tspawn: String = str(portal["target_spawn"])
-			SaveManager.save_rolling_auto()
 			load_zone(tzone, tspawn, false, true)
+			SaveManager.save_rolling_auto()
 			return
 
 
@@ -1967,6 +2025,11 @@ func _on_dialogue_finished(dialogue_id: String) -> void:
 		_modals.open_shop_modal("shop_tingyu_peddler")
 	elif dialogue_id == "dlg_ch01_confront_zhou":
 		_remove_npc_by_id("npc_zhou")
+	elif dialogue_id == "dlg_ch01_ancient_remains":
+		for inter_r: Dictionary in _interactables:
+			if str(inter_r.get("id", "")) == "ancient_remains":
+				inter_r["radius"] = 0.0
+				break
 
 
 func _on_encounter_cleared(group_id: String, _was_boss: bool) -> void:

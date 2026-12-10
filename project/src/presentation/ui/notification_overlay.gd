@@ -24,9 +24,11 @@ var _crisis_title: Label
 var _crisis_body: Label
 var _crisis_bak_btn: Button
 var _pending_crisis_slot: String = ""
+var _crisis_prev_mode: int = InputRouter.MODE_WORLD_COMBAT
 
 
 func _ready() -> void:
+	z_index = 100
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIThemeBuilder.bind_full_rect(self)
 	theme = UIThemeBuilder.get_global_theme()
@@ -93,6 +95,18 @@ func _ready() -> void:
 	NotifyHub.crisis_alert_requested.connect(_on_crisis_alert)
 
 
+func is_crisis_modal_open() -> bool:
+	return _crisis_modal != null and _crisis_modal.visible
+
+
+func dismiss_crisis_modal() -> void:
+	if _crisis_modal == null or not _crisis_modal.visible:
+		return
+	_crisis_modal.visible = false
+	if InputRouter.current_mode == InputRouter.MODE_MODAL_MENU:
+		InputRouter.set_mode(_crisis_prev_mode)
+
+
 func _build_crisis_modal() -> void:
 	_crisis_modal = ColorRect.new()
 	_crisis_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -133,9 +147,10 @@ func _build_crisis_modal() -> void:
 	_crisis_bak_btn.text = "加载自动备份 (.bak)"
 	_crisis_bak_btn.focus_mode = Control.FOCUS_NONE
 	_crisis_bak_btn.pressed.connect(func() -> void:
-		_crisis_modal.visible = false
-		if _pending_crisis_slot != "":
-			backup_recovery_chosen.emit(_pending_crisis_slot)
+		var slot_to_load: String = _pending_crisis_slot
+		dismiss_crisis_modal()
+		if slot_to_load != "":
+			backup_recovery_chosen.emit(slot_to_load)
 	)
 	btn_row.add_child(_crisis_bak_btn)
 
@@ -143,7 +158,7 @@ func _build_crisis_modal() -> void:
 	open_dir_btn.text = "保留损坏原文件并关闭"
 	open_dir_btn.focus_mode = Control.FOCUS_NONE
 	open_dir_btn.pressed.connect(func() -> void:
-		_crisis_modal.visible = false
+		dismiss_crisis_modal()
 	)
 	btn_row.add_child(open_dir_btn)
 
@@ -343,11 +358,14 @@ func _on_explore_slip(payload: Dictionary) -> void:
 
 
 func _on_crisis_alert(payload: Dictionary) -> void:
+	if not _crisis_modal.visible:
+		_crisis_prev_mode = InputRouter.current_mode
 	_pending_crisis_slot = str(payload.get("slot_id", ""))
 	_crisis_title.text = str(payload.get("title", ""))
 	_crisis_body.text = str(payload.get("body", ""))
 	_crisis_bak_btn.visible = bool(payload.get("has_backup", false))
 	_crisis_modal.visible = true
+	InputRouter.set_mode(InputRouter.MODE_MODAL_MENU)
 
 
 func _world_to_screen(world_pos: Vector2) -> Vector2:

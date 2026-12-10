@@ -55,6 +55,8 @@ func can_save_now() -> Dictionary:
 		return {"ok": false, "reason_key": "MSG_SAVE_SANDBOX_BLOCKED"}
 	if NotifyHub.combat_active:
 		return {"ok": false, "reason_key": "MSG_SAVE_COMBAT_BLOCKED"}
+	if NotifyHub.narrative_exclusive:
+		return {"ok": false, "reason_key": "MSG_SAVE_NARRATIVE_BLOCKED"}
 	if in_puzzle_lock:
 		return {"ok": false, "reason_key": "MSG_SAVE_PUZZLE_BLOCKED"}
 	return {"ok": true, "reason_key": ""}
@@ -70,8 +72,11 @@ func save_rolling_auto() -> Dictionary:
 	if not bool(check.get("ok", false)):
 		return check
 	var slot_id: String = "auto_%02d" % _auto_slot_cursor
-	_auto_slot_cursor = (_auto_slot_cursor % AUTO_SLOT_COUNT) + 1
-	return _write_slot(slot_id, true)
+	var res: Dictionary = _write_slot(slot_id, true)
+	if bool(res.get("ok", false)):
+		_auto_slot_cursor = (_auto_slot_cursor % AUTO_SLOT_COUNT) + 1
+		_persist_auto_cursor()
+	return res
 
 
 func _write_slot(slot_id: String, silent_slip: bool = false) -> Dictionary:
@@ -140,6 +145,8 @@ func _write_slot(slot_id: String, silent_slip: bool = false) -> Dictionary:
 		DirAccess.remove_absolute(abs_base)
 	var rename_err: Error = DirAccess.rename_absolute(abs_tmp, abs_base)
 	if rename_err != OK:
+		if not FileAccess.file_exists(base_path) and FileAccess.file_exists(bak_path):
+			DirAccess.copy_absolute(abs_bak, abs_base)
 		NotifyHub.push_crisis(tr("ERR_SAVE_WRITE_TITLE"), tr("ERR_SAVE_RENAME_FAIL"), slot_id, FileAccess.file_exists(bak_path))
 		return {"ok": false, "reason_key": "ERR_SAVE_RENAME_FAIL"}
 
@@ -153,6 +160,16 @@ func load_slot(slot_id: String, use_backup: bool = false) -> Dictionary:
 	var target_path: String = "%s/%s.json%s" % [SAVE_DIR, slot_id, ".bak" if use_backup else ""]
 	var bak_path: String = "%s/%s.json.bak" % [SAVE_DIR, slot_id]
 	if not FileAccess.file_exists(target_path):
+		if not use_backup and FileAccess.file_exists(bak_path):
+			var bak_only_check: Dictionary = _read_and_validate_file(bak_path)
+			if bool(bak_only_check.get("ok", false)):
+				NotifyHub.push_crisis(
+					tr("ERR_SAVE_CORRUPT_TITLE"),
+					"%s\n(%s)" % [tr("ERR_SAVE_CORRUPT_BODY"), ProjectSettings.globalize_path(target_path)],
+					slot_id,
+					true
+				)
+				return {"ok": false, "error": "corrupted", "has_backup": true}
 		return {"ok": false, "error": "missing"}
 
 	var res: Dictionary = _read_and_validate_file(target_path)
@@ -212,11 +229,12 @@ func inspect_slot(slot_id: String, is_auto: bool = false) -> Dictionary:
 	var path: String = "%s/%s.json" % [SAVE_DIR, slot_id]
 	var bak_path: String = path + ".bak"
 	if not FileAccess.file_exists(path):
+		var bak_valid: bool = FileAccess.file_exists(bak_path) and bool(_read_and_validate_file(bak_path).get("ok", false))
 		return {
 			"slot_id": slot_id,
 			"is_auto": is_auto,
-			"status": "empty",
-			"has_backup": FileAccess.file_exists(bak_path),
+			"status": "corrupted" if bak_valid else "empty",
+			"has_backup": bak_valid or FileAccess.file_exists(bak_path),
 		}
 	var check: Dictionary = _read_and_validate_file(path)
 	if not bool(check.get("ok", false)):
@@ -279,8 +297,16 @@ func _migrate_envelope(env: Dictionary) -> Dictionary:
 	return out
 
 
+func _persist_auto_cursor() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("meta", "auto_slot_cursor", clampi(_auto_slot_cursor, 1, AUTO_SLOT_COUNT))
+	cfg.save(SETTINGS_PATH)
+
+
 func save_settings() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("audio", "bgm_volume", bgm_volume)
 	cfg.set_value("audio", "combat_sfx_volume", combat_sfx_volume)
@@ -291,6 +317,7 @@ func save_settings() -> void:
 	cfg.set_value("comfort", "screen_shake_pct", screen_shake_pct)
 	cfg.set_value("comfort", "reduced_motion", reduced_motion)
 	cfg.set_value("comfort", "colorblind_dual_code", colorblind_dual_code)
+	cfg.set_value("meta", "auto_slot_cursor", clampi(_auto_slot_cursor, 1, AUTO_SLOT_COUNT))
 
 	var kb: Dictionary = InputRouter.export_keybinds_dict()
 	for k_var: Variant in kb.keys():
@@ -316,6 +343,7 @@ func load_settings() -> void:
 		screen_shake_pct = clampf(float(cfg.get_value("comfort", "screen_shake_pct", 0.40)), 0.0, 1.0)
 		reduced_motion = bool(cfg.get_value("comfort", "reduced_motion", false))
 		colorblind_dual_code = bool(cfg.get_value("comfort", "colorblind_dual_code", true))
+		_auto_slot_cursor = clampi(int(cfg.get_value("meta", "auto_slot_cursor", 1)), 1, AUTO_SLOT_COUNT)
 
 		if cfg.has_section("keybinds"):
 			var loaded_kb: Dictionary = {}
