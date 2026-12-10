@@ -1614,8 +1614,23 @@ func sync_actor_state_3d(
 			or astate == "attack_3"
 			or astate == "slash"
 			or astate == "skill_slash"
+			or astate == "skill_thrust"
+			or astate == "sword_qi_release"
+			or astate == "skill_cleave"
+			or astate == "skill_sweep"
+			or astate == "sword_seal_snap"
+			or astate == "skill_ult"
 			or astate == "pei_slash"
 			or astate == "pei_heavy"
+			or astate == "pei_thrust"
+			or astate == "pei_flurry"
+			or astate == "pei_whirl"
+			or astate == "pei_blaze_slash"
+			or astate == "pei_sky_pierce"
+			or astate == "pei_assist_slam"
+			or astate == "pei_seal_snap"
+			or astate == "pei_starfall_ult"
+			or astate == "rogue_ambush_strike"
 			or astate == "assist_slam"
 			or astate == "heavy_cleave"
 		)
@@ -1979,17 +1994,22 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 	vfx_root_3d.add_child(ring_mi)
 	active_rings.append({"node": ring_mi, "mat": rmat, "age": 0.0, "dur": 0.64, "rot_speed": 1.35 if is_pei else -0.85})
 
+	var assist_trail: WeaponTrailMod = null
 	if is_pei:
 		spawn_slash_arc_3d(impact_2d, dir, 2, "gold_assist")
 		spawn_element_spell_3d("metal_sword_fan", start_2d, impact_2d, "gold_assist", 1.05, 0.40)
 		trigger_skill_light_pulse(impact_2d, "gold_assist", 1.15, 5.2, 0.48)
+		assist_trail = WeaponTrailMod.new()
+		assist_trail.name = "WeaponTrail_PeiAssist_" + str(total_assists_spawned)
+		vfx_root_3d.add_child(assist_trail)
 	else:
-		spawn_slash_arc_3d(impact_2d, dir, 2, "wood")
+		spawn_element_spell_3d("shockwave", impact_2d, impact_2d, "wood", 1.38, 0.56)
 		spawn_element_spell_3d("wood_lotus", impact_2d, impact_2d, "wood", 1.18, 0.66)
 		trigger_skill_light_pulse(impact_2d, "wood", 1.10, 5.4, 0.52)
 
 	active_assists.append({
 		"node": comp,
+		"trail": assist_trail,
 		"is_pei": is_pei,
 		"clip_st": clip_st,
 		"clip_offset": clip_offset,
@@ -2440,12 +2460,15 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 	while i >= 0:
 		var cd: Dictionary = active_assists[i]
 		var cnode: ProceduralActor3D = cd["node"] as ProceduralActor3D
+		var ctrail: WeaponTrailMod = cd.get("trail", null) as WeaponTrailMod
 		var age_c: float = float(cd["age"]) + combat_delta
 		var dur_c: float = float(cd["dur"])
 		cd["age"] = age_c
 		if not is_instance_valid(cnode) or age_c >= dur_c:
 			if is_instance_valid(cnode):
 				cnode.queue_free()
+			if ctrail != null and is_instance_valid(ctrail):
+				ctrail.queue_free()
 			active_assists.remove_at(i)
 		else:
 			var t_norm: float = age_c / dur_c
@@ -2459,6 +2482,15 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 				cnode.position = Vector3(imp.x, lerpf(imp.y + 0.45, imp.y, clampf(age_c / 0.10, 0.0, 1.0)), imp.z)
 			var alpha_c: float = 1.0 - smoothstep(0.68, 1.0, t_norm)
 			cnode.step_pose_3d(cd["facing"] as Vector2, clip_st_a, clip_off + age_c, combat_delta, 2, maxf(0.0, 0.24 - age_c), alpha_c, 0.0)
+			if ctrail != null and is_instance_valid(ctrail):
+				var awpts: Dictionary = cnode.get_weapon_ribbon_points_3d()
+				ctrail.step_trail(
+					combat_delta,
+					age_c < 0.34 and bool(awpts.get("valid", false)),
+					awpts.get("grip", Vector3.ZERO) as Vector3,
+					awpts.get("tip", Vector3.ZERO) as Vector3,
+					"gold_assist"
+				)
 		i -= 1
 
 	i = active_rings.size() - 1
