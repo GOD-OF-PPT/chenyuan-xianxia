@@ -430,6 +430,10 @@ func trigger_hit_flash(duration: float = 0.12, intensity: float = 1.0) -> void:
 		_hit_flash_mat.set_shader_parameter("hit_flash", _compute_hit_flash_value())
 
 
+func get_hit_flash_ratio() -> float:
+	return _compute_hit_flash_value()
+
+
 func _compute_hit_flash_value() -> float:
 	if _hit_flash_timer <= 0.0 or SaveManager.reduced_motion:
 		return 0.0
@@ -558,7 +562,13 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 			_one_shot_cancel_remaining = maxf(0.0, _one_shot_cancel_remaining - combat_delta)
 			var is_attack_tail: bool = (
 				_one_shot_cancel_remaining <= 0.0
-				and (_one_shot_state == "attack_1" or _one_shot_state == "attack_2" or _one_shot_state == "cast_release")
+				and (
+					_one_shot_state == "attack_1"
+					or _one_shot_state == "attack_2"
+					or _one_shot_state == "attack_3"
+					or _one_shot_state == "cast_release"
+					or _one_shot_state.begins_with("skill_")
+				)
 			)
 			if is_attack_tail and is_moving:
 				# Manual movement cleanly cancels post-hit recovery tail without truncating standing follow-through (TA-09 / C3)
@@ -568,10 +578,14 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 				next_state = _one_shot_state
 			elif is_casting:
 				next_state = "cast_loop"
+			elif stagger_timer > 0.0:
+				next_state = "stagger"
 			elif is_moving:
 				next_state = loco_state
 		elif is_casting:
 			next_state = "cast_loop"
+		elif stagger_timer > 0.0:
+			next_state = "stagger"
 		elif is_moving:
 			next_state = loco_state
 
@@ -776,13 +790,11 @@ func contains_world_point(world_pt: Vector2) -> bool:
 
 func get_vfx_origin_world(slot: String = "weapon") -> Vector2:
 	if use_3d_stage and stage_3d_ref != null and is_instance_valid(stage_3d_ref):
-		if slot == "weapon" or slot == "hand" or slot == "cast" or slot == "chest" or slot == "body" or slot == "center" or slot == "hit":
-			return stage_3d_ref.call("get_actor_socket_2d", self, slot) as Vector2
+		if slot == "weapon" or slot == "hand" or slot == "mouth" or slot == "roar" or slot == "cast" or slot == "chest" or slot == "body" or slot == "center" or slot == "hit" or slot == "overhead" or slot == "head":
+			var eff_3d_slot: String = "mouth" if slot == "roar" else ("overhead" if slot == "head" else ("weapon" if slot == "hand" else slot))
+			return stage_3d_ref.call("get_actor_socket_2d", self, eff_3d_slot) as Vector2
 		if slot == "feet" or slot == "ground":
 			return global_position
-		if slot == "overhead" or slot == "head":
-			var h3_px: float = 185.0 if is_boss else 94.0
-			return global_position + Vector2(0.0, -h3_px)
 
 	var sc: Vector2 = _sprite.scale if _sprite != null else Vector2.ONE
 	var sign_x: float = -1.0 if _flipped_left else 1.0

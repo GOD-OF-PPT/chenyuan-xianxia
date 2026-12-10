@@ -416,9 +416,9 @@ func step_rig(
 		base_clip_key = "run"
 		if anim_state == "dash":
 			speed_mult = 1.45
-	elif anim_state == "attack_1" or anim_state == "attack_2" or anim_state == "slash":
+	elif anim_state == "wolf_pounce":
 		base_clip_key = "run" if not _is_turtle else "walk"
-		speed_mult = 1.25
+		speed_mult = 1.10
 
 	var clip_name: String = str(_anim_names.get(base_clip_key, "idle"))
 	if anim_player != null and anim_player.has_animation(clip_name):
@@ -436,30 +436,81 @@ func step_rig(
 
 	# Layer procedural Wuxia beast combat kinematics in Character Space (+Z forward, +Y up, +X left)
 	if anim_state == "attack_1" or anim_state == "attack_2" or anim_state == "slash":
-		var dur: float = 0.48 if _is_boss else 0.38
-		var u: float = clampf(fposmod(maxf(0.0, anim_clock), dur) / dur, 0.0, 1.0)
-		var lunge: float = sin(u * PI)
-		var strike: float = smoothstep(0.18, 0.48, u) * (1.0 - smoothstep(0.58, 0.96, u))
+		var dur: float = 0.56 if _is_boss else 0.44
+		var u: float = clampf(maxf(0.0, anim_clock) / dur, 0.0, 1.0)
+		var coil: float = sin(clampf(u / 0.28, 0.0, 1.0) * PI)
+		var strike: float = smoothstep(0.20, 0.44, u) * (1.0 - smoothstep(0.58, 0.96, u))
 		var swipe_bone: String = "0_Right_Limb_0" if (combo_idx % 2 == 1 and anim_state != "attack_2") else "0_Left_Limb_0"
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, strike * 0.16 - (1.0 - strike) * 0.06 * lunge, swipe_bone)
-		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, strike * 0.18, swipe_bone)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -strike * 0.24, swipe_bone)
-		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, strike * 0.28)
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, strike * 0.22 - coil * 0.14, swipe_bone)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, strike * 0.24 - coil * 0.10, swipe_bone)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -strike * 0.28 + coil * 0.14, swipe_bone)
+		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, strike * 0.34)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, (strike - coil) * 0.38)
 		if not _is_turtle:
-			_rot_bone_char_axis(swipe_bone, Vector3.RIGHT, -strike * 0.68)
-			_rot_bone_char_axis(swipe_bone.replace("Limb_0", "Limb_1"), Vector3.RIGHT, strike * 0.40)
-	elif anim_state == "cast_loop" or anim_state == "cast_release":
-		# Braced low-shoulder roar: head leveled forward (+Z) while preserving planted legs!
-		var tremor: float = sin(anim_clock * 7.5) * 0.06
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.10)
-		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, 0.10)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.20)
+			_rot_bone_char_axis(swipe_bone, Vector3.RIGHT, -strike * 0.82 + coil * 0.26)
+			_rot_bone_char_axis(swipe_bone.replace("Limb_0", "Limb_1"), Vector3.RIGHT, strike * 0.48)
+	elif anim_state == "wolf_pounce":
+		var dur_p: float = 0.72
+		var up: float = clampf(maxf(0.0, anim_clock) / dur_p, 0.0, 1.0)
+		var crouch: float = smoothstep(0.0, 0.22, up) * (1.0 - smoothstep(0.24, 0.40, up))
+		var leap: float = smoothstep(0.24, 0.48, up) * (1.0 - smoothstep(0.62, 0.96, up))
+		if _root_bone_idx >= 0:
+			var rp_p: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx)
+			skeleton.set_bone_pose_position(_root_bone_idx, Vector3(rp_p.x, rp_p.y * (1.0 - 0.14 * crouch + 0.16 * leap), rp_p.z))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.24 * crouch + 0.28 * leap)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, -0.18 * crouch + 0.24 * leap)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.18 * crouch - 0.32 * leap)
+		_rot_bone_char_axis("0_Left_Limb_0", Vector3.RIGHT, -0.78 * leap)
+		_rot_bone_char_axis("0_Right_Limb_0", Vector3.RIGHT, -0.78 * leap)
+		_rot_bone_char_axis("Tail_0", Vector3.RIGHT, -0.34 * leap)
+	elif anim_state == "wolf_roar" or anim_state == "cast_loop" or anim_state == "cast_release":
+		var is_roar_rel: bool = (anim_state == "wolf_roar" or anim_state == "cast_release")
+		var tremor: float = sin(anim_clock * 11.5) * (0.14 if is_roar_rel else 0.08)
+		var heave: float = sin(anim_clock * 5.4) * 0.09
+		var arch: float = -0.24 if is_roar_rel else 0.12
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, arch + heave * 0.5)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, arch * 0.8 + heave)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.36 if is_roar_rel else -0.20)
 		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, tremor)
-		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 5.0) * 0.24)
+		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, -0.24 if is_roar_rel else 0.08)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 6.5) * 0.34)
+	elif anim_state == "fox_flare":
+		var uf: float = clampf(maxf(0.0, anim_clock) / 0.52, 0.0, 1.0)
+		var flare: float = sin(uf * PI)
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.20 * flare)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.26 * flare)
+		_rot_bone_char_axis("Tail_0", Vector3.RIGHT, -0.68 * flare)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 16.0) * 0.36)
+	elif anim_state == "turtle_guard":
+		var pulse_t: float = sin(anim_clock * 6.0)
+		if _root_bone_idx >= 0:
+			var rp_t: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx)
+			skeleton.set_bone_pose_position(_root_bone_idx, Vector3(rp_t.x, rp_t.y * 0.86, rp_t.z))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.08 + 0.05 * pulse_t)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.24 + 0.06 * pulse_t)
+	elif anim_state == "stagger":
+		var sw: float = sin(anim_clock * 3.8)
+		var pant: float = sin(anim_clock * 7.6)
+		if _root_bone_idx >= 0:
+			var rp_s: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx)
+			skeleton.set_bone_pose_position(_root_bone_idx, Vector3(rp_s.x, rp_s.y * 0.82, rp_s.z))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.FORWARD, 0.16 * sw)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, 0.18 + 0.08 * pant)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.32 + 0.10 * pant)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, 0.22 * sw)
 	elif anim_state == "hit":
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.16)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.16)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, 0.14)
+		# Dynamic damped recoil + rebound head/spine/tail shudder (eliminates static 0.9deg frozen hit bug!)
+		var ht: float = maxf(0.0, anim_clock)
+		var prim: float = sin(clampf(ht / 0.22, 0.0, 1.0) * PI)
+		var osc: float = sin(ht * 16.0) * exp(-ht * 2.1)
+		var tail_w: float = sin(ht * 13.5 + 0.6) * exp(-ht * 1.6)
+		var flinch: float = 0.55 * prim + 0.45 * osc
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.26 * flinch - 0.12 * exp(-ht * 2.2))
+		_rot_bone_preserving_limbs("Spine_1", Vector3.UP, 0.22 * osc)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.32 * flinch)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, 0.30 * osc + 0.12 * cos(ht * 11.0) * exp(-ht * 1.8))
+		_rot_bone_char_axis(head_tip_bone, Vector3.UP, -0.26 * osc)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, 0.42 * tail_w)
 	elif anim_state == "down":
 		if _root_bone_idx >= 0:
 			var rp: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx)

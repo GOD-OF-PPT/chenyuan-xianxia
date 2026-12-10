@@ -430,6 +430,7 @@ func case_t1_f03_05_bond_ultimate_qinglian() -> void:
 	var shen_hp_before: int = shen.hp
 
 	ctrl.trigger_hotkey_slot("G")
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_lt(ctrl.team_attunement, 20.0, "G ultimate consumed 100.0 Team Qi")
 	assert_lt(float(golem.hp), float(golem_hp_before - 30), "ult_qinglian_sword dealt heavy Wood AoE damage within 240px")
 	assert_ge(250.0 - golem.ward_current, 120.0, "ult_qinglian_sword shredded >=125 base ward")
@@ -468,6 +469,7 @@ func case_t1_f05_01_flying_sword_and_slash_arcs() -> void:
 	# 1) Auto-attack must spawn a physical flying-sword / slash trail VFX (v0.1.3-slice spawns 0!)
 	sky_vfx.transient_fx.clear()
 	ctrl._perform_party_auto_attack("gu_changqing", gu, u_gu, boss)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	var auto_vfx_count: int = sky_vfx.transient_fx.size() + count_visible_canvas_children(sky_vfx)
 	assert_gt(float(auto_vfx_count), 0.0, "Gu Changqing auto-attack spawns visible flying-sword/slash VFX on sky_vfx")
 
@@ -475,6 +477,7 @@ func case_t1_f05_01_flying_sword_and_slash_arcs() -> void:
 	u_gu["gcd_timer"] = 0.0
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_qingming_qi", boss.actor_id, true)
 	ctrl._try_execute_party_skill("pei_zhao", "sk_pei_blaze_slash", boss.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 
 	var legacy_beam_count: int = 0
 	for fx: Dictionary in sky_vfx.transient_fx:
@@ -496,7 +499,9 @@ func case_t1_f05_02_gpu_particles_synergy_burst() -> void:
 	world._camera.position = boss.position
 
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", boss.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_flame_sword", boss.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 
 	var active_particles: Array[GPUParticles2D] = collect_active_gpu_particles(world)
 	assert_ge(float(active_particles.size()), 1.0, "wood_fire synergy spawns >= 1 active visible GPUParticles2D burst node")

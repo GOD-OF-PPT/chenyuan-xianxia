@@ -63,6 +63,7 @@ func case_t1_f01_01_pull_modes() -> void:
 	var ward_init: float = golem_pre.ward_current
 	ctrl_b.set_locked_enemy(golem_pre.actor_id, false)
 	ctrl_b.trigger_hotkey_slot("1") # sk_gu_qingming_qi (metal vs wood, ward_damage 28)
+	step_until_pending_hits_resolved(ctrl_b, QinglanWorld.ZONE_BOUNDS)
 	var ward_loss_preemptive: float = ward_init - golem_pre.ward_current
 
 	reset_sandbox_campaign("cultivation")
@@ -78,6 +79,7 @@ func case_t1_f01_01_pull_modes() -> void:
 
 	ctrl_c.set_locked_enemy(golem_prox.actor_id, false)
 	ctrl_c.trigger_hotkey_slot("1")
+	step_until_pending_hits_resolved(ctrl_c, QinglanWorld.ZONE_BOUNDS)
 	var ward_loss_proximity: float = ward_init - golem_prox.ward_current
 	assert_gt(ward_loss_proximity, 10.0, "Proximity counter hit shreds positive ward")
 	assert_approx(ward_loss_preemptive / ward_loss_proximity, 1.50, 0.02, "Preemptive opener applies 1.50x ward break multiplier")
@@ -107,6 +109,7 @@ func case_t1_f01_02_auto_attack_and_stutter_step() -> void:
 
 	var hp_before_gu: int = wolf.hp
 	ctrl.step_world_and_combat(0.25, QinglanWorld.ZONE_BOUNDS)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_lt(float(wolf.hp), float(hp_before_gu), "Melee auto-attack fires automatically when in range")
 	assert_gt(float(u_gu["attack_timer"]), 1.0, "Gu attack_timer cycled to attack_interval (~1.75s) after auto-attack")
 
@@ -118,6 +121,7 @@ func case_t1_f01_02_auto_attack_and_stutter_step() -> void:
 		var hp_pre_swing: int = wolf.hp
 		assert_true(ctrl.trigger_lmb_sword_combo(wolf.position, QinglanWorld.ZONE_BOUNDS), "LMB combo stage %d triggered" % expected_stage)
 		assert_eq(ctrl.combo_step, expected_stage, "Combo stage advanced to %d" % expected_stage)
+		step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 		assert_lt(float(wolf.hp), float(hp_pre_swing), "LMB combo stage %d dealt cleave damage" % expected_stage)
 	assert_ge(float(world._stage_3d.total_slashes_spawned - slashes_0), 3.0, "QinglanStage3D spawned >= 3 3D crescent sword-qi slashes")
 	SaveManager.reduced_motion = false
@@ -505,8 +509,10 @@ func case_t1_f02_04_wood_fire_synergy() -> void:
 	NotifyHub.combat_banner_pushed.connect(func(p: Dictionary) -> void: banners.append(p))
 
 	# Step 1: Shen plants 6.0s wood Mother Seal via sk_shen_vine_bind
+	ctrl.auto_attack_enabled = false
 	var ok_wood: bool = ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", golem.actor_id, false)
 	assert_true(ok_wood, "Shen cast sk_shen_vine_bind")
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_eq(golem.mother_seal_element, "wood", "Golem received 'wood' Mother Seal")
 	assert_approx(golem.mother_seal_timer, 6.0, 0.01, "Mother Seal duration is 6.0s")
 	var att_after_wood: float = ctrl.team_attunement # 10.0 + 4.0 = 14.0
@@ -517,6 +523,7 @@ func case_t1_f02_04_wood_fire_synergy() -> void:
 	gu.mp = gu.max_mp
 	var ok_fire: bool = ctrl._try_execute_party_skill("gu_changqing", "sk_gu_flame_sword", golem.actor_id, true)
 	assert_true(ok_fire, "Gu cast sk_gu_flame_sword to detonate wood->fire")
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_eq(golem.mother_seal_element, "", "Wood Mother Seal consumed upon wood_fire detonation")
 	assert_approx(golem.mother_seal_timer, 0.0, 0.001, "Consumed Mother Seal timer reset to 0.0")
 	assert_lt(float(wolf_near.hp), float(wolf_hp_before_fire), "Nearby enemy at 130px (<=165px) took wood_fire AoE burst damage")

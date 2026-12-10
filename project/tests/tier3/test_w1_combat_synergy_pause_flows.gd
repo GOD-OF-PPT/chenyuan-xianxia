@@ -129,6 +129,7 @@ func case_t3_w1_01_pause_synergy_bond_ult_wardbreak() -> void:
 	eu_b["cast_progress"] = 0.90
 	boss.cast_progress = 0.90
 	ctrl._try_execute_party_skill("pei_zhao", "sk_pei_sun_flare", boss.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	eu_b["mother_seal_element"] = ""
 	eu_b["mother_seal_timer"] = 0.0
 	boss.mother_seal_element = ""
@@ -167,13 +168,15 @@ func case_t3_w1_01_pause_synergy_bond_ult_wardbreak() -> void:
 
 	# 3) Unpause -> Shen plants Wood, Gu detonates Wood->Fire -> Team Qi reaches 100.0
 	ctrl.toggle_tactical_pause()
-	_step_combat_at_least(ctrl, 0.249, 0.05, 12)
+	_step_combat_at_least(ctrl, 0.45, 0.05, 16)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_approx(ctrl.team_attunement, 100.0, 0.1, "Queued Wood->Fire synergy boosted Team Qi to 100.0")
 
 	# 4) Set Boss Wood Ward to 90.0 and fire G Bond Ultimate (青莲引剑, 125 base ward shred) -> Ward Break + Hitstop + Hit-Flash!
 	eu_b["ward_current"] = 90.0
 	boss.ward_current = 90.0
 	ctrl.trigger_hotkey_slot("G")
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 
 	assert_approx(boss.ward_current, 0.0, 0.01, "G Bond Ultimate shattered remaining Boss Wood Ward")
 	assert_approx(boss.stagger_timer, 6.0, 0.05, "Boss entered 6.0s 气机破绽 stagger")
@@ -331,7 +334,9 @@ func case_t3_w1_04_dual_shaded_actor_unshaded_vfx_lighting() -> void:
 	var boss: BattleActor = ctrl.spawn_enemy_unit("boss_mist_wolf_king", Vector2(1120.0, 640.0), "enc_t3_light")
 	ctrl.engage_enemy_group("enc_t3_light", "gu_changqing", false)
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", boss.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_flame_sword", boss.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl._refresh_vfx_overlays(0.016)
 
 	assert_true(gu._sprite.material is ShaderMaterial, "Gu mounts shaded actor_hit_flash.gdshader")
@@ -386,6 +391,7 @@ func case_t3_w1_05_mist_wolf_king_full_two_phase_loop() -> void:
 	eu_b["ward_current"] = 60.0
 	boss.ward_current = 60.0
 	ctrl._try_execute_party_skill("pei_zhao", "sk_pei_jinghong_thrust", boss.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_approx(boss.ward_current, 0.0, 0.01, "Metal thrust shattered Boss Wood Ward")
 	assert_approx(boss.stagger_timer, 6.0, 0.05, "Boss entered 6.0s 气机破绽 stagger")
 

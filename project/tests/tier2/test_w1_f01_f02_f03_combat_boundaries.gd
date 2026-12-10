@@ -367,12 +367,15 @@ func case_t2_f02_01_non_matching_seal_overwrite() -> void:
 	)
 
 	# 1) Plant 'wood' Mother Seal -> step 1.5s (4.5s left) -> hit with non-child 'metal' (sk_gu_qingming_qi)
+	ctrl.auto_attack_enabled = false
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", golem.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	eu_g["mother_seal_timer"] = 4.50
 	golem.mother_seal_timer = 4.50
 	ctrl.team_attunement = 20.0
 
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_qingming_qi", golem.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_eq(syn_banners, 0, "Metal on Wood seal triggers 0 synergy banners")
 	assert_approx(ctrl.team_attunement, 24.0, 0.01, "Only +4.0 base skill Qi gained (0 +15 synergy Qi)")
 	assert_eq(golem.mother_seal_element, "metal", "Wood Mother Seal overwritten to single 'metal' seal")
@@ -387,6 +390,7 @@ func case_t2_f02_01_non_matching_seal_overwrite() -> void:
 	gu.mp = gu.max_mp
 
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_frost_stream", golem.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_eq(syn_banners, 0, "Water on Wood seal triggers 0 synergy (Water generates Wood, not Wood->Water)")
 	assert_approx(ctrl.team_attunement, 28.0, 0.01, "Only +4.0 base skill Qi gained")
 	assert_eq(golem.mother_seal_element, "water", "Wood Mother Seal overwritten to 'water'")
@@ -401,8 +405,10 @@ func case_t2_f02_02_same_element_seal_refresh() -> void:
 	var golem: BattleActor = ctrl.spawn_enemy_unit("wood_golem", gu.position + Vector2(160.0, 0.0), "enc_ref")
 	var eu_g: Dictionary = ctrl.unit_states[golem.actor_id] as Dictionary
 	ctrl.engage_enemy_group("enc_ref", "gu_changqing", false)
+	ctrl.auto_attack_enabled = false
 
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", golem.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	eu_g["mother_seal_timer"] = 1.80
 	golem.mother_seal_timer = 1.80
 	ctrl.team_attunement = 10.0
@@ -411,6 +417,7 @@ func case_t2_f02_02_same_element_seal_refresh() -> void:
 	u_shen["gcd_timer"] = 0.0
 	(ctrl.party_actors["shen_qinghe"] as BattleActor).mp = 80
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_wither_thorn", golem.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 
 	assert_approx(ctrl.team_attunement, 14.0, 0.01, "Same-element wood hit does NOT self-detonate (+4 skill Qi only)")
 	assert_eq(golem.mother_seal_element, "wood", "Mother Seal remains 'wood'")
@@ -425,6 +432,7 @@ func case_t2_f02_03_non_seal_hits_preserve_mother_seal() -> void:
 	var golem: BattleActor = ctrl.spawn_enemy_unit("wood_golem", gu.position + Vector2(120.0, 0.0), "enc_pres")
 	var eu_g: Dictionary = ctrl.unit_states[golem.actor_id] as Dictionary
 	ctrl.engage_enemy_group("enc_pres", "gu_changqing", false)
+	ctrl.auto_attack_enabled = false
 
 	eu_g["mother_seal_element"] = "wood"
 	eu_g["mother_seal_timer"] = 4.00
@@ -432,11 +440,16 @@ func case_t2_f02_03_non_seal_hits_preserve_mother_seal() -> void:
 	golem.mother_seal_timer = 4.00
 
 	# 1) Neutral ('none') auto-attack
+	var clk_pre_aa: float = ctrl.combat_clock_sec
 	ctrl._perform_party_auto_attack("gu_changqing", gu, u_gu, golem)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
+	var dt_aa: float = ctrl.combat_clock_sec - clk_pre_aa
 	assert_eq(golem.mother_seal_element, "wood", "Auto-attack ('none') preserves 'wood' Mother Seal")
-	assert_approx(golem.mother_seal_timer, 4.00, 0.001, "Auto-attack preserves 4.00s Mother Seal timer")
+	assert_approx(golem.mother_seal_timer, 4.00 - dt_aa, 0.03, "Auto-attack preserves Mother Seal timer without refresh or clear")
 
 	# 2) Off-GCD Q interrupt (sk_gu_throat_seal, element='metal', applies_mother_seal=false)
+	eu_g["mother_seal_timer"] = 4.00
+	golem.mother_seal_timer = 4.00
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_throat_seal", golem.actor_id, true)
 	assert_eq(golem.mother_seal_element, "wood", "applies_mother_seal=false Q interrupt preserves 'wood' Mother Seal")
 	assert_approx(golem.mother_seal_timer, 4.00, 0.001, "Q interrupt preserves 4.00s Mother Seal timer")
@@ -453,6 +466,7 @@ func case_t2_f02_04_expired_mother_seal_no_synergy() -> void:
 	ctrl.auto_attack_enabled = false
 
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", golem.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_eq(golem.mother_seal_element, "wood", "Planted 6.0s wood Mother Seal")
 
 	# Step >= 6.05s of simulated combat_clock_sec (accounting for M1 hitstop frames) without any child skill hitting
@@ -470,6 +484,7 @@ func case_t2_f02_04_expired_mother_seal_no_synergy() -> void:
 	(ctrl.unit_states["gu_changqing"] as Dictionary)["gcd_timer"] = 0.0
 	gu.mp = gu.max_mp
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_flame_sword", golem.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 
 	assert_approx(ctrl.team_attunement, 34.0, 0.01, "Fire skill after expiry does NOT trigger wood_fire (+4 Qi only)")
 	assert_eq(golem.mother_seal_element, "fire", "Fire skill plants fresh 'fire' Mother Seal")
@@ -495,6 +510,7 @@ func case_t2_f02_05_resisted_qi_cap_and_stagger_guard() -> void:
 	eu_b["mother_seal_element"] = "wood"
 	eu_b["mother_seal_timer"] = 5.0
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_flame_sword", boss.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_approx(RtwpSimStep.MAX_ATTUNEMENT, 100.0, 0.0001, "GDD 100.0 MAX_ATTUNEMENT constant")
 	assert_approx(ctrl.team_attunement, 100.0, 0.001, "Team Qi clamps strictly at 100.0")
 
@@ -580,7 +596,9 @@ func case_t2_f03_02_paused_gpu_particles_freeze() -> void:
 	# Disable hitstop via comfort setting so Space pause is isolated cleanly
 	SaveManager.reduced_motion = true
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", boss.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_flame_sword", boss.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl.step_world_and_combat(0.03, QinglanWorld.ZONE_BOUNDS)
 
 	var active_particles: Array[GPUParticles2D] = collect_active_gpu_particles(world._sky_vfx)

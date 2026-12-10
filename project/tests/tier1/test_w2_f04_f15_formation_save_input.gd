@@ -214,7 +214,9 @@ func case_t1_f04_03_counter_matrix_and_live_hit() -> void:
 	var hp_b0: int = boss_actor.hp
 	boss_u["ward_current"] = 450.0
 	boss_actor.ward_current = 450.0
+	ctrl.auto_attack_enabled = false
 	ctrl.trigger_hotkey_slot("1")
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	var dmg_dizai: int = hp_b0 - boss_actor.hp
 
 	CampaignState.active_formation_id = "tianfu"
@@ -228,6 +230,7 @@ func case_t1_f04_03_counter_matrix_and_live_hit() -> void:
 	boss_u["mother_seal_timer"] = 0.0
 	var hp_b1: int = boss_actor.hp
 	ctrl.trigger_hotkey_slot("1")
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	var dmg_tianfu: int = hp_b1 - boss_actor.hp
 
 	var ratio: float = float(dmg_dizai) / float(maxi(1, dmg_tianfu))

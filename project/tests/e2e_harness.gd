@@ -765,6 +765,24 @@ func step_frames(count: int = 1) -> void:
 		await tree.process_frame
 
 
+func step_until_pending_hits_resolved(
+	ctrl: Object,
+	bounds: Rect2 = Rect2(0.0, 0.0, 2400.0, 1400.0),
+	max_steps: int = 40
+) -> int:
+	if ctrl == null:
+		return 0
+	var steps: int = 0
+	var dt: float = 1.0 / 60.0
+	for _i: int in range(max_steps):
+		var ph_v: Variant = obj_get(ctrl, "_pending_hits", [])
+		if not (ph_v is Array) or (ph_v as Array).is_empty():
+			break
+		obj_call(ctrl, "step_world_and_combat", [dt, bounds])
+		steps += 1
+	return steps
+
+
 func capture_1080p_frame(warmup_frames: int = 18, save_tag: String = "") -> Image:
 	if tree == null or tree.root == null:
 		fail_msg("capture_1080p_frame called without active SceneTree")

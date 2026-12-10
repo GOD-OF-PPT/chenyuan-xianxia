@@ -346,6 +346,7 @@ func case_t3_w3_03_respec_gear_buckets_poxue_combat() -> void:
 	gu_u["gcd_timer"] = 1.10
 
 	world._combat_ctrl.trigger_hotkey_slot("STUNT")
+	step_until_pending_hits_resolved(world._combat_ctrl, QinglanWorld.ZONE_BOUNDS)
 	var cds: Dictionary = as_dict(gu_u.get("cooldowns", {}))
 	assert_true(cds.has("stunt_poxue_assault"), "stunt_poxue_assault placed on cooldown after firing")
 	assert_lt(world._combat_ctrl.team_attunement, 30.0, "Consumed 40 attunement Qi (+ small gain)")

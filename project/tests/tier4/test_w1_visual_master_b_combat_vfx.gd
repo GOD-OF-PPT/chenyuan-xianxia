@@ -396,9 +396,11 @@ func case_t4_w1_03_master_b_combat_vfx_and_hitfeel_gate() -> void:
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_qingming_qi", boss.actor_id, true)
 	ctrl._try_execute_party_skill("pei_zhao", "sk_pei_sun_flare", boss.actor_id, false)
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", boss.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	u_gu["gcd_timer"] = 0.0
 	gu.mp = gu.max_mp
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_flame_sword", boss.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl._refresh_vfx_overlays(0.016)
 
 	var img: Image = await capture_1080p_frame(18, "t4_w1_03_master_b_combat_vfx")

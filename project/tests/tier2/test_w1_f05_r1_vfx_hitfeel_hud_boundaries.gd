@@ -270,7 +270,9 @@ func case_t2_f05_03_unshaded_vfx_ignores_dark_mood() -> void:
 
 	# Capture 1: _mood_modulate = Color(1, 1, 1, 1)
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", boss.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_flame_sword", boss.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl._refresh_vfx_overlays(0.016)
 
 	assert_true(_is_canvas_item_unshaded(world._sky_vfx), "sky_vfx uses LIGHT_MODE_UNSHADED / unshaded shader")
@@ -288,7 +290,9 @@ func case_t2_f05_03_unshaded_vfx_ignores_dark_mood() -> void:
 	((ctrl.unit_states["gu_changqing"] as Dictionary)["cooldowns"] as Dictionary).clear()
 	(ctrl.party_actors["gu_changqing"] as BattleActor).mp = 90
 	ctrl._try_execute_party_skill("shen_qinghe", "sk_shen_vine_bind", boss.actor_id, false)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl._try_execute_party_skill("gu_changqing", "sk_gu_flame_sword", boss.actor_id, true)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	ctrl._refresh_vfx_overlays(0.016)
 
 	var img_dark: Image = await capture_1080p_frame(18)
