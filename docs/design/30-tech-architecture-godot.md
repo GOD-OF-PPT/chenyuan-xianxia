@@ -226,4 +226,24 @@ project/
 5. **确定性 `PendingHitTimeline` 与专项门禁**：
    - `RtwpCombatController` 内置 `PendingHitTimeline` 仅由 `combat_delta` 驱动（`Space` 凝时与 `hitstop` 期间 100% 冻结）；同步配套 [`probe_combat_feel_and_vfx.gd`](../../tools/qa_capture/probe_combat_feel_and_vfx.gd) 对地面层级不压人、3D 受击闪白、高程/挂点/偏航精度、`hit_u` 顿帧时机、连闪无尖刺、霓虹 `< 0.2%` 与 `AB-14` 明度比实施自动化非零退出门禁。
 
+## 9. 动作时序单一真源、全员动作审查台与去自证门禁（TA-12 · R1.1 · 2026-12-09）
 
+承接 CB-12 / AB-17，针对 R1 审查（[`combat_overhaul_r1_review.md`](../reviews/combat_overhaul_r1_review.md)）指出的工程问题，作如下强制规范：
+
+1. **时序单一真源**：
+   - 离线烘焙器 `tools/build_ch01_combat_anims.gd` 的每个剪辑配置必须声明 `contact_u`（多段为 `contact_events`）与逐段 `ease` 类型，并在烘焙完成后回写 `project/data/anim_clip_timing.json` 中该角色分区的 `clip / clip_len / play_rate / contact_u(contact_events) / cancel_sec / visual_duration`；`hit_delay_sec` 与 `hit_u` 字段删除，由 `AnimClipTiming` 运行时派生。
+   - `TripoCharacterRig3D._sample_clean_animation()`、`RtwpCombatController`（含敌方读条释放时长）与审查台 `GuCharacterShowcase` 只从 `AnimClipTiming` 读取 `play_rate / visual_duration / cancel_sec`，禁止硬编码倍速（现 `1.15 / 1.05`）或固定时长（现 `0.72 / 0.48`）。
+   - `AnimClipTiming.get_role_action_timing()` 对缺失的 `(角色, anim_state)` 不得静默回落到 `humanoid_default`：开发构建 `push_error`，CI 由数据 lint 拦截。
+2. **数据 lint（CI 必跑，非零退出）**：
+   - `skills.json` 与敌方攻击表中每个 `(角色, anim_state)` 均在 `anim_clip_timing.json` 对应分区登记，且对应剪辑存在于该角色动作库；
+   - 派生 `hit_delay_sec` 落入 CB-12 ② 的窗口；
+   - 剪辑足锁轨与脚部关键帧一致（脚部关键帧位移 `> 5mm` 的区间锁定值必须为 `0`）；
+   - 动作库中不存在未被任何状态引用的死剪辑（现 `shen/herb_idle_combat`）。
+3. **门禁阈值统一来源**：G-C1..G-C11 全部阈值集中登记于单一 JSON（建议 `tools/qa_capture/combat_gate_thresholds.json`），计划书、探针与评审页三处只读取该文件，消除现有 G-C2（`0.45` vs `0.65`）、G-C3（`0.05 / 0.15 / 0.08 m`）等漂移。
+4. **去自证门禁**：
+   - G-C3 狼口挂点须与**独立来源**（头骨 `Head_2` 骨骼世界坐标沿颌向偏移）比较，并校验屏幕投影中狼口位于胸口挂点上方，不得与生成挂点所用的同一 `weapon_tip_marker` 自比；刀光高程须与实际剑尖 `sword_tip_world` 比较，而非实现所用的 `bridge_h + 1.02` 公式。
+   - G-C4+：遍历全部技能与敌方攻击，校验 `|实际结算时刻 − 派生接触时刻|` 轻招 `≤ 17ms`、重招/大招 `≤ 33ms`；校验 `Q / Shift / E` 仍 `< 50ms`。
+   - G-C5+：覆盖（0 回落）+ 差异（跨角色同类剪辑剑尖/手腕轨迹平均差 `≥ 0.12m`，按 `hs` 身高归一）。
+   - G-C10 足锁一致：锁定为 `1` 期间脚的世界位移 `≤ 5mm`。
+   - G-C11 Boss 前摇可辨：不同危险招式前摇稳态骨骼姿态距离 `≥ 阈值`（以阈值文件登记）。
+5. **全员动作审查台**：扩展 `GuCharacterShowcase` 为全员（顾/沈/裴/劫修/毒巫/木傀/狼王/灵宠）逐剪辑审查台：隐藏 HUD 与 2D 特效、`1920×1080`、游戏视角 + 侧视双机位、`0.25×` 慢放、叠加 `contact_u` 竖线与足锁状态条；评审页每个剪辑单独一段，与实机对局视频（镜头跟随战斗中心）并列呈现。审查台为非正式模式，沿用 `persistentPaths: []` 物理隔离，不读写正式存档。
