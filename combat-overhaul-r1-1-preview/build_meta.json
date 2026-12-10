@@ -1,9 +1,9 @@
 {
   "stage": "r1_1",
-  "build_tag": "41da855",
-  "commit_sha": "41da85581fae1c9c9770a6aa7922933ceb0b4143",
+  "build_tag": "43aa439",
+  "commit_sha": "43aa439b1cf1072705df7519f3a76404fbe699b9",
   "save_isolation": "persistentPaths=[]",
   "bundle_measurement": "index.pck + index.wasm",
-  "bundle_mib": 102.01,
+  "bundle_mib": 101.99,
   "limit_mib": 103.0
 }
