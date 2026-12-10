@@ -1,8 +1,8 @@
 {
   "display_driver": "X11",
   "failures": [
-    "G-C1 failed: has_3d_ground_decals=false, 2D ground_vfx overpainted actor torso by 32.14/255",
-    "G-C6 failed: pool=false (5x=76.1ms), dup_2d_slashes=0, dup_2d_projs=0, neon=0.0000%"
+    "G-C1 failed: has_3d_ground_decals=false, 2D ground_vfx overpainted actor torso by 32.50/255",
+    "G-C6 failed: pool=false (5x=32.4ms), dup_2d_slashes=0, dup_2d_projs=0, neon=0.0000%"
   ],
   "gates": {
     "G_C10_foot_lock_60hz": {
@@ -11,7 +11,7 @@
           "frames": 75,
           "locked_frames": 133,
           "max_locked_drift_mm": 1.99,
-          "max_unlocked_step_mm": 3.11,
+          "max_unlocked_step_mm": 3.1,
           "pass": true,
           "unlock_frames": 15
         },
@@ -19,23 +19,23 @@
           "frames": 54,
           "locked_frames": 19,
           "max_locked_drift_mm": 1.17,
-          "max_unlocked_step_mm": 34.17,
+          "max_unlocked_step_mm": 34.18,
           "pass": true,
           "unlock_frames": 87
         },
         "gu_changqing:skill_thrust": {
           "frames": 39,
           "locked_frames": 15,
-          "max_locked_drift_mm": 0.21,
-          "max_unlocked_step_mm": 85.99,
+          "max_locked_drift_mm": 0.19,
+          "max_unlocked_step_mm": 85.98,
           "pass": true,
           "unlock_frames": 61
         },
         "pei_zhao:pei_thrust": {
           "frames": 39,
           "locked_frames": 15,
-          "max_locked_drift_mm": 0.05,
-          "max_unlocked_step_mm": 158.25,
+          "max_locked_drift_mm": 0.04,
+          "max_unlocked_step_mm": 158.3,
           "pass": true,
           "unlock_frames": 61
         },
@@ -43,7 +43,7 @@
           "frames": 52,
           "locked_frames": 17,
           "max_locked_drift_mm": 0.01,
-          "max_unlocked_step_mm": 302.7,
+          "max_unlocked_step_mm": 302.79,
           "pass": true,
           "unlock_frames": 85
         },
@@ -66,12 +66,12 @@
       "pounce_min_lift_ratio": 0.35,
       "pounce_used_run_loop_base": false,
       "windup_min_deg": 18,
-      "windup_pose_dist_deg": 92.08
+      "windup_pose_dist_deg": 95.65
     },
     "G_C1_ground_under_actors": {
       "has_3d_ground_decals_root": false,
       "pass": false,
-      "torso_2d_overlay_diff_255": 32.14
+      "torso_2d_overlay_diff_255": 32.5
     },
     "G_C2_3d_hit_flash": {
       "boss_3d_hit_flash_decayed": 0,
@@ -95,10 +95,10 @@
       ],
       "bridge_height_m": 2.283,
       "decircularized_independent_bone": true,
-      "live_sword_tip_y_m": 3.141,
+      "live_sword_tip_y_m": 3.15,
       "pass": true,
       "slash_elev_err_m": 0,
-      "slash_y_m": 3.141,
+      "slash_y_m": 3.15,
       "slash_yaw_err_deg": 0
     },
     "G_C4_hit_u_and_interrupt": {
@@ -161,22 +161,22 @@
     "G_C5_plus_fallbacks_and_traj": {
       "cross_role_trajectories": {
         "gu_sweep_vs_pei_whirl": {
-          "effective_diff_m": 0.287,
-          "hand_mean_diff_m": 0.149,
+          "effective_diff_m": 0.258,
+          "hand_mean_diff_m": 0.135,
           "pass": true,
-          "tip_mean_diff_m": 0.287
+          "tip_mean_diff_m": 0.258
         },
         "gu_thrust_vs_pei_thrust": {
-          "effective_diff_m": 0.301,
-          "hand_mean_diff_m": 0.163,
+          "effective_diff_m": 0.296,
+          "hand_mean_diff_m": 0.152,
           "pass": true,
-          "tip_mean_diff_m": 0.301
+          "tip_mean_diff_m": 0.296
         },
         "gu_ult_vs_pei_ult": {
-          "effective_diff_m": 0.616,
-          "hand_mean_diff_m": 0.232,
+          "effective_diff_m": 0.326,
+          "hand_mean_diff_m": 0.132,
           "pass": true,
-          "tip_mean_diff_m": 0.616
+          "tip_mean_diff_m": 0.326
         }
       },
       "fallback_count": 0,
@@ -184,7 +184,7 @@
       "pass": true
     },
     "G_C5_role_anims_and_quad_hit": {
-      "boss_quad_hit_steady_deg": 13.64,
+      "boss_quad_hit_steady_deg": 21.25,
       "pass": true,
       "role_clips": {
         "enemy_miasma_shaman:shaman_bolt_release": "enemy/shaman_bolt_release",
@@ -208,7 +208,7 @@
       "active_2d_duplicate_projectiles": 0,
       "active_2d_duplicate_slashes": 0,
       "combat_peak_neon_pct": 0,
-      "dash_5x_spawn_ms": 76.14,
+      "dash_5x_spawn_ms": 32.4,
       "has_afterimage_pool": false,
       "pass": false
     }

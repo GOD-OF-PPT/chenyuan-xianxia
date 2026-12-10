@@ -90,6 +90,43 @@ static func compute_hand_rest_frame(skel: Skeleton3D, skel_to_char: Transform3D,
 	}
 
 
+static func compute_limb_rest_hinge_axes(skel: Skeleton3D, skel_to_char: Transform3D) -> Dictionary:
+	var out: Dictionary = {}
+	if skel == null:
+		return out
+	for side: String in ["Left", "Right"]:
+		var b_arm: int = _find_bone_idx(skel, side + "Arm")
+		var b_fa: int = _find_bone_idx(skel, side + "ForeArm")
+		if b_arm >= 0 and b_fa >= 0:
+			var g_arm: Transform3D = skel_to_char * skel.get_bone_global_rest(b_arm)
+			var g_fa: Transform3D = skel_to_char * skel.get_bone_global_rest(b_fa)
+			var b_arm_c: Basis = g_arm.basis.orthonormalized()
+			var u_hum: Vector3 = (g_fa.origin - g_arm.origin).normalized()
+			var hf: Dictionary = compute_hand_rest_frame(skel, skel_to_char, side)
+			var n_palm: Vector3 = hf.get("n_palm", Vector3(0.0, 0.0, 1.0)) as Vector3
+			var h_arm_c: Vector3 = u_hum.cross(n_palm)
+			if h_arm_c.length_squared() < 1e-6:
+				h_arm_c = u_hum.cross(Vector3(0.0, 0.0, 1.0))
+			h_arm_c = (h_arm_c - u_hum * h_arm_c.dot(u_hum)).normalized()
+			out[side + "Arm"] = (b_arm_c.inverse() * h_arm_c).normalized()
+			out[b_arm] = out[side + "Arm"]
+
+		var b_up: int = _find_bone_idx(skel, side + "UpLeg")
+		var b_lg: int = _find_bone_idx(skel, side + "Leg")
+		if b_up >= 0 and b_lg >= 0:
+			var g_up: Transform3D = skel_to_char * skel.get_bone_global_rest(b_up)
+			var g_lg: Transform3D = skel_to_char * skel.get_bone_global_rest(b_lg)
+			var b_up_c: Basis = g_up.basis.orthonormalized()
+			var u_fem: Vector3 = (g_lg.origin - g_up.origin).normalized()
+			var h_leg_c: Vector3 = Vector3(0.0, 0.0, 1.0).cross(u_fem)
+			if h_leg_c.length_squared() < 1e-6:
+				h_leg_c = Vector3.RIGHT
+			h_leg_c = (h_leg_c - u_fem * h_leg_c.dot(u_fem)).normalized()
+			out[side + "UpLeg"] = (b_up_c.inverse() * h_leg_c).normalized()
+			out[b_up] = out[side + "UpLeg"]
+	return out
+
+
 static func compute_anatomical_weapon_socket(skel: Skeleton3D, skel_to_char: Transform3D, wpn_key: String) -> Transform3D:
 	# Preserve Gu Changqing's M2-verified 3D triangle-contact hilt calibration bit-for-bit!
 	if wpn_key == "wpn_gu_qingfeng_sword" or skel == null:
@@ -106,8 +143,8 @@ static func compute_anatomical_weapon_socket(skel: Skeleton3D, skel_to_char: Tra
 	var p_hand: Vector3 = f["p_hand"] as Vector3
 	var b_hand_char: Basis = f["hand_b_char"] as Basis
 
-	# Match Gu M2 weapon convention: -Z = blade/staff tip along oblique palm grip (30 deg swords for straight-wrist thrusts, 14 deg staff), +Y = edge/distal, +X = palm normal
-	var oblique_rad: float = deg_to_rad(14.0 if wpn_key == "wpn_shaman_staff" else 30.0)
+	# Match Gu M2 weapon convention: -Z = blade/staff tip along diagonal wuxia jian palm grip (40 deg swords for horizontal thrusts, 14 deg staff), +Y = edge/distal, +X = palm normal
+	var oblique_rad: float = deg_to_rad(14.0 if wpn_key == "wpn_shaman_staff" else 40.0)
 	var e_blade: Vector3 = (v_knuckle * cos(oblique_rad) + v_distal * sin(oblique_rad)).normalized()
 	var z_sw: Vector3 = -e_blade
 	var x_sw: Vector3 = n_palm
@@ -127,6 +164,7 @@ static func compute_anatomical_weapon_socket(skel: Skeleton3D, skel_to_char: Tra
 	var sw_char_xf: Transform3D = Transform3D(Basis(x_sw, y_sw, z_sw).orthonormalized(), c_grip)
 	var rh_char_xf: Transform3D = Transform3D(b_hand_char, p_hand)
 	return rh_char_xf.affine_inverse() * sw_char_xf
+
 
 
 static func _clamp_dir_angle(ref_dir: Vector3, tgt_dir: Vector3, max_rad: float) -> Vector3:

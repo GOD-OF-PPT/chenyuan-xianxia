@@ -146,6 +146,15 @@
       "visual_duration": 0.32,
       "window_class": "recoil"
     },
+    "idle_combat": {
+      "cancel_sec": 0,
+      "clip": "enemy/shaman_idle_combat",
+      "clip_len": 1.8,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.8,
+      "window_class": "loop"
+    },
     "run_mps": 3.15,
     "shaman_bolt_release": {
       "cancel_sec": 0.38,
@@ -220,6 +229,15 @@
       "play_rate": 1,
       "visual_duration": 0.32,
       "window_class": "recoil"
+    },
+    "idle_combat": {
+      "cancel_sec": 0,
+      "clip": "enemy/rogue_idle_combat",
+      "clip_len": 1.6,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.6,
+      "window_class": "loop"
     },
     "rogue_ambush_strike": {
       "cancel_sec": 0.44,
@@ -334,6 +352,15 @@
       "play_rate": 0.86,
       "visual_duration": 0.279,
       "window_class": "recoil"
+    },
+    "idle_combat": {
+      "cancel_sec": 0,
+      "clip": "enemy/golem_idle_combat",
+      "clip_len": 2,
+      "is_loop": true,
+      "play_rate": 0.85,
+      "visual_duration": 2.353,
+      "window_class": "loop"
     },
     "run_mps": 2.65,
     "stagger": {

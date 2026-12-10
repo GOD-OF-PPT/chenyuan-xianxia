@@ -46,6 +46,15 @@ const M2_PRESERVED_CLIPS: Array[String] = [
 	"wuxia/sword_hit_recoil", "wuxia/sword_down",
 ]
 
+const THRUST_CONTACT_U_BY_CLIP: Dictionary = {
+	"wuxia/sword_thrust": 0.28,
+	"wuxia/sword_qi_release": 0.24,
+	"wuxia/sword_seal_snap": 0.06,
+	"pei/pei_thrust": 0.26,
+	"pei/pei_flurry": 0.70,
+	"pei/pei_challenge_point": 0.26,
+}
+
 
 func _initialize() -> void:
 	var report: Dictionary = {
@@ -138,6 +147,7 @@ func _get_or_load_rig(cache: Dictionary, glb_path: String) -> Dictionary:
 		acc = (inst as Node3D).transform * acc
 
 	var bmap: Dictionary = {}
+	var rest_char_b: Dictionary = {}
 	for bi: int in range(sk.get_bone_count()):
 		var nm: String = sk.get_bone_name(bi)
 		bmap[nm] = bi
@@ -151,9 +161,24 @@ func _get_or_load_rig(cache: Dictionary, glb_path: String) -> Dictionary:
 			bmap["mixamorig_" + suf2] = bi
 		elif nm.contains(":"):
 			bmap[nm.split(":")[-1]] = bi
+		rest_char_b[bi] = (acc * sk.get_bone_global_rest(bi)).basis.orthonormalized()
 
 	var hf_r: Dictionary = GuRigCalibMod.compute_hand_rest_frame(sk, acc, "Right")
 	var hf_l: Dictionary = GuRigCalibMod.compute_hand_rest_frame(sk, acc, "Left")
+	var limb_hinges: Dictionary = GuRigCalibMod.compute_limb_rest_hinge_axes(sk, acc)
+
+	var wpn_key: String = ""
+	if glb_path.contains("gu_changqing"):
+		wpn_key = "wpn_gu_qingfeng_sword"
+	elif glb_path.contains("pei_zhao"):
+		wpn_key = "wpn_pei_frost_blade"
+	elif glb_path.contains("rogue"):
+		wpn_key = "wpn_rogue_saber"
+	elif glb_path.contains("shaman"):
+		wpn_key = "wpn_shaman_staff"
+	var wpn_sock_b: Basis = Basis.IDENTITY
+	if wpn_key != "":
+		wpn_sock_b = GuRigCalibMod.compute_anatomical_weapon_socket(sk, acc, wpn_key).basis.orthonormalized()
 
 	# Measure rest-pose foot pitches in character space (negative = ankle above toe ball)
 	var rest_foot_pitch_deg: Dictionary = {"Left": -30.0, "Right": -30.0}
@@ -177,6 +202,9 @@ func _get_or_load_rig(cache: Dictionary, glb_path: String) -> Dictionary:
 		"sk": sk,
 		"skel_to_char": acc,
 		"bmap": bmap,
+		"rest_char_b": rest_char_b,
+		"limb_hinges": limb_hinges,
+		"wpn_sock_b": wpn_sock_b,
 		"hand_frame_r": hf_r,
 		"hand_frame_l": hf_l,
 		"rest_foot_pitch_deg": rest_foot_pitch_deg,
@@ -221,6 +249,25 @@ func _dist_point_to_seg(pt: Vector3, a: Vector3, b: Vector3) -> float:
 	return pt.distance_to(a + ab * u)
 
 
+func _measure_axial_twist_deg(sk: Skeleton3D, bi: int, child_bi: int, q_rest: Quaternion) -> float:
+	if bi < 0 or child_bi < 0:
+		return 0.0
+	var shaft_raw: Vector3 = sk.get_bone_rest(child_bi).origin
+	if shaft_raw.length_squared() < 1e-8:
+		return 0.0
+	var shaft: Vector3 = shaft_raw.normalized()
+	var q_pose: Quaternion = sk.get_bone_pose_rotation(bi).normalized()
+	var q_rel: Quaternion = (q_rest.inverse() * q_pose).normalized()
+	if q_rel.w < 0.0:
+		q_rel = -q_rel
+	var prj: Vector3 = shaft * Vector3(q_rel.x, q_rel.y, q_rel.z).dot(shaft)
+	var q_tw: Quaternion = Quaternion(prj.x, prj.y, prj.z, q_rel.w)
+	if q_tw.length_squared() < 1e-8:
+		return 0.0
+	q_tw = q_tw.normalized()
+	return rad_to_deg(2.0 * acos(clampf(absf(q_tw.w), 0.0, 1.0)))
+
+
 func _is_armed_right_clip(clip_name: String) -> bool:
 	if clip_name.begins_with("shen/") or clip_name.begins_with("enemy/golem_"):
 		return false
@@ -231,11 +278,15 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 	var sk: Skeleton3D = rig_d["sk"] as Skeleton3D
 	var s2c: Transform3D = rig_d["skel_to_char"] as Transform3D
 	var bmap: Dictionary = rig_d["bmap"] as Dictionary
+	var rest_char_b: Dictionary = rig_d["rest_char_b"] as Dictionary
+	var limb_hinges: Dictionary = rig_d["limb_hinges"] as Dictionary
+	var wpn_sock_b: Basis = rig_d["wpn_sock_b"] as Basis
 	var hf_r: Dictionary = rig_d["hand_frame_r"] as Dictionary
 	var hf_l: Dictionary = rig_d["hand_frame_l"] as Dictionary
 	var rest_fp: Dictionary = rig_d["rest_foot_pitch_deg"] as Dictionary
 	var rest_tp: Dictionary = rig_d["rest_toe_pitch_deg"] as Dictionary
 
+	var b_hips: int = int(bmap.get("Hips", -1))
 	var b_lf: int = int(bmap.get("LeftFoot", -1))
 	var b_rf: int = int(bmap.get("RightFoot", -1))
 	var b_lt: int = int(bmap.get("LeftToeBase", b_lf))
@@ -243,9 +294,22 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 	var b_lte: int = int(bmap.get("LeftToe_End", -1))
 	var b_rte: int = int(bmap.get("RightToe_End", -1))
 
-	var b_spine: int = int(bmap.get("Spine", int(bmap.get("Hips", -1))))
+	var b_spine: int = int(bmap.get("Spine", b_hips))
 	var b_spine2: int = int(bmap.get("Spine2", int(bmap.get("Spine1", b_spine))))
 	var b_neck: int = int(bmap.get("Neck", b_spine2))
+	var b_head: int = int(bmap.get("Head", b_neck))
+
+	var leg_bones: Dictionary = {}
+	for side_l: String in ["Left", "Right"]:
+		var b_ul: int = int(bmap.get(side_l + "UpLeg", -1))
+		var b_lg: int = int(bmap.get(side_l + "Leg", -1))
+		var b_ft: int = int(bmap.get(side_l + "Foot", -1))
+		leg_bones[side_l] = {
+			"upleg": b_ul,
+			"leg": b_lg,
+			"foot": b_ft,
+			"q_upleg_rest": sk.get_bone_rest(b_ul).basis.orthonormalized().get_rotation_quaternion() if b_ul >= 0 else Quaternion.IDENTITY,
+		}
 
 	var arm_bones: Dictionary = {}
 	for side: String in ["Left", "Right"]:
@@ -257,15 +321,17 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 				int(bmap.get(side + "Hand" + fn + "3", -1)),
 				int(bmap.get(side + "Hand" + fn + "4", -1)),
 			]
+		var b_a_i: int = int(bmap.get(side + "Arm", -1))
 		var b_h: int = int(bmap.get(side + "Hand", -1))
 		var q_h_rest: Quaternion = Quaternion.IDENTITY
 		if b_h >= 0:
 			q_h_rest = sk.get_bone_rest(b_h).basis.orthonormalized().get_rotation_quaternion()
 		arm_bones[side] = {
-			"arm": int(bmap.get(side + "Arm", -1)),
+			"arm": b_a_i,
 			"forearm": int(bmap.get(side + "ForeArm", -1)),
 			"hand": b_h,
 			"mid1": int(bmap.get(side + "HandMiddle1", -1)),
+			"q_arm_rest": sk.get_bone_rest(b_a_i).basis.orthonormalized().get_rotation_quaternion() if b_a_i >= 0 else Quaternion.IDENTITY,
 			"q_hand_rest": q_h_rest,
 			"hf": hf_r if side == "Right" else hf_l,
 			"fingers": f_map,
@@ -306,6 +372,10 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 
 	var is_m2_preserved: bool = clip_name in M2_PRESERVED_CLIPS
 	var armed_r: bool = _is_armed_right_clip(clip_name)
+	var has_thrust_check: bool = THRUST_CONTACT_U_BY_CLIP.has(clip_name)
+	var thrust_contact_t: float = float(THRUST_CONTACT_U_BY_CLIP.get(clip_name, -1.0)) * anim.length
+	var best_thrust_dt: float = 999.0
+	var contact_blade_elevation_deg: float = 0.0
 
 	# Biomechanical / anatomical worst-case accumulators
 	var max_wrist_bend_deg: float = 0.0
@@ -318,6 +388,16 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 	var worst_wrist_twist_side: String = ""
 	var min_elbow_flex_deg: float = 180.0
 	var max_elbow_flex_deg: float = 0.0
+	var max_elbow_hinge_err_deg: float = 0.0
+	var worst_elbow_hinge: String = ""
+	var max_knee_hinge_err_deg: float = 0.0
+	var worst_knee_hinge: String = ""
+	var max_knee_flex_deg: float = 0.0
+	var max_upper_arm_twist_deg: float = 0.0
+	var max_thigh_twist_deg: float = 0.0
+	var max_hip_foot_yaw_delta_deg: float = 0.0
+	var max_neck_chest_yaw_deg: float = 0.0
+	var max_neck_chest_pitch_deg: float = 0.0
 	var min_elbow_torso_m: float = 9.0
 	var min_wrist_torso_m: float = 9.0
 	var max_locked_sole_skyward_deg: float = 0.0
@@ -337,8 +417,10 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			sk.set_bone_pose_rotation(int(rt["bi"]), anim.rotation_track_interpolate(int(rt["ti"]), t))
 
 		var memo: Dictionary = {}
-		var p_lf: Vector3 = _fk_char_xf(sk, s2c, b_lf, memo).origin
-		var p_rf: Vector3 = _fk_char_xf(sk, s2c, b_rf, memo).origin
+		var xf_lf: Transform3D = _fk_char_xf(sk, s2c, b_lf, memo)
+		var xf_rf: Transform3D = _fk_char_xf(sk, s2c, b_rf, memo)
+		var p_lf: Vector3 = xf_lf.origin
+		var p_rf: Vector3 = xf_rf.origin
 		var p_lt: Vector3 = _fk_char_xf(sk, s2c, b_lt, memo).origin
 		var p_rt: Vector3 = _fk_char_xf(sk, s2c, b_rt, memo).origin
 
@@ -365,10 +447,16 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			prev_l_locked = l_lock
 			prev_r_locked = r_lock
 
-		# 1. Locked-foot sole pitch (skyward toes check) & ToeBase flatness
+		# 1. Locked-foot sole pitch, ToeBase flatness, and hip-vs-locked-foot yaw delta
+		var hips_yaw_rad: float = 0.0
+		if b_hips >= 0 and rest_char_b.has(b_hips):
+			var d_hips: Basis = _fk_char_xf(sk, s2c, b_hips, memo).basis.orthonormalized() * (rest_char_b[b_hips] as Basis).inverse()
+			var f_hips: Vector3 = d_hips * Vector3(0.0, 0.0, 1.0)
+			hips_yaw_rad = atan2(f_hips.x, f_hips.z)
+
 		for f_spec: Array in [
-			["Left", l_lock, p_lf, p_lt, b_lte],
-			["Right", r_lock, p_rf, p_rt, b_rte],
+			["Left", l_lock, p_lf, p_lt, b_lte, b_lf, xf_lf],
+			["Right", r_lock, p_rf, p_rt, b_rte, b_rf, xf_rf],
 		]:
 			var f_side: String = str(f_spec[0])
 			var is_locked: bool = bool(f_spec[1])
@@ -377,6 +465,8 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			var pf: Vector3 = f_spec[2] as Vector3
 			var pt: Vector3 = f_spec[3] as Vector3
 			var b_te: int = int(f_spec[4])
+			var b_ft_i: int = int(f_spec[5])
+			var xf_ft_i: Transform3D = f_spec[6] as Transform3D
 			var fv: Vector3 = (pt - pf).normalized()
 			var cur_fp_deg: float = rad_to_deg(asin(clampf(fv.y, -1.0, 1.0)))
 			var skyward_deg: float = cur_fp_deg - float(rest_fp[f_side])
@@ -386,15 +476,58 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 				var tv: Vector3 = (pte - pt).normalized()
 				var toe_p_deg: float = absf(rad_to_deg(asin(clampf(tv.y, -1.0, 1.0))) - float(rest_tp[f_side]))
 				max_locked_toe_pitch_deg = maxf(max_locked_toe_pitch_deg, toe_p_deg)
+			if b_hips >= 0 and b_ft_i >= 0 and rest_char_b.has(b_ft_i):
+				var d_ft: Basis = xf_ft_i.basis.orthonormalized() * (rest_char_b[b_ft_i] as Basis).inverse()
+				var f_ft: Vector3 = d_ft * Vector3(0.0, 0.0, 1.0)
+				var ft_yaw_rad: float = atan2(f_ft.x, f_ft.z)
+				var hf_yaw_deg: float = absf(rad_to_deg(wrapf(hips_yaw_rad - ft_yaw_rad, -PI, PI)))
+				max_hip_foot_yaw_delta_deg = maxf(max_hip_foot_yaw_delta_deg, hf_yaw_deg)
 
-		# 2. Torso segment for elbow/wrist clearance
+		# 1b. Lower-limb 1-DOF knee hinge alignment, knee flexion, & femur axial twist
+		for side_l2: String in ["Left", "Right"]:
+			var lb: Dictionary = leg_bones[side_l2] as Dictionary
+			var b_ul2: int = int(lb["upleg"])
+			var b_lg2: int = int(lb["leg"])
+			var b_ft2: int = int(lb["foot"])
+			if b_ul2 < 0 or b_lg2 < 0 or b_ft2 < 0:
+				continue
+			var xf_ul: Transform3D = _fk_char_xf(sk, s2c, b_ul2, memo)
+			var p_ul: Vector3 = xf_ul.origin
+			var p_lg: Vector3 = _fk_char_xf(sk, s2c, b_lg2, memo).origin
+			var p_ft2: Vector3 = _fk_char_xf(sk, s2c, b_ft2, memo).origin
+			var v_ul: Vector3 = (p_lg - p_ul).normalized()
+			var v_lg: Vector3 = (p_ft2 - p_lg).normalized()
+			var knee_deg: float = rad_to_deg(acos(clampf(v_ul.dot(v_lg), -1.0, 1.0)))
+			max_knee_flex_deg = maxf(max_knee_flex_deg, knee_deg)
+			var th_tw: float = _measure_axial_twist_deg(sk, b_ul2, b_lg2, lb["q_upleg_rest"] as Quaternion)
+			max_thigh_twist_deg = maxf(max_thigh_twist_deg, th_tw)
+			if knee_deg >= 15.0 and limb_hinges.has(b_ul2):
+				var kn_geom: Vector3 = v_ul.cross(v_lg)
+				if kn_geom.length_squared() > 1e-6:
+					kn_geom = kn_geom.normalized()
+					var kn_h: Vector3 = (xf_ul.basis.orthonormalized() * (limb_hinges[b_ul2] as Vector3)).normalized()
+					kn_h = (kn_h - v_ul * kn_h.dot(v_ul)).normalized()
+					var kn_err: float = rad_to_deg(acos(clampf(kn_h.dot(kn_geom), -1.0, 1.0)))
+					if kn_err > max_knee_hinge_err_deg:
+						max_knee_hinge_err_deg = kn_err
+						worst_knee_hinge = "%s(flex=%.0f,err=%.1f)@%.2fs" % [side_l2, knee_deg, kn_err, t]
+
+		# 2. Torso segment for elbow/wrist clearance + cervical Head-vs-Spine2 yaw & pitch bounds
 		var p_sp: Vector3 = _fk_char_xf(sk, s2c, b_spine, memo).origin
-		var p_sp2: Vector3 = _fk_char_xf(sk, s2c, b_spine2, memo).origin
+		var xf_sp2: Transform3D = _fk_char_xf(sk, s2c, b_spine2, memo)
+		var p_sp2: Vector3 = xf_sp2.origin
 		var p_nk: Vector3 = _fk_char_xf(sk, s2c, b_neck, memo).origin
 		var torso_y_lo: float = minf(p_sp.y, p_sp2.y) - 0.04
 		var torso_y_hi: float = maxf(p_sp2.y, p_nk.y) + 0.02
+		if b_spine2 >= 0 and b_head >= 0 and rest_char_b.has(b_spine2) and rest_char_b.has(b_head):
+			var d_sp2: Basis = xf_sp2.basis.orthonormalized() * (rest_char_b[b_spine2] as Basis).inverse()
+			var d_hd: Basis = _fk_char_xf(sk, s2c, b_head, memo).basis.orthonormalized() * (rest_char_b[b_head] as Basis).inverse()
+			var d_cerv: Basis = d_sp2.inverse() * d_hd
+			var f_cerv: Vector3 = (d_cerv * Vector3(0.0, 0.0, 1.0)).normalized()
+			max_neck_chest_yaw_deg = maxf(max_neck_chest_yaw_deg, absf(rad_to_deg(atan2(f_cerv.x, f_cerv.z))))
+			max_neck_chest_pitch_deg = maxf(max_neck_chest_pitch_deg, absf(rad_to_deg(asin(clampf(-f_cerv.y, -1.0, 1.0)))))
 
-		# 3. Upper-limb biomechanics: elbow flexion, torso clearance, wrist bend/flex/dev/twist, 5-digit finger bend & curl
+		# 3. Upper-limb biomechanics: elbow flexion, 1-DOF elbow hinge alignment, humerus twist, torso clearance, wrist & fingers
 		for side: String in ["Left", "Right"]:
 			var ab: Dictionary = arm_bones[side] as Dictionary
 			var b_a: int = int(ab["arm"])
@@ -405,18 +538,38 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			if b_a < 0 or b_fa < 0 or b_h < 0 or b_m1 < 0 or hf.is_empty():
 				continue
 
-			var p_a: Vector3 = _fk_char_xf(sk, s2c, b_a, memo).origin
+			var xf_a: Transform3D = _fk_char_xf(sk, s2c, b_a, memo)
+			var p_a: Vector3 = xf_a.origin
 			var p_fa: Vector3 = _fk_char_xf(sk, s2c, b_fa, memo).origin
 			var xf_h: Transform3D = _fk_char_xf(sk, s2c, b_h, memo)
 			var p_h: Vector3 = xf_h.origin
 			var p_m1: Vector3 = _fk_char_xf(sk, s2c, b_m1, memo).origin
 
-			# Elbow flexion (0 = dead straight, 90 = right angle, 145 = tight fold)
+			# Elbow flexion (0 = dead straight, 90 = right angle, 145 = tight fold) & 1-DOF elbow hinge alignment
 			var u_ua: Vector3 = (p_fa - p_a).normalized()
 			var u_fa: Vector3 = (p_h - p_fa).normalized()
 			var elbow_deg: float = rad_to_deg(acos(clampf(u_ua.dot(u_fa), -1.0, 1.0)))
 			min_elbow_flex_deg = minf(min_elbow_flex_deg, elbow_deg)
 			max_elbow_flex_deg = maxf(max_elbow_flex_deg, elbow_deg)
+			var ua_tw: float = _measure_axial_twist_deg(sk, b_a, b_fa, ab["q_arm_rest"] as Quaternion)
+			max_upper_arm_twist_deg = maxf(max_upper_arm_twist_deg, ua_tw)
+			if elbow_deg >= 15.0 and limb_hinges.has(b_a):
+				var el_geom: Vector3 = u_ua.cross(u_fa)
+				if el_geom.length_squared() > 1e-6:
+					el_geom = el_geom.normalized()
+					var el_h: Vector3 = (xf_a.basis.orthonormalized() * (limb_hinges[b_a] as Vector3)).normalized()
+					el_h = (el_h - u_ua * el_h.dot(u_ua)).normalized()
+					var el_err: float = rad_to_deg(acos(clampf(el_h.dot(el_geom), -1.0, 1.0)))
+					if el_err > max_elbow_hinge_err_deg:
+						max_elbow_hinge_err_deg = el_err
+						worst_elbow_hinge = "%s(flex=%.0f,err=%.1f)@%.2fs" % [side, elbow_deg, el_err, t]
+
+			if has_thrust_check and side == "Right":
+				var dt_c: float = absf(t - thrust_contact_t)
+				if dt_c < best_thrust_dt:
+					best_thrust_dt = dt_c
+					var blade_dir_c: Vector3 = (xf_h.basis.orthonormalized() * wpn_sock_b * Vector3(0.0, 0.0, -1.0)).normalized()
+					contact_blade_elevation_deg = rad_to_deg(asin(clampf(blade_dir_c.y, -1.0, 1.0)))
 
 			# Torso clearance when elbow/wrist is within ribcage vertical span
 			if p_fa.y >= torso_y_lo and p_fa.y <= torso_y_hi:
@@ -553,6 +706,17 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			"worst_wrist_twist": worst_wrist_twist_side,
 			"min_elbow_flex_deg": snappedf(min_elbow_flex_deg, 0.1),
 			"max_elbow_flex_deg": snappedf(max_elbow_flex_deg, 0.1),
+			"max_elbow_hinge_err_deg": snappedf(max_elbow_hinge_err_deg, 0.1),
+			"worst_elbow_hinge": worst_elbow_hinge,
+			"max_knee_hinge_err_deg": snappedf(max_knee_hinge_err_deg, 0.1),
+			"worst_knee_hinge": worst_knee_hinge,
+			"max_knee_flex_deg": snappedf(max_knee_flex_deg, 0.1),
+			"max_upper_arm_twist_deg": snappedf(max_upper_arm_twist_deg, 0.1),
+			"max_thigh_twist_deg": snappedf(max_thigh_twist_deg, 0.1),
+			"max_hip_foot_yaw_delta_deg": snappedf(max_hip_foot_yaw_delta_deg, 0.1),
+			"max_neck_chest_yaw_deg": snappedf(max_neck_chest_yaw_deg, 0.1),
+			"max_neck_chest_pitch_deg": snappedf(max_neck_chest_pitch_deg, 0.1),
+			"contact_blade_elevation_deg": snappedf(contact_blade_elevation_deg, 0.1) if has_thrust_check else null,
 			"min_elbow_torso_m": snappedf(min_elbow_torso_m, 0.001),
 			"min_wrist_torso_m": snappedf(min_wrist_torso_m, 0.001),
 			"max_locked_sole_skyward_deg": snappedf(max_locked_sole_skyward_deg, 0.1),

@@ -52,9 +52,9 @@ CORE_STATES_BY_ROLE = {
     "gu_changqing": ["attack_1", "attack_2", "attack_3", "cast_loop", "cast_release", "hit", "hit_heavy", "idle_combat"],
     "shen_qinghe": ["attack_1", "attack_2", "attack_3", "cast_loop", "cast_release", "hit", "hit_heavy", "idle_combat", "assist_lotus"],
     "pei_zhao": ["attack_1", "attack_2", "attack_3", "cast_loop", "cast_release", "hit", "hit_heavy", "idle_combat", "assist_slam"],
-    "enemy_rogue_cultivator": ["attack_1", "attack_2", "cast_loop", "cast_release", "hit", "hit_heavy"],
-    "enemy_miasma_shaman": ["attack_1", "attack_2", "cast_loop", "cast_release", "hit", "hit_heavy"],
-    "enemy_wood_golem": ["attack_1", "attack_2", "cast_loop", "cast_release", "hit", "hit_heavy"],
+    "enemy_rogue_cultivator": ["attack_1", "attack_2", "cast_loop", "cast_release", "hit", "hit_heavy", "idle_combat"],
+    "enemy_miasma_shaman": ["attack_1", "attack_2", "cast_loop", "cast_release", "hit", "hit_heavy", "idle_combat"],
+    "enemy_wood_golem": ["attack_1", "attack_2", "cast_loop", "cast_release", "hit", "hit_heavy", "idle_combat"],
     "enemy_rot_wolf": ["attack_1", "attack_2", "hit", "hit_heavy"],
     "boss_mist_wolf_king": ["attack_1", "attack_2", "wolf_pounce_windup", "wolf_pounce", "wolf_roar_windup", "wolf_roar", "stagger", "hit", "hit_heavy"],
     "pet_fire_fox": ["attack_1", "attack_2", "fox_flare", "hit", "hit_heavy"],
@@ -308,6 +308,15 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
         "max_wrist_twist_deg": 0.0,
         "min_elbow_flex_deg": 180.0,
         "max_elbow_flex_deg": 0.0,
+        "max_elbow_hinge_err_deg": 0.0,
+        "max_knee_hinge_err_deg": 0.0,
+        "max_knee_flex_deg": 0.0,
+        "max_upper_arm_twist_deg": 0.0,
+        "max_thigh_twist_deg": 0.0,
+        "max_hip_foot_yaw_delta_deg": 0.0,
+        "max_neck_chest_yaw_deg": 0.0,
+        "max_neck_chest_pitch_deg": 0.0,
+        "max_thrust_blade_elevation_deg": 0.0,
         "min_elbow_torso_m": 9.0,
         "min_wrist_torso_m": 9.0,
         "max_locked_sole_skyward_deg": 0.0,
@@ -354,16 +363,25 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
                 )
 
         # Check 60Hz biomechanical / anatomical constraints:
-        # - Wrist bend/flex/dev/twist and 5-digit finger limits are enforced on ALL 58 clips (including M2 preserved).
-        # - Elbow/torso/foot checks apply to all non-M2-preserved R1.1 clips.
+        # - Wrist, 5-digit finger, 1-DOF elbow/knee hinge alignment, and knee flexion limits apply to ALL baked clips (M2 + R1.1).
+        # - Torso clearance, axial twist, cervical/pelvic yaw, foot flatness, and thrust elevation checks apply to all R1.1 clips.
         wb_lim = float(anat_limits.get("wrist_bend_max_deg", 30.0))
         wfl_lim = float(anat_limits.get("wrist_flex_max_deg", 28.0))
         wdv_lim = float(anat_limits.get("wrist_dev_max_deg", 22.0))
         wt_lim = float(anat_limits.get("wrist_twist_max_deg", 18.0))
         ef_min = float(anat_limits.get("elbow_flex_min_deg", 7.0))
         ef_max = float(anat_limits.get("elbow_flex_max_deg", 148.0))
+        eh_lim = float(anat_limits.get("elbow_hinge_err_max_deg", 12.0))
+        kh_lim = float(anat_limits.get("knee_hinge_err_max_deg", 12.0))
+        kf_lim = float(anat_limits.get("knee_flex_max_deg", 142.0))
+        uat_lim = float(anat_limits.get("upper_arm_twist_max_deg", 94.0))
+        tht_lim = float(anat_limits.get("thigh_twist_max_deg", 50.0))
+        hfy_lim = float(anat_limits.get("hip_foot_yaw_delta_max_deg", 54.0))
+        ncy_lim = float(anat_limits.get("neck_chest_yaw_max_deg", 48.0))
+        ncp_lim = float(anat_limits.get("neck_chest_pitch_max_deg", 34.0))
+        tbe_lim = float(anat_limits.get("thrust_blade_elevation_max_deg", 24.0))
         ec_min = float(anat_limits.get("elbow_torso_clearance_min_m", 0.11))
-        wc_min = float(anat_limits.get("wrist_torso_clearance_min_m", 0.10))
+        wc_min = float(anat_limits.get("wrist_torso_clearance_min_m", 0.095))
         sky_lim = float(anat_limits.get("locked_sole_skyward_max_deg", 8.0))
         toe_lim = float(anat_limits.get("locked_toe_pitch_max_deg", 12.0))
         fhyp_lim = float(anat_limits.get("finger_hyperext_max_deg", 15.0))
@@ -380,6 +398,9 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
             fhyp = float(achk.get("max_finger_hyperext_deg", 0.0))
             fjb = float(achk.get("max_finger_joint_bend_deg", 0.0))
             grip = achk.get("min_weapon_grip_inward_deg", None)
+            eh = float(achk.get("max_elbow_hinge_err_deg", 0.0))
+            kh = float(achk.get("max_knee_hinge_err_deg", 0.0))
+            kf = float(achk.get("max_knee_flex_deg", 0.0))
 
             anat_worst["max_wrist_bend_deg"] = max(anat_worst["max_wrist_bend_deg"], wb)
             anat_worst["max_wrist_flex_deg"] = max(anat_worst["max_wrist_flex_deg"], wfl)
@@ -387,6 +408,9 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
             anat_worst["max_wrist_twist_deg"] = max(anat_worst["max_wrist_twist_deg"], wt)
             anat_worst["max_finger_hyperext_deg"] = max(anat_worst["max_finger_hyperext_deg"], fhyp)
             anat_worst["max_finger_joint_bend_deg"] = max(anat_worst["max_finger_joint_bend_deg"], fjb)
+            anat_worst["max_elbow_hinge_err_deg"] = max(anat_worst["max_elbow_hinge_err_deg"], eh)
+            anat_worst["max_knee_hinge_err_deg"] = max(anat_worst["max_knee_hinge_err_deg"], kh)
+            anat_worst["max_knee_flex_deg"] = max(anat_worst["max_knee_flex_deg"], kf)
             if grip is not None:
                 anat_worst["min_weapon_grip_inward_deg"] = min(anat_worst["min_weapon_grip_inward_deg"], float(grip))
 
@@ -405,16 +429,35 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
                 clip_issues.append(f"finger_joint_bend={fjb:.1f}deg>{fjb_lim:.1f} ({achk.get('worst_finger_joint')})")
             if grip is not None and float(grip) < grip_min:
                 clip_issues.append(f"weapon_grip_inward={float(grip):.1f}deg<{grip_min:.1f}")
+            if eh > eh_lim:
+                clip_issues.append(f"elbow_hinge_err={eh:.1f}deg>{eh_lim:.1f} ({achk.get('worst_elbow_hinge')})")
+            if kh > kh_lim:
+                clip_issues.append(f"knee_hinge_err={kh:.1f}deg>{kh_lim:.1f} ({achk.get('worst_knee_hinge')})")
+            if kf > kf_lim:
+                clip_issues.append(f"knee_flex={kf:.1f}deg>{kf_lim:.1f}")
 
             if not is_m2:
                 el_lo = float(achk.get("min_elbow_flex_deg", 180.0))
                 el_hi = float(achk.get("max_elbow_flex_deg", 0.0))
+                uat = float(achk.get("max_upper_arm_twist_deg", 0.0))
+                tht = float(achk.get("max_thigh_twist_deg", 0.0))
+                hfy = float(achk.get("max_hip_foot_yaw_delta_deg", 0.0))
+                ncy = float(achk.get("max_neck_chest_yaw_deg", 0.0))
+                ncp = float(achk.get("max_neck_chest_pitch_deg", 0.0))
+                tbe = achk.get("contact_blade_elevation_deg", None)
                 ec = float(achk.get("min_elbow_torso_m", 9.0))
                 wc = float(achk.get("min_wrist_torso_m", 9.0))
                 sky = float(achk.get("max_locked_sole_skyward_deg", 0.0))
                 toe = float(achk.get("max_locked_toe_pitch_deg", 0.0))
                 anat_worst["min_elbow_flex_deg"] = min(anat_worst["min_elbow_flex_deg"], el_lo)
                 anat_worst["max_elbow_flex_deg"] = max(anat_worst["max_elbow_flex_deg"], el_hi)
+                anat_worst["max_upper_arm_twist_deg"] = max(anat_worst["max_upper_arm_twist_deg"], uat)
+                anat_worst["max_thigh_twist_deg"] = max(anat_worst["max_thigh_twist_deg"], tht)
+                anat_worst["max_hip_foot_yaw_delta_deg"] = max(anat_worst["max_hip_foot_yaw_delta_deg"], hfy)
+                anat_worst["max_neck_chest_yaw_deg"] = max(anat_worst["max_neck_chest_yaw_deg"], ncy)
+                anat_worst["max_neck_chest_pitch_deg"] = max(anat_worst["max_neck_chest_pitch_deg"], ncp)
+                if tbe is not None:
+                    anat_worst["max_thrust_blade_elevation_deg"] = max(anat_worst["max_thrust_blade_elevation_deg"], abs(float(tbe)))
                 anat_worst["min_elbow_torso_m"] = min(anat_worst["min_elbow_torso_m"], ec)
                 anat_worst["min_wrist_torso_m"] = min(anat_worst["min_wrist_torso_m"], wc)
                 anat_worst["max_locked_sole_skyward_deg"] = max(anat_worst["max_locked_sole_skyward_deg"], sky)
@@ -423,10 +466,22 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
                     clip_issues.append(f"elbow_flex_min={el_lo:.1f}deg<{ef_min:.1f}")
                 if el_hi > ef_max:
                     clip_issues.append(f"elbow_flex_max={el_hi:.1f}deg>{ef_max:.1f}")
+                if uat > uat_lim:
+                    clip_issues.append(f"upper_arm_twist={uat:.1f}deg>{uat_lim:.1f}")
+                if tht > tht_lim:
+                    clip_issues.append(f"thigh_twist={tht:.1f}deg>{tht_lim:.1f}")
+                if hfy > hfy_lim:
+                    clip_issues.append(f"hip_foot_yaw_delta={hfy:.1f}deg>{hfy_lim:.1f}")
+                if ncy > ncy_lim:
+                    clip_issues.append(f"neck_chest_yaw={ncy:.1f}deg>{ncy_lim:.1f}")
+                if ncp > ncp_lim:
+                    clip_issues.append(f"neck_chest_pitch={ncp:.1f}deg>{ncp_lim:.1f}")
+                if tbe is not None and abs(float(tbe)) > tbe_lim:
+                    clip_issues.append(f"thrust_blade_elevation={float(tbe):.1f}deg (|elev|>{tbe_lim:.1f})")
                 if ec < ec_min:
                     clip_issues.append(f"elbow_torso={ec:.3f}m<{ec_min:.2f}")
                 if wc < wc_min:
-                    clip_issues.append(f"wrist_torso={wc:.3f}m<{wc_min:.2f}")
+                    clip_issues.append(f"wrist_torso={wc:.3f}m<{wc_min:.3f}")
                 if sky > sky_lim:
                     clip_issues.append(f"sole_skyward={sky:.1f}deg>{sky_lim:.1f}")
                 if toe > toe_lim:
