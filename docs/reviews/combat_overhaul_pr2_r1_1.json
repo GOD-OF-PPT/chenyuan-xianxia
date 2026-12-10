@@ -1,8 +1,8 @@
 {
   "display_driver": "X11",
   "failures": [
-    "G-C1 failed: has_3d_ground_decals=false, 2D ground_vfx overpainted actor torso by 32.06/255",
-    "G-C6 failed: pool=false (5x=34.1ms), dup_2d_slashes=0, dup_2d_projs=0, neon=0.0000%"
+    "G-C1 failed: has_3d_ground_decals=false, 2D ground_vfx overpainted actor torso by 32.14/255",
+    "G-C6 failed: pool=false (5x=76.1ms), dup_2d_slashes=0, dup_2d_projs=0, neon=0.0000%"
   ],
   "gates": {
     "G_C10_foot_lock_60hz": {
@@ -71,7 +71,7 @@
     "G_C1_ground_under_actors": {
       "has_3d_ground_decals_root": false,
       "pass": false,
-      "torso_2d_overlay_diff_255": 32.06
+      "torso_2d_overlay_diff_255": 32.14
     },
     "G_C2_3d_hit_flash": {
       "boss_3d_hit_flash_decayed": 0,
@@ -95,10 +95,10 @@
       ],
       "bridge_height_m": 2.283,
       "decircularized_independent_bone": true,
-      "live_sword_tip_y_m": 3.057,
+      "live_sword_tip_y_m": 3.141,
       "pass": true,
       "slash_elev_err_m": 0,
-      "slash_y_m": 3.057,
+      "slash_y_m": 3.141,
       "slash_yaw_err_deg": 0
     },
     "G_C4_hit_u_and_interrupt": {
@@ -161,22 +161,22 @@
     "G_C5_plus_fallbacks_and_traj": {
       "cross_role_trajectories": {
         "gu_sweep_vs_pei_whirl": {
-          "effective_diff_m": 0.418,
-          "hand_mean_diff_m": 0.206,
+          "effective_diff_m": 0.287,
+          "hand_mean_diff_m": 0.149,
           "pass": true,
-          "tip_mean_diff_m": 0.418
+          "tip_mean_diff_m": 0.287
         },
         "gu_thrust_vs_pei_thrust": {
-          "effective_diff_m": 0.309,
-          "hand_mean_diff_m": 0.164,
+          "effective_diff_m": 0.301,
+          "hand_mean_diff_m": 0.163,
           "pass": true,
-          "tip_mean_diff_m": 0.309
+          "tip_mean_diff_m": 0.301
         },
         "gu_ult_vs_pei_ult": {
-          "effective_diff_m": 0.62,
-          "hand_mean_diff_m": 0.243,
+          "effective_diff_m": 0.616,
+          "hand_mean_diff_m": 0.232,
           "pass": true,
-          "tip_mean_diff_m": 0.62
+          "tip_mean_diff_m": 0.616
         }
       },
       "fallback_count": 0,
@@ -208,7 +208,7 @@
       "active_2d_duplicate_projectiles": 0,
       "active_2d_duplicate_slashes": 0,
       "combat_peak_neon_pct": 0,
-      "dash_5x_spawn_ms": 34.12,
+      "dash_5x_spawn_ms": 76.14,
       "has_afterimage_pool": false,
       "pass": false
     }

@@ -115,69 +115,75 @@ func _run() -> void:
 	# PART A: 1080p 0.25x Full-Roster Per-Clip Studio Showcase Reels (TA-12 ⑤)
 	# =========================================================================
 	if not skip_studio:
+		var reel_filter_raw: String = OS.get_environment("REVIEW_STUDIO_REELS").strip_edges()
+		var reel_filter: PackedStringArray = reel_filter_raw.split(",", false) if reel_filter_raw != "" else PackedStringArray()
 		var sc_show: PackedScene = load("res://src/presentation/ui/gu_character_showcase.tscn") as PackedScene
 		var showcase: Control = sc_show.instantiate() as Control
 		root.add_child(showcase)
 		for _sw: int in range(3):
 			await process_frame
 
-		studio_counts["showcase_gu"] = await _capture_studio_reel(
-			showcase,
-			out_dir.path_join("frames_showcase_gu"),
-			[
-				{"asset": "gu_changqing", "anim": "sword_seal_snap", "cam": "studio_35", "steps": 18},
-				{"asset": "gu_changqing", "anim": "sword_qi_release", "cam": "three_quarter", "steps": 24},
-				{"asset": "gu_changqing", "anim": "sword_guard_stance", "cam": "side_90", "steps": 22},
-				{"asset": "gu_changqing", "anim": "skill_thrust", "cam": "side_90", "steps": 26},
-				{"asset": "gu_changqing_jade", "anim": "skill_ult", "cam": "three_quarter", "steps": 36},
-			],
-			keyframe_map,
-			out_dir
-		)
+		if reel_filter.is_empty() or ("showcase_gu" in reel_filter):
+			studio_counts["showcase_gu"] = await _capture_studio_reel(
+				showcase,
+				out_dir.path_join("frames_showcase_gu"),
+				[
+					{"asset": "gu_changqing", "anim": "sword_seal_snap", "cam": "studio_35", "steps": 18},
+					{"asset": "gu_changqing", "anim": "sword_qi_release", "cam": "three_quarter", "steps": 24},
+					{"asset": "gu_changqing", "anim": "sword_guard_stance", "cam": "side_90", "steps": 22},
+					{"asset": "gu_changqing", "anim": "skill_thrust", "cam": "side_90", "steps": 26},
+					{"asset": "gu_changqing_jade", "anim": "skill_ult", "cam": "three_quarter", "steps": 36},
+				],
+				keyframe_map,
+				out_dir
+			)
 
-		studio_counts["showcase_shen"] = await _capture_studio_reel(
-			showcase,
-			out_dir.path_join("frames_showcase_shen"),
-			[
-				{"asset": "shen_qinghe", "anim": "idle_combat", "cam": "three_quarter", "unsheathed": false, "steps": 16},
-				{"asset": "shen_qinghe", "anim": "needle_seal_snap", "cam": "studio_35", "unsheathed": false, "steps": 18},
-				{"asset": "shen_qinghe", "anim": "needle_heal_point", "cam": "three_quarter", "unsheathed": false, "steps": 24},
-				{"asset": "shen_qinghe", "anim": "herb_field_kneel", "cam": "side_90", "unsheathed": false, "steps": 30, "kf_u": 0.44, "kf_name": "kf_s2_shen_kneel_profile.png"},
-				{"asset": "shen_qinghe", "anim": "lotus_cast_release", "cam": "studio_35", "unsheathed": false, "steps": 26},
-			],
-			keyframe_map,
-			out_dir
-		)
+		if reel_filter.is_empty() or ("showcase_shen" in reel_filter):
+			studio_counts["showcase_shen"] = await _capture_studio_reel(
+				showcase,
+				out_dir.path_join("frames_showcase_shen"),
+				[
+					{"asset": "shen_qinghe", "anim": "idle_combat", "cam": "three_quarter", "unsheathed": false, "steps": 16},
+					{"asset": "shen_qinghe", "anim": "needle_seal_snap", "cam": "studio_35", "unsheathed": false, "steps": 18},
+					{"asset": "shen_qinghe", "anim": "needle_heal_point", "cam": "three_quarter", "unsheathed": false, "steps": 24},
+					{"asset": "shen_qinghe", "anim": "herb_field_kneel", "cam": "side_90", "unsheathed": false, "steps": 30, "kf_u": 0.44, "kf_name": "kf_s2_shen_kneel_profile.png"},
+					{"asset": "shen_qinghe", "anim": "lotus_cast_release", "cam": "studio_35", "unsheathed": false, "steps": 26},
+				],
+				keyframe_map,
+				out_dir
+			)
 
-		studio_counts["showcase_pei"] = await _capture_studio_reel(
-			showcase,
-			out_dir.path_join("frames_showcase_pei"),
-			[
-				{"asset": "pei_zhao", "anim": "idle_combat", "cam": "three_quarter", "steps": 16},
-				{"asset": "pei_zhao", "anim": "pei_thrust", "cam": "side_90", "steps": 26, "kf_u": 0.36, "kf_name": "kf_s1_pei_thrust_profile.png"},
-				{"asset": "pei_zhao", "anim": "pei_whirl", "cam": "studio_35", "steps": 30},
-				{"asset": "pei_zhao", "anim": "pei_flurry", "cam": "three_quarter", "steps": 34},
-				{"asset": "pei_zhao", "anim": "pei_challenge_point", "cam": "three_quarter", "steps": 22},
-				{"asset": "pei_zhao", "anim": "pei_starfall_ult", "cam": "studio_35", "steps": 34},
-			],
-			keyframe_map,
-			out_dir
-		)
+		if reel_filter.is_empty() or ("showcase_pei" in reel_filter):
+			studio_counts["showcase_pei"] = await _capture_studio_reel(
+				showcase,
+				out_dir.path_join("frames_showcase_pei"),
+				[
+					{"asset": "pei_zhao", "anim": "idle_combat", "cam": "three_quarter", "steps": 16},
+					{"asset": "pei_zhao", "anim": "pei_thrust", "cam": "side_90", "steps": 26, "kf_u": 0.36, "kf_name": "kf_s1_pei_thrust_profile.png"},
+					{"asset": "pei_zhao", "anim": "pei_whirl", "cam": "studio_35", "steps": 30},
+					{"asset": "pei_zhao", "anim": "pei_flurry", "cam": "three_quarter", "steps": 34},
+					{"asset": "pei_zhao", "anim": "pei_challenge_point", "cam": "three_quarter", "steps": 22},
+					{"asset": "pei_zhao", "anim": "pei_starfall_ult", "cam": "studio_35", "steps": 34},
+				],
+				keyframe_map,
+				out_dir
+			)
 
-		studio_counts["showcase_boss_enemies"] = await _capture_studio_reel(
-			showcase,
-			out_dir.path_join("frames_showcase_boss_enemies"),
-			[
-				{"asset": "boss_mist_wolf_king", "anim": "wolf_pounce_windup", "cam": "side_90", "steps": 20},
-				{"asset": "boss_mist_wolf_king", "anim": "wolf_pounce", "cam": "side_90", "steps": 32, "kf_u": 0.36, "kf_name": "kf_s3_wolf_pounce_apex.png"},
-				{"asset": "boss_mist_wolf_king", "anim": "wolf_roar_windup", "cam": "side_90", "steps": 20, "kf_u": 0.55, "kf_name": "kf_s4_wolf_windup_roar.png"},
-				{"asset": "enemy_wood_golem", "anim": "golem_slam", "cam": "three_quarter", "steps": 32},
-				{"asset": "enemy_rogue_cultivator", "anim": "rogue_ambush_strike", "cam": "studio_35", "steps": 24},
-				{"asset": "enemy_miasma_shaman", "anim": "shaman_bolt_release", "cam": "three_quarter", "steps": 24},
-			],
-			keyframe_map,
-			out_dir
-		)
+		if reel_filter.is_empty() or ("showcase_boss_enemies" in reel_filter):
+			studio_counts["showcase_boss_enemies"] = await _capture_studio_reel(
+				showcase,
+				out_dir.path_join("frames_showcase_boss_enemies"),
+				[
+					{"asset": "boss_mist_wolf_king", "anim": "wolf_pounce_windup", "cam": "side_90", "steps": 20},
+					{"asset": "boss_mist_wolf_king", "anim": "wolf_pounce", "cam": "side_90", "steps": 32, "kf_u": 0.36, "kf_name": "kf_s3_wolf_pounce_apex.png"},
+					{"asset": "boss_mist_wolf_king", "anim": "wolf_roar_windup", "cam": "side_90", "steps": 20, "kf_u": 0.55, "kf_name": "kf_s4_wolf_windup_roar.png"},
+					{"asset": "enemy_wood_golem", "anim": "golem_slam", "cam": "three_quarter", "steps": 32},
+					{"asset": "enemy_rogue_cultivator", "anim": "rogue_ambush_strike", "cam": "studio_35", "steps": 24},
+					{"asset": "enemy_miasma_shaman", "anim": "shaman_bolt_release", "cam": "three_quarter", "steps": 24},
+				],
+				keyframe_map,
+				out_dir
+			)
 
 		showcase.queue_free()
 		for _cl: int in range(3):
@@ -228,7 +234,7 @@ func _run() -> void:
 	var dummy0: Node2D = dummies[1] if dummies.size() >= 2 else (dummies[0] if not dummies.is_empty() else null)
 
 	var dummy_frame_count: int = 0
-	if gu != null and dummy0 != null:
+	if gu != null and dummy0 != null and OS.get_environment("REVIEW_SKIP_DUMMY") != "1":
 		# Zoom 1.42x so dummy at y=166 has clean headroom & large crisp 1080p silhouette without top void
 		var dummy_zoom := Vector2(1.42, 1.42)
 		var focus_d := Vector2(dummy0.position.x - 16.0, 384.0)

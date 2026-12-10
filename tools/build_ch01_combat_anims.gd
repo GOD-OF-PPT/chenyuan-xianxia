@@ -701,7 +701,7 @@ func _orient_hand_biomechanical(
 	var tw_ang: float = 2.0 * atan2(tw_v.length(), q_tw.w)
 	if tw_v.dot(loc_dist) < 0.0:
 		tw_ang = -tw_ang
-	var clamped_tw_q: Quaternion = Quaternion(loc_dist, clampf(tw_ang, deg_to_rad(-15.0), deg_to_rad(15.0)))
+	var clamped_tw_q: Quaternion = Quaternion(loc_dist, clampf(tw_ang, deg_to_rad(-12.0), deg_to_rad(12.0)))
 
 	var sw_v: Vector3 = Vector3(q_sw.x, q_sw.y, q_sw.z)
 	var sw_ang: float = 2.0 * atan2(sw_v.length(), q_sw.w)
@@ -720,7 +720,7 @@ func _orient_hand_biomechanical(
 	var final_hand_q: Quaternion = (rest_hand_q * clamped_sw_q * clamped_tw_q).normalized()
 	ctx.skel.set_bone_pose_rotation(b_hand, final_hand_q)
 
-	# 3) Live forearm-to-Middle1 angle verification (guarantees zero broken wrists!)
+	# 3) Live forearm-to-Middle1 angle verification (guarantees zero folded wrists!)
 	if b_mid1 >= 0:
 		var vf: Vector3 = (_char_pos(ctx, b_hand) - _char_pos(ctx, b_farm)).normalized()
 		var vp: Vector3 = (_char_pos(ctx, b_mid1) - _char_pos(ctx, b_hand)).normalized()
@@ -755,11 +755,11 @@ func _solve_right_arm_and_hand(
 	if ctx.has_weapon:
 		var sw_b: Basis = _make_weapon_basis(blade_dir, edge_dir)
 		desired_hand_b = (sw_b * ctx.sword_socket_in_hand.basis.inverse()).orthonormalized()
-		_orient_hand_biomechanical(ctx, "Right", _char_pos(ctx, b_hand), desired_hand_b, 48.0, 50.0, 54.0, 38.0)
+		_orient_hand_biomechanical(ctx, "Right", _char_pos(ctx, b_hand), desired_hand_b, 22.0, 24.0, 26.0, 16.0)
 	else:
 		var farm_dir: Vector3 = (_char_pos(ctx, b_hand) - _char_pos(ctx, b_farm)).normalized()
 		desired_hand_b = _compute_unarmed_hand_basis(ctx, "Right", grip_mode, farm_dir, torso_b, palm_hint)
-		_orient_hand_biomechanical(ctx, "Right", _char_pos(ctx, b_hand), desired_hand_b, 38.0, 40.0, 44.0, 24.0)
+		_orient_hand_biomechanical(ctx, "Right", _char_pos(ctx, b_hand), desired_hand_b, 20.0, 22.0, 24.0, 15.0)
 
 	_apply_hand_pose(ctx, "Right", grip_mode)
 
@@ -784,18 +784,14 @@ func _solve_left_arm_and_hand(
 	if b_hand >= 0 and b_farm >= 0:
 		var farm_dir: Vector3 = (_char_pos(ctx, b_hand) - _char_pos(ctx, b_farm)).normalized()
 		var desired_hand_b: Basis = _compute_unarmed_hand_basis(ctx, "Left", grip_mode, farm_dir, torso_b, palm_hint)
-		_orient_hand_biomechanical(ctx, "Left", _char_pos(ctx, b_hand), desired_hand_b, 36.0, 38.0, 44.0)
+		_orient_hand_biomechanical(ctx, "Left", _char_pos(ctx, b_hand), desired_hand_b, 20.0, 22.0, 24.0, 15.0)
 	_apply_hand_pose(ctx, "Left", grip_mode)
 
 
 func _apply_hand_pose(ctx: RigCtx, side: String, mode: String) -> void:
-	if side == "Right" and mode == "gu_sword" and ctx.is_gu:
-		for k_raw: Variant in ctx.gu_grip_quats.keys():
-			var bi_f: int = _bi(ctx, str(k_raw))
-			if bi_f >= 0:
-				ctx.skel.set_bone_pose_rotation(bi_f, ctx.gu_grip_quats[k_raw] as Quaternion)
-		return
-	var eff_mode: String = "weapon_grip" if mode == "gu_sword" else mode
+	var eff_mode: String = mode
+	if side == "Right" and mode == "gu_sword" and not ctx.is_gu:
+		eff_mode = "weapon_grip"
 	var cache_k: String = side + "|" + eff_mode
 	if not ctx.hand_pose_cache.has(cache_k):
 		ctx.hand_pose_cache[cache_k] = GuRigCalibMod.compute_anatomical_hand_pose_quats(ctx.skel, ctx.skel_to_char, side, eff_mode)
@@ -1282,12 +1278,116 @@ func _bake_clip(ctx: RigCtx, clip_name: String, dur: float, is_loop: bool, cfg: 
 	return anim
 
 
+func _rehab_m2_clip_hands_and_wrists(ctx: RigCtx, anim: Animation, clip_name: String) -> void:
+	if anim == null:
+		return
+	var ti_by_bi: Dictionary = {}
+	var rot_tracks: Array[Array] = []
+	var pos_tracks: Array[Array] = []
+	for ti: int in range(anim.get_track_count()):
+		var tt: Animation.TrackType = anim.track_get_type(ti)
+		if tt != Animation.TYPE_ROTATION_3D and tt != Animation.TYPE_POSITION_3D:
+			continue
+		var tp: String = str(anim.track_get_path(ti))
+		var ci: int = tp.find(":")
+		if ci < 0:
+			continue
+		var bn: String = tp.substr(ci + 1)
+		var bi: int = _bi(ctx, bn)
+		if bi < 0:
+			continue
+		if tt == Animation.TYPE_ROTATION_3D:
+			rot_tracks.append([ti, bi])
+			ti_by_bi[bi] = ti
+		else:
+			pos_tracks.append([ti, bi])
+
+	# 1. Rehabilitate LeftHand & RightHand wrists on every keyframe (distribute axial twist to ForeArm, clamp bend <= 26 deg & twist <= 12 deg)
+	for side: String in ["Left", "Right"]:
+		var b_arm: int = _bi(ctx, side + "Arm")
+		var b_farm: int = _bi(ctx, side + "ForeArm")
+		var b_hand: int = _bi(ctx, side + "Hand")
+		if b_arm < 0 or b_farm < 0 or b_hand < 0:
+			continue
+		if not ti_by_bi.has(b_hand):
+			continue
+		var ti_h: int = int(ti_by_bi[b_hand])
+		var ti_f: int = int(ti_by_bi.get(b_farm, -1))
+		var ti_a: int = int(ti_by_bi.get(b_arm, -1))
+		var n_k: int = anim.track_get_key_count(ti_h)
+		var new_h: Array[Quaternion] = []
+		var new_f: Array[Quaternion] = []
+		var new_a: Array[Quaternion] = []
+		var key_ts: Array[float] = []
+		for ki: int in range(n_k):
+			var kt: float = anim.track_get_key_time(ti_h, ki)
+			key_ts.append(kt)
+			ctx.skel.reset_bone_poses()
+			for pt: Array in pos_tracks:
+				ctx.skel.set_bone_pose_position(int(pt[1]), anim.position_track_interpolate(int(pt[0]), kt))
+			for rt: Array in rot_tracks:
+				ctx.skel.set_bone_pose_rotation(int(rt[1]), anim.rotation_track_interpolate(int(rt[0]), kt))
+			var des_hb: Basis = _char_basis_ortho(ctx, b_hand)
+			if side == "Right":
+				_orient_hand_biomechanical(ctx, "Right", _char_pos(ctx, b_hand), des_hb, 22.0, 24.0, 26.0, 16.0)
+			else:
+				_orient_hand_biomechanical(ctx, "Left", _char_pos(ctx, b_hand), des_hb, 20.0, 22.0, 24.0, 15.0)
+			new_h.append(ctx.skel.get_bone_pose_rotation(b_hand))
+			new_f.append(ctx.skel.get_bone_pose_rotation(b_farm))
+			new_a.append(ctx.skel.get_bone_pose_rotation(b_arm))
+		for ki_s: int in range(1, n_k):
+			if new_h[ki_s].dot(new_h[ki_s - 1]) < 0.0:
+				new_h[ki_s] = -new_h[ki_s]
+			if new_f[ki_s].dot(new_f[ki_s - 1]) < 0.0:
+				new_f[ki_s] = -new_f[ki_s]
+			if new_a[ki_s].dot(new_a[ki_s - 1]) < 0.0:
+				new_a[ki_s] = -new_a[ki_s]
+		for ki2: int in range(n_k):
+			anim.track_set_key_value(ti_h, ki2, new_h[ki2])
+			var kt2: float = key_ts[ki2]
+			if ti_f >= 0:
+				var fi_m: int = anim.track_find_key(ti_f, kt2, Animation.FIND_MODE_APPROX)
+				if fi_m >= 0 and absf(anim.track_get_key_time(ti_f, fi_m) - kt2) < 0.005:
+					anim.track_set_key_value(ti_f, fi_m, new_f[ki2])
+			if ti_a >= 0:
+				var ai_m: int = anim.track_find_key(ti_a, kt2, Animation.FIND_MODE_APPROX)
+				if ai_m >= 0 and absf(anim.track_get_key_time(ti_a, ai_m) - kt2) < 0.005:
+					anim.track_set_key_value(ti_a, ai_m, new_a[ki2])
+
+	# 2. Replace broken 145 deg Right Index & spiky Left walk/slash fingers with smooth <=54 deg anatomical poses
+	var r_qmap: Dictionary = GuRigCalibMod.compute_anatomical_hand_pose_quats(ctx.skel, ctx.skel_to_char, "Right", "gu_sword")
+	var l_mode: String = "sword_jue" if (clip_name.contains("slash") or clip_name.contains("cast")) else "relaxed_back"
+	var l_qmap: Dictionary = GuRigCalibMod.compute_anatomical_hand_pose_quats(ctx.skel, ctx.skel_to_char, "Left", l_mode)
+	for qm_pair: Array in [[r_qmap], [l_qmap]]:
+		var qm: Dictionary = qm_pair[0] as Dictionary
+		for bn_raw: Variant in qm.keys():
+			var bi_f: int = _bi(ctx, str(bn_raw))
+			if bi_f < 0:
+				continue
+			var qv: Quaternion = qm[bn_raw] as Quaternion
+			if ti_by_bi.has(bi_f):
+				var ti_fg: int = int(ti_by_bi[bi_f])
+				for kfi: int in range(anim.track_get_key_count(ti_fg)):
+					anim.track_set_key_value(ti_fg, kfi, qv)
+			else:
+				var new_ti: int = anim.add_track(Animation.TYPE_ROTATION_3D)
+				anim.track_set_path(new_ti, ctx.skel_track_prefix + ctx.skel.get_bone_name(bi_f))
+				anim.rotation_track_insert_key(new_ti, 0.0, qv)
+				anim.rotation_track_insert_key(new_ti, anim.length, qv)
+
+
 func _bake_gu_v2_extensions() -> void:
-	print("--- Baking Gu Changqing R1.1 Extensions (preserving M2 8 clips bit-for-bit) ---")
+	print("--- Baking Gu Changqing R1.1 Extensions & Rehabilitating M2 Wrists/Fingers ---")
 	var lib: AnimationLibrary = load(GU_LIB_PATH) as AnimationLibrary
 	if lib == null:
 		push_error("Existing gu_wuxia_anims.res not found!")
 		return
+	var ctx_m2_check: RigCtx = _load_rig(GU_GLB, "gu_changqing", true, "wpn_gu_qingfeng_sword")
+	if ctx_m2_check != null:
+		for m2_name: String in ["sword_idle", "sword_walk", "sword_run", "sword_slash_1", "sword_slash_2", "sword_slash_3", "sword_slash", "sword_slash_combo", "sword_down"]:
+			if lib.has_animation(m2_name):
+				_rehab_m2_clip_hands_and_wrists(ctx_m2_check, lib.get_animation(m2_name), m2_name)
+		_free_rig(ctx_m2_check)
 	var ctx: RigCtx = _load_rig(GU_GLB, "gu_changqing", true, "wpn_gu_qingfeng_sword")
 	if ctx == null:
 		return

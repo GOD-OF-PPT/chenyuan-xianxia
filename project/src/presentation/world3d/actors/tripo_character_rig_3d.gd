@@ -254,6 +254,7 @@ var _crossfade_elapsed: float = 1.0
 var _crossfade_duration: float = CROSSFADE_WINDOW_SEC
 var _has_prev_hand_char_q: bool = false
 var _prev_hand_char_q: Quaternion = Quaternion.IDENTITY
+var _prev_arm_char_q: Quaternion = Quaternion.IDENTITY
 
 ## 动态蒙皮极值底包采样缓存（覆盖 LOD0/LOD1/LOD2 足底/鞋尖/足跟/胫膝/下摆，根除跨帧率与切招下穿）
 var _eyeball_tri_count: int = 0
@@ -724,7 +725,7 @@ func _cache_bone_indices() -> void:
 			_bone_idx_cache["mixamorig_" + sc] = bi
 
 	if is_gu_hero:
-		_grip_quats = GuRigCalibMod.get_right_grip_quats()
+		_grip_quats = GuRigCalibMod.compute_anatomical_hand_pose_quats(skeleton, _skel_to_char, "Right", "gu_sword")
 	elif str(_profile.get("weapon", "")) != "":
 		_grip_quats = GuRigCalibMod.compute_anatomical_hand_pose_quats(skeleton, _skel_to_char, "Right", "weapon_grip")
 	else:
@@ -1747,8 +1748,8 @@ func _apply_dynamic_ground_hull_clamp() -> void:
 				iref["sole_shift_m"] = s0
 				iref["locked_sole_y_m"] = eff_min_y_char + s0
 			shift_m = float(iref["sole_shift_m"])
-		elif eff_min_y_char + shift_m < 0.0006:
-			shift_m = 0.0006 - eff_min_y_char
+		if eff_min_y_char + shift_m < 0.0016:
+			shift_m = 0.0016 - eff_min_y_char
 		if absf(shift_m) > 1e-6:
 			var p_hp_i: int = skeleton.get_bone_parent(b_hips)
 			var hp_parent_bi: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp_i).basis) if p_hp_i >= 0 else _skel_to_char.basis
@@ -1805,6 +1806,9 @@ func _record_final_output_pose() -> void:
 	var b_hips: int = _bidx("Hips")
 	if b_hips >= 0:
 		_last_output_hips = skeleton.get_bone_pose_position(b_hips)
+	var b_ra: int = _bidx("RightArm")
+	if b_ra >= 0:
+		_prev_arm_char_q = _char_basis_ortho(b_ra).get_rotation_quaternion()
 	var b_rh: int = _bidx("RightHand")
 	if b_rh >= 0:
 		_prev_hand_char_q = _char_basis_ortho(b_rh).get_rotation_quaternion()
@@ -2039,42 +2043,55 @@ func _enforce_post_pose_right_wrist_limits_and_slew(combat_delta: float) -> void
 	var b_ra: int = _bidx("RightArm")
 	var b_rf: int = _bidx("RightForeArm")
 	var b_rh: int = _bidx("RightHand")
-	if b_rf < 0 or b_rh < 0:
+	if b_ra < 0 or b_rf < 0 or b_rh < 0:
 		return
-	_clamp_right_wrist_cone_and_twist(58.5, 30.0)
+	_clamp_right_wrist_cone_and_twist(30.0, 18.0)
 
-	if not force_instant_pose and _has_prev_hand_char_q and combat_delta > 0.00001:
-		var max_step_r: float = deg_to_rad(18.0) * clampf(combat_delta * 60.0, 0.25, 4.5)
-		var cur_char_q: Quaternion = _char_basis_ortho(b_rh).get_rotation_quaternion()
-		var step_ang: float = _prev_hand_char_q.angle_to(cur_char_q)
-		if step_ang > max_step_r:
-			var slew_t: float = clampf(max_step_r / step_ang, 0.02, 1.0)
-			# Coordinate RightArm & RightForeArm slew with RightHand so forearm never leaves wrist cone exceeding 62 deg!
-			if b_ra >= 0 and b_ra < _last_output_rots.size():
-				var prev_ra: Quaternion = _last_output_rots[b_ra]
-				var cur_ra: Quaternion = skeleton.get_bone_pose_rotation(b_ra)
-				skeleton.set_bone_pose_rotation(b_ra, prev_ra.slerp(cur_ra, slew_t).normalized())
-			if b_rf < _last_output_rots.size():
-				var prev_rf: Quaternion = _last_output_rots[b_rf]
-				var cur_rf: Quaternion = skeleton.get_bone_pose_rotation(b_rf)
-				skeleton.set_bone_pose_rotation(b_rf, prev_rf.slerp(cur_rf, slew_t).normalized())
-			var limited_char_q: Quaternion = _prev_hand_char_q.slerp(cur_char_q, slew_t).normalized()
-			var rf_char_b: Basis = _char_basis_ortho(b_rf)
-			skeleton.set_bone_pose_rotation(b_rh, (rf_char_b.inverse() * Basis(limited_char_q)).get_rotation_quaternion())
-			_clamp_right_wrist_cone_and_twist(60.5, 32.0)
-			# Final verification: if cone clamp still pulled RightHand beyond max_step_r, bring RightForeArm closer to previous pose
-			var post_char_q: Quaternion = _char_basis_ortho(b_rh).get_rotation_quaternion()
-			var post_step: float = _prev_hand_char_q.angle_to(post_char_q)
-			if post_step > deg_to_rad(19.5) * clampf(combat_delta * 60.0, 0.25, 4.5):
-				var tighten_t: float = clampf((deg_to_rad(18.5) * clampf(combat_delta * 60.0, 0.25, 4.5)) / maxf(1e-5, post_step), 0.05, 0.95)
-				if b_ra >= 0 and b_ra < _last_output_rots.size():
-					skeleton.set_bone_pose_rotation(b_ra, _last_output_rots[b_ra].slerp(skeleton.get_bone_pose_rotation(b_ra), tighten_t).normalized())
-				if b_rf < _last_output_rots.size():
-					skeleton.set_bone_pose_rotation(b_rf, _last_output_rots[b_rf].slerp(skeleton.get_bone_pose_rotation(b_rf), tighten_t).normalized())
-				var rf_char_b2: Basis = _char_basis_ortho(b_rf)
-				var lim_q2: Quaternion = _prev_hand_char_q.slerp(post_char_q, tighten_t).normalized()
-				skeleton.set_bone_pose_rotation(b_rh, (rf_char_b2.inverse() * Basis(lim_q2)).get_rotation_quaternion())
-				_clamp_right_wrist_cone_and_twist(61.0, 32.0)
+	if not force_instant_pose and _has_prev_hand_char_q and combat_delta > 0.00001 and b_rf < _last_output_rots.size() and b_rh < _last_output_rots.size():
+		var rate_mul: float = clampf(combat_delta * 60.0, 0.25, 4.5)
+		var max_step_r: float = deg_to_rad(18.0) * rate_mul
+		var tgt_hand_q: Quaternion = _char_basis_ortho(b_rh).get_rotation_quaternion()
+		var raw_step: float = _prev_hand_char_q.angle_to(tgt_hand_q)
+		if raw_step > max_step_r:
+			var tgt_arm_q: Quaternion = _char_basis_ortho(b_ra).get_rotation_quaternion()
+			if _prev_arm_char_q.dot(tgt_arm_q) < 0.0:
+				tgt_arm_q = -tgt_arm_q
+			var prev_rf_loc: Quaternion = _last_output_rots[b_rf]
+			var tgt_rf_loc: Quaternion = skeleton.get_bone_pose_rotation(b_rf)
+			if prev_rf_loc.dot(tgt_rf_loc) < 0.0:
+				tgt_rf_loc = -tgt_rf_loc
+			var prev_rh_loc: Quaternion = _last_output_rots[b_rh]
+			var tgt_rh_loc: Quaternion = skeleton.get_bone_pose_rotation(b_rh)
+			if prev_rh_loc.dot(tgt_rh_loc) < 0.0:
+				tgt_rh_loc = -tgt_rh_loc
+			var b_ra_parent: int = skeleton.get_bone_parent(b_ra)
+			var par_b_inv: Basis = _char_basis_ortho(b_ra_parent).inverse() if b_ra_parent >= 0 else Basis.IDENTITY
+
+			# Exact 5-step bisection on t in [0, 1]: t=0 reproduces _prev_hand_char_q exactly (0 deg step)
+			# while slerping local ForeArm & Hand inside their [prev, cur] convex hull (preserving <=30 deg wrist cone!).
+			var t_lo: float = 0.0
+			var t_hi: float = 1.0
+			var t_cur: float = clampf(max_step_r / maxf(1e-5, raw_step), 0.02, 0.98)
+			for _it: int in range(5):
+				var q_arm_c: Quaternion = _prev_arm_char_q.slerp(tgt_arm_q, t_cur).normalized()
+				skeleton.set_bone_pose_rotation(b_ra, (par_b_inv * Basis(q_arm_c)).get_rotation_quaternion())
+				skeleton.set_bone_pose_rotation(b_rf, prev_rf_loc.slerp(tgt_rf_loc, t_cur).normalized())
+				skeleton.set_bone_pose_rotation(b_rh, prev_rh_loc.slerp(tgt_rh_loc, t_cur).normalized())
+				var step_now: float = _prev_hand_char_q.angle_to(_char_basis_ortho(b_rh).get_rotation_quaternion())
+				if absf(step_now - max_step_r) < deg_to_rad(0.4):
+					break
+				if step_now > max_step_r:
+					t_hi = t_cur
+				else:
+					t_lo = t_cur
+				t_cur = 0.5 * (t_lo + t_hi)
+			# Final safety clamp if bisection exited slightly above max_step_r
+			if _prev_hand_char_q.angle_to(_char_basis_ortho(b_rh).get_rotation_quaternion()) > deg_to_rad(19.5) * rate_mul:
+				var q_arm_lo: Quaternion = _prev_arm_char_q.slerp(tgt_arm_q, t_lo).normalized()
+				skeleton.set_bone_pose_rotation(b_ra, (par_b_inv * Basis(q_arm_lo)).get_rotation_quaternion())
+				skeleton.set_bone_pose_rotation(b_rf, prev_rf_loc.slerp(tgt_rf_loc, t_lo).normalized())
+				skeleton.set_bone_pose_rotation(b_rh, prev_rh_loc.slerp(tgt_rh_loc, t_lo).normalized())
+			_clamp_right_wrist_cone_and_twist(30.5, 18.0)
 
 
 func _sync_bone_attachments_immediate() -> void:

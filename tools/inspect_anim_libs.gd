@@ -250,7 +250,7 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 	var arm_bones: Dictionary = {}
 	for side: String in ["Left", "Right"]:
 		var f_map: Dictionary = {}
-		for fn: String in ["Index", "Middle", "Ring", "Pinky"]:
+		for fn: String in ["Thumb", "Index", "Middle", "Ring", "Pinky"]:
 			f_map[fn] = [
 				int(bmap.get(side + "Hand" + fn + "1", -1)),
 				int(bmap.get(side + "Hand" + fn + "2", -1)),
@@ -310,6 +310,10 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 	# Biomechanical / anatomical worst-case accumulators
 	var max_wrist_bend_deg: float = 0.0
 	var worst_wrist_bend_side: String = ""
+	var max_wrist_flex_deg: float = 0.0
+	var worst_wrist_flex_side: String = ""
+	var max_wrist_dev_deg: float = 0.0
+	var worst_wrist_dev_side: String = ""
 	var max_wrist_twist_deg: float = 0.0
 	var worst_wrist_twist_side: String = ""
 	var min_elbow_flex_deg: float = 180.0
@@ -320,6 +324,8 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 	var max_locked_toe_pitch_deg: float = 0.0
 	var max_finger_hyperext_deg: float = 0.0
 	var worst_finger_hyperext: String = ""
+	var max_finger_joint_bend_deg: float = 0.0
+	var worst_finger_joint: String = ""
 	var min_weapon_grip_inward_deg: float = 180.0
 
 	for si: int in range(steps + 1):
@@ -388,7 +394,7 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 		var torso_y_lo: float = minf(p_sp.y, p_sp2.y) - 0.04
 		var torso_y_hi: float = maxf(p_sp2.y, p_nk.y) + 0.02
 
-		# 3. Upper-limb biomechanics: elbow flexion, torso clearance, wrist bend/twist, finger curl
+		# 3. Upper-limb biomechanics: elbow flexion, torso clearance, wrist bend/flex/dev/twist, 5-digit finger bend & curl
 		for side: String in ["Left", "Right"]:
 			var ab: Dictionary = arm_bones[side] as Dictionary
 			var b_a: int = int(ab["arm"])
@@ -418,35 +424,53 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			if p_h.y >= torso_y_lo and p_h.y <= torso_y_hi:
 				min_wrist_torso_m = minf(min_wrist_torso_m, _dist_point_to_seg(p_h, p_sp, p_sp2))
 
-			# Wrist bend: angle between forearm shaft and hand shaft (Hand -> Middle1)
+			# Wrist total bend: angle between forearm shaft and hand shaft (Hand -> Middle1)
 			var u_hand: Vector3 = (p_m1 - p_h).normalized()
 			var wb_deg: float = rad_to_deg(acos(clampf(u_fa.dot(u_hand), -1.0, 1.0)))
 			if wb_deg > max_wrist_bend_deg:
 				max_wrist_bend_deg = wb_deg
 				worst_wrist_bend_side = "%s@%.2fs" % [side, t]
 
-			# Wrist axial twist relative to rest pose around local hand shaft axis
+			# Wrist swing-twist decomposition relative to rest pose: axial twist, flexion/extension, radial/ulnar deviation
 			var q_h_rest: Quaternion = ab["q_hand_rest"] as Quaternion
 			var q_h_pose: Quaternion = sk.get_bone_pose_rotation(b_h).normalized()
 			var q_rel: Quaternion = (q_h_rest.inverse() * q_h_pose).normalized()
+			if q_rel.w < 0.0:
+				q_rel = -q_rel
 			var loc_dist: Vector3 = hf["loc_dist"] as Vector3
+			var loc_palm: Vector3 = hf["loc_palm"] as Vector3
+			var loc_flex: Vector3 = hf["loc_flex"] as Vector3
 			var qv: Vector3 = Vector3(q_rel.x, q_rel.y, q_rel.z)
 			var proj: Vector3 = loc_dist * qv.dot(loc_dist)
 			var q_tw: Quaternion = Quaternion(proj.x, proj.y, proj.z, q_rel.w).normalized()
+			var q_sw: Quaternion = (q_rel * q_tw.inverse()).normalized()
+			if q_sw.w < 0.0:
+				q_sw = -q_sw
 			var wt_deg: float = rad_to_deg(2.0 * acos(clampf(absf(q_tw.w), 0.0, 1.0)))
 			if wt_deg > max_wrist_twist_deg:
 				max_wrist_twist_deg = wt_deg
 				worst_wrist_twist_side = "%s@%.2fs" % [side, t]
+			var swv: Vector3 = Vector3(q_sw.x, q_sw.y, q_sw.z)
+			var sw_ang: float = 2.0 * atan2(swv.length(), q_sw.w)
+			var sw_vec: Vector3 = (swv.normalized() * sw_ang) if swv.length_squared() > 1e-10 else Vector3.ZERO
+			var wfl_deg: float = absf(rad_to_deg(sw_vec.dot(loc_flex)))
+			var wdv_deg: float = absf(rad_to_deg(sw_vec.dot(loc_palm)))
+			if wfl_deg > max_wrist_flex_deg:
+				max_wrist_flex_deg = wfl_deg
+				worst_wrist_flex_side = "%s@%.2fs" % [side, t]
+			if wdv_deg > max_wrist_dev_deg:
+				max_wrist_dev_deg = wdv_deg
+				worst_wrist_dev_side = "%s@%.2fs" % [side, t]
 
-			# Finger anatomical flexion/hyperextension in live hand flexion plane
+			# Finger anatomical flexion/hyperextension & all-5-digit single-joint bend check
 			var hb_live: Basis = xf_h.basis.orthonormalized()
 			var v_dist_l: Vector3 = (hb_live * loc_dist).normalized()
-			var n_palm_l: Vector3 = (hb_live * (hf["loc_palm"] as Vector3)).normalized()
+			var n_palm_l: Vector3 = (hb_live * loc_palm).normalized()
 			var ax_w: Vector3 = v_dist_l.cross(n_palm_l).normalized()
 			var f_map: Dictionary = ab["fingers"] as Dictionary
 			var grip_sum_deg: float = 0.0
 			var grip_cnt: int = 0
-			for fn: String in ["Index", "Middle", "Ring", "Pinky"]:
+			for fn: String in ["Thumb", "Index", "Middle", "Ring", "Pinky"]:
 				var fb: Array = f_map[fn] as Array
 				var b1: int = int(fb[0])
 				var b2: int = int(fb[1])
@@ -457,8 +481,28 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 				var p1: Vector3 = _fk_char_xf(sk, s2c, b1, memo).origin
 				var p2: Vector3 = _fk_char_xf(sk, s2c, b2, memo).origin
 				var p3: Vector3 = _fk_char_xf(sk, s2c, b3, memo).origin
+				var u0: Vector3 = (p1 - p_h).normalized()
 				var u1: Vector3 = (p2 - p1).normalized()
 				var u2: Vector3 = (p3 - p2).normalized()
+
+				# Single-joint 3D bend angle across all 5 digits (catches 90° folded fingers & thumbs!)
+				var jb1: float = rad_to_deg(acos(clampf(u0.dot(u1), -1.0, 1.0)))
+				var jb2: float = rad_to_deg(acos(clampf(u1.dot(u2), -1.0, 1.0)))
+				var jb3: float = 0.0
+				var p4: Vector3 = Vector3.ZERO
+				var u3: Vector3 = Vector3.ZERO
+				if b4 >= 0:
+					p4 = _fk_char_xf(sk, s2c, b4, memo).origin
+					u3 = (p4 - p3).normalized()
+					jb3 = rad_to_deg(acos(clampf(u2.dot(u3), -1.0, 1.0)))
+				for jp: Array in [[1, jb1], [2, jb2], [3, jb3]]:
+					var jv: float = float(jp[1])
+					if jv > max_finger_joint_bend_deg:
+						max_finger_joint_bend_deg = jv
+						worst_finger_joint = "%s%s%d(%.1fdeg)@%.2fs" % [side, fn, int(jp[0]), jv, t]
+
+				if fn == "Thumb":
+					continue
 
 				# MCP (proximal) signed inward angle
 				var ang1: float = rad_to_deg(atan2(u1.dot(n_palm_l), u1.dot(v_dist_l)))
@@ -478,8 +522,6 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 
 				# DIP (distal) incremental inward curl
 				if b4 >= 0:
-					var p4: Vector3 = _fk_char_xf(sk, s2c, b4, memo).origin
-					var u3: Vector3 = (p4 - p3).normalized()
 					var u2_p: Vector3 = (u2 - ax_w * u2.dot(ax_w)).normalized()
 					var inw2: Vector3 = ax_w.cross(u2_p).normalized()
 					var ang3: float = rad_to_deg(atan2(u3.dot(inw2), u3.dot(u2_p)))
@@ -503,6 +545,10 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			"armed_right": armed_r,
 			"max_wrist_bend_deg": snappedf(max_wrist_bend_deg, 0.1),
 			"worst_wrist_bend": worst_wrist_bend_side,
+			"max_wrist_flex_deg": snappedf(max_wrist_flex_deg, 0.1),
+			"worst_wrist_flex": worst_wrist_flex_side,
+			"max_wrist_dev_deg": snappedf(max_wrist_dev_deg, 0.1),
+			"worst_wrist_dev": worst_wrist_dev_side,
 			"max_wrist_twist_deg": snappedf(max_wrist_twist_deg, 0.1),
 			"worst_wrist_twist": worst_wrist_twist_side,
 			"min_elbow_flex_deg": snappedf(min_elbow_flex_deg, 0.1),
@@ -513,6 +559,8 @@ func _inspect_clip_60hz(clip_name: String, anim: Animation, tl: int, tr: int, ri
 			"max_locked_toe_pitch_deg": snappedf(max_locked_toe_pitch_deg, 0.1),
 			"max_finger_hyperext_deg": snappedf(max_finger_hyperext_deg, 0.1),
 			"worst_finger_hyperext": worst_finger_hyperext,
+			"max_finger_joint_bend_deg": snappedf(max_finger_joint_bend_deg, 0.1),
+			"worst_finger_joint": worst_finger_joint,
 			"min_weapon_grip_inward_deg": snappedf(min_weapon_grip_inward_deg, 0.1) if armed_r else null,
 		},
 	}
