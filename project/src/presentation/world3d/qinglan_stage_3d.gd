@@ -13,6 +13,7 @@ const COS_PITCH: float = 0.819152044
 const CAM_DIST_M: float = 32.0
 const TripoWorldLoaderMod = preload("res://src/presentation/world3d/actors/tripo_world_asset_loader_3d.gd")
 const PaintedBackdropMod = preload("res://src/presentation/world3d/painted/painted_backdrop_3d.gd")
+const WeaponTrailMod = preload("res://src/presentation/world3d/weapon_trail_ribbon_3d.gd")
 const INTERACTABLE_TRIPO_SLUGS: Dictionary = {
 	"stall": "prop_peddler_stall",
 	"shop": "prop_yaolu_counter",
@@ -31,6 +32,7 @@ var gobo_tex_shared: Texture2D = null
 var camera_3d: Camera3D = null
 
 var zone_env_root: Node3D = null
+var ground_decals_root_3d: Node3D = null
 var actors_root_3d: Node3D = null
 var vfx_root_3d: Node3D = null
 var weather_particles_3d: CPUParticles3D = null
@@ -46,12 +48,21 @@ var world_landmarks: Array[TripoWorldAssetLoader3D] = [] # Dynamically switched 
 var roof_occluders: Array[Dictionary] = [] # [{rect_2d: Rect2, mat: ShaderMaterial, cur_alpha: float}]
 var synced_omni_lights: Array[Dictionary] = [] # [{pl2d: PointLight2D, omni: OmniLight3D, base_energy: float}]
 
-## 瞬态 3D 战斗特效池（刀光弧带 / 飞剑 / 瞬身残影 / Q,E 同伴天降协战 / 地面朱砂阵环）
+## 瞬态 3D 战斗特效池（刀光弧带 / 飞剑 / 预分配对象池残影 / Q,E 同伴天降协战 / 五行 3D 法术 / 武器实采样拖尾 / 地面贴花池）
+const GROUND_DECAL_POOL_SIZE: int = 28
+const AFTERIMAGE_POOL_SIZE: int = 12
+var _bound_ground_vfx: Node = null
+var _ground_decal_pool: Array[Dictionary] = []
+var _afterimage_pool: Array[Dictionary] = []
+var _weapon_trails: Dictionary = {} # actor_iid (int) -> WeaponTrailRibbon3D
+var _skill_light_pulses: Array[Dictionary] = [] # [{pos_3d: Vector3, rgb: Vector3, radius_m: float, age: float, dur: float}]
+var _pending_projectiles_3d: Array[Dictionary] = []
 var active_slashes: Array[Dictionary] = []
 var active_projectiles: Array[Dictionary] = []
 var active_afterimages: Array[Dictionary] = []
 var active_assists: Array[Dictionary] = []
 var active_rings: Array[Dictionary] = []
+var active_spells_3d: Array[Dictionary] = []
 var active_dummy_chips: Array[Dictionary] = []
 
 var _anim_clock: float = 0.0
@@ -61,6 +72,7 @@ var total_slashes_spawned: int = 0
 var total_assists_spawned: int = 0
 var total_afterimages_spawned: int = 0
 var total_dummy_vfx_spawned: int = 0
+var total_spells_3d_spawned: int = 0
 
 ## 地形起伏与可走桥面/石阶三维高度图（TA-09 / C7）
 var _terrain_roads: Array[Array] = []
@@ -131,8 +143,13 @@ func _refresh_all_actors_painted_lighting() -> void:
 				a3.set_painted_local_light(Vector3.ONE)
 
 
+func bind_ground_vfx_overlay(gvfx: Node) -> void:
+	_bound_ground_vfx = gvfx
+
+
 func _process(_delta: float) -> void:
 	_sync_omni_lights_from_2d()
+	_sync_ground_decals_3d()
 	var pb_loaded: bool = (painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded)
 	var pb_active: bool = (pb_loaded and painted_backdrop.is_active)
 	if pb_active:
@@ -269,6 +286,10 @@ func _init_3d_viewport() -> void:
 	zone_env_root.name = "ZoneEnvironment3D"
 	world_root_3d.add_child(zone_env_root)
 
+	ground_decals_root_3d = Node3D.new()
+	ground_decals_root_3d.name = "GroundDecalRoot3D"
+	world_root_3d.add_child(ground_decals_root_3d)
+
 	actors_root_3d = Node3D.new()
 	actors_root_3d.name = "ActorsRoot3D"
 	world_root_3d.add_child(actors_root_3d)
@@ -277,6 +298,8 @@ func _init_3d_viewport() -> void:
 	vfx_root_3d.name = "CombatVfxRoot3D"
 	world_root_3d.add_child(vfx_root_3d)
 
+	_init_ground_decal_pool()
+	_init_afterimage_pool()
 	_init_weather_particles()
 
 	# Display Sprite2D anchored in world space following camera center
@@ -294,6 +317,52 @@ func _init_3d_viewport() -> void:
 		get_viewport().size_changed.connect(_sync_subviewport_size)
 		_vp_resize_connected = true
 		_sync_subviewport_size()
+
+
+func _init_ground_decal_pool() -> void:
+	if not _ground_decal_pool.is_empty() or ground_decals_root_3d == null:
+		return
+	var qmesh: ArrayMesh = CombatVfxBuilder3D.get_ground_decal_quad_mesh()
+	for idx: int in range(GROUND_DECAL_POOL_SIZE):
+		var mi := MeshInstance3D.new()
+		mi.name = "GroundDecal_%d" % idx
+		mi.mesh = qmesh
+		mi.layers = 1
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var dmat: ShaderMaterial = CombatVfxBuilder3D.make_ground_decal_material()
+		mi.material_override = dmat
+		mi.visible = false
+		ground_decals_root_3d.add_child(mi)
+		_ground_decal_pool.append({
+			"node": mi,
+			"mat": dmat,
+		})
+
+
+func _init_afterimage_pool() -> void:
+	if not _afterimage_pool.is_empty() or vfx_root_3d == null:
+		return
+	var default_mesh: ArrayMesh = CombatVfxBuilder3D.get_ink_afterimage_silhouette_mesh("gu_changqing")
+	# 预热常用角色剪影网格，杜绝瞬身首帧构模抖动
+	CombatVfxBuilder3D.get_ink_afterimage_silhouette_mesh("pei_zhao")
+	CombatVfxBuilder3D.get_ink_afterimage_silhouette_mesh("shen_qinghe")
+	for idx: int in range(AFTERIMAGE_POOL_SIZE):
+		var mi := MeshInstance3D.new()
+		mi.name = "InkAfterimage_%d" % idx
+		mi.mesh = default_mesh
+		mi.layers = 1
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var amat: ShaderMaterial = CombatVfxBuilder3D.make_ink_afterimage_material()
+		mi.material_override = amat
+		mi.visible = false
+		vfx_root_3d.add_child(mi)
+		_afterimage_pool.append({
+			"node": mi,
+			"mat": amat,
+			"active": false,
+			"age": 0.0,
+			"dur": 0.32,
+		})
 
 
 func _sync_subviewport_size() -> void:
@@ -428,10 +497,21 @@ func clear_all_3d_zone_content() -> void:
 		if is_instance_valid(d.get("node", null)):
 			(d["node"] as Node).queue_free()
 	active_projectiles.clear()
+	_pending_projectiles_3d.clear()
 	for d: Dictionary in active_afterimages:
 		if is_instance_valid(d.get("node", null)):
 			(d["node"] as Node).queue_free()
 	active_afterimages.clear()
+	for slot_a: Dictionary in _afterimage_pool:
+		slot_a["active"] = false
+		slot_a["age"] = 0.0
+		var an: MeshInstance3D = slot_a.get("node", null) as MeshInstance3D
+		if is_instance_valid(an):
+			an.visible = false
+	for slot_g: Dictionary in _ground_decal_pool:
+		var gn: MeshInstance3D = slot_g.get("node", null) as MeshInstance3D
+		if is_instance_valid(gn):
+			gn.visible = false
 	for d: Dictionary in active_assists:
 		if is_instance_valid(d.get("node", null)):
 			(d["node"] as Node).queue_free()
@@ -440,6 +520,20 @@ func clear_all_3d_zone_content() -> void:
 		if is_instance_valid(d.get("node", null)):
 			(d["node"] as Node).queue_free()
 	active_rings.clear()
+	for d: Dictionary in active_spells_3d:
+		if is_instance_valid(d.get("node", null)):
+			(d["node"] as Node).queue_free()
+	active_spells_3d.clear()
+	for d: Dictionary in active_dummy_chips:
+		if is_instance_valid(d.get("node", null)):
+			(d["node"] as Node).queue_free()
+	active_dummy_chips.clear()
+	for tr_v: Variant in _weapon_trails.values():
+		var tr_n: WeaponTrailMod = tr_v as WeaponTrailMod
+		if is_instance_valid(tr_n):
+			tr_n.queue_free()
+	_weapon_trails.clear()
+	_skill_light_pulses.clear()
 
 	for k_v: Variant in actor_3d_map.keys():
 		var n3: ProceduralActor3D = actor_3d_map[k_v] as ProceduralActor3D
@@ -1480,6 +1574,21 @@ func sync_actor_state_3d(
 	var hit_dir2: Vector2 = (hit_dir_v as Vector2) if (hit_dir_v is Vector2) else Vector2(0.0, 1.0)
 	a3.set_hit_feedback_context(hit_tint, hit_dir2)
 
+	# TA-11 ③: 同步角色护盾/五行母印/破绽微弱状态灵韵（克制边缘光，零霓虹）
+	var stag_t: float = float(actor_2d.get("stagger_timer")) if actor_2d.get("stagger_timer") != null else 0.0
+	var seal_elem: String = str(actor_2d.get("mother_seal_element")) if actor_2d.get("mother_seal_element") != null else ""
+	var seal_t: float = float(actor_2d.get("mother_seal_timer")) if actor_2d.get("mother_seal_timer") != null else 0.0
+	var sh_v: float = float(actor_2d.get("shield")) if actor_2d.get("shield") != null else 0.0
+	if stag_t > 0.01:
+		a3.set_status_aura(Color(0.84, 0.62, 0.34, 1.0), 0.34)
+	elif seal_elem != "" and seal_t > 0.01:
+		var spal: Dictionary = CombatVfxBuilder3D.get_element_mineral_palette(seal_elem)
+		a3.set_status_aura(spal["edge"] as Color, 0.28)
+	elif sh_v > 0.5:
+		a3.set_status_aura(Color(0.36, 0.68, 0.58, 1.0), 0.24)
+	else:
+		a3.set_status_aura(Color(0.35, 0.65, 0.58, 1.0), 0.0)
+
 	a3.step_pose_3d(
 		fdir,
 		astate,
@@ -1490,6 +1599,35 @@ func sync_actor_state_3d(
 		alpha_val,
 		occ_a
 	)
+
+	# TA-11 ②: 实采样 3D 武器剑尖-剑柄拖尾丝带（受 combat_delta 驱动，Space 战术凝时与 Hitstop 100% 定格）
+	if not _headless_mode and vfx_root_3d != null and (a3.sprite_id == "gu_changqing" or a3.sprite_id == "pei_zhao" or a3.sprite_id == "enemy_rogue_cultivator"):
+		var trail: WeaponTrailMod = _weapon_trails.get(iid, null) as WeaponTrailMod
+		if trail == null or not is_instance_valid(trail):
+			trail = WeaponTrailMod.new()
+			trail.name = "WeaponTrail_" + a3.sprite_id + "_" + str(iid)
+			vfx_root_3d.add_child(trail)
+			_weapon_trails[iid] = trail
+		var is_swing: bool = (
+			astate == "attack_1"
+			or astate == "attack_2"
+			or astate == "attack_3"
+			or astate == "slash"
+			or astate == "skill_slash"
+			or astate == "pei_slash"
+			or astate == "pei_heavy"
+			or astate == "assist_slam"
+			or astate == "heavy_cleave"
+		)
+		var wpts: Dictionary = a3.get_weapon_ribbon_points_3d()
+		var t_elem: String = "gold_assist" if a3.sprite_id == "pei_zhao" else ("miasma" if a3.sprite_id == "enemy_rogue_cultivator" else "metal")
+		trail.step_trail(
+			combat_delta,
+			is_swing and bool(wpts.get("valid", false)),
+			wpts.get("grip", Vector3.ZERO) as Vector3,
+			wpts.get("tip", Vector3.ZERO) as Vector3,
+			t_elem
+		)
 
 
 func trigger_actor_shudder_3d(actor_2d: Node2D, hit_dir_2d: Vector2, dur_sec: float = 0.18) -> void:
@@ -1540,28 +1678,186 @@ func get_actor_socket_2d(actor_2d: Node2D, slot: String) -> Vector2:
 	return actor_2d.position + Vector2(0.0, -48.0)
 
 
+func trigger_skill_light_pulse(pos_2d: Vector2, element: String = "metal", intensity: float = 1.0, radius_m: float = 4.8, duration: float = 0.38) -> void:
+	var pal: Dictionary = CombatVfxBuilder3D.get_element_mineral_palette(element)
+	var rgb: Vector3 = (pal["light_rgb"] as Vector3) * clampf(intensity, 0.25, 1.25)
+	rgb = Vector3(clampf(rgb.x, -0.18, 0.18), clampf(rgb.y, -0.18, 0.18), clampf(rgb.z, -0.18, 0.18))
+	if _skill_light_pulses.size() >= 10:
+		_skill_light_pulses.pop_front()
+	_skill_light_pulses.append({
+		"pos_3d": pos_2d_to_3d(pos_2d, sample_ground_height(pos_2d) + 0.85),
+		"rgb": rgb,
+		"radius_m": maxf(1.5, radius_m),
+		"age": 0.0,
+		"dur": maxf(0.12, duration),
+	})
+
+
+func _sync_ground_decals_3d() -> void:
+	if ground_decals_root_3d == null or _ground_decal_pool.is_empty():
+		return
+	if _bound_ground_vfx == null or not is_instance_valid(_bound_ground_vfx):
+		var p_node: Node = get_parent()
+		if p_node != null:
+			var gv: Variant = p_node.get("_ground_vfx")
+			if gv is Node:
+				_bound_ground_vfx = gv as Node
+	if _bound_ground_vfx == null or not is_instance_valid(_bound_ground_vfx) or _headless_mode:
+		for slot_h: Dictionary in _ground_decal_pool:
+			var nh: MeshInstance3D = slot_h["node"] as MeshInstance3D
+			if is_instance_valid(nh):
+				nh.visible = false
+		return
+
+	var cursor: int = 0
+	var max_slots: int = _ground_decal_pool.size()
+
+	# 1) 同步施法八卦阵盘、青囊回春玉莲、五行残印与火莲焦坑（全部位于地面 y + 0.032~0.038m，角色脚下）
+	var g_arrays_v: Variant = _bound_ground_vfx.get("_ground_arrays")
+	if g_arrays_v is Array:
+		var cast_bagua_tex: Texture2D = CombatVfxBuilder3D.get_vfx_texture("vfx_cast_bagua_jade.png")
+		var heal_lotus_tex: Texture2D = CombatVfxBuilder3D.get_vfx_texture("vfx_wood_healing_lotus.png")
+		var ring_ink_tex: Texture2D = CombatVfxBuilder3D.get_vfx_texture("vfx_shockwave_ink_ring.png")
+		var fire_crater_tex: Texture2D = CombatVfxBuilder3D.get_vfx_texture("vfx_fire_lotus_crater.png")
+		for ga_v: Variant in (g_arrays_v as Array):
+			if cursor >= max_slots or not (ga_v is Dictionary):
+				break
+			var ga: Dictionary = ga_v as Dictionary
+			var g_kind: String = str(ga.get("kind", "cast_bagua"))
+			var g_pos: Vector2 = ga.get("pos", Vector2.ZERO) as Vector2
+			var g_rad_px: float = float(ga.get("radius", 84.0))
+			var g_el: float = float(ga.get("elapsed", 0.0))
+			var g_dur: float = maxf(0.15, float(ga.get("duration", 0.72)))
+			var gt: float = clampf(g_el / g_dur, 0.0, 1.0)
+			var g_col: Color = ga.get("col", Color.WHITE) as Color
+			var r_dir: float = float(ga.get("rot_dir", 1.0))
+			var gy: float = sample_ground_height(g_pos)
+
+			if g_kind == "cast_bagua":
+				var bloom: float = clampf(gt / 0.22, 0.0, 1.0)
+				var fade_g: float = pow(1.0 - gt, 0.72)
+				var rad_m: float = maxf(0.35, g_rad_px * lerpf(0.58, 1.08, bloom) * METERS_PER_PX)
+				_config_ground_decal_slot(cursor, 2, g_pos, gy + 0.032, rad_m, -g_el * 1.65 * r_dir, cast_bagua_tex, g_col, Color(0.84, 0.88, 0.80, 1.0), Color(0.10, 0.16, 0.16, 1.0), gt, 0.83, 0.0, clampf(fade_g * g_col.a, 0.0, 0.90))
+				cursor += 1
+			elif g_kind == "heal_lotus":
+				var bloom_l: float = clampf(gt / 0.18, 0.0, 1.0)
+				var fade_l: float = 1.0 if gt < 0.72 else clampf((1.0 - gt) / 0.28, 0.0, 1.0)
+				var pulse_l: float = 0.96 + 0.05 * sin(g_el * 4.2)
+				var outer_m: float = maxf(0.45, g_rad_px * 1.08 * bloom_l * METERS_PER_PX)
+				_config_ground_decal_slot(cursor, 2, g_pos, gy + 0.031, outer_m, -g_el * 0.75, cast_bagua_tex, Color(0.72, 0.92, 0.80, 0.56), Color(0.84, 0.92, 0.86, 1.0), Color(0.08, 0.18, 0.14, 1.0), gt, 0.83, 0.0, clampf(0.56 * fade_l, 0.0, 0.88))
+				cursor += 1
+				if cursor < max_slots:
+					var inner_m: float = maxf(0.40, g_rad_px * 0.94 * bloom_l * pulse_l * METERS_PER_PX)
+					_config_ground_decal_slot(cursor, 2, g_pos, gy + 0.037, inner_m, g_el * 0.22, heal_lotus_tex, Color(0.86, 0.94, 0.88, 0.90), Color(0.86, 0.94, 0.88, 1.0), Color(0.08, 0.18, 0.14, 1.0), gt, 0.83, 0.0, clampf(0.88 * fade_l, 0.0, 0.90))
+					cursor += 1
+			elif g_kind == "imprint_seal":
+				var fade_i: float = pow(1.0 - gt, 0.90)
+				var rad_i: float = maxf(0.40, g_rad_px * METERS_PER_PX)
+				_config_ground_decal_slot(cursor, 2, g_pos, gy + 0.031, rad_i, -g_el * 0.25 * r_dir, ring_ink_tex, g_col, g_col, Color(0.10, 0.12, 0.14, 1.0), gt, 0.83, 0.0, clampf(fade_i * g_col.a, 0.0, 0.85))
+				cursor += 1
+				if cursor < max_slots and cast_bagua_tex != null:
+					_config_ground_decal_slot(cursor, 2, g_pos, gy + 0.034, rad_i * 0.74, g_el * 0.35, cast_bagua_tex, g_col, g_col, Color(0.10, 0.12, 0.14, 1.0), gt, 0.83, 0.0, clampf(fade_i * g_col.a * 0.56, 0.0, 0.80))
+					cursor += 1
+			elif g_kind == "fire_lotus_crater":
+				var bloom_fc: float = clampf(gt / 0.14, 0.0, 1.0)
+				var fade_fc: float = 1.0 if gt < 0.55 else pow(clampf((1.0 - gt) / 0.45, 0.0, 1.0), 0.85)
+				var rad_fc: float = maxf(0.45, g_rad_px * 0.98 * lerpf(0.62, 1.04, bloom_fc) * METERS_PER_PX)
+				_config_ground_decal_slot(cursor, 2, g_pos, gy + 0.036, rad_fc, 0.0, fire_crater_tex, Color(0.92, 0.84, 0.76, 0.92), Color(0.84, 0.54, 0.34, 1.0), Color(0.18, 0.08, 0.06, 1.0), gt, 0.83, 0.0, clampf(0.90 * fade_fc, 0.0, 0.92))
+				cursor += 1
+
+	# 2) 同步敌方地面危招八卦圆环与裂爪扇形预警（y + 0.035m，严格位于角色双脚之下、深度测试开启）
+	var teles_v: Variant = _bound_ground_vfx.get("active_telegraphs")
+	if teles_v is Array:
+		var bagua_tele_tex: Texture2D = CombatVfxBuilder3D.get_vfx_texture("vfx_bagua_telegraph.png")
+		var claw_cone_tex: Texture2D = CombatVfxBuilder3D.get_vfx_texture("vfx_claw_marks_cone.png")
+		for tele_v: Variant in (teles_v as Array):
+			if cursor >= max_slots or not (tele_v is Dictionary):
+				break
+			var tele: Dictionary = tele_v as Dictionary
+			var kind: String = str(tele.get("type", "circle"))
+			var orig: Vector2 = tele.get("origin", Vector2.ZERO) as Vector2
+			var rad_px: float = float(tele.get("radius", 140.0))
+			var rad_m: float = maxf(0.45, rad_px * METERS_PER_PX)
+			var prog: float = clampf(float(tele.get("progress", 0.0)), 0.0, 1.0)
+			var intr: float = 1.0 if bool(tele.get("interruptible", false)) else 0.0
+			var ty: float = sample_ground_height(orig) + 0.035
+			if kind == "cone":
+				var cdir: Vector2 = (tele.get("dir", Vector2.RIGHT) as Vector2).normalized()
+				var yaw_c: float = GroundMetric.yaw_from_2d(cdir)
+				var half_rad: float = deg_to_rad(clampf(float(tele.get("angle_deg", 95.0)), 12.0, 320.0) * 0.5)
+				_config_ground_decal_slot(cursor, 1, orig, ty, rad_m, yaw_c, claw_cone_tex, Color(0.76, 0.30, 0.23, 0.92), Color(0.88, 0.64, 0.38, 0.88), Color(0.14, 0.07, 0.06, 0.86), prog, half_rad, intr, 0.92)
+			else:
+				_config_ground_decal_slot(cursor, 0, orig, ty, rad_m, 0.0, bagua_tele_tex, Color(0.74, 0.29, 0.22, 0.90), Color(0.86, 0.68, 0.36, 0.88), Color(0.14, 0.08, 0.07, 0.84), prog, 0.83, intr, 0.90)
+			cursor += 1
+
+	# 3) 同步右键青玉灵泉水波（实时驱动，Space 战术凝时下亦在 3D 地面灵动绽放）
+	var ripples_v: Variant = _bound_ground_vfx.get("_move_ripples")
+	if ripples_v is Array:
+		var jade_rip_tex: Texture2D = CombatVfxBuilder3D.get_vfx_texture("res://assets/ui/icons/casket_jade_ripple.png")
+		for rp_v: Variant in (ripples_v as Array):
+			if cursor >= max_slots or not (rp_v is Dictionary):
+				break
+			var rp: Dictionary = rp_v as Dictionary
+			var r_pos: Vector2 = rp.get("pos", Vector2.ZERO) as Vector2
+			var r_t: float = clampf(float(rp.get("elapsed", 0.0)) / maxf(0.05, float(rp.get("duration", 0.52))), 0.0, 1.0)
+			var ry: float = sample_ground_height(r_pos) + 0.040
+			_config_ground_decal_slot(cursor, 3, r_pos, ry, 44.0 * METERS_PER_PX, 0.0, jade_rip_tex, Color(0.42, 0.78, 0.68, 0.92), Color(0.88, 0.94, 0.90, 0.94), Color(0.08, 0.18, 0.16, 0.84), r_t, 0.83, 0.0, 0.92)
+			cursor += 1
+
+	while cursor < max_slots:
+		var rest_n: MeshInstance3D = _ground_decal_pool[cursor]["node"] as MeshInstance3D
+		if is_instance_valid(rest_n):
+			rest_n.visible = false
+		cursor += 1
+
+
+func _config_ground_decal_slot(
+	idx: int,
+	mode_id: int,
+	pos_2d: Vector2,
+	height_m: float,
+	radius_m: float,
+	yaw_rad: float,
+	tex: Texture2D,
+	p_col: Color,
+	a_col: Color,
+	i_col: Color,
+	prog: float,
+	cone_half: float,
+	intr_f: float,
+	opac: float
+) -> void:
+	var slot: Dictionary = _ground_decal_pool[idx]
+	var mi: MeshInstance3D = slot["node"] as MeshInstance3D
+	var dmat: ShaderMaterial = slot["mat"] as ShaderMaterial
+	if not is_instance_valid(mi) or dmat == null:
+		return
+	mi.position = pos_2d_to_3d(pos_2d, height_m)
+	mi.rotation = Vector3(0.0, yaw_rad, 0.0)
+	mi.scale = Vector3(radius_m, 1.0, radius_m)
+	dmat.set_shader_parameter("decal_mode", mode_id)
+	dmat.set_shader_parameter("use_tex", tex != null)
+	if tex != null:
+		dmat.set_shader_parameter("decal_tex", tex)
+	dmat.set_shader_parameter("primary_col", p_col)
+	dmat.set_shader_parameter("accent_col", a_col)
+	dmat.set_shader_parameter("ink_col", i_col)
+	dmat.set_shader_parameter("progress", prog)
+	dmat.set_shader_parameter("cone_half_rad", cone_half)
+	dmat.set_shader_parameter("interruptible", intr_f)
+	dmat.set_shader_parameter("opacity", opac)
+	dmat.set_shader_parameter("time_sec", _anim_clock)
+	mi.visible = true
+
+
 func spawn_slash_arc_3d(origin_2d: Vector2, dir_2d: Vector2, stage_idx: int, element: String = "metal", caster_actor: Node2D = null) -> void:
 	total_slashes_spawned += 1
 	if vfx_root_3d == null or _headless_mode:
 		return
-	var core_c: Color = Color(0.82, 0.86, 0.84, 1.0)
-	var edge_c: Color = Color(0.28, 0.66, 0.64, 1.0)
-	var ink_c: Color = Color(0.08, 0.14, 0.18, 1.0)
-	if element == "fire":
-		core_c = Color(0.90, 0.80, 0.50, 1.0)
-		edge_c = Color(0.84, 0.38, 0.22, 1.0)
-		ink_c = Color(0.20, 0.08, 0.06, 1.0)
-	elif element == "wood":
-		core_c = Color(0.72, 0.86, 0.72, 1.0)
-		edge_c = Color(0.24, 0.60, 0.42, 1.0)
-		ink_c = Color(0.08, 0.18, 0.13, 1.0)
-	elif element == "water":
-		core_c = Color(0.72, 0.83, 0.86, 1.0)
-		edge_c = Color(0.22, 0.50, 0.70, 1.0)
-	elif element == "earth" or element == "gold_assist":
-		core_c = Color(0.86, 0.78, 0.54, 1.0)
-		edge_c = Color(0.72, 0.52, 0.24, 1.0)
-		ink_c = Color(0.18, 0.12, 0.06, 1.0)
+	var pal: Dictionary = CombatVfxBuilder3D.get_element_mineral_palette(element)
+	var core_c: Color = pal["core"] as Color
+	var edge_c: Color = pal["edge"] as Color
+	var ink_c: Color = pal["ink"] as Color
 
 	var radius: float = 1.92 if stage_idx == 1 else (2.18 if stage_idx == 2 else 2.65)
 	var sweep: float = 2.28 if stage_idx == 1 else (2.68 if stage_idx == 2 else 1.75)
@@ -1576,6 +1872,7 @@ func spawn_slash_arc_3d(origin_2d: Vector2, dir_2d: Vector2, stage_idx: int, ele
 			slash_y = clampf(a3_c.weapon_tip_marker.global_position.y, ground_y + 0.55, ground_y + 1.85)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.layers = 1
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.mesh = CombatVfxBuilder3D.get_crescent_slash_mesh(radius, 0.96, sweep, has_echo)
 	var smat: ShaderMaterial = CombatVfxBuilder3D.make_calligraphic_slash_material(core_c, edge_c, ink_c)
 	mi.material_override = smat
@@ -1593,41 +1890,53 @@ func spawn_slash_arc_3d(origin_2d: Vector2, dir_2d: Vector2, stage_idx: int, ele
 		"dur": 0.30 if stage_idx == 1 else 0.42,
 		"vel_3d": v3_dir * (4.5 if stage_idx == 3 else 0.6),
 	})
+	trigger_skill_light_pulse(origin_2d, element, 0.65 if stage_idx == 1 else 0.92, 3.8, 0.28)
 
 
-func spawn_dash_afterimage_3d(pos_2d: Vector2, facing_2d: Vector2, sprite_id: String = "gu_changqing") -> void:
+func spawn_dash_afterimage_3d(
+	pos_2d: Vector2,
+	facing_2d: Vector2,
+	sprite_id: String = "gu_changqing",
+	rim_override: Color = Color(0.40, 0.70, 0.66, 1.0)
+) -> void:
 	total_afterimages_spawned += 1
 	if vfx_root_3d == null or _headless_mode:
 		return
-	var ghost: ProceduralActor3D = ProceduralActor3D.new()
-	vfx_root_3d.add_child(ghost)
-	ghost.setup_character_3d(sprite_id, 1.0)
-	ghost.position = pos_2d_to_3d(pos_2d, sample_ground_height(pos_2d))
-	ghost.step_pose_3d(facing_2d, "dash", 0.1, 0.0, 1, 0.0, 1.0, 0.0)
+	if _afterimage_pool.is_empty():
+		_init_afterimage_pool()
+	if _afterimage_pool.is_empty():
+		return
 
-	var gmat: StandardMaterial3D = StandardMaterial3D.new()
-	gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gmat.albedo_color = Color(0.36, 0.72, 0.70, 0.42)
-	for cdisc: MeshInstance3D in ghost._contact_shadow_discs:
-		if is_instance_valid(cdisc):
-			cdisc.visible = false
-	if ghost._sun_shadow_decal_root != null and is_instance_valid(ghost._sun_shadow_decal_root):
-		ghost._sun_shadow_decal_root.visible = false
-	for ch_n: Node in ghost.find_children("*", "MeshInstance3D", true, false):
-		var mi_c: MeshInstance3D = ch_n as MeshInstance3D
-		if ghost._contact_shadow_discs.has(mi_c) or mi_c == ghost._sun_shadow_decal_mesh:
-			continue
-		mi_c.layers = 1
-		mi_c.material_override = gmat
-		mi_c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# TA-11 ② / G-C6: O(1) 复用预分配对象池残影，严禁运行时实例化 GLB 角色（5x 生成 < 1ms）
+	var chosen: Dictionary = _afterimage_pool[0]
+	var oldest_age: float = -1.0
+	for slot: Dictionary in _afterimage_pool:
+		if not bool(slot.get("active", false)):
+			chosen = slot
+			break
+		var sa: float = float(slot.get("age", 0.0))
+		if sa > oldest_age:
+			oldest_age = sa
+			chosen = slot
 
-	active_afterimages.append({
-		"node": ghost,
-		"mat": gmat,
-		"age": 0.0,
-		"dur": 0.32,
-	})
+	var mi: MeshInstance3D = chosen["node"] as MeshInstance3D
+	var amat: ShaderMaterial = chosen["mat"] as ShaderMaterial
+	if not is_instance_valid(mi) or amat == null:
+		return
+	mi.mesh = CombatVfxBuilder3D.get_ink_afterimage_silhouette_mesh(sprite_id)
+	mi.position = pos_2d_to_3d(pos_2d, sample_ground_height(pos_2d))
+	mi.rotation = Vector3(0.0, GroundMetric.yaw_from_2d(facing_2d), 0.0)
+	mi.scale = Vector3.ONE
+	var ink_c := Color(0.14, 0.11, 0.08, 1.0) if sprite_id == "pei_zhao" else Color(0.08, 0.16, 0.19, 1.0)
+	var eff_rim: Color = Color(0.76, 0.62, 0.36, 1.0) if sprite_id == "pei_zhao" else rim_override
+	amat.set_shader_parameter("ink_col", ink_c)
+	amat.set_shader_parameter("rim_col", eff_rim)
+	amat.set_shader_parameter("fade_progress", 0.0)
+	amat.set_shader_parameter("base_alpha", 0.78)
+	mi.visible = true
+	chosen["active"] = true
+	chosen["age"] = 0.0
+	chosen["dur"] = 0.44
 
 
 func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2d: Vector2) -> void:
@@ -1659,25 +1968,25 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 		comp.set_painted_local_light(painted_backdrop.sample_local_light_mult(impact_2d))
 	comp.step_pose_3d(dir, clip_st, clip_offset, 0.0, 2, 0.14, 0.96, 0.0)
 
-	# Sculpted 12-spike golden sword-crown ring (Pei) / 8-petal celadon lotus array (Shen)
+	# 宋明矿物着色器立体协战法阵：裴照十二芒金轮 / 沈清禾八瓣青囊玉莲（绝不使用塑料纯色 StandardMaterial3D）
 	var ring_mi: MeshInstance3D = MeshInstance3D.new()
 	ring_mi.layers = 1
+	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring_mi.mesh = CombatVfxBuilder3D.get_assist_burst_ring_mesh(is_pei)
-	var rmat: StandardMaterial3D = StandardMaterial3D.new()
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.vertex_color_use_as_albedo = true
-	rmat.albedo_color = Color(0.80, 0.62, 0.28, 0.88) if is_pei else Color(0.32, 0.72, 0.56, 0.86)
+	var rmat: ShaderMaterial = CombatVfxBuilder3D.make_mineral_vfx_material("gold_assist" if is_pei else "wood", null, 0.48, 0.58, false)
 	ring_mi.material_override = rmat
-	ring_mi.position = pos_2d_to_3d(impact_2d, imp_h + 0.05)
+	ring_mi.position = pos_2d_to_3d(impact_2d, imp_h + 0.06)
 	vfx_root_3d.add_child(ring_mi)
-	active_rings.append({"node": ring_mi, "age": 0.0, "dur": 0.62})
+	active_rings.append({"node": ring_mi, "mat": rmat, "age": 0.0, "dur": 0.64, "rot_speed": 1.35 if is_pei else -0.85})
 
 	if is_pei:
 		spawn_slash_arc_3d(impact_2d, dir, 2, "gold_assist")
+		spawn_element_spell_3d("metal_sword_fan", start_2d, impact_2d, "gold_assist", 1.05, 0.40)
+		trigger_skill_light_pulse(impact_2d, "gold_assist", 1.15, 5.2, 0.48)
 	else:
 		spawn_slash_arc_3d(impact_2d, dir, 2, "wood")
+		spawn_element_spell_3d("wood_lotus", impact_2d, impact_2d, "wood", 1.18, 0.66)
+		trigger_skill_light_pulse(impact_2d, "wood", 1.10, 5.4, 0.52)
 
 	active_assists.append({
 		"node": comp,
@@ -1691,21 +2000,38 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 	})
 
 
-func spawn_flying_sword_3d(from_2d: Vector2, to_2d: Vector2, element: String = "metal") -> void:
+func spawn_flying_sword_3d(
+	from_2d: Vector2,
+	to_2d: Vector2,
+	element: String = "metal",
+	duration: float = 0.22,
+	delay_sec: float = 0.0,
+	arc_height_m: float = 0.30,
+	proj_kind: String = "sword"
+) -> void:
 	if vfx_root_3d == null or _headless_mode:
 		return
-	var col: Color = Color(0.42, 0.76, 0.72, 0.95)
-	if element == "fire":
-		col = Color(0.82, 0.44, 0.24, 0.95)
-	elif element == "wood":
-		col = Color(0.32, 0.70, 0.50, 0.95)
+	if delay_sec > 0.001:
+		_pending_projectiles_3d.append({
+			"delay": delay_sec,
+			"from_2d": from_2d,
+			"to_2d": to_2d,
+			"element": element,
+			"duration": duration,
+			"arc_height_m": arc_height_m,
+			"proj_kind": proj_kind,
+		})
+		return
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.layers = 1
-	mi.mesh = CombatVfxBuilder3D.get_flying_sword_projectile_mesh()
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = col
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if proj_kind == "needle":
+		mi.mesh = CombatVfxBuilder3D.get_silver_needle_mesh()
+	elif proj_kind == "miasma":
+		mi.mesh = CombatVfxBuilder3D.get_miasma_bolt_mesh()
+	else:
+		mi.mesh = CombatVfxBuilder3D.get_flying_sword_projectile_mesh()
+	var mat: ShaderMaterial = CombatVfxBuilder3D.make_mineral_vfx_material(element, null, 0.44, 0.52, false)
 	mi.material_override = mat
 	var p0: Vector3 = pos_2d_to_3d(from_2d, sample_ground_height(from_2d) + 1.15)
 	var p1: Vector3 = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 0.95)
@@ -1715,11 +2041,154 @@ func spawn_flying_sword_3d(from_2d: Vector2, to_2d: Vector2, element: String = "
 		mi.look_at_from_position(p0, p1, Vector3.UP)
 	active_projectiles.append({
 		"node": mi,
+		"mat": mat,
 		"p0": p0,
 		"p1": p1,
+		"arc_h": arc_height_m,
 		"age": 0.0,
-		"dur": 0.22,
+		"dur": maxf(0.10, duration),
 	})
+	trigger_skill_light_pulse(from_2d.lerp(to_2d, 0.5), element, 0.55, 3.6, 0.24)
+
+
+func spawn_element_spell_3d(
+	kind: String,
+	from_2d: Vector2,
+	to_2d: Vector2,
+	element: String = "fire",
+	scale_mult: float = 1.0,
+	duration: float = 0.44
+) -> void:
+	total_spells_3d_spawned += 1
+	if vfx_root_3d == null or _headless_mode:
+		return
+	var mi := MeshInstance3D.new()
+	mi.layers = 1
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var eff_elem: String = element
+	var dir_2d: Vector2 = to_2d - from_2d
+	if dir_2d.length_squared() < 1.0:
+		dir_2d = Vector2(1.0, 0.25)
+	var yaw: float = GroundMetric.yaw_from_2d(dir_2d)
+	var p_from: Vector3 = pos_2d_to_3d(from_2d, sample_ground_height(from_2d) + 0.45)
+	var p_to: Vector3 = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 0.42)
+	var mode_s: String = kind
+	var sc0 := Vector3.ONE * scale_mult
+	var sc1 := Vector3.ONE * scale_mult
+	var rot_spd: float = 0.0
+	var feibai: float = 0.52
+	var ink_r: float = 0.56
+
+	match kind:
+		"fire_lotus":
+			eff_elem = "fire" if element == "" else element
+			mi.mesh = CombatVfxBuilder3D.get_fire_lotus_wave_mesh()
+			p_from = pos_2d_to_3d(from_2d.lerp(to_2d, 0.16), sample_ground_height(from_2d) + 0.52)
+			p_to = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 0.62)
+			sc0 = Vector3(0.84, 0.64, 0.84) * scale_mult
+			sc1 = Vector3(1.42, 1.24, 1.42) * scale_mult
+		"water_dragon":
+			eff_elem = "water" if element == "" else element
+			mi.mesh = CombatVfxBuilder3D.get_water_dragon_wave_mesh()
+			p_from = pos_2d_to_3d(from_2d.lerp(to_2d, 0.14), sample_ground_height(from_2d) + 0.42)
+			p_to = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 0.50)
+			sc0 = Vector3(0.84, 0.70, 0.88) * scale_mult
+			sc1 = Vector3(1.32, 1.18, 1.36) * scale_mult
+		"metal_sword_fan":
+			eff_elem = "metal" if element == "" else element
+			mi.mesh = CombatVfxBuilder3D.get_sword_fan_array_mesh()
+			p_from = pos_2d_to_3d(from_2d, sample_ground_height(from_2d) + 1.12)
+			p_to = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 1.08)
+			sc0 = Vector3(0.76, 0.76, 0.76) * scale_mult
+			sc1 = Vector3(1.26, 1.16, 1.28) * scale_mult
+		"earth_crag":
+			eff_elem = "earth" if element == "" else element
+			mi.mesh = CombatVfxBuilder3D.get_earth_crag_pillar_mesh()
+			p_from = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 0.02)
+			p_to = p_from
+			sc0 = Vector3(0.92, 0.10, 0.92) * scale_mult
+			sc1 = Vector3(1.18, 1.22, 1.18) * scale_mult
+			feibai = 0.24
+			ink_r = 0.74
+		"wood_lotus":
+			eff_elem = "wood" if element == "" else element
+			mi.mesh = CombatVfxBuilder3D.get_wood_lotus_bloom_mesh()
+			p_from = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 0.10)
+			p_to = p_from
+			sc0 = Vector3(0.48, 0.35, 0.48) * scale_mult
+			sc1 = Vector3(1.28, 1.12, 1.28) * scale_mult
+			rot_spd = 0.95
+		"shockwave":
+			mi.mesh = CombatVfxBuilder3D.get_element_ring_mesh()
+			p_from = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 0.06)
+			p_to = p_from
+			sc0 = Vector3(0.50, 0.90, 0.50) * scale_mult
+			sc1 = Vector3(1.72, 0.22, 1.72) * scale_mult
+			rot_spd = 0.65
+		_:
+			mode_s = "ink_burst"
+			mi.mesh = CombatVfxBuilder3D.get_ink_impact_burst_mesh()
+			p_from = pos_2d_to_3d(to_2d, sample_ground_height(to_2d) + 1.22)
+			p_to = p_from
+			sc0 = Vector3(0.48, 0.48, 0.48) * scale_mult
+			sc1 = Vector3(1.42, 1.42, 1.42) * scale_mult
+			rot_spd = 1.45
+
+	var mat: ShaderMaterial = CombatVfxBuilder3D.make_mineral_vfx_material(eff_elem, null, feibai, ink_r, false)
+	mi.material_override = mat
+	mi.position = p_from
+	mi.rotation = Vector3(0.0, yaw, 0.0)
+	mi.scale = sc0
+	vfx_root_3d.add_child(mi)
+	active_spells_3d.append({
+		"node": mi,
+		"mat": mat,
+		"mode": mode_s,
+		"p0": p_from,
+		"p1": p_to,
+		"sc0": sc0,
+		"sc1": sc1,
+		"rot_speed": rot_spd,
+		"age": 0.0,
+		"dur": maxf(0.16, duration),
+	})
+	trigger_skill_light_pulse(to_2d, eff_elem, 0.95, 4.8, minf(duration, 0.46))
+
+
+func spawn_synergy_burst_3d(world_pos_2d: Vector2, syn_id: String) -> void:
+	if vfx_root_3d == null or _headless_mode:
+		return
+	var dir_a := Vector2(1.0, 0.25).normalized()
+	match syn_id:
+		"wood_fire":
+			spawn_element_spell_3d("fire_lotus", world_pos_2d - dir_a * 85.0, world_pos_2d + dir_a * 35.0, "fire", 1.24, 0.50)
+			spawn_element_spell_3d("shockwave", world_pos_2d, world_pos_2d, "fire", 2.10, 0.52)
+			spawn_element_spell_3d("ink_burst", world_pos_2d, world_pos_2d, "fire", 1.28, 0.36)
+			trigger_skill_light_pulse(world_pos_2d, "fire", 1.20, 5.6, 0.52)
+		"fire_earth":
+			spawn_element_spell_3d("earth_crag", world_pos_2d, world_pos_2d, "earth", 1.24, 0.60)
+			spawn_element_spell_3d("shockwave", world_pos_2d, world_pos_2d, "earth", 1.95, 0.54)
+			spawn_element_spell_3d("ink_burst", world_pos_2d, world_pos_2d, "earth", 1.18, 0.34)
+			trigger_skill_light_pulse(world_pos_2d, "earth", 1.15, 5.4, 0.50)
+		"earth_metal":
+			spawn_element_spell_3d("metal_sword_fan", world_pos_2d + Vector2(-120.0, -40.0), world_pos_2d, "gold_assist", 1.24, 0.38)
+			spawn_element_spell_3d("shockwave", world_pos_2d, world_pos_2d, "gold_assist", 2.05, 0.50)
+			spawn_element_spell_3d("ink_burst", world_pos_2d, world_pos_2d, "gold_assist", 1.26, 0.34)
+			trigger_skill_light_pulse(world_pos_2d, "gold_assist", 1.20, 5.5, 0.48)
+		"metal_water":
+			spawn_element_spell_3d("water_dragon", world_pos_2d - dir_a * 90.0, world_pos_2d + dir_a * 30.0, "water", 1.20, 0.48)
+			spawn_element_spell_3d("shockwave", world_pos_2d, world_pos_2d, "water", 1.95, 0.52)
+			spawn_element_spell_3d("ink_burst", world_pos_2d, world_pos_2d, "water", 1.18, 0.34)
+			trigger_skill_light_pulse(world_pos_2d, "water", 1.15, 5.4, 0.48)
+		"water_wood":
+			spawn_element_spell_3d("wood_lotus", world_pos_2d, world_pos_2d, "wood", 1.32, 0.62)
+			spawn_element_spell_3d("shockwave", world_pos_2d, world_pos_2d, "wood", 2.05, 0.56)
+			spawn_element_spell_3d("ink_burst", world_pos_2d, world_pos_2d, "wood", 1.16, 0.34)
+			trigger_skill_light_pulse(world_pos_2d, "wood", 1.15, 5.6, 0.54)
+		_:
+			spawn_element_spell_3d("shockwave", world_pos_2d, world_pos_2d, "metal", 1.85, 0.48)
+			spawn_element_spell_3d("ink_burst", world_pos_2d, world_pos_2d, "metal", 1.15, 0.32)
+			trigger_skill_light_pulse(world_pos_2d, "metal", 1.05, 5.0, 0.44)
 
 
 func get_actor_3d_by_id(actor_id_str: String) -> ProceduralActor3D:
@@ -1760,12 +2229,14 @@ func spawn_wood_dummy_hit_3d(pos_2d: Vector2, hit_dir_2d: Vector2, strength: flo
 	for ci: int in range(8):
 		var is_spark: bool = (ci >= 5)
 		var mi := MeshInstance3D.new()
+		mi.layers = 1
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.mesh = spark_mesh if is_spark else chip_mesh
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.vertex_color_use_as_albedo = true
-		mat.albedo_color = Color(1.0, 0.88, 0.56, 0.96) if is_spark else Color(0.95, 0.86, 0.72, 0.96)
+		mat.albedo_color = Color(0.92, 0.84, 0.64, 0.94) if is_spark else Color(0.90, 0.82, 0.68, 0.94)
 		mi.material_override = mat
 		var ang: float = (float(ci) - 3.5) * 0.48 + sin(float(total_dummy_vfx_spawned) * 1.7 + float(ci)) * 0.28
 		var spray_xz := Vector3(
@@ -1789,6 +2260,37 @@ func spawn_wood_dummy_hit_3d(pos_2d: Vector2, hit_dir_2d: Vector2, strength: flo
 		})
 
 
+func _step_skill_light_pulses(combat_delta: float) -> void:
+	var pi: int = _skill_light_pulses.size() - 1
+	while pi >= 0:
+		var pd: Dictionary = _skill_light_pulses[pi]
+		var age_l: float = float(pd["age"]) + combat_delta
+		var dur_l: float = float(pd["dur"])
+		pd["age"] = age_l
+		if age_l >= dur_l:
+			_skill_light_pulses.remove_at(pi)
+		pi -= 1
+
+	for a3_v: Variant in actor_3d_map.values():
+		var a3: ProceduralActor3D = a3_v as ProceduralActor3D
+		if not is_instance_valid(a3) or not a3.visible:
+			continue
+		if _skill_light_pulses.is_empty():
+			a3.set_painted_skill_light(Vector3.ZERO)
+			continue
+		var sum_rgb := Vector3.ZERO
+		var a_pos: Vector3 = a3.position + Vector3(0.0, 0.95, 0.0)
+		for pd2: Dictionary in _skill_light_pulses:
+			var p_pos: Vector3 = pd2["pos_3d"] as Vector3
+			var rad: float = float(pd2["radius_m"])
+			var dist: float = a_pos.distance_to(p_pos)
+			if dist < rad:
+				var falloff: float = pow(1.0 - dist / rad, 1.45)
+				var life: float = 1.0 - clampf(float(pd2["age"]) / maxf(0.08, float(pd2["dur"])), 0.0, 1.0)
+				sum_rgb += (pd2["rgb"] as Vector3) * (falloff * life)
+		a3.set_painted_skill_light(sum_rgb)
+
+
 func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, lead_alive: bool, tactical_paused: bool) -> void:
 	if weather_particles_3d != null:
 		weather_particles_3d.speed_scale = 0.0 if tactical_paused else 1.0
@@ -1805,6 +2307,9 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 			water_mat.set_shader_parameter("anim_time", _anim_clock)
 		if waterfall_mat != null:
 			waterfall_mat.set_shader_parameter("anim_time", _anim_clock * 2.4)
+
+	# 无论是否暂停，实时同步 3D 地面贴花（含危招八卦、青囊莲阵与右键青玉水波）
+	_sync_ground_decals_3d()
 
 	# Sync OmniLight3D enabled/flicker with PointLight2D (ensures T4-W4-02 lit vs unlit ROI matches physically!)
 	for ld: Dictionary in synced_omni_lights:
@@ -1832,7 +2337,29 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 	if combat_delta <= 0.0:
 		return
 
-	# Step transient 3D slashes, projectiles, afterimages, and Q/E companion assists
+	_step_skill_light_pulses(combat_delta)
+
+	# Step delayed 3D sword/needle barrages
+	var pdi: int = _pending_projectiles_3d.size() - 1
+	while pdi >= 0:
+		var pp: Dictionary = _pending_projectiles_3d[pdi]
+		var rem_d: float = float(pp["delay"]) - combat_delta
+		if rem_d <= 0.0:
+			_pending_projectiles_3d.remove_at(pdi)
+			spawn_flying_sword_3d(
+				pp["from_2d"] as Vector2,
+				pp["to_2d"] as Vector2,
+				str(pp["element"]),
+				float(pp["duration"]),
+				0.0,
+				float(pp["arc_height_m"]),
+				str(pp["proj_kind"])
+			)
+		else:
+			pp["delay"] = rem_d
+		pdi -= 1
+
+	# Step transient 3D slashes, projectiles, pooled ink afterimages, Q/E companion assists, and 5-element 3D spells
 	var i: int = active_slashes.size() - 1
 	while i >= 0:
 		var sd: Dictionary = active_slashes[i]
@@ -1863,25 +2390,50 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 				pnode.queue_free()
 			active_projectiles.remove_at(i)
 		else:
-			pnode.position = (pd["p0"] as Vector3).lerp(pd["p1"] as Vector3, clampf(age_p / dur_p, 0.0, 1.0))
+			var t_p: float = clampf(age_p / dur_p, 0.0, 1.0)
+			var p0: Vector3 = pd["p0"] as Vector3
+			var p1: Vector3 = pd["p1"] as Vector3
+			var arc_h: float = float(pd.get("arc_h", 0.0))
+			var cur_pos: Vector3 = p0.lerp(p1, t_p) + Vector3(0.0, sin(t_p * PI) * arc_h, 0.0)
+			var next_t: float = minf(1.0, t_p + 0.05)
+			var next_pos: Vector3 = p0.lerp(p1, next_t) + Vector3(0.0, sin(next_t * PI) * arc_h, 0.0)
+			pnode.position = cur_pos
+			if (next_pos - cur_pos).length_squared() > 0.0001:
+				pnode.look_at_from_position(cur_pos, next_pos, Vector3.UP)
+			var pmat: ShaderMaterial = pd.get("mat", null) as ShaderMaterial
+			if pmat != null:
+				pmat.set_shader_parameter("progress", t_p * 0.45)
+				pmat.set_shader_parameter("time_sec", _anim_clock)
 		i -= 1
+
+	# Step pre-allocated pooled 3D ink afterimages
+	for slot_a: Dictionary in _afterimage_pool:
+		if not bool(slot_a.get("active", false)):
+			continue
+		var an: MeshInstance3D = slot_a["node"] as MeshInstance3D
+		var amat: ShaderMaterial = slot_a["mat"] as ShaderMaterial
+		var age_a: float = float(slot_a["age"]) + combat_delta
+		var dur_a: float = float(slot_a["dur"])
+		slot_a["age"] = age_a
+		if not is_instance_valid(an) or age_a >= dur_a:
+			slot_a["active"] = false
+			if is_instance_valid(an):
+				an.visible = false
+		else:
+			if amat != null:
+				amat.set_shader_parameter("fade_progress", clampf(age_a / dur_a, 0.0, 1.0))
 
 	i = active_afterimages.size() - 1
 	while i >= 0:
 		var ad: Dictionary = active_afterimages[i]
-		var gnode: ProceduralActor3D = ad["node"] as ProceduralActor3D
-		var age_a: float = float(ad["age"]) + combat_delta
-		var dur_a: float = float(ad["dur"])
-		ad["age"] = age_a
-		if not is_instance_valid(gnode) or age_a >= dur_a:
+		var gnode: Node = ad.get("node", null) as Node
+		var age_al: float = float(ad["age"]) + combat_delta
+		var dur_al: float = float(ad["dur"])
+		ad["age"] = age_al
+		if not is_instance_valid(gnode) or age_al >= dur_al:
 			if is_instance_valid(gnode):
 				gnode.queue_free()
 			active_afterimages.remove_at(i)
-		else:
-			var fade: float = (1.0 - age_a / dur_a) * 0.42
-			var gmat_u: StandardMaterial3D = ad.get("mat", null) as StandardMaterial3D
-			if gmat_u != null:
-				gmat_u.albedo_color.a = fade
 		i -= 1
 
 	i = active_assists.size() - 1
@@ -1921,8 +2473,48 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 				rnode.queue_free()
 			active_rings.remove_at(i)
 		else:
-			var sc: float = lerpf(0.35, 1.45, age_r / dur_r)
-			rnode.scale = Vector3(sc, 0.25 * (1.0 - age_r / dur_r), sc)
+			var rt: float = clampf(age_r / dur_r, 0.0, 1.0)
+			var sc: float = lerpf(0.38, 1.48, 1.0 - pow(1.0 - rt, 1.8))
+			rnode.scale = Vector3(sc, lerpf(1.0, 0.22, rt), sc)
+			rnode.rotation.y += float(rd.get("rot_speed", 0.8)) * combat_delta
+			var rmat_s: ShaderMaterial = rd.get("mat", null) as ShaderMaterial
+			if rmat_s != null:
+				rmat_s.set_shader_parameter("progress", rt)
+				rmat_s.set_shader_parameter("time_sec", _anim_clock)
+		i -= 1
+
+	i = active_spells_3d.size() - 1
+	while i >= 0:
+		var spd: Dictionary = active_spells_3d[i]
+		var spn: MeshInstance3D = spd["node"] as MeshInstance3D
+		var age_s: float = float(spd["age"]) + combat_delta
+		var dur_s: float = float(spd["dur"])
+		spd["age"] = age_s
+		if not is_instance_valid(spn) or age_s >= dur_s:
+			if is_instance_valid(spn):
+				spn.queue_free()
+			active_spells_3d.remove_at(i)
+		else:
+			var st_n: float = clampf(age_s / dur_s, 0.0, 1.0)
+			var mode_s: String = str(spd["mode"])
+			var sc0_v: Vector3 = spd["sc0"] as Vector3
+			var sc1_v: Vector3 = spd["sc1"] as Vector3
+			if mode_s == "earth_crag":
+				var rise: float = clampf(st_n / 0.20, 0.0, 1.0)
+				var settle: float = 1.0 if st_n < 0.72 else clampf((1.0 - st_n) / 0.28, 0.0, 1.0)
+				var ease_y: float = (1.0 - pow(1.0 - rise, 2.5)) * settle
+				spn.scale = Vector3(lerpf(sc0_v.x, sc1_v.x, rise), maxf(0.04, sc1_v.y * ease_y), lerpf(sc0_v.z, sc1_v.z, rise))
+			else:
+				var ease_s: float = 1.0 - pow(1.0 - st_n, 1.75)
+				spn.position = (spd["p0"] as Vector3).lerp(spd["p1"] as Vector3, ease_s)
+				spn.scale = sc0_v.lerp(sc1_v, ease_s)
+			var r_spd: float = float(spd.get("rot_speed", 0.0))
+			if absf(r_spd) > 0.001:
+				spn.rotation.y += r_spd * combat_delta
+			var spmat: ShaderMaterial = spd.get("mat", null) as ShaderMaterial
+			if spmat != null:
+				spmat.set_shader_parameter("progress", st_n)
+				spmat.set_shader_parameter("time_sec", _anim_clock)
 		i -= 1
 
 	i = active_dummy_chips.size() - 1
@@ -1945,5 +2537,5 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 			cnode_m.rotation += sp_dc * combat_delta
 			var mat_dc: StandardMaterial3D = cd_chip.get("mat", null) as StandardMaterial3D
 			if mat_dc != null:
-				mat_dc.albedo_color.a = clampf(1.0 - (age_dc / dur_dc), 0.0, 1.0) * 0.96
+				mat_dc.albedo_color.a = clampf(1.0 - (age_dc / dur_dc), 0.0, 1.0) * 0.94
 		i -= 1

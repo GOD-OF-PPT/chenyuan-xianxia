@@ -185,19 +185,23 @@ func _build_scene_layers() -> void:
 	_env_ground_fx_overlay.draw.connect(_draw_env_ground_fx)
 	add_child(_env_ground_fx_overlay)
 
-	# 地面危招朱砂阵纹与走位路径层（位于地面之上、角色脚下）
+	# 地面危招朱砂阵纹与走位路径层（数据与 UNSHADED 契约保底；3D 舞台启用时地面贴花由 QinglanStage3D GroundDecalRoot3D 承接）
 	_ground_vfx = CombatVfxOverlay.new()
 	_ground_vfx.is_ground_layer = true
+	_ground_vfx.defer_ground_to_3d = (_stage_3d != null)
 	add_child(_ground_vfx)
+	if _stage_3d != null:
+		_stage_3d.bind_ground_vfx_overlay(_ground_vfx)
 
 	# Layer 2：核心 Y-Sort 实体深度排序与头顶题签/气泡挂载层
 	_ysort_root = Node2D.new()
 	_ysort_root.y_sort_enabled = true
 	add_child(_ysort_root)
 
-	# 空中剑气与预排连线层
+	# 空中粒子、打断古篆交叉标与预排连线层（3D 舞台启用时自动去重 2D 刀光/飞剑/波浪贴图，消除双影叠加）
 	_sky_vfx = CombatVfxOverlay.new()
 	_sky_vfx.is_ground_layer = false
+	_sky_vfx.use_3d_stage_dedup = (_stage_3d != null)
 	add_child(_sky_vfx)
 
 	# Alt 键场景交互器物与 NPC 旧宣纸题签层（挂载在 _ysort_root 之外，z_index = 8，UNSHADED 保持高对比可读）

@@ -2116,6 +2116,12 @@ func _execute_pending_enemy_auto_hit(entry: Dictionary) -> void:
 	if tgt_actor == null or not is_instance_valid(tgt_actor) or not tgt_actor.alive:
 		return
 	var erange: float = float(entry.get("erange", 130.0))
+	if stage_3d != null:
+		if erange >= 220.0:
+			stage_3d.spawn_flying_sword_3d(ea.position, tgt_actor.position, "miasma", 0.22, 0.0, 0.28, "miasma")
+		else:
+			var e3_elem: String = "metal" if str(entry.get("enemy_def_id", "")) == "rogue_cultivator" else "miasma"
+			stage_3d.spawn_slash_arc_3d(ea.position, tgt_actor.position - ea.position, 2 if ea.is_boss else 1, e3_elem, ea)
 	if sky_vfx != null:
 		if erange >= 220.0:
 			sky_vfx.spawn_element_bolt(ea.get_vfx_origin_world("cast"), tgt_actor.get_vfx_origin_world("chest"), "miasma", 0.22)
@@ -2229,6 +2235,10 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 		var rad: float = float(sdef.get("telegraph_radius_px", 135.0))
 		if ground_vfx != null:
 			ground_vfx.spawn_ground_scorch_or_frost(orig, "earth", rad, 1.40)
+		if stage_3d != null:
+			stage_3d.spawn_element_spell_3d("earth_crag", orig, orig, "earth", 1.18 if ea.is_boss else 0.96, 0.60)
+			stage_3d.spawn_element_spell_3d("shockwave", orig, orig, "fire", clampf(rad / 86.0, 1.0, 2.4), 0.50)
+			stage_3d.spawn_element_spell_3d("ink_burst", orig, orig, "earth", 1.08, 0.34)
 		if sky_vfx != null:
 			sky_vfx.spawn_earth_crag_eruption(orig, 1.12 if ea.is_boss else 0.96, 0.58)
 			sky_vfx.spawn_shockwave_ring(orig, rad, UIThemeBuilder.COL_CINNABAR_RED, 0.48)
@@ -2247,6 +2257,10 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 		var cdir: Vector2 = (eu.get("cast_dir", Vector2.RIGHT) as Vector2).normalized()
 		var rad_c: float = float(sdef.get("telegraph_radius_px", 245.0))
 		var half_cos: float = cos(deg_to_rad(float(sdef.get("telegraph_angle_deg", 95.0)) * 0.5))
+		if stage_3d != null:
+			stage_3d.spawn_slash_arc_3d(orig_c, cdir, 2, "miasma", ea)
+			stage_3d.spawn_slash_arc_3d(orig_c, cdir.rotated(0.20), 3, "miasma", ea)
+			stage_3d.spawn_element_spell_3d("ink_burst", orig_c, orig_c + cdir * (rad_c * 0.52), "miasma", 1.18, 0.34)
 		if sky_vfx != null:
 			sky_vfx.spawn_slash_arc(orig_c + Vector2(0.0, -48.0), cdir, "feral_claw", rad_c * 0.90, 0.34, false)
 			sky_vfx.spawn_slash_arc(orig_c + Vector2(0.0, -42.0), cdir.rotated(0.18), "feral_claw", rad_c * 0.78, 0.30, true, 0.04)
@@ -2264,6 +2278,10 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 	elif ttype == "party_aoe":
 		if ground_vfx != null:
 			ground_vfx.spawn_cast_seal(ea.position, "wood", 210.0, 1.10)
+		if stage_3d != null:
+			stage_3d.spawn_element_spell_3d("shockwave", ea.position, ea.position, "miasma", 2.45, 0.58)
+			stage_3d.spawn_element_spell_3d("shockwave", ea.position, ea.position, "fire", 1.72, 0.44)
+			stage_3d.spawn_element_spell_3d("ink_burst", ea.position, ea.position, "miasma", 1.24, 0.36)
 		if sky_vfx != null:
 			sky_vfx.spawn_shockwave_ring(ea.position, 290.0, UIThemeBuilder.COL_MIASMA_PURPLE, 0.58)
 			sky_vfx.spawn_shockwave_ring(ea.position, 195.0, UIThemeBuilder.COL_CINNABAR_RED, 0.44)
@@ -2277,6 +2295,13 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 	else:
 		var tgt: BattleActor = _find_ally_or_pet_actor(str(eu.get("target_id", "")))
 		if tgt != null and tgt.alive:
+			if stage_3d != null:
+				if sk_id == "sk_enemy_rogue_ambush":
+					stage_3d.spawn_slash_arc_3d(ea.position, tgt.position - ea.position, 2, "metal", ea)
+					stage_3d.spawn_element_spell_3d("ink_burst", ea.position, tgt.position, "metal", 0.85, 0.26)
+				else:
+					stage_3d.spawn_flying_sword_3d(ea.position, tgt.position, "miasma", 0.20, 0.0, 0.28, "miasma")
+					stage_3d.spawn_element_spell_3d("ink_burst", ea.position, tgt.position, "miasma", 0.78, 0.26)
 			if sky_vfx != null:
 				if sk_id == "sk_enemy_rogue_ambush":
 					sky_vfx.spawn_slash_arc(ea.get_vfx_origin_world("weapon"), tgt.position - ea.position, "ink_cyan", 124.0, 0.26, false)
@@ -2349,8 +2374,6 @@ func _execute_pending_party_auto_hit(entry: Dictionary) -> void:
 
 
 func _spawn_party_auto_attack_vfx(cid: String, actor: BattleActor, u: Dictionary, tgt_ea: BattleActor, flip_aa: bool) -> void:
-	if sky_vfx == null:
-		return
 	var combo_idx: int = (int(u.get("aa_combo", -1)) + 1) % 3
 	u["aa_combo"] = combo_idx
 	var is_finisher: bool = (combo_idx == 2)
@@ -2358,6 +2381,40 @@ func _spawn_party_auto_attack_vfx(cid: String, actor: BattleActor, u: Dictionary
 	var wpn_pos: Vector2 = actor.get_vfx_origin_world("weapon")
 	var tgt_chest: Vector2 = tgt_ea.get_vfx_origin_world("chest")
 	var dir: Vector2 = tgt_ea.position - actor.position
+	var dir_n: Vector2 = dir.normalized() if dir.length_squared() > 0.01 else Vector2.RIGHT
+
+	if stage_3d != null:
+		if cid == "shen_qinghe":
+			stage_3d.spawn_flying_sword_3d(actor.position, tgt_ea.position, "wood", 0.17, 0.0, 0.24, "needle")
+			if is_finisher:
+				stage_3d.spawn_flying_sword_3d(actor.position + Vector2(0.0, -14.0), tgt_ea.position, "water", 0.18, 0.04, 0.32, "needle")
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, tgt_ea.position, "wood", 0.65, 0.24)
+		elif cid == "pei_zhao":
+			var m_pei3: Dictionary = CampaignState.party_members.get("pei_zhao", {}) as Dictionary
+			var is_fire3: bool = (str(m_pei3.get("active_spec", "spec_a")) == "spec_b")
+			var p3_elem: String = "fire" if is_fire3 else "gold_assist"
+			stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 22.0, dir_n, 2 if is_finisher else 1, p3_elem, actor)
+			if is_finisher:
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, tgt_ea.position, p3_elem, 0.80, 0.26)
+				stage_3d.spawn_element_spell_3d("shockwave", tgt_ea.position, tgt_ea.position, p3_elem, 1.05, 0.32)
+		else:
+			var has_echo3: bool = bool(CampaignState.world_flags.get("peddler_gem_bought", false))
+			if float(sheet.get("attack_range_px", 145.0)) >= 190.0:
+				stage_3d.spawn_flying_sword_3d(actor.position, tgt_ea.position, "metal", 0.16, 0.0, 0.26, "sword")
+				if is_finisher:
+					stage_3d.spawn_flying_sword_3d(actor.position + Vector2(0.0, -18.0), tgt_ea.position, "water", 0.17, 0.04, 0.36, "sword")
+					if has_echo3:
+						stage_3d.spawn_flying_sword_3d(actor.position + Vector2(0.0, -34.0), tgt_ea.position, "gold_assist", 0.17, 0.06, 0.44, "sword")
+					stage_3d.spawn_element_spell_3d("ink_burst", actor.position, tgt_ea.position, "metal", 0.76, 0.24)
+			else:
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 20.0, dir_n, 2 if is_finisher else 1, "metal", actor)
+				if is_finisher:
+					if has_echo3:
+						stage_3d.spawn_flying_sword_3d(actor.position + Vector2(0.0, -28.0), tgt_ea.position, "gold_assist", 0.16, 0.04, 0.38, "sword")
+					stage_3d.spawn_element_spell_3d("ink_burst", actor.position, tgt_ea.position, "metal", 0.78, 0.24)
+
+	if sky_vfx == null:
+		return
 	if cid == "shen_qinghe":
 		var cast_p: Vector2 = actor.get_vfx_origin_world("cast")
 		sky_vfx.spawn_needle_projectile(cast_p, tgt_chest, "wood", 0.16)
@@ -2387,6 +2444,7 @@ func _spawn_party_auto_attack_vfx(cid: String, actor: BattleActor, u: Dictionary
 				if has_echo:
 					sky_vfx.spawn_ancient_echo_sword(actor.position + Vector2(0.0, -58.0), tgt_chest, 26.0, 0.05)
 				sky_vfx.spawn_ink_impact_burst(tgt_chest, "metal", 0.68, 0.24, 0.14)
+			sky_vfx.spawn_particle_burst(tgt_chest, "hit_metal", 14 if is_finisher else 8)
 		else:
 			sky_vfx.spawn_slash_arc(wpn_pos, dir, "ink_cyan", 124.0 if is_finisher else 108.0, 0.25, flip_aa)
 			sky_vfx.spawn_sword_clash_spark(tgt_chest, 0.68 if is_finisher else 0.52, 0.20, 0.02)
@@ -2594,7 +2652,11 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 	var dash_pad: float = _get_actor_body_pad(main_ea)
 	if bool(sdef.get("dash_to_melee", false)) and actor.position.distance_to(main_ea.position) > 105.0 + dash_pad:
 		actor.position = main_ea.position + (actor.position - main_ea.position).normalized() * (88.0 + dash_pad)
-		if sky_vfx != null:
+		var dash_dir: Vector2 = (main_ea.position - pre_dash_pos).normalized()
+		if stage_3d != null:
+			stage_3d.spawn_dash_afterimage_3d(pre_dash_pos, dash_dir, actor.sprite_id)
+			stage_3d.spawn_dash_afterimage_3d(pre_dash_pos.lerp(actor.position, 0.52), dash_dir, actor.sprite_id)
+		elif sky_vfx != null:
 			sky_vfx.spawn_dash_afterimage(actor, pre_dash_pos, Color(0.62, 0.94, 0.86, 0.56), 0.32)
 			sky_vfx.spawn_dash_afterimage(actor, pre_dash_pos.lerp(actor.position, 0.52), Color(0.86, 0.96, 0.92, 0.44), 0.24)
 
@@ -2724,6 +2786,11 @@ func _execute_pending_party_support(entry: Dictionary) -> void:
 			audio_director.play_sfx("sfx_heal_chime", sfx_tier)
 		if ground_vfx != null:
 			ground_vfx.spawn_ground_healing_lotus(ally.position, 128.0 if skill_id == "sk_shen_sweet_rain" else 98.0, 1.55)
+		if stage_3d != null:
+			if ally != actor:
+				stage_3d.spawn_flying_sword_3d(actor.position, ally.position, elem, 0.16, 0.0, 0.24, "needle")
+			stage_3d.spawn_element_spell_3d("wood_lotus", ally.position, ally.position, elem if elem != "none" else "wood", 1.15 if skill_id == "sk_shen_sweet_rain" else 0.92, 0.62)
+			stage_3d.spawn_element_spell_3d("shockwave", ally.position, ally.position, elem if elem != "none" else "wood", 1.25 if skill_id == "sk_shen_sweet_rain" else 0.96, 0.44)
 		if sky_vfx != null:
 			if ally != actor:
 				sky_vfx.spawn_needle_projectile(actor.get_vfx_origin_world("cast"), ally.get_vfx_origin_world("chest"), elem, 0.14)
@@ -2757,6 +2824,15 @@ func _execute_pending_party_support(entry: Dictionary) -> void:
 			ground_vfx.spawn_ground_healing_lotus(actor.position, 178.0, 2.05)
 		else:
 			ground_vfx.spawn_cast_seal(actor.position, elem if elem != "none" else "metal", 116.0, 1.05)
+	if stage_3d != null:
+		if skill_id == "sk_gu_mountain_stance":
+			stage_3d.spawn_element_spell_3d("earth_crag", actor.position, actor.position, "earth", 0.96, 0.56)
+		elif skill_id == "sk_shen_spring_wave":
+			stage_3d.spawn_element_spell_3d("water_dragon", actor.position + Vector2(-80.0, 12.0), actor.position + Vector2(95.0, -14.0), "water", 1.10, 0.48)
+		elif h_coeff > 0.0 or h_pct > 0.0:
+			stage_3d.spawn_element_spell_3d("wood_lotus", actor.position, actor.position, "wood", 1.45 if skill_id == "sk_shen_herb_field" else 1.15, 0.72)
+		var wave_sc3: float = 2.25 if skill_id == "sk_shen_herb_field" else 1.65
+		stage_3d.spawn_element_spell_3d("shockwave", actor.position, actor.position, elem if elem != "none" else "wood", wave_sc3, 0.52)
 	if sky_vfx != null and skill_id == "sk_gu_mountain_stance":
 		sky_vfx.spawn_earth_crag_eruption(actor.position, 0.94, 0.54)
 	elif sky_vfx != null and skill_id == "sk_shen_spring_wave":
@@ -2824,6 +2900,10 @@ func _execute_pending_party_taunt(entry: Dictionary) -> void:
 	u["dr_buff_timer"] = float(sdef.get("buff_duration_sec", 4.5))
 	if ground_vfx != null:
 		ground_vfx.spawn_ground_scorch_or_frost(actor.position, "earth", 148.0, 1.25)
+	if stage_3d != null:
+		stage_3d.spawn_element_spell_3d("earth_crag", actor.position, actor.position, "earth", 0.94, 0.52)
+		stage_3d.spawn_element_spell_3d("shockwave", actor.position, actor.position, elem, 1.85, 0.48)
+		stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, elem, 0.90, 0.28)
 	if sky_vfx != null:
 		sky_vfx.spawn_earth_crag_eruption(actor.position, 0.88, 0.50)
 		sky_vfx.spawn_shockwave_ring(actor.position, 175.0, UIThemeBuilder.get_element_color(elem), 0.48)
@@ -2960,20 +3040,119 @@ func _spawn_party_skill_vfx(
 ) -> void:
 	var elem: String = str(sdef.get("element", "metal"))
 	var dir: Vector2 = main_ea.position - actor.position
+	var dir_n: Vector2 = dir.normalized() if dir.length_squared() > 0.01 else Vector2.RIGHT
+	var aoe_r: float = float(sdef.get("aoe_radius_px", 0.0))
+
 	if stage_3d != null:
-		var dir_n: Vector2 = dir.normalized() if dir.length_squared() > 0.01 else Vector2.RIGHT
-		if float(sdef.get("range_px", 165.0)) >= 210.0 or skill_id == "sk_gu_sword_box_burst" or skill_id == "ult_qinglian_sword":
-			stage_3d.spawn_flying_sword_3d(actor.position, main_ea.position, elem)
-			if skill_id == "sk_gu_sword_box_burst" or skill_id == "ult_qinglian_sword":
-				stage_3d.spawn_slash_arc_3d(main_ea.position, dir_n, 2, elem, actor)
-		else:
-			stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 2 if float(sdef.get("aoe_radius_px", 0.0)) > 0.0 else 1, elem, actor)
+		match skill_id:
+			"ult_qinglian_sword":
+				stage_3d.spawn_element_spell_3d("wood_lotus", main_ea.position, main_ea.position, "wood", 1.55, 0.78)
+				stage_3d.spawn_element_spell_3d("metal_sword_fan", actor.position, main_ea.position, "wood", 1.32, 0.42)
+				stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "wood", 2.35, 0.68)
+				for i_u: int in range(7):
+					var ang_u: float = -PI * 0.66 + float(i_u) * (PI * 0.22)
+					var sp_u: Vector2 = main_ea.position + Vector2(cos(ang_u) * 210.0, sin(ang_u) * 120.0 - 40.0)
+					stage_3d.spawn_flying_sword_3d(sp_u, main_ea.position, "wood" if i_u % 2 == 0 else "metal", 0.20, float(i_u) * 0.032, 0.48, "sword")
+				stage_3d.spawn_slash_arc_3d(main_ea.position, dir_n, 3, "wood", actor)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "wood", 1.35, 0.38)
+			"sk_gu_sword_box_burst":
+				stage_3d.spawn_element_spell_3d("metal_sword_fan", actor.position, main_ea.position, "gold_assist", 1.30, 0.38)
+				var e5_3d: Array[String] = ["metal", "fire", "water", "wood", "earth"]
+				for i2_3: int in range(6):
+					var off3: Vector2 = Vector2(-46.0 + float(i2_3) * 18.0, -40.0 - float(i2_3 % 3) * 18.0)
+					stage_3d.spawn_flying_sword_3d(actor.position + off3, main_ea.position, e5_3d[i2_3 % 5], 0.19, float(i2_3) * 0.028, 0.52, "sword")
+				stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "gold_assist", 1.92, 0.52)
+				stage_3d.spawn_slash_arc_3d(main_ea.position, dir_n, 2, "metal", actor)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "gold_assist", 1.25, 0.34)
+			"sk_pei_starfall_sword":
+				stage_3d.spawn_element_spell_3d("metal_sword_fan", main_ea.position + Vector2(-70.0, -90.0), main_ea.position, "gold_assist", 1.24, 0.36)
+				for i3_3: int in range(6):
+					var sx3: float = -76.0 + float(i3_3) * 30.0
+					stage_3d.spawn_flying_sword_3d(main_ea.position + Vector2(sx3, -120.0), main_ea.position, "gold_assist", 0.18, float(i3_3) * 0.026, 0.85, "sword")
+				stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "gold_assist", 1.85, 0.50)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "gold_assist", 1.20, 0.34)
+			"sk_pei_prairie_array":
+				stage_3d.spawn_element_spell_3d("fire_lotus", actor.position, main_ea.position, "fire", 1.28, 0.48)
+				for i4_3: int in range(4):
+					var fx3: float = -54.0 + float(i4_3) * 36.0
+					stage_3d.spawn_flying_sword_3d(main_ea.position + Vector2(fx3, -95.0), main_ea.position, "fire", 0.18, float(i4_3) * 0.032, 0.65, "sword")
+				stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "fire", 1.88, 0.50)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "fire", 1.18, 0.34)
+			"sk_gu_qingming_qi":
+				stage_3d.spawn_element_spell_3d("metal_sword_fan", actor.position, main_ea.position, "metal", 1.08, 0.32)
+				stage_3d.spawn_flying_sword_3d(actor.position, main_ea.position, "metal", 0.17, 0.0, 0.28, "sword")
+				stage_3d.spawn_flying_sword_3d(actor.position + Vector2(-12.0, -14.0), main_ea.position, "water", 0.18, 0.035, 0.42, "sword")
+				stage_3d.spawn_flying_sword_3d(actor.position + Vector2(12.0, -20.0), main_ea.position, "metal", 0.19, 0.070, 0.50, "sword")
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "metal", 0.96, 0.28)
+			"sk_gu_flame_sword":
+				stage_3d.spawn_element_spell_3d("fire_lotus", actor.position, main_ea.position, "fire", 1.18, 0.44)
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 2, "fire", actor)
+				stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "fire", 1.48, 0.46)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "fire", 1.04, 0.30)
+			"sk_gu_frost_stream", "sk_shen_frost_dew":
+				stage_3d.spawn_element_spell_3d("water_dragon", actor.position, main_ea.position, "water", 1.16 if cid == "gu_changqing" else 0.98, 0.46)
+				stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "water", 1.32, 0.46)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "water", 0.96, 0.28)
+			"sk_gu_gale_blades":
+				stage_3d.spawn_element_spell_3d("wood_lotus", main_ea.position, main_ea.position, "wood", 1.18, 0.48)
+				for i5_3: int in range(3):
+					stage_3d.spawn_flying_sword_3d(actor.position, main_ea.position, "wood", 0.18, float(i5_3) * 0.036, 0.34 + float(i5_3) * 0.10, "sword")
+				stage_3d.spawn_slash_arc_3d(main_ea.position, dir_n, 2, "wood", actor)
+				stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "wood", 1.62, 0.48)
+			"sk_pei_jinghong_thrust", "sk_pei_sky_pierce":
+				stage_3d.spawn_element_spell_3d("metal_sword_fan", actor.position, main_ea.position, "gold_assist", 1.14 if skill_id == "sk_pei_sky_pierce" else 0.96, 0.32)
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 3 if skill_id == "sk_pei_sky_pierce" else 2, "gold_assist", actor)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "gold_assist", 1.06, 0.28)
+			"sk_pei_flash_flurry":
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 22.0, dir_n, 1, "gold_assist", actor)
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n.rotated(0.24), 2, "metal", actor)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "gold_assist", 0.98, 0.28)
+			"sk_gu_metal_rend":
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 2, "gold_assist", actor)
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 1, "metal", actor)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "metal", 1.0, 0.28)
+			"sk_gu_earth_cleave":
+				stage_3d.spawn_element_spell_3d("earth_crag", main_ea.position, main_ea.position, "earth", 1.06, 0.56)
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 2, "earth", actor)
+				stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "earth", 1.40, 0.44)
+			"sk_gu_searing_sweep", "sk_pei_sun_flare", "sk_pei_blaze_slash", "sk_pei_crimson_whirl":
+				stage_3d.spawn_element_spell_3d("fire_lotus", actor.position, main_ea.position, "fire", 1.04, 0.40)
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 2, "fire", actor)
+				if aoe_r > 0.0:
+					stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "fire", clampf(aoe_r / 88.0, 1.0, 2.2), 0.46)
+			"stunt_poxue_assault":
+				stage_3d.spawn_element_spell_3d("metal_sword_fan", actor.position, main_ea.position, "gold_assist", 1.12, 0.32)
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 2, "fire", actor)
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "gold_assist", 1.15, 0.30)
+			"sk_gu_throat_seal", "sk_pei_sword_interrupt":
+				stage_3d.spawn_flying_sword_3d(pre_dash_pos, main_ea.position, "metal", 0.14, 0.0, 0.18, "sword")
+				stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 20.0, dir_n, 3, "metal", actor)
+				stage_3d.spawn_element_spell_3d("ink_burst", pre_dash_pos, main_ea.position, "gold_assist", 1.02, 0.26)
+			"sk_shen_needle_seal":
+				stage_3d.spawn_flying_sword_3d(actor.position, main_ea.position, "metal", 0.14, 0.0, 0.16, "needle")
+				stage_3d.spawn_flying_sword_3d(actor.position + Vector2(0.0, -12.0), main_ea.position, "water", 0.15, 0.025, 0.24, "needle")
+				stage_3d.spawn_element_spell_3d("ink_burst", actor.position, main_ea.position, "metal", 0.88, 0.24)
+			"sk_shen_vine_bind", "sk_shen_leech_briar", "sk_shen_wither_thorn":
+				stage_3d.spawn_flying_sword_3d(actor.position, main_ea.position, "wood", 0.17, 0.0, 0.22, "needle")
+				stage_3d.spawn_flying_sword_3d(actor.position + Vector2(0.0, -14.0), main_ea.position, "wood", 0.18, 0.04, 0.30, "needle")
+				stage_3d.spawn_element_spell_3d("wood_lotus", main_ea.position, main_ea.position, "wood", 1.05, 0.56)
+				if aoe_r > 0.0:
+					stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, "wood", clampf(aoe_r / 88.0, 1.0, 2.0), 0.46)
+			_:
+				if cid == "shen_qinghe":
+					stage_3d.spawn_flying_sword_3d(actor.position, main_ea.position, elem, 0.18, 0.0, 0.22, "needle")
+				elif float(sdef.get("range_px", 165.0)) >= 210.0:
+					stage_3d.spawn_flying_sword_3d(actor.position, main_ea.position, elem, 0.19, 0.0, 0.28, "sword")
+				else:
+					stage_3d.spawn_slash_arc_3d(actor.position + dir_n * 24.0, dir_n, 2 if aoe_r > 0.0 else 1, elem, actor)
+				if aoe_r > 0.0:
+					stage_3d.spawn_element_spell_3d("shockwave", main_ea.position, main_ea.position, elem, clampf(aoe_r / 88.0, 1.0, 2.0), 0.44)
+
 	if sky_vfx == null:
 		return
 	var wpn: Vector2 = actor.get_vfx_origin_world("weapon")
 	var cast_p: Vector2 = actor.get_vfx_origin_world("cast")
 	var tgt_chest: Vector2 = main_ea.get_vfx_origin_world("chest")
-	var aoe_r: float = float(sdef.get("aoe_radius_px", 0.0))
 
 	match skill_id:
 		"ult_qinglian_sword":
@@ -3197,6 +3376,10 @@ func _execute_pet_skill(pu: Dictionary, sdef: Dictionary) -> void:
 	var aoe_r: float = float(sdef.get("aoe_radius_px", 125.0))
 	if ground_vfx != null:
 		ground_vfx.spawn_ground_scorch_or_frost(tgt_e.position, elem, aoe_r, 1.20)
+	if stage_3d != null:
+		stage_3d.spawn_element_spell_3d("fire_lotus" if elem == "fire" else "water_dragon", pet_actor.position, tgt_e.position, elem, 0.96, 0.42)
+		stage_3d.spawn_element_spell_3d("shockwave", tgt_e.position, tgt_e.position, elem, clampf(aoe_r / 88.0, 1.0, 2.0), 0.46)
+		stage_3d.spawn_element_spell_3d("ink_burst", pet_actor.position, tgt_e.position, elem, 0.90, 0.28)
 	if sky_vfx != null:
 		if elem == "fire":
 			sky_vfx.spawn_fire_lotus_surge(pet_actor.get_vfx_origin_world("mouth"), tgt_e.get_vfx_origin_world("chest"), 0.90, 0.38)
@@ -3345,6 +3528,9 @@ func _trigger_enemy_ward_stagger(eu: Dictionary, ea: BattleActor) -> void:
 	trigger_camera_shake(12.5 if ea.is_boss else 8.5, 0.30 if ea.is_boss else 0.22, Vector2.ZERO)
 	if audio_director != null:
 		audio_director.play_sfx("sfx_ward_break_thunder", AudioDirector.TIER_S)
+	if stage_3d != null:
+		stage_3d.spawn_element_spell_3d("shockwave", ea.position, ea.position, "gold_assist", 2.05, 0.56)
+		stage_3d.spawn_element_spell_3d("ink_burst", ea.position, ea.position, "gold_assist", 1.24, 0.36)
 	if sky_vfx != null:
 		sky_vfx.spawn_shockwave_ring(ea.position, 185.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.55)
 		sky_vfx.spawn_particle_burst(ea.get_vfx_origin_world("chest"), "ward_break", 30)
@@ -3360,7 +3546,8 @@ func _execute_synergy_detonation(attacker_id: String, eu: Dictionary, ea: Battle
 	ea.trigger_hit_flash(0.09, 0.60, syn_elem)
 	if stage_3d != null:
 		stage_3d.sync_actor_state_3d(ea, 0.0, 1, ea.get_hit_flash_ratio(), 1.0, 0)
-		stage_3d.spawn_slash_arc_3d(ea.position, Vector2(1.0, 0.25).normalized(), 2, "fire" if syn_id.contains("fire") else "wood")
+		stage_3d.spawn_synergy_burst_3d(ea.position, syn_id)
+		stage_3d.spawn_slash_arc_3d(ea.position, Vector2(1.0, 0.25).normalized(), 2, syn_elem)
 	trigger_hitstop(0.080, true)
 	trigger_camera_shake(8.0, 0.22, Vector2.ZERO)
 

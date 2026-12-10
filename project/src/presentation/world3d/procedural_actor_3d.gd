@@ -330,6 +330,48 @@ func set_painted_local_light(mult: Vector3) -> void:
 		quad_rig.character_mat.set_shader_parameter("painted_local_light", mult)
 
 
+func set_painted_skill_light(rgb: Vector3) -> void:
+	var clamped := Vector3(clampf(rgb.x, -0.18, 0.18), clampf(rgb.y, -0.18, 0.18), clampf(rgb.z, -0.18, 0.18))
+	if tripo_rig != null and is_instance_valid(tripo_rig) and tripo_rig.character_mat != null:
+		tripo_rig.character_mat.set_shader_parameter("painted_skill_light", clamped)
+	elif quad_rig != null and is_instance_valid(quad_rig) and quad_rig.character_mat != null:
+		quad_rig.character_mat.set_shader_parameter("painted_skill_light", clamped)
+
+
+func set_status_aura(tint: Color, weight: float) -> void:
+	var w: float = clampf(weight, 0.0, 1.0)
+	var tv := Vector3(tint.r, tint.g, tint.b)
+	if tripo_rig != null and is_instance_valid(tripo_rig) and tripo_rig.character_mat != null:
+		tripo_rig.character_mat.set_shader_parameter("status_aura_tint", tv)
+		tripo_rig.character_mat.set_shader_parameter("status_aura_w", w)
+	elif quad_rig != null and is_instance_valid(quad_rig) and quad_rig.character_mat != null:
+		quad_rig.character_mat.set_shader_parameter("status_aura_tint", tv)
+		quad_rig.character_mat.set_shader_parameter("status_aura_w", w)
+
+
+func get_weapon_ribbon_points_3d() -> Dictionary:
+	if (not is_humanoid) or is_training_dummy:
+		return {"valid": false}
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		if tripo_rig.weapon_mesh_node != null and is_instance_valid(tripo_rig.weapon_mesh_node) and tripo_rig.weapon_tip_marker != null and is_instance_valid(tripo_rig.weapon_tip_marker):
+			var g_p: Vector3 = tripo_rig.sword_grip_world
+			var t_p: Vector3 = tripo_rig.sword_tip_world
+			if g_p.distance_squared_to(t_p) > 0.02:
+				return {"valid": true, "grip": g_p, "tip": t_p}
+			if tripo_rig.weapon_mesh_node.is_inside_tree() and tripo_rig.weapon_tip_marker.is_inside_tree():
+				var g2: Vector3 = tripo_rig.weapon_mesh_node.global_position
+				var t2: Vector3 = tripo_rig.weapon_tip_marker.global_position
+				if g2.distance_squared_to(t2) > 0.02:
+					return {"valid": true, "grip": g2, "tip": t2}
+	if hand_r_attach != null and is_instance_valid(hand_r_attach) and weapon_tip_marker != null and is_instance_valid(weapon_tip_marker):
+		if hand_r_attach.is_inside_tree() and weapon_tip_marker.is_inside_tree():
+			var gh: Vector3 = hand_r_attach.global_position
+			var th: Vector3 = weapon_tip_marker.global_position
+			if gh.distance_squared_to(th) > 0.02:
+				return {"valid": true, "grip": gh, "tip": th}
+	return {"valid": false}
+
+
 func set_painted_zone_lighting(
 	active: bool,
 	amb_col: Color,

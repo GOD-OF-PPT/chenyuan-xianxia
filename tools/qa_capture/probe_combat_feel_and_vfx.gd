@@ -1164,8 +1164,9 @@ func _run_probe() -> void:
 		if cap_dir != "" and img_peak != null:
 			img_peak.save_png(cap_dir.path_join("cangmu_boss_combat_peak.png"))
 
+	var c6_dash_max: float = float(th_c6.get("dash_5x_spawn_max_ms", 10.0))
 	var c6_neon_max: float = float(th_c6.get("neon_max_pct", 0.20))
-	var gc6_pass: bool = has_afterimage_pool and (active_2d_slashes == 0 and active_2d_projs == 0) and (neon_pct < c6_neon_max)
+	var gc6_pass: bool = has_afterimage_pool and (dash5_ms <= c6_dash_max) and (active_2d_slashes == 0 and active_2d_projs == 0) and (neon_pct < c6_neon_max)
 	report["gates"]["G_C6_pool_dedup_gamut"] = {
 		"has_afterimage_pool": has_afterimage_pool,
 		"dash_5x_spawn_ms": snappedf(dash5_ms, 0.01),
@@ -1175,7 +1176,7 @@ func _run_probe() -> void:
 		"pass": gc6_pass,
 	}
 	if not gc6_pass:
-		var msg_c6 := "G-C6 failed: pool=%s (5x=%.1fms), dup_2d_slashes=%d, dup_2d_projs=%d, neon=%.4f%%" % [str(has_afterimage_pool), dash5_ms, active_2d_slashes, active_2d_projs, neon_pct]
+		var msg_c6 := "G-C6 failed: pool=%s (5x=%.1fms<=%.1fms), dup_2d_slashes=%d, dup_2d_projs=%d, neon=%.4f%%" % [str(has_afterimage_pool), dash5_ms, c6_dash_max, active_2d_slashes, active_2d_projs, neon_pct]
 		all_failures.append(msg_c6)
 		if phase_filter in ["all", "pr3_r2", "pr4_r3"]:
 			phase_failures.append(msg_c6)

@@ -16,6 +16,10 @@ const PARTICLE_POOL_SIZE: int = 16
 const SPELL_SPRITE_POOL_SIZE: int = 24
 
 var is_ground_layer: bool = true
+## TA-11 ① (G-C1): 3D 舞台启用时，地面八卦危招、施法阵盘、回春玉莲、焦痕与右键水波移交 QinglanStage3D.ground_decals_root_3d，2D 层仅保留凝时走位预览线
+var defer_ground_to_3d: bool = false
+## TA-11 ④ (G-C6): 3D 舞台启用时，2D 空中层自动去重刀光/飞剑/五行波浪/震荡环/残影，仅保留轻量 GPUParticles2D、打断交叉标、回春丝带与预排连线
+var use_3d_stage_dedup: bool = false
 
 ## 地面危招预警列表：{type: "circle"|"cone", origin: Vector2, dir: Vector2, radius: float, angle_deg: float, progress: float, interruptible: bool}
 var active_telegraphs: Array[Dictionary] = []
@@ -677,7 +681,7 @@ func spawn_ground_fire_lotus_crater(world_pos: Vector2, radius_px: float = 148.0
 
 
 func spawn_fire_lotus_surge(from_pos: Vector2, to_pos: Vector2, scale_mult: float = 1.0, duration: float = 0.42) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	_init_sky_pools()
 	var tex: Texture2D = _get_vfx_tex("vfx_fire_lotus_wave.png")
@@ -714,7 +718,7 @@ func spawn_fire_lotus_surge(from_pos: Vector2, to_pos: Vector2, scale_mult: floa
 
 
 func spawn_water_dragon_wave(from_pos: Vector2, to_pos: Vector2, scale_mult: float = 1.0, duration: float = 0.44) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	_init_sky_pools()
 	var tex: Texture2D = _get_vfx_tex("vfx_water_dragon_surge.png")
@@ -751,7 +755,7 @@ func spawn_water_dragon_wave(from_pos: Vector2, to_pos: Vector2, scale_mult: flo
 
 
 func spawn_metal_sword_fan(from_pos: Vector2, to_pos: Vector2, scale_mult: float = 1.0, duration: float = 0.34) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	_init_sky_pools()
 	var tex: Texture2D = _get_vfx_tex("vfx_metal_sword_array.png")
@@ -788,7 +792,7 @@ func spawn_metal_sword_fan(from_pos: Vector2, to_pos: Vector2, scale_mult: float
 
 
 func spawn_earth_crag_eruption(world_pos: Vector2, scale_mult: float = 1.0, duration: float = 0.56) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	_init_sky_pools()
 	var tex: Texture2D = _get_vfx_tex("vfx_earth_crag_burst.png")
@@ -829,7 +833,7 @@ func spawn_ink_impact_burst(
 	duration: float = 0.28,
 	delay_sec: float = 0.0
 ) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	if delay_sec > 0.001:
 		_pending_spawns.append({
@@ -880,7 +884,7 @@ func spawn_sword_clash_spark(
 	duration: float = 0.22,
 	delay_sec: float = 0.0
 ) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	if delay_sec > 0.001:
 		_pending_spawns.append({
@@ -924,7 +928,7 @@ func spawn_sword_clash_spark(
 
 
 func spawn_dash_afterimage(actor: BattleActor, world_pos: Vector2, tint: Color = Color(0.62, 0.94, 0.86, 0.58), duration: float = 0.32) -> void:
-	if is_ground_layer or actor == null or actor._sprite == null or actor._sprite.texture == null:
+	if is_ground_layer or use_3d_stage_dedup or actor == null or actor._sprite == null or actor._sprite.texture == null:
 		return
 	_init_sky_pools()
 	var slot: Dictionary = _acquire_pool_slot(_spell_sprite_pool)
@@ -975,7 +979,7 @@ func spawn_sword_projectile(
 	delay_sec: float = 0.0,
 	spawn_impact_arc: bool = true
 ) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	if delay_sec > 0.001:
 		_pending_spawns.append({
@@ -1025,7 +1029,7 @@ func spawn_ancient_echo_sword(
 	arc_height: float = 28.0,
 	delay_sec: float = 0.0
 ) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	if delay_sec > 0.001:
 		_pending_spawns.append({
@@ -1101,7 +1105,7 @@ func spawn_interrupt_cross_seal(world_pos: Vector2, scale_mult: float = 0.84, du
 
 
 func spawn_sword_box_phantom_seal(world_pos: Vector2, scale_mult: float = 0.62, duration: float = 0.56) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	_init_sky_pools()
 	var tex: Texture2D = _get_vfx_tex("vfx_sword_box_phantom.png")
@@ -1142,7 +1146,7 @@ func spawn_needle_projectile(
 	duration: float = 0.16,
 	delay_sec: float = 0.0
 ) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	if delay_sec > 0.001:
 		_pending_spawns.append({
@@ -1184,7 +1188,7 @@ func spawn_needle_projectile(
 
 
 func spawn_element_bolt(from_pos: Vector2, to_pos: Vector2, elem: String = "fire", duration: float = 0.20) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	_init_sky_pools()
 	var slot: Dictionary = _acquire_pool_slot(_projectile_pool)
@@ -1223,7 +1227,7 @@ func spawn_slash_arc(
 	flip_v: bool = false,
 	delay_sec: float = 0.0
 ) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	if delay_sec > 0.001:
 		_pending_spawns.append({
@@ -1334,7 +1338,7 @@ func spawn_heal_ribbons(target_actor: BattleActor, elem: String = "wood", intens
 
 
 func spawn_shockwave_ring(world_pos: Vector2, radius_px: float, col: Color, duration: float = 0.42) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	_init_sky_pools()
 	var slot: Dictionary = _acquire_pool_slot(_shockwave_pool)
@@ -1474,80 +1478,81 @@ func _draw() -> void:
 		font = ThemeDB.fallback_font
 
 	if is_ground_layer:
-		# 0. 绘制施法起手太极八卦阵盘、青囊莲华回春阵与五行地面残印（严格位于角色脚下）
-		var cast_bagua_tex: Texture2D = _get_vfx_tex("vfx_cast_bagua_jade.png")
-		var heal_lotus_tex: Texture2D = _get_vfx_tex("vfx_wood_healing_lotus.png")
-		var ring_ink_tex: Texture2D = _get_vfx_tex("vfx_shockwave_ink_ring.png")
-		var fire_crater_tex: Texture2D = _get_vfx_tex("vfx_fire_lotus_crater.png")
-		for ga: Dictionary in _ground_arrays:
-			var g_kind: String = str(ga.get("kind", "cast_bagua"))
-			var g_pos: Vector2 = ga.get("pos", Vector2.ZERO) as Vector2
-			var g_rad: float = float(ga.get("radius", 84.0))
-			var g_el: float = float(ga.get("elapsed", 0.0))
-			var g_dur: float = maxf(0.15, float(ga.get("duration", 0.72)))
-			var gt: float = clampf(g_el / g_dur, 0.0, 1.0)
-			var g_col: Color = ga.get("col", Color.WHITE) as Color
-			var r_dir: float = float(ga.get("rot_dir", 1.0))
+		if not defer_ground_to_3d:
+			# 0. 绘制施法起手太极八卦阵盘、青囊莲华回春阵与五行地面残印（严格位于角色脚下）
+			var cast_bagua_tex: Texture2D = _get_vfx_tex("vfx_cast_bagua_jade.png")
+			var heal_lotus_tex: Texture2D = _get_vfx_tex("vfx_wood_healing_lotus.png")
+			var ring_ink_tex: Texture2D = _get_vfx_tex("vfx_shockwave_ink_ring.png")
+			var fire_crater_tex: Texture2D = _get_vfx_tex("vfx_fire_lotus_crater.png")
+			for ga: Dictionary in _ground_arrays:
+				var g_kind: String = str(ga.get("kind", "cast_bagua"))
+				var g_pos: Vector2 = ga.get("pos", Vector2.ZERO) as Vector2
+				var g_rad: float = float(ga.get("radius", 84.0))
+				var g_el: float = float(ga.get("elapsed", 0.0))
+				var g_dur: float = maxf(0.15, float(ga.get("duration", 0.72)))
+				var gt: float = clampf(g_el / g_dur, 0.0, 1.0)
+				var g_col: Color = ga.get("col", Color.WHITE) as Color
+				var r_dir: float = float(ga.get("rot_dir", 1.0))
 
-			if g_kind == "cast_bagua" and cast_bagua_tex != null:
-				var bloom: float = clampf(gt / 0.22, 0.0, 1.0)
-				var fade_g: float = pow(1.0 - gt, 0.72)
-				var eff_r: float = g_rad * lerpf(0.58, 1.08, bloom)
-				var sc_b: float = (eff_r * 2.0) / maxf(1.0, float(cast_bagua_tex.get_width()))
-				draw_set_transform(g_pos, g_el * 1.65 * r_dir, Vector2(sc_b, sc_b * PERSPECTIVE_Y_RATIO))
-				var bsz: Vector2 = cast_bagua_tex.get_size()
-				draw_texture_rect(cast_bagua_tex, Rect2(-bsz * 0.5, bsz), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_g))
-			elif g_kind == "heal_lotus":
-				var bloom_l: float = clampf(gt / 0.18, 0.0, 1.0)
-				var fade_l: float = 1.0 if gt < 0.72 else clampf((1.0 - gt) / 0.28, 0.0, 1.0)
-				var pulse_l: float = 0.96 + 0.05 * sin(g_el * 4.2)
-				if cast_bagua_tex != null:
-					var outer_sc: float = (g_rad * 2.15 * bloom_l) / maxf(1.0, float(cast_bagua_tex.get_width()))
-					draw_set_transform(g_pos, g_el * 0.75, Vector2(outer_sc, outer_sc * PERSPECTIVE_Y_RATIO))
-					var csz: Vector2 = cast_bagua_tex.get_size()
-					draw_texture_rect(cast_bagua_tex, Rect2(-csz * 0.5, csz), false, Color(0.76, 0.98, 0.84, 0.52 * fade_l))
-				if heal_lotus_tex != null:
-					var lsz: Vector2 = heal_lotus_tex.get_size()
-					var l_sc: float = (g_rad * 1.85 * bloom_l * pulse_l) / maxf(1.0, lsz.x)
-					draw_set_transform(g_pos, 0.0, Vector2(l_sc, l_sc))
-					draw_texture_rect(heal_lotus_tex, Rect2(-lsz * 0.5, lsz), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_l))
-			elif g_kind == "imprint_seal":
-				var fade_i: float = pow(1.0 - gt, 0.90)
-				if ring_ink_tex != null:
-					var rsz_i: Vector2 = ring_ink_tex.get_size()
-					var i_sc: float = (g_rad * 2.0) / maxf(1.0, rsz_i.x)
-					draw_set_transform(g_pos, g_el * 0.25 * r_dir, Vector2(i_sc, i_sc * PERSPECTIVE_Y_RATIO))
-					draw_texture_rect(ring_ink_tex, Rect2(-rsz_i * 0.5, rsz_i), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_i))
-				if cast_bagua_tex != null:
-					var bsz_i: Vector2 = cast_bagua_tex.get_size()
-					var bi_sc: float = (g_rad * 1.48) / maxf(1.0, bsz_i.x)
-					draw_set_transform(g_pos, -g_el * 0.35, Vector2(bi_sc, bi_sc * PERSPECTIVE_Y_RATIO))
-					draw_texture_rect(cast_bagua_tex, Rect2(-bsz_i * 0.5, bsz_i), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * 0.56 * fade_i))
-			elif g_kind == "fire_lotus_crater" and fire_crater_tex != null:
-				var bloom_fc: float = clampf(gt / 0.14, 0.0, 1.0)
-				var fade_fc: float = 1.0 if gt < 0.55 else pow(clampf((1.0 - gt) / 0.45, 0.0, 1.0), 0.85)
-				var fsz: Vector2 = fire_crater_tex.get_size()
-				var fc_sc: float = (g_rad * 1.92 * lerpf(0.62, 1.04, bloom_fc)) / maxf(1.0, fsz.x)
-				draw_set_transform(g_pos + Vector2(0.0, -8.0), 0.0, Vector2(fc_sc, fc_sc * 0.88))
-				draw_texture_rect(fire_crater_tex, Rect2(-fsz * 0.5, fsz), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_fc))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				if g_kind == "cast_bagua" and cast_bagua_tex != null:
+					var bloom: float = clampf(gt / 0.22, 0.0, 1.0)
+					var fade_g: float = pow(1.0 - gt, 0.72)
+					var eff_r: float = g_rad * lerpf(0.58, 1.08, bloom)
+					var sc_b: float = (eff_r * 2.0) / maxf(1.0, float(cast_bagua_tex.get_width()))
+					draw_set_transform(g_pos, g_el * 1.65 * r_dir, Vector2(sc_b, sc_b * PERSPECTIVE_Y_RATIO))
+					var bsz: Vector2 = cast_bagua_tex.get_size()
+					draw_texture_rect(cast_bagua_tex, Rect2(-bsz * 0.5, bsz), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_g))
+				elif g_kind == "heal_lotus":
+					var bloom_l: float = clampf(gt / 0.18, 0.0, 1.0)
+					var fade_l: float = 1.0 if gt < 0.72 else clampf((1.0 - gt) / 0.28, 0.0, 1.0)
+					var pulse_l: float = 0.96 + 0.05 * sin(g_el * 4.2)
+					if cast_bagua_tex != null:
+						var outer_sc: float = (g_rad * 2.15 * bloom_l) / maxf(1.0, float(cast_bagua_tex.get_width()))
+						draw_set_transform(g_pos, g_el * 0.75, Vector2(outer_sc, outer_sc * PERSPECTIVE_Y_RATIO))
+						var csz: Vector2 = cast_bagua_tex.get_size()
+						draw_texture_rect(cast_bagua_tex, Rect2(-csz * 0.5, csz), false, Color(0.76, 0.98, 0.84, 0.52 * fade_l))
+					if heal_lotus_tex != null:
+						var lsz: Vector2 = heal_lotus_tex.get_size()
+						var l_sc: float = (g_rad * 1.85 * bloom_l * pulse_l) / maxf(1.0, lsz.x)
+						draw_set_transform(g_pos, 0.0, Vector2(l_sc, l_sc))
+						draw_texture_rect(heal_lotus_tex, Rect2(-lsz * 0.5, lsz), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_l))
+				elif g_kind == "imprint_seal":
+					var fade_i: float = pow(1.0 - gt, 0.90)
+					if ring_ink_tex != null:
+						var rsz_i: Vector2 = ring_ink_tex.get_size()
+						var i_sc: float = (g_rad * 2.0) / maxf(1.0, rsz_i.x)
+						draw_set_transform(g_pos, g_el * 0.25 * r_dir, Vector2(i_sc, i_sc * PERSPECTIVE_Y_RATIO))
+						draw_texture_rect(ring_ink_tex, Rect2(-rsz_i * 0.5, rsz_i), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_i))
+					if cast_bagua_tex != null:
+						var bsz_i: Vector2 = cast_bagua_tex.get_size()
+						var bi_sc: float = (g_rad * 1.48) / maxf(1.0, bsz_i.x)
+						draw_set_transform(g_pos, -g_el * 0.35, Vector2(bi_sc, bi_sc * PERSPECTIVE_Y_RATIO))
+						draw_texture_rect(cast_bagua_tex, Rect2(-bsz_i * 0.5, bsz_i), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * 0.56 * fade_i))
+				elif g_kind == "fire_lotus_crater" and fire_crater_tex != null:
+					var bloom_fc: float = clampf(gt / 0.14, 0.0, 1.0)
+					var fade_fc: float = 1.0 if gt < 0.55 else pow(clampf((1.0 - gt) / 0.45, 0.0, 1.0), 0.85)
+					var fsz: Vector2 = fire_crater_tex.get_size()
+					var fc_sc: float = (g_rad * 1.92 * lerpf(0.62, 1.04, bloom_fc)) / maxf(1.0, fsz.x)
+					draw_set_transform(g_pos + Vector2(0.0, -8.0), 0.0, Vector2(fc_sc, fc_sc * 0.88))
+					draw_texture_rect(fire_crater_tex, Rect2(-fsz * 0.5, fsz), false, Color(g_col.r, g_col.g, g_col.b, g_col.a * fade_fc))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# 1. 绘制 2.27:1 斜向透视朱砂八卦危招圆环 / 裂爪扇形阵纹（严格位于角色 FeetOrigin 之下！）
-		for tele: Dictionary in active_telegraphs:
-			var kind: String = str(tele.get("type", "circle"))
-			var orig: Vector2 = tele.get("origin", Vector2.ZERO) as Vector2
-			var rad: float = float(tele.get("radius", 140.0))
-			var prog: float = clampf(float(tele.get("progress", 0.0)), 0.0, 1.0)
-			var intr: bool = bool(tele.get("interruptible", false))
-			if kind == "cone":
-				var dir: Vector2 = (tele.get("dir", Vector2.RIGHT) as Vector2).normalized()
-				var half_rad: float = deg_to_rad(float(tele.get("angle_deg", 95.0)) * 0.5)
-				var base_ang: float = dir.angle()
-				_draw_telegraph_cone(orig, rad, base_ang - half_rad, base_ang + half_rad, prog)
-			else:
-				_draw_telegraph_circle(orig, rad, prog, intr)
+			# 1. 绘制 2.27:1 斜向透视朱砂八卦危招圆环 / 裂爪扇形阵纹（严格位于角色 FeetOrigin 之下！）
+			for tele: Dictionary in active_telegraphs:
+				var kind: String = str(tele.get("type", "circle"))
+				var orig: Vector2 = tele.get("origin", Vector2.ZERO) as Vector2
+				var rad: float = float(tele.get("radius", 140.0))
+				var prog: float = clampf(float(tele.get("progress", 0.0)), 0.0, 1.0)
+				var intr: bool = bool(tele.get("interruptible", false))
+				if kind == "cone":
+					var dir: Vector2 = (tele.get("dir", Vector2.RIGHT) as Vector2).normalized()
+					var half_rad: float = deg_to_rad(float(tele.get("angle_deg", 95.0)) * 0.5)
+					var base_ang: float = dir.angle()
+					_draw_telegraph_cone(orig, rad, base_ang - half_rad, base_ang + half_rad, prog)
+				else:
+					_draw_telegraph_circle(orig, rad, prog, intr)
 
-		# 2. 绘制右键/战术凝时走位路径线与青玉落点标
+		# 2. 绘制右键/战术凝时走位路径线与青玉落点标（2D 清晰战术读数，始终保留）
 		for mp: Dictionary in move_previews:
 			var p_from: Vector2 = mp.get("from", Vector2.ZERO) as Vector2
 			var p_to: Vector2 = mp.get("to", Vector2.ZERO) as Vector2
@@ -1558,45 +1563,46 @@ func _draw() -> void:
 			if lbl != "":
 				draw_string(font, p_to + Vector2(12.0, 5.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.84, 0.96, 0.90))
 
-		# 3. 右键青玉水波落点（UNSHADED + 实时 ui_delta 驱动，置于走位线顶层以在战术凝时框选落点处清晰绽放同心涟漪！）
-		for rp: Dictionary in _move_ripples:
-			var r_pos: Vector2 = rp.get("pos", Vector2.ZERO) as Vector2
-			var r_t: float = clampf(float(rp.get("elapsed", 0.0)) / maxf(0.05, float(rp.get("duration", 0.52))), 0.0, 1.0)
-			var ease_main: float = 1.0 - pow(1.0 - r_t, 1.85)
-			draw_set_transform(r_pos, 0.0, Vector2(1.0, 0.52))
-			if _jade_ripple_tex != null:
-				var tex_rad: float = lerpf(8.0, 41.0, ease_main)
-				draw_texture_rect(
-					_jade_ripple_tex,
-					Rect2(-tex_rad, -tex_rad, tex_rad * 2.0, tex_rad * 2.0),
-					false,
-					Color(1.0, 1.0, 1.0, 0.82 * pow(1.0 - r_t, 1.05))
-				)
-			# Layer A: 青玉灵泉扩散波谷（初段亮玉心 -> 中段墨绿深谷衬底）
-			var core_flash: float = clampf(1.0 - r_t * 3.2, 0.0, 1.0)
-			if core_flash > 0.01:
-				draw_circle(Vector2.ZERO, lerpf(15.0, 5.0, 1.0 - core_flash), Color(0.82, 0.93, 0.89, 0.78 * core_flash))
-			draw_circle(Vector2.ZERO, lerpf(10.0, 39.0, ease_main), Color(0.18, 0.48, 0.40, 0.34 * pow(1.0 - r_t, 1.25)))
-			# Layer B: 三重错落同心水波（深墨波谷 + 宋明石绿主波峰 + 白玉高光脊）
-			for ring_i: int in range(3):
-				var delay_f: float = float(ring_i) * 0.13
-				var ring_raw: float = clampf((r_t - delay_f) / maxf(0.25, 1.0 - delay_f), 0.0, 1.0)
-				if ring_raw > 0.005:
-					var ease_r: float = 1.0 - pow(1.0 - ring_raw, 1.75)
-					var rad_rp: float = lerpf(5.0, 41.0 - float(ring_i) * 5.5, ease_r)
-					var a_ring: float = pow(1.0 - ring_raw, 0.85) * (0.98 - float(ring_i) * 0.18)
-					draw_arc(Vector2.ZERO, rad_rp + 1.8, 0.0, TAU, 40, Color(0.06, 0.16, 0.14, a_ring * 0.72), 4.6)
-					draw_arc(Vector2.ZERO, rad_rp, 0.0, TAU, 40, Color(0.45, 0.83, 0.72, a_ring), 3.4 - float(ring_i) * 0.45)
-					draw_arc(Vector2.ZERO, maxf(2.0, rad_rp - 0.8), -PI * 0.92, -PI * 0.08, 20, Color(0.88, 0.95, 0.91, a_ring * 0.94), 2.1)
-			# Layer C: 中心坠水回弹青玉珠（恢复竖直屏幕比例绘制）
-			if r_t < 0.42:
-				var drop_t: float = r_t / 0.42
-				draw_set_transform(r_pos, 0.0, Vector2.ONE)
-				var drop_p: Vector2 = Vector2(0.0, -sin(drop_t * PI) * 14.0)
-				var drop_r: float = lerpf(5.8, 2.2, drop_t)
-				draw_circle(drop_p, drop_r + 1.4, Color(0.14, 0.38, 0.31, 0.88 * (1.0 - drop_t)))
-				draw_circle(drop_p, drop_r, Color(0.86, 0.94, 0.90, 0.95 * (1.0 - drop_t)))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if not defer_ground_to_3d:
+			# 3. 右键青玉水波落点（UNSHADED + 实时 ui_delta 驱动，置于走位线顶层以在战术凝时框选落点处清晰绽放同心涟漪！）
+			for rp: Dictionary in _move_ripples:
+				var r_pos: Vector2 = rp.get("pos", Vector2.ZERO) as Vector2
+				var r_t: float = clampf(float(rp.get("elapsed", 0.0)) / maxf(0.05, float(rp.get("duration", 0.52))), 0.0, 1.0)
+				var ease_main: float = 1.0 - pow(1.0 - r_t, 1.85)
+				draw_set_transform(r_pos, 0.0, Vector2(1.0, 0.52))
+				if _jade_ripple_tex != null:
+					var tex_rad: float = lerpf(8.0, 41.0, ease_main)
+					draw_texture_rect(
+						_jade_ripple_tex,
+						Rect2(-tex_rad, -tex_rad, tex_rad * 2.0, tex_rad * 2.0),
+						false,
+						Color(1.0, 1.0, 1.0, 0.82 * pow(1.0 - r_t, 1.05))
+					)
+				# Layer A: 青玉灵泉扩散波谷（初段亮玉心 -> 中段墨绿深谷衬底）
+				var core_flash: float = clampf(1.0 - r_t * 3.2, 0.0, 1.0)
+				if core_flash > 0.01:
+					draw_circle(Vector2.ZERO, lerpf(15.0, 5.0, 1.0 - core_flash), Color(0.82, 0.93, 0.89, 0.78 * core_flash))
+				draw_circle(Vector2.ZERO, lerpf(10.0, 39.0, ease_main), Color(0.18, 0.48, 0.40, 0.34 * pow(1.0 - r_t, 1.25)))
+				# Layer B: 三重错落同心水波（深墨波谷 + 宋明石绿主波峰 + 白玉高光脊）
+				for ring_i: int in range(3):
+					var delay_f: float = float(ring_i) * 0.13
+					var ring_raw: float = clampf((r_t - delay_f) / maxf(0.25, 1.0 - delay_f), 0.0, 1.0)
+					if ring_raw > 0.005:
+						var ease_r: float = 1.0 - pow(1.0 - ring_raw, 1.75)
+						var rad_rp: float = lerpf(5.0, 41.0 - float(ring_i) * 5.5, ease_r)
+						var a_ring: float = pow(1.0 - ring_raw, 0.85) * (0.98 - float(ring_i) * 0.18)
+						draw_arc(Vector2.ZERO, rad_rp + 1.8, 0.0, TAU, 40, Color(0.06, 0.16, 0.14, a_ring * 0.72), 4.6)
+						draw_arc(Vector2.ZERO, rad_rp, 0.0, TAU, 40, Color(0.45, 0.83, 0.72, a_ring), 3.4 - float(ring_i) * 0.45)
+						draw_arc(Vector2.ZERO, maxf(2.0, rad_rp - 0.8), -PI * 0.92, -PI * 0.08, 20, Color(0.88, 0.95, 0.91, a_ring * 0.94), 2.1)
+				# Layer C: 中心坠水回弹青玉珠（恢复竖直屏幕比例绘制）
+				if r_t < 0.42:
+					var drop_t: float = r_t / 0.42
+					draw_set_transform(r_pos, 0.0, Vector2.ONE)
+					var drop_p: Vector2 = Vector2(0.0, -sin(drop_t * PI) * 14.0)
+					var drop_r: float = lerpf(5.8, 2.2, drop_t)
+					draw_circle(drop_p, drop_r + 1.4, Color(0.14, 0.38, 0.31, 0.88 * (1.0 - drop_t)))
+					draw_circle(drop_p, drop_r, Color(0.86, 0.94, 0.90, 0.95 * (1.0 - drop_t)))
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 
 	# ==================== 空中预排技能连线层 ====================
@@ -1831,7 +1837,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.gravity = Vector3(0.0, -72.0, 0.0)
 			ppm.scale_min = 0.36
 			ppm.scale_max = 0.78
-			ppm.color_ramp = _make_color_ramp(Color("#FFF2B2"), Color("#E45A28"), Color("#9E2418"))
+			ppm.color_ramp = _make_color_ramp(Color("#F4ECD2"), Color("#CE744C"), Color("#8C3E2E"))
 		"syn_fire_earth":
 			tex_name = "vfx_particle_rock_shard.png"
 			additive = false
@@ -1844,7 +1850,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.angular_velocity_max = 220.0
 			ppm.scale_min = 0.30
 			ppm.scale_max = 0.62
-			ppm.color_ramp = _make_color_ramp(Color("#FFD27D"), Color("#B58942"), Color("#4A3B31"))
+			ppm.color_ramp = _make_color_ramp(Color("#F0DFB8"), Color("#B58942"), Color("#4A3B31"))
 		"syn_earth_metal":
 			tex_name = "vfx_particle_rock_shard.png"
 			additive = true
@@ -1857,7 +1863,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.angular_velocity_max = 260.0
 			ppm.scale_min = 0.28
 			ppm.scale_max = 0.58
-			ppm.color_ramp = _make_color_ramp(Color("#FFFDF2"), Color("#E8C06E"), Color("#9E7B3E"))
+			ppm.color_ramp = _make_color_ramp(Color("#F6F2E4"), Color("#D6BA7A"), Color("#947846"))
 		"syn_metal_water":
 			tex_name = "vfx_particle_jade_mote.png"
 			additive = true
@@ -1868,7 +1874,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.gravity = Vector3(0.0, 32.0, 0.0)
 			ppm.scale_min = 0.34
 			ppm.scale_max = 0.68
-			ppm.color_ramp = _make_color_ramp(Color("#ECFBFF"), Color("#7EC8E3"), Color("#2E5984"))
+			ppm.color_ramp = _make_color_ramp(Color("#E6F2F4"), Color("#7EB8CE"), Color("#365E7E"))
 		"syn_water_wood":
 			tex_name = "vfx_particle_petal_leaf.png"
 			additive = false
@@ -1881,7 +1887,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.angular_velocity_max = 140.0
 			ppm.scale_min = 0.34
 			ppm.scale_max = 0.66
-			ppm.color_ramp = _make_color_ramp(Color("#ECFFF4"), Color("#68C896"), Color("#3E7B67"))
+			ppm.color_ramp = _make_color_ramp(Color("#E8F4EC"), Color("#6AB48E"), Color("#3E7662"))
 		"ward_break":
 			tex_name = "vfx_particle_rock_shard.png"
 			additive = true
@@ -1894,7 +1900,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.angular_velocity_max = 280.0
 			ppm.scale_min = 0.30
 			ppm.scale_max = 0.64
-			ppm.color_ramp = _make_color_ramp(Color("#FFF8E0"), Color("#E8B858"), Color("#8C6230"))
+			ppm.color_ramp = _make_color_ramp(Color("#F5EED8"), Color("#D4B06C"), Color("#8A683B"))
 		"interrupt_shatter":
 			tex_name = "vfx_particle_spark.png"
 			additive = true
@@ -1905,7 +1911,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.gravity = Vector3(0.0, 15.0, 0.0)
 			ppm.scale_min = 0.32
 			ppm.scale_max = 0.66
-			ppm.color_ramp = _make_color_ramp(Color("#FFFFFF"), Color("#FCE088"), Color("#C87A32"))
+			ppm.color_ramp = _make_color_ramp(Color("#F6F2E4"), Color("#DEC27E"), Color("#A47844"))
 		"bond_qinglian":
 			tex_name = "vfx_particle_petal_leaf.png"
 			additive = false
@@ -1919,7 +1925,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.angular_velocity_max = 180.0
 			ppm.scale_min = 0.36
 			ppm.scale_max = 0.72
-			ppm.color_ramp = _make_color_ramp(Color("#F0FFF8"), Color("#74E0B8"), Color("#3E7B67"))
+			ppm.color_ramp = _make_color_ramp(Color("#E8F5EE"), Color("#6EC2A0"), Color("#3E7662"))
 		"heal_motes":
 			tex_name = "vfx_particle_jade_mote.png"
 			additive = true
@@ -1933,7 +1939,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.gravity = Vector3(0.0, -52.0, 0.0)
 			ppm.scale_min = 0.26
 			ppm.scale_max = 0.54
-			ppm.color_ramp = _make_color_ramp(Color("#F2FFF8"), Color("#78DCA8"), Color("#3E7B67"))
+			ppm.color_ramp = _make_color_ramp(Color("#EBF5EE"), Color("#76C49C"), Color("#3E7662"))
 		"hit_fire":
 			tex_name = "vfx_particle_spark.png"
 			additive = true
@@ -1944,7 +1950,7 @@ func _get_or_build_particle_preset(preset_id: String) -> Dictionary:
 			ppm.gravity = Vector3(0.0, -45.0, 0.0)
 			ppm.scale_min = 0.24
 			ppm.scale_max = 0.52
-			ppm.color_ramp = _make_color_ramp(Color("#FFF4C2"), Color("#E4642C"), Color("#9E281B"))
+			ppm.color_ramp = _make_color_ramp(Color("#F2EAD0"), Color("#CA744E"), Color("#8A4030"))
 		"hit_water":
 			tex_name = "vfx_particle_ink_drop.png"
 			additive = false

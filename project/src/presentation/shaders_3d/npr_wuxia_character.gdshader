@@ -45,6 +45,9 @@ uniform vec3 painted_local_light = vec3(1.0, 1.0, 1.0);
 uniform float painted_target_sat : hint_range(0.08, 0.55) = 0.24;
 uniform float painted_exposure_gain : hint_range(0.5, 4.0) = 1.0;
 uniform float painted_exposure_shoulder : hint_range(0.0, 1.5) = 0.86;
+uniform vec3 painted_skill_light = vec3(0.0, 0.0, 0.0);
+uniform vec3 status_aura_tint = vec3(0.35, 0.65, 0.58);
+uniform float status_aura_w : hint_range(0.0, 1.0) = 0.0;
 uniform float actor_root_z_m = 0.0;
 
 varying vec3 v_world_pos;
@@ -255,12 +258,23 @@ void fragment() {
 	AO = tex_ao;
 	v_ao = tex_ao;
 
-	// AB-17 ④: Rim-weighted ink-cyan / element hit-flash (0.45-0.60 peak, zero whole-model pure-white blowout)
+	// AB-17 ④ & TA-11 ③: Rim-weighted ink-cyan / element hit-flash + clamped +-18% skill light pulse + status aura
 	vec3 v_view_hit = (PROJECTION_MATRIX[3][3] > 0.5) ? vec3(0.0, 0.0, 1.0) : normalize(-VERTEX);
 	float hit_rim = pow(clamp(1.0 - max(dot(normalize(n_out), v_view_hit), 0.0), 0.0, 1.0), 1.65);
 	float hit_weight = mix(0.16, 0.88, hit_rim);
 	vec3 flash_col = hit_flash_tint * hit_flash * hit_weight * 0.72;
-	EMISSION = clamp(flash_col, vec3(0.0), vec3(0.62));
+	vec3 sk_pulse = clamp(painted_skill_light, vec3(-0.18), vec3(0.18));
+	vec3 sk_emit = max(sk_pulse, vec3(0.0)) * mix(0.24, 0.92, hit_rim);
+	vec3 aura_emit = status_aura_tint * clamp(status_aura_w, 0.0, 1.0) * hit_rim * 0.40;
+	vec3 total_emit = flash_col + sk_emit + aura_emit;
+	float e_max = max(total_emit.r, max(total_emit.g, total_emit.b));
+	float e_min = min(total_emit.r, min(total_emit.g, total_emit.b));
+	float e_sat = (e_max > 0.001) ? ((e_max - e_min) / e_max) : 0.0;
+	if (e_sat > 0.68) {
+		float e_luma = dot(total_emit, vec3(0.299, 0.587, 0.114));
+		total_emit = mix(vec3(e_luma), total_emit, 0.68 / e_sat);
+	}
+	EMISSION = clamp(total_emit, vec3(0.0), vec3(0.62));
 }
 
 void light() {
