@@ -619,11 +619,16 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		if next_state != _anim_state:
 			var prev_is_loco: bool = (_anim_state == "idle" or _anim_state == "walk" or _anim_state == "run")
 			var next_is_loco: bool = (next_state == "idle" or next_state == "walk" or next_state == "run")
-			_anim_state = next_state
-			if not (prev_is_loco and next_is_loco):
+			if (_anim_state == "walk" and next_state == "run") or (_anim_state == "run" and next_state == "walk"):
+				# Normalize walk<->run stride phase by approximate cycle ratio (~1.05s walk vs ~0.68s run)
+				var old_cyc: float = 1.05 if _anim_state == "walk" else 0.68
+				var new_cyc: float = 1.05 if next_state == "walk" else 0.68
+				_anim_timer = (fposmod(_anim_timer, old_cyc) / old_cyc) * new_cyc + anim_dt
+			elif not (prev_is_loco and next_is_loco):
 				_anim_timer = 0.0
 			else:
 				_anim_timer += anim_dt
+			_anim_state = next_state
 		else:
 			_anim_timer += anim_dt
 
@@ -695,9 +700,9 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 		if step_dt > 0.0:
 			_gait_lift = 0.0
 
-	var suppress_2d_lunge_3d: bool = use_3d_stage and (faction != "enemy" or is_boss or sprite_id == "enemy_wood_golem")
+	var suppress_2d_lunge_3d: bool = use_3d_stage
 	if SaveManager.reduced_motion or not alive or is_knocked_down() or suppress_2d_lunge_3d:
-		# AB-17 ②: In 3D stage mode, party heroes, Boss & heavy Golem carry true baked/procedural root motion; avoid fake 2D root-offset sliding!
+		# AB-17 ②: In 3D stage mode, all actors carry true baked/procedural root motion; avoid fake 2D root-offset sliding!
 		if is_run_key and use_3d_stage and step_dt > 0.0 and alive and not is_knocked_down():
 			var cyc_u3: float = fmod(_anim_timer * fps, float(frame_cnt)) / float(frame_cnt)
 			_gait_lift = absf(sin(cyc_u3 * TAU))
@@ -1003,7 +1008,7 @@ func _draw_compass_foot_ring(center: Vector2, rx: float, ry: float, col: Color, 
 
 
 func _draw_persistent_aura() -> void:
-	if _aura_canvas == null or not alive or faction == "npc" or is_assist_standby:
+	if _aura_canvas == null or not alive or faction == "npc" or is_assist_standby or use_3d_stage:
 		return
 	var sc_y: float = absf(_sprite.scale.y) if _sprite != null else 1.0
 	var used_xform: bool = false

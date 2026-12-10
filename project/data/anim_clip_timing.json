@@ -139,11 +139,11 @@
       "window_class": "recoil"
     },
     "hit_heavy": {
-      "cancel_sec": 0.2,
-      "clip": "enemy/shaman_hit_recoil",
-      "clip_len": 0.32,
+      "cancel_sec": 0.28,
+      "clip": "enemy/shaman_hit_heavy",
+      "clip_len": 0.42,
       "play_rate": 1,
-      "visual_duration": 0.32,
+      "visual_duration": 0.42,
       "window_class": "recoil"
     },
     "idle_combat": {
@@ -223,11 +223,11 @@
       "window_class": "recoil"
     },
     "hit_heavy": {
-      "cancel_sec": 0.2,
-      "clip": "enemy/rogue_hit_recoil",
-      "clip_len": 0.32,
+      "cancel_sec": 0.28,
+      "clip": "enemy/rogue_hit_heavy",
+      "clip_len": 0.42,
       "play_rate": 1,
-      "visual_duration": 0.32,
+      "visual_duration": 0.42,
       "window_class": "recoil"
     },
     "idle_combat": {
@@ -346,11 +346,11 @@
       "window_class": "recoil"
     },
     "hit_heavy": {
-      "cancel_sec": 0.18,
-      "clip": "enemy/golem_hit_recoil",
-      "clip_len": 0.24,
+      "cancel_sec": 0.24,
+      "clip": "enemy/golem_hit_heavy",
+      "clip_len": 0.34,
       "play_rate": 0.86,
-      "visual_duration": 0.279,
+      "visual_duration": 0.395,
       "window_class": "recoil"
     },
     "idle_combat": {
@@ -575,7 +575,8 @@
   "npc_walk_only": [
     "npc_elder",
     "npc_peddler",
-    "npc_steward_zhou"
+    "npc_steward_zhou",
+    "npc_apothecary"
   ],
   "pei_zhao": {
     "assist_slam": {
@@ -675,6 +676,15 @@
       "play_rate": 1.08,
       "visual_duration": 0.796,
       "window_class": "cast_release"
+    },
+    "pei_blaze_slash": {
+      "cancel_sec": 0.48,
+      "clip": "pei/pei_blaze_slash",
+      "clip_len": 0.86,
+      "contact_u": 0.36,
+      "play_rate": 1.04,
+      "visual_duration": 0.827,
+      "window_class": "player_heavy"
     },
     "pei_cast_loop": {
       "cancel_sec": 0,

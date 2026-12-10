@@ -2230,6 +2230,8 @@ func _step_enemy_units(dt: float, zone_bounds: Rect2) -> void:
 				"enemy_def_id": str(eu.get("enemy_def_id", "")),
 				"element": str((eu.get("edef", {}) as Dictionary).get("element", "none")),
 			})
+		elif not ea.has_active_attack_or_cast():
+			ea.set_facing(tgt_actor.position - ea.position)
 
 
 func _execute_pending_enemy_cast_finish(entry: Dictionary) -> void:
@@ -2387,7 +2389,7 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 		trigger_camera_shake(10.0 if ea.is_boss else 7.5, 0.24, Vector2(0.0, 1.0))
 		for ally: BattleActor in _get_all_living_allies_and_pet():
 			if ally.position.distance_to(orig) <= rad:
-				_apply_damage_to_ally(ally.actor_id, ally, raw_dmg, ea.display_name, sname, elem, intr, true, add_miasma)
+				_apply_damage_to_ally(ally.actor_id, ally, raw_dmg, ea.display_name, sname, elem, intr, true, add_miasma, orig)
 
 	elif ttype == "ground_cone":
 		var orig_c: Vector2 = eu.get("cast_origin", ea.position) as Vector2
@@ -2410,7 +2412,7 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 		for ally2: BattleActor in _get_all_living_allies_and_pet():
 			var delta_v: Vector2 = ally2.position - orig_c
 			if delta_v.length() <= rad_c and (delta_v.length() < 18.0 or cdir.dot(delta_v.normalized()) >= half_cos):
-				_apply_damage_to_ally(ally2.actor_id, ally2, raw_dmg, ea.display_name, sname, elem, intr, true, add_miasma)
+				_apply_damage_to_ally(ally2.actor_id, ally2, raw_dmg, ea.display_name, sname, elem, intr, true, add_miasma, orig_c)
 
 	elif ttype == "party_aoe":
 		if ground_vfx != null:
@@ -2427,7 +2429,7 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 		trigger_hitstop(0.080, true)
 		trigger_camera_shake(9.5, 0.26, Vector2.ZERO)
 		for ally3: BattleActor in _get_all_living_allies_and_pet():
-			_apply_damage_to_ally(ally3.actor_id, ally3, raw_dmg, ea.display_name, sname, elem, intr, false, add_miasma)
+			_apply_damage_to_ally(ally3.actor_id, ally3, raw_dmg, ea.display_name, sname, elem, intr, false, add_miasma, ea.position)
 
 	else:
 		var tgt: BattleActor = _find_ally_or_pet_actor(str(eu.get("target_id", "")))
@@ -2446,7 +2448,7 @@ func _resolve_enemy_cast_finish(eu: Dictionary, ea: BattleActor) -> void:
 				else:
 					sky_vfx.spawn_element_bolt(ea.get_vfx_origin_world("cast"), tgt.get_vfx_origin_world("chest"), "miasma", 0.20)
 					sky_vfx.spawn_ink_impact_burst(tgt.get_vfx_origin_world("chest"), "miasma", 0.72, 0.24, 0.18)
-			_apply_damage_to_ally(tgt.actor_id, tgt, raw_dmg, ea.display_name, sname, elem, intr, false, add_miasma)
+			_apply_damage_to_ally(tgt.actor_id, tgt, raw_dmg, ea.display_name, sname, elem, intr, false, add_miasma, ea.position)
 
 
 func _perform_party_auto_attack(cid: String, actor: BattleActor, u: Dictionary, tgt_ea: BattleActor) -> void:
@@ -3931,10 +3933,10 @@ func _apply_direct_enemy_hp_loss(
 		trigger_hitstop(0.045, false)
 		trigger_camera_shake(4.5, 0.14, Vector2.ZERO)
 	if not is_dot and not is_dummy:
-		# CB-12 ⑦ / AB-17 ④: Boss/Elite super-armor NEVER interrupts windup/cast; play additive upper-body shudder (0.60s CD)
+		# CB-12 ⑦ / AB-17 ④: Boss/Elite super-armor NEVER interrupts windup/cast; play additive upper-body shudder (0.60s CD, 0.40s while staggered)
 		if ea.is_boss or ea.is_elite:
-			if ea.stagger_timer <= 0.0 and float(eu.get("hit_shudder_cd", 0.0)) <= 0.0:
-				eu["hit_shudder_cd"] = 0.60
+			if float(eu.get("hit_shudder_cd", 0.0)) <= 0.0:
+				eu["hit_shudder_cd"] = 0.40 if ea.stagger_timer > 0.0 else 0.60
 				if stage_3d != null:
 					stage_3d.trigger_actor_shudder_3d(ea, ea.last_hit_dir_2d, 0.18)
 		elif not bool(eu.get("casting", false)) and not bool(eu.get("post_cast_telegraph", false)):

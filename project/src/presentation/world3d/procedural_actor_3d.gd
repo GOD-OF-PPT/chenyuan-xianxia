@@ -323,6 +323,11 @@ func set_gaze_target_world(world_pos: Vector3, enabled: bool = true) -> void:
 		tripo_rig.gaze_target_world = world_pos
 
 
+func set_npc_talking(talking: bool) -> void:
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		tripo_rig.is_talking_npc = talking
+
+
 func set_painted_local_light(mult: Vector3) -> void:
 	if tripo_rig != null and is_instance_valid(tripo_rig) and tripo_rig.character_mat != null:
 		tripo_rig.character_mat.set_shader_parameter("painted_local_light", mult)
@@ -1515,12 +1520,16 @@ func step_pose_3d(
 	if is_training_dummy:
 		if combat_delta > 0.0:
 			var step_dt: float = minf(combat_delta, 0.05)
-			var accel: Vector2 = -125.0 * _dummy_tilt_vec - 9.0 * _dummy_tilt_vel
+			var accel: Vector2 = -260.0 * _dummy_tilt_vec - 22.0 * _dummy_tilt_vel
 			_dummy_tilt_vel += accel * step_dt
 			_dummy_tilt_vec += _dummy_tilt_vel * step_dt
 			var max_tilt: float = deg_to_rad(24.0)
 			if _dummy_tilt_vec.length() > max_tilt:
-				_dummy_tilt_vec = _dummy_tilt_vec.normalized() * max_tilt
+				var clamp_n: Vector2 = _dummy_tilt_vec.normalized()
+				_dummy_tilt_vec = clamp_n * max_tilt
+				var out_v: float = _dummy_tilt_vel.dot(clamp_n)
+				if out_v > 0.0:
+					_dummy_tilt_vel -= clamp_n * (out_v * 1.25)
 			if _dummy_tilt_vec.length() < 0.001 and _dummy_tilt_vel.length() < 0.004:
 				_dummy_tilt_vec = Vector2.ZERO
 				_dummy_tilt_vel = Vector2.ZERO

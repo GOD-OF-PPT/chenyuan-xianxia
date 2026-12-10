@@ -1678,6 +1678,15 @@ func _try_interact_nearest() -> void:
 
 
 func _trigger_npc_dialogue(npc_id: String) -> void:
+	var ctrl_a: BattleActor = _combat_ctrl.get_controlled_actor()
+	for n_face: BattleActor in _npc_actors:
+		if is_instance_valid(n_face) and n_face.actor_id == npc_id:
+			if ctrl_a != null and ctrl_a.alive:
+				var to_hero: Vector2 = ctrl_a.position - n_face.position
+				if to_hero.length_squared() > 1.0:
+					n_face.set_facing(to_hero)
+					ctrl_a.set_facing(-to_hero)
+			break
 	match npc_id:
 		"npc_elder":
 			if str(CampaignState.world_flags.get("marrow_choice", "")) == "scatter":
