@@ -1,63 +1,63 @@
 {
   "display_driver": "X11",
   "failures": [
-    "G-C1 failed: has_3d_ground_decals=false, 2D ground_vfx overpainted actor torso by 32.03/255",
-    "G-C6 failed: pool=false (5x=31.8ms), dup_2d_slashes=0, dup_2d_projs=0, neon=0.0000%"
+    "G-C1 failed: has_3d_ground_decals=false, 2D ground_vfx overpainted actor torso by 32.06/255",
+    "G-C6 failed: pool=false (5x=34.1ms), dup_2d_slashes=0, dup_2d_projs=0, neon=0.0000%"
   ],
   "gates": {
     "G_C10_foot_lock_60hz": {
       "clips": {
         "enemy_wood_golem:golem_slam": {
           "frames": 75,
-          "locked_frames": 144,
-          "max_locked_drift_mm": 0,
-          "max_unlocked_step_mm": 0,
+          "locked_frames": 133,
+          "max_locked_drift_mm": 1.99,
+          "max_unlocked_step_mm": 3.11,
           "pass": true,
-          "unlock_frames": 4
+          "unlock_frames": 15
         },
         "gu_changqing:skill_cleave": {
           "frames": 54,
-          "locked_frames": 21,
-          "max_locked_drift_mm": 3.62,
-          "max_unlocked_step_mm": 31.95,
+          "locked_frames": 19,
+          "max_locked_drift_mm": 1.17,
+          "max_unlocked_step_mm": 34.17,
           "pass": true,
-          "unlock_frames": 85
+          "unlock_frames": 87
         },
         "gu_changqing:skill_thrust": {
           "frames": 39,
           "locked_frames": 15,
-          "max_locked_drift_mm": 0.18,
-          "max_unlocked_step_mm": 80.58,
+          "max_locked_drift_mm": 0.21,
+          "max_unlocked_step_mm": 85.99,
           "pass": true,
           "unlock_frames": 61
         },
         "pei_zhao:pei_thrust": {
           "frames": 39,
-          "locked_frames": 18,
-          "max_locked_drift_mm": 0,
-          "max_unlocked_step_mm": 0,
+          "locked_frames": 15,
+          "max_locked_drift_mm": 0.05,
+          "max_unlocked_step_mm": 158.25,
           "pass": true,
-          "unlock_frames": 58
+          "unlock_frames": 61
         },
         "pei_zhao:pei_whirl": {
           "frames": 52,
-          "locked_frames": 18,
-          "max_locked_drift_mm": 0,
-          "max_unlocked_step_mm": 0,
+          "locked_frames": 17,
+          "max_locked_drift_mm": 0.01,
+          "max_unlocked_step_mm": 302.7,
           "pass": true,
-          "unlock_frames": 84
+          "unlock_frames": 85
         },
         "shen_qinghe:herb_field_kneel": {
           "frames": 65,
-          "locked_frames": 29,
-          "max_locked_drift_mm": 0,
-          "max_unlocked_step_mm": 0,
+          "locked_frames": 28,
+          "max_locked_drift_mm": 0.04,
+          "max_unlocked_step_mm": 30.89,
           "pass": true,
-          "unlock_frames": 99
+          "unlock_frames": 100
         }
       },
       "limit_mm": 5,
-      "max_locked_drift_mm": 3.62,
+      "max_locked_drift_mm": 1.99,
       "pass": true
     },
     "G_C11_boss_windup_and_pounce": {
@@ -71,7 +71,7 @@
     "G_C1_ground_under_actors": {
       "has_3d_ground_decals_root": false,
       "pass": false,
-      "torso_2d_overlay_diff_255": 32.03
+      "torso_2d_overlay_diff_255": 32.06
     },
     "G_C2_3d_hit_flash": {
       "boss_3d_hit_flash_decayed": 0,
@@ -161,22 +161,22 @@
     "G_C5_plus_fallbacks_and_traj": {
       "cross_role_trajectories": {
         "gu_sweep_vs_pei_whirl": {
-          "effective_diff_m": 0.575,
-          "hand_mean_diff_m": 0.228,
+          "effective_diff_m": 0.418,
+          "hand_mean_diff_m": 0.206,
           "pass": true,
-          "tip_mean_diff_m": 0.575
+          "tip_mean_diff_m": 0.418
         },
         "gu_thrust_vs_pei_thrust": {
-          "effective_diff_m": 0.669,
-          "hand_mean_diff_m": 0.222,
+          "effective_diff_m": 0.309,
+          "hand_mean_diff_m": 0.164,
           "pass": true,
-          "tip_mean_diff_m": 0.669
+          "tip_mean_diff_m": 0.309
         },
         "gu_ult_vs_pei_ult": {
-          "effective_diff_m": 0.65,
-          "hand_mean_diff_m": 0.263,
+          "effective_diff_m": 0.62,
+          "hand_mean_diff_m": 0.243,
           "pass": true,
-          "tip_mean_diff_m": 0.65
+          "tip_mean_diff_m": 0.62
         }
       },
       "fallback_count": 0,
@@ -208,7 +208,7 @@
       "active_2d_duplicate_projectiles": 0,
       "active_2d_duplicate_slashes": 0,
       "combat_peak_neon_pct": 0,
-      "dash_5x_spawn_ms": 31.75,
+      "dash_5x_spawn_ms": 34.12,
       "has_afterimage_pool": false,
       "pass": false
     }

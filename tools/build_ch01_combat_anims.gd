@@ -47,6 +47,8 @@ var _timing_registry: Dictionary = {}
 
 class RigCtx:
 	var slug: String = ""
+	var weapon_key: String = ""
+	var has_weapon: bool = false
 	var root_inst: Node3D = null
 	var skel: Skeleton3D = null
 	var anim_player: AnimationPlayer = null
@@ -63,11 +65,19 @@ class RigCtx:
 	var ank_y: float = 0.13
 	var shoulder_y: float = 1.40
 	var chest_y: float = 1.24
-	var arm_reach: float = 0.54
+	var arm_reach: float = 0.46
 	var foot_to_toe_m: float = 0.14
+	var torso_radius: float = 0.140
 	var is_gu: bool = false
 	var gu_grip_quats: Dictionary = {}
 	var sword_socket_in_hand: Transform3D = Transform3D.IDENTITY
+	var hand_frame_r: Dictionary = {}
+	var hand_frame_l: Dictionary = {}
+	var hand_pose_cache: Dictionary = {}
+	var rest_foot_b: Dictionary = {}
+	var rest_toe_b: Dictionary = {}
+	var rest_foot_yaw: Dictionary = {}
+	var rest_f2t_char: Dictionary = {}
 
 
 func _init() -> void:
@@ -183,10 +193,12 @@ func _reg_timing(role_id: String, states: Array, entry: Dictionary) -> void:
 		sec[str(st)] = rec.duplicate(true)
 
 
-func _load_rig(glb_path: String, slug: String, is_gu_flag: bool = false) -> RigCtx:
+func _load_rig(glb_path: String, slug: String, is_gu_flag: bool = false, weapon_key: String = "") -> RigCtx:
 	var ctx := RigCtx.new()
 	ctx.slug = slug
 	ctx.is_gu = is_gu_flag
+	ctx.weapon_key = weapon_key
+	ctx.has_weapon = (weapon_key != "")
 	var ps: PackedScene = load(glb_path) as PackedScene
 	if ps == null:
 		push_error("Failed to load GLB: " + glb_path)
@@ -247,14 +259,31 @@ func _load_rig(glb_path: String, slug: String, is_gu_flag: bool = false) -> RigC
 	var p_rf: Vector3 = ctx.rest_char_pos[_bi(ctx, "RightForeArm")] as Vector3
 	var p_rh: Vector3 = ctx.rest_char_pos[_bi(ctx, "RightHand")] as Vector3
 	ctx.arm_reach = p_ra.distance_to(p_rf) + p_rf.distance_to(p_rh)
-	var b_lf: int = _bi(ctx, "LeftFoot")
-	var b_lt: int = _bi(ctx, "LeftToeBase")
-	if b_lf >= 0 and b_lt >= 0:
-		ctx.foot_to_toe_m = (ctx.rest_char_pos[b_lf] as Vector3).distance_to(ctx.rest_char_pos[b_lt] as Vector3)
+	ctx.torso_radius = (0.155 if slug == "enemy_wood_golem" else 0.138) * (ctx.hips_y / 0.94)
 
+	for side_f: String in ["Left", "Right"]:
+		var b_f: int = _bi(ctx, side_f + "Foot")
+		var b_t: int = _bi(ctx, side_f + "ToeBase")
+		if b_f >= 0:
+			ctx.rest_foot_b[side_f] = ctx.rest_char_basis[b_f] as Basis
+		if b_t >= 0:
+			ctx.rest_toe_b[side_f] = ctx.rest_char_basis[b_t] as Basis
+		if b_f >= 0 and b_t >= 0:
+			var dv_ft: Vector3 = (ctx.rest_char_pos[b_t] as Vector3) - (ctx.rest_char_pos[b_f] as Vector3)
+			if side_f == "Left":
+				ctx.foot_to_toe_m = dv_ft.length()
+			ctx.rest_foot_yaw[side_f] = atan2(dv_ft.x, maxf(0.001, dv_ft.z))
+			ctx.rest_f2t_char[side_f] = dv_ft
+		else:
+			ctx.rest_foot_yaw[side_f] = 0.0
+			ctx.rest_f2t_char[side_f] = Vector3(0.0, -0.08, 0.12)
+
+	ctx.hand_frame_r = GuRigCalibMod.compute_hand_rest_frame(ctx.skel, ctx.skel_to_char, "Right")
+	ctx.hand_frame_l = GuRigCalibMod.compute_hand_rest_frame(ctx.skel, ctx.skel_to_char, "Left")
 	if is_gu_flag:
 		ctx.gu_grip_quats = GuRigCalibMod.get_right_grip_quats()
-		ctx.sword_socket_in_hand = GuRigCalibMod.get_sword_socket_transform()
+	if ctx.has_weapon:
+		ctx.sword_socket_in_hand = GuRigCalibMod.compute_anatomical_weapon_socket(ctx.skel, ctx.skel_to_char, weapon_key)
 
 	_extract_sole_batches(ctx)
 	ctx.skel.reset_bone_poses()
@@ -386,7 +415,54 @@ func _aim_bone_to_child_dir(ctx: RigCtx, bi: int, child_bi: int, target_dir_char
 	_apply_char_delta_rot(ctx, bi, Basis(Quaternion(cur_d, tgt_d)))
 
 
-func _solve_two_bone_ik(ctx: RigCtx, bi_a: int, bi_b: int, bi_c: int, target_c: Vector3, pole_dir: Vector3, max_twist_deg: float = 35.0) -> void:
+func _push_outside_torso(ctx: RigCtx, pt: Vector3, torso_b: Basis, side_sign: float, r_min: float) -> Vector3:
+	var b_hp: int = _bi(ctx, "Hips")
+	var b_sp2: int = _bi(ctx, "Spine2")
+	if b_hp < 0 or b_sp2 < 0:
+		return pt
+	var hs: float = ctx.hips_y / 0.94
+	var p_a: Vector3 = _char_pos(ctx, b_hp)
+	var p_b: Vector3 = _char_pos(ctx, b_sp2) + Vector3(0.0, 0.12 * hs, 0.0)
+	if pt.y < p_a.y - 0.12 * hs or pt.y > p_b.y + 0.08 * hs:
+		return pt
+	var ab: Vector3 = p_b - p_a
+	var t: float = clampf((pt - p_a).dot(ab) / maxf(1e-5, ab.length_squared()), 0.0, 1.0)
+	var c: Vector3 = p_a + ab * t
+	var dv := Vector3(pt.x - c.x, 0.0, pt.z - c.z)
+	var dist: float = dv.length()
+	if dist >= r_min:
+		return pt
+	var out_dir: Vector3 = (dv / dist) if dist > 0.02 else (torso_b.x * side_sign * 0.85 - torso_b.z * 0.52).normalized()
+	return Vector3(c.x + out_dir.x * r_min, pt.y, c.z + out_dir.z * r_min)
+
+
+func _apply_clavicle_assist(ctx: RigCtx, side: String, wrist_tgt: Vector3, torso_b: Basis) -> void:
+	var b_sh: int = _bi(ctx, side + "Shoulder")
+	var b_arm: int = _bi(ctx, side + "Arm")
+	if b_sh < 0 or b_arm < 0:
+		return
+	var hs: float = ctx.hips_y / 0.94
+	var to_w: Vector3 = (torso_b.inverse() * (wrist_tgt - _char_pos(ctx, b_arm))) / maxf(0.5, hs)
+	var s_sign: float = 1.0 if side == "Left" else -1.0
+	var elev_rad: float = clampf((to_w.y - 0.04) * 0.45, -0.06, 0.24) * s_sign
+	var protract_rad: float = clampf(to_w.z * 0.30, -0.15, 0.20) * (-s_sign)
+	var rot_b: Basis = (Basis(Vector3.UP, protract_rad) * Basis(torso_b.z, elev_rad)).orthonormalized()
+	_apply_char_delta_rot(ctx, b_sh, rot_b)
+
+
+func _solve_two_bone_ik(
+	ctx: RigCtx,
+	bi_a: int,
+	bi_b: int,
+	bi_c: int,
+	target_c: Vector3,
+	pole_dir: Vector3,
+	max_twist_deg: float = 32.0,
+	max_reach_ratio: float = 0.968,
+	min_reach_ratio: float = 0.36,
+	torso_b: Basis = Basis.IDENTITY,
+	arm_side_sign: float = 0.0
+) -> void:
 	if bi_a < 0 or bi_b < 0 or bi_c < 0:
 		return
 	var p_a: Vector3 = _char_pos(ctx, bi_a)
@@ -398,17 +474,37 @@ func _solve_two_bone_ik(ctx: RigCtx, bi_a: int, bi_b: int, bi_c: int, target_c: 
 		return
 	var to_t: Vector3 = target_c - p_a
 	var d_raw: float = to_t.length()
-	var d: float = clampf(d_raw, absf(l1 - l2) + 0.015, (l1 + l2) * 0.992)
-	var dir_at: Vector3 = to_t / maxf(1e-5, d_raw)
+	var d_min: float = maxf(absf(l1 - l2) + 0.025, (l1 + l2) * min_reach_ratio)
+	var d_max: float = (l1 + l2) * clampf(max_reach_ratio, 0.72, 0.988)
+	var d: float = clampf(d_raw, d_min, d_max)
+	var dir_at: Vector3 = (to_t / d_raw) if d_raw > 1e-5 else Vector3.DOWN
 	var cos_a: float = clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
 	var sin_a: float = sqrt(maxf(0.0, 1.0 - cos_a * cos_a))
-	var bend_n: Vector3 = pole_dir - dir_at * pole_dir.dot(dir_at)
-	if bend_n.length_squared() < 1e-6:
-		bend_n = Vector3.FORWARD - dir_at * Vector3.FORWARD.dot(dir_at)
-		if bend_n.length_squared() < 1e-6:
-			bend_n = Vector3.RIGHT
+
+	# Prevent singular/flipping pole vectors when target aligns with pole
+	var eff_pole: Vector3 = pole_dir.normalized() if pole_dir.length_squared() > 1e-6 else Vector3.BACK
+	if absf(eff_pole.dot(dir_at)) > 0.86 and absf(arm_side_sign) > 0.5:
+		var safe_fb: Vector3 = (torso_b.x * arm_side_sign * 0.72 + Vector3.DOWN * 0.50 - torso_b.z * 0.48).normalized()
+		eff_pole = eff_pole.lerp(safe_fb, 0.65).normalized()
+	var bend_n: Vector3 = eff_pole - dir_at * eff_pole.dot(dir_at)
+	if bend_n.length_squared() < 1e-5:
+		var fb2: Vector3 = (torso_b.x * arm_side_sign) if absf(arm_side_sign) > 0.5 else Vector3.BACK
+		bend_n = fb2 - dir_at * fb2.dot(dir_at)
+		if bend_n.length_squared() < 1e-5:
+			bend_n = Vector3.RIGHT - dir_at * Vector3.RIGHT.dot(dir_at)
 	bend_n = bend_n.normalized()
+
 	var p_b_tgt: Vector3 = p_a + dir_at * (l1 * cos_a) + bend_n * (l1 * sin_a)
+	# For arms, guarantee solved elbow stays strictly outside torso ribcage cylinder!
+	if absf(arm_side_sign) > 0.5:
+		var r_elbow: float = ctx.torso_radius + 0.032 * (ctx.hips_y / 0.94)
+		var p_b_safe: Vector3 = _push_outside_torso(ctx, p_b_tgt, torso_b, arm_side_sign, r_elbow)
+		if p_b_safe.distance_squared_to(p_b_tgt) > 1e-6:
+			var alt_pole: Vector3 = (p_b_safe - p_a) - dir_at * (p_b_safe - p_a).dot(dir_at)
+			if alt_pole.length_squared() > 1e-5:
+				bend_n = alt_pole.normalized()
+				p_b_tgt = p_a + dir_at * (l1 * cos_a) + bend_n * (l1 * sin_a)
+
 	var p_c_tgt: Vector3 = p_a + dir_at * d
 	_aim_bone_to_child_dir(ctx, bi_a, bi_b, p_b_tgt - p_a)
 	_clamp_twist(ctx, bi_a, bi_b, deg_to_rad(-max_twist_deg), deg_to_rad(max_twist_deg))
@@ -438,83 +534,258 @@ func _clamp_twist(ctx: RigCtx, bi: int, child_bi: int, min_rad: float, max_rad: 
 	ctx.skel.set_bone_pose_rotation(bi, (rest_q * swing_q * new_tw).normalized())
 
 
-func _pin_foot_flat(ctx: RigCtx, side: String, ank_target: Vector3, foot_yaw: float, heel_lift_rad: float = 0.0, knee_extra_pole: Vector3 = Vector3.ZERO) -> void:
+func _pin_foot_flat(ctx: RigCtx, side: String, ank_target: Vector3, foot_yaw: float, heel_lift_rad: float = 0.0, knee_extra_pole: Vector3 = Vector3.ZERO, base_yaw: float = 0.0) -> void:
 	var b_up: int = _bi(ctx, side + "UpLeg")
 	var b_lg: int = _bi(ctx, side + "Leg")
 	var b_ft: int = _bi(ctx, side + "Foot")
 	var b_tb: int = _bi(ctx, side + "ToeBase")
 	var fwd_dir: Vector3 = Vector3(sin(foot_yaw), 0.0, cos(foot_yaw))
+	var eff_heel: float = clampf(heel_lift_rad, 0.0, deg_to_rad(25.0))
+	var left_ax: Vector3 = Vector3.UP.cross(fwd_dir).normalized()
+	var rest_fy: float = float(ctx.rest_foot_yaw.get(side, 0.0))
+	var delta_yaw: float = foot_yaw - rest_fy
+	var yaw_b := Basis(Vector3.UP, delta_yaw)
+
+	# Pivot BOTH foot yaw AND heel lift cleanly around ToeBase (ball of the foot, AB-17 ②),
+	# keeping ToeBase pinned in XZ while heel pivots or lifts!
 	var eff_ank: Vector3 = ank_target
-	if heel_lift_rad > 0.001:
-		var lift_y: float = sin(heel_lift_rad) * ctx.foot_to_toe_m
-		var pull_z: float = (1.0 - cos(heel_lift_rad)) * ctx.foot_to_toe_m
-		eff_ank = ank_target + Vector3(0.0, lift_y, 0.0) + fwd_dir * pull_z
+	if ctx.rest_f2t_char.has(side):
+		var f2t_rest: Vector3 = ctx.rest_f2t_char[side] as Vector3
+		var ref_f2t: Vector3 = Basis(Vector3.UP, base_yaw - rest_fy) * f2t_rest
+		var cur_f2t: Vector3 = (Basis(left_ax, eff_heel) * yaw_b) * f2t_rest
+		eff_ank = (ank_target + ref_f2t) - cur_f2t
+
 	var side_vec: Vector3 = Vector3(cos(foot_yaw), 0.0, -sin(foot_yaw)) * (0.18 if side == "Left" else -0.18)
 	var knee_pole: Vector3 = (fwd_dir + side_vec + knee_extra_pole).normalized()
-	_solve_two_bone_ik(ctx, b_up, b_lg, b_ft, eff_ank, knee_pole, 24.0)
-	if b_ft >= 0 and b_tb >= 0:
-		var toe_dir: Vector3 = (fwd_dir * cos(heel_lift_rad) + Vector3.DOWN * sin(heel_lift_rad)).normalized()
-		_aim_bone_to_child_dir(ctx, b_ft, b_tb, toe_dir)
+	_solve_two_bone_ik(ctx, b_up, b_lg, b_ft, eff_ank, knee_pole, 22.0, 0.985, 0.30)
+
+	# Orient Foot directly from its true flat-sole rest basis (eliminates +35..42 deg skyward-toe pitch bug!):
+	# At eff_heel == 0: sole sits 0.0 deg flush on Y=0. At eff_heel > 0: heel lifts UP, toes pitch DOWN around left_ax,
+	# while ToeBase counter-rotates flat onto the floor!
+	if b_ft >= 0 and b_lg >= 0 and ctx.rest_foot_b.has(side):
+		var desired_ft_b: Basis = (Basis(left_ax, eff_heel) * yaw_b * (ctx.rest_foot_b[side] as Basis)).orthonormalized()
+		var leg_b: Basis = _char_basis_ortho(ctx, b_lg)
+		ctx.skel.set_bone_pose_rotation(b_ft, (leg_b.inverse() * desired_ft_b).orthonormalized().get_rotation_quaternion())
+		if b_tb >= 0 and ctx.rest_toe_b.has(side):
+			var desired_tb_b: Basis = (yaw_b * (ctx.rest_toe_b[side] as Basis)).orthonormalized()
+			var ft_b_live: Basis = _char_basis_ortho(ctx, b_ft)
+			ctx.skel.set_bone_pose_rotation(b_tb, (ft_b_live.inverse() * desired_tb_b).orthonormalized().get_rotation_quaternion())
 
 
 func _make_weapon_basis(blade_dir: Vector3, edge_dir: Vector3) -> Basis:
 	var z_w: Vector3 = -blade_dir.normalized()
 	var y_w: Vector3 = (edge_dir - z_w * edge_dir.dot(z_w))
 	if y_w.length_squared() < 1e-6:
-		y_w = Vector3.UP.cross(z_w)
+		y_w = Vector3.DOWN - z_w * Vector3.DOWN.dot(z_w)
 		if y_w.length_squared() < 1e-6:
-			y_w = Vector3.RIGHT.cross(z_w)
+			y_w = Vector3.RIGHT - z_w * Vector3.RIGHT.dot(z_w)
 	y_w = y_w.normalized()
 	var x_w: Vector3 = y_w.cross(z_w).normalized()
 	return Basis(x_w, y_w, z_w).orthonormalized()
 
 
-func _aim_right_weapon_hand(ctx: RigCtx, wrist_tgt: Vector3, blade_dir: Vector3, edge_dir: Vector3, elbow_pole: Vector3, grip_mode: String) -> void:
-	var b_arm: int = _bi(ctx, "RightArm")
-	var b_farm: int = _bi(ctx, "RightForeArm")
-	var b_hand: int = _bi(ctx, "RightHand")
-	var b_mid1: int = _bi(ctx, "RightHandMiddle1")
-	_solve_two_bone_ik(ctx, b_arm, b_farm, b_hand, wrist_tgt, elbow_pole, 30.0)
-	if b_hand < 0 or b_farm < 0:
+func _compute_unarmed_hand_basis(ctx: RigCtx, side: String, grip_mode: String, forearm_dir: Vector3, torso_b: Basis, palm_hint: Vector3 = Vector3.ZERO) -> Basis:
+	var hf: Dictionary = ctx.hand_frame_r if side == "Right" else ctx.hand_frame_l
+	if hf.is_empty():
+		return _char_basis_ortho(ctx, _bi(ctx, side + "Hand"))
+	var s_sign: float = 1.0 if side == "Left" else -1.0
+	var t_dist: Vector3 = forearm_dir.normalized()
+	if grip_mode == "lotus_open":
+		t_dist = (forearm_dir + Vector3.UP * 0.24).normalized()
+	elif grip_mode == "needle_grace":
+		t_dist = (forearm_dir + Vector3.UP * 0.14).normalized()
+	elif grip_mode == "sword_jue":
+		t_dist = (forearm_dir + Vector3.UP * 0.10).normalized()
+
+	var t_palm: Vector3 = palm_hint
+	if t_palm.length_squared() < 1e-5:
+		if grip_mode == "relaxed_back":
+			t_palm = (-torso_b.z * 0.88 + Vector3.DOWN * 0.45).normalized()
+		elif grip_mode == "sword_jue":
+			t_palm = (-torso_b.x * s_sign * 0.65 + Vector3.DOWN * 0.55 + torso_b.z * 0.45).normalized()
+		elif grip_mode == "lotus_open" or grip_mode == "needle_grace":
+			t_palm = (torso_b.z * 0.55 + Vector3.UP * 0.68 - torso_b.x * s_sign * 0.48).normalized()
+		elif grip_mode == "weapon_grip":
+			t_palm = (-torso_b.x * s_sign * 0.82 + torso_b.z * 0.52).normalized()
+		else:
+			t_palm = (-torso_b.x * s_sign * 0.85 + Vector3.DOWN * 0.45).normalized()
+
+	# Orthonormalize t_palm perpendicular to t_dist, building strictly right-handed (det = +1) basis!
+	t_palm = t_palm - t_dist * t_palm.dot(t_dist)
+	if t_palm.length_squared() < 1e-5:
+		t_palm = (-torso_b.x * s_sign) - t_dist * (-torso_b.x * s_sign).dot(t_dist)
+		if t_palm.length_squared() < 1e-5:
+			t_palm = Vector3.UP - t_dist * Vector3.UP.dot(t_dist)
+	t_palm = t_palm.normalized()
+	var t_z: Vector3 = t_dist.cross(t_palm).normalized()
+
+	var r_dist: Vector3 = hf["v_distal"] as Vector3
+	var r_palm: Vector3 = hf["n_palm"] as Vector3
+	var r_z: Vector3 = r_dist.cross(r_palm).normalized()
+	var rest_frame := Basis(r_dist, r_palm, r_z).orthonormalized()
+	var tgt_frame := Basis(t_dist, t_palm, t_z).orthonormalized()
+	var rest_hand_b: Basis = hf["hand_b_char"] as Basis
+	return (tgt_frame * rest_frame.inverse() * rest_hand_b).orthonormalized()
+
+
+func _orient_hand_biomechanical(
+	ctx: RigCtx,
+	side: String,
+	wrist_tgt: Vector3,
+	desired_hand_b: Basis,
+	max_flex_deg: float = 48.0,
+	max_cone_deg: float = 48.0,
+	max_live_fp_deg: float = 52.0,
+	max_dev_deg: float = 26.0
+) -> void:
+	var b_arm: int = _bi(ctx, side + "Arm")
+	var b_farm: int = _bi(ctx, side + "ForeArm")
+	var b_hand: int = _bi(ctx, side + "Hand")
+	var b_mid1: int = _bi(ctx, side + "HandMiddle1")
+	if b_arm < 0 or b_farm < 0 or b_hand < 0:
 		return
+	var hf: Dictionary = ctx.hand_frame_r if side == "Right" else ctx.hand_frame_l
 
-	var target_hand_char_b: Basis
-	if ctx.is_gu:
-		var sw_b: Basis = _make_weapon_basis(blade_dir, edge_dir)
-		target_hand_char_b = (sw_b * ctx.sword_socket_in_hand.basis.inverse()).orthonormalized()
-	else:
-		var bd: Vector3 = blade_dir.normalized()
-		var ed: Vector3 = (edge_dir - bd * edge_dir.dot(bd))
-		if ed.length_squared() < 1e-5:
-			ed = Vector3.UP.cross(bd)
-		ed = ed.normalized()
-		var xd: Vector3 = ed.cross(bd).normalized()
-		target_hand_char_b = Basis(xd, ed, bd).orthonormalized()
+	# 1) Biomechanical Axial Twist Distribution across UpperArm (25%, ±32°) + ForeArm (73%+, [-75°, +80°]) + Wrist (±15°)!
+	var cur_hand_b0: Basis = _char_basis_ortho(ctx, b_hand)
+	var delta_tot_w: Quaternion = (desired_hand_b * cur_hand_b0.inverse()).get_rotation_quaternion().normalized()
+	if delta_tot_w.w < 0.0:
+		delta_tot_w = -delta_tot_w
+	var arm_shaft_w: Vector3 = (_char_pos(ctx, b_farm) - _char_pos(ctx, b_arm)).normalized()
+	var tot_ax: Vector3 = Vector3(delta_tot_w.x, delta_tot_w.y, delta_tot_w.z)
+	var tot_ang: float = 2.0 * atan2(tot_ax.length(), delta_tot_w.w)
+	var tot_vec: Vector3 = (tot_ax.normalized() * tot_ang) if tot_ax.length_squared() > 1e-10 else Vector3.ZERO
 
-	var farm_b: Basis = _char_basis_ortho(ctx, b_farm)
+	var arm_tw_share: float = clampf(tot_vec.dot(arm_shaft_w) * 0.25, deg_to_rad(-32.0), deg_to_rad(32.0))
+	if absf(arm_tw_share) > 1e-4:
+		_apply_char_delta_rot(ctx, b_arm, Basis(Quaternion(arm_shaft_w, arm_tw_share)))
+		_clamp_twist(ctx, b_arm, b_farm, deg_to_rad(-32.0), deg_to_rad(32.0))
+		_aim_bone_to_child_dir(ctx, b_farm, b_hand, wrist_tgt - _char_pos(ctx, b_farm))
+
+	var farm_shaft_w: Vector3 = (_char_pos(ctx, b_hand) - _char_pos(ctx, b_farm)).normalized()
+	var cur_hand_b1: Basis = _char_basis_ortho(ctx, b_hand)
+	var rem_w: Quaternion = (desired_hand_b * cur_hand_b1.inverse()).get_rotation_quaternion().normalized()
+	if rem_w.w < 0.0:
+		rem_w = -rem_w
+	var rem_ax: Vector3 = Vector3(rem_w.x, rem_w.y, rem_w.z)
+	var rem_ang: float = 2.0 * atan2(rem_ax.length(), rem_w.w)
+	var rem_tw_farm: float = ((rem_ax.normalized() * rem_ang).dot(farm_shaft_w)) if rem_ax.length_squared() > 1e-10 else 0.0
+	var farm_tw_add: float = rem_tw_farm * 0.75
+	var wrist_rem_est: float = rem_tw_farm - farm_tw_add
+	if absf(wrist_rem_est) > deg_to_rad(14.0):
+		farm_tw_add = rem_tw_farm - clampf(wrist_rem_est, deg_to_rad(-14.0), deg_to_rad(14.0))
+	if absf(farm_tw_add) > 1e-4:
+		_apply_char_delta_rot(ctx, b_farm, Basis(Quaternion(farm_shaft_w, farm_tw_add)))
+	_clamp_twist(ctx, b_farm, b_hand, deg_to_rad(-75.0), deg_to_rad(80.0))
+
+	# 2) Hard Anatomical Wrist Joint Limits in this character's own measured hand rest frame!
+	var upd_farm_b: Basis = _char_basis_ortho(ctx, b_farm)
 	var rest_hand_q: Quaternion = ctx.rest_local_rot[b_hand] as Quaternion
-	var neutral_hand_b: Basis = (farm_b * Basis(rest_hand_q)).orthonormalized()
-	var q_neutral: Quaternion = neutral_hand_b.get_rotation_quaternion().normalized()
-	var q_tgt: Quaternion = target_hand_char_b.get_rotation_quaternion().normalized()
-	if q_neutral.dot(q_tgt) < 0.0:
-		q_tgt = -q_tgt
-	var dq_w: Quaternion = (q_neutral.inverse() * q_tgt).normalized()
-	if dq_w.w < 0.0:
-		dq_w = -dq_w
-	var ang_w: float = 2.0 * atan2(Vector3(dq_w.x, dq_w.y, dq_w.z).length(), dq_w.w)
-	var max_w: float = deg_to_rad(50.0)
-	var final_world_q: Quaternion = q_neutral.slerp(q_tgt, minf(1.0, max_w / maxf(1e-5, ang_w))).normalized()
-	var local_hand_q: Quaternion = (farm_b.inverse() * Basis(final_world_q)).orthonormalized().get_rotation_quaternion()
-	ctx.skel.set_bone_pose_rotation(b_hand, local_hand_q)
+	var raw_local_q: Quaternion = (upd_farm_b.inverse() * desired_hand_b).orthonormalized().get_rotation_quaternion().normalized()
+	var q_rel: Quaternion = (rest_hand_q.inverse() * raw_local_q).normalized()
+	if q_rel.w < 0.0:
+		q_rel = -q_rel
 
+	var loc_dist: Vector3 = hf.get("loc_dist", Vector3.UP) as Vector3
+	var loc_palm: Vector3 = hf.get("loc_palm", Vector3.RIGHT) as Vector3
+	var loc_flex: Vector3 = hf.get("loc_flex", Vector3.BACK) as Vector3
+
+	var prj_tw: Vector3 = loc_dist * Vector3(q_rel.x, q_rel.y, q_rel.z).dot(loc_dist)
+	var q_tw: Quaternion = Quaternion(prj_tw.x, prj_tw.y, prj_tw.z, q_rel.w)
+	q_tw = q_tw.normalized() if q_tw.length_squared() > 1e-8 else Quaternion.IDENTITY
+	var q_sw: Quaternion = (q_rel * q_tw.inverse()).normalized()
+	if q_sw.w < 0.0:
+		q_sw = -q_sw
+
+	var tw_v: Vector3 = Vector3(q_tw.x, q_tw.y, q_tw.z)
+	var tw_ang: float = 2.0 * atan2(tw_v.length(), q_tw.w)
+	if tw_v.dot(loc_dist) < 0.0:
+		tw_ang = -tw_ang
+	var clamped_tw_q: Quaternion = Quaternion(loc_dist, clampf(tw_ang, deg_to_rad(-15.0), deg_to_rad(15.0)))
+
+	var sw_v: Vector3 = Vector3(q_sw.x, q_sw.y, q_sw.z)
+	var sw_ang: float = 2.0 * atan2(sw_v.length(), q_sw.w)
+	var sw_vec: Vector3 = (sw_v.normalized() * sw_ang) if sw_v.length_squared() > 1e-10 else Vector3.ZERO
+	var a_flex: float = clampf(sw_vec.dot(loc_flex), deg_to_rad(-max_flex_deg), deg_to_rad(max_flex_deg))
+	var a_dev: float = clampf(sw_vec.dot(loc_palm), deg_to_rad(-max_dev_deg), deg_to_rad(max_dev_deg))
+	var cone_len: float = sqrt(a_flex * a_flex + a_dev * a_dev)
+	var max_cone_r: float = deg_to_rad(max_cone_deg)
+	if cone_len > max_cone_r:
+		var sc_c: float = max_cone_r / cone_len
+		a_flex *= sc_c
+		a_dev *= sc_c
+	var c_sw_vec: Vector3 = loc_flex * a_flex + loc_palm * a_dev
+	var c_sw_len: float = c_sw_vec.length()
+	var clamped_sw_q: Quaternion = Quaternion(c_sw_vec / c_sw_len, c_sw_len) if c_sw_len > 1e-7 else Quaternion.IDENTITY
+	var final_hand_q: Quaternion = (rest_hand_q * clamped_sw_q * clamped_tw_q).normalized()
+	ctx.skel.set_bone_pose_rotation(b_hand, final_hand_q)
+
+	# 3) Live forearm-to-Middle1 angle verification (guarantees zero broken wrists!)
 	if b_mid1 >= 0:
 		var vf: Vector3 = (_char_pos(ctx, b_hand) - _char_pos(ctx, b_farm)).normalized()
 		var vp: Vector3 = (_char_pos(ctx, b_mid1) - _char_pos(ctx, b_hand)).normalized()
 		var fp_deg: float = rad_to_deg(acos(clampf(vf.dot(vp), -1.0, 1.0)))
-		if fp_deg > 56.0:
-			ctx.skel.set_bone_pose_rotation(b_hand, rest_hand_q.slerp(local_hand_q, 54.0 / fp_deg).normalized())
+		if fp_deg > max_live_fp_deg:
+			var pull_t: float = clampf((max_live_fp_deg - 1.5) / maxf(1.0, fp_deg), 0.0, 1.0)
+			ctx.skel.set_bone_pose_rotation(b_hand, rest_hand_q.slerp(final_hand_q, pull_t).normalized())
+
+
+func _solve_right_arm_and_hand(
+	ctx: RigCtx,
+	wrist_tgt_raw: Vector3,
+	blade_dir: Vector3,
+	edge_dir: Vector3,
+	elbow_pole: Vector3,
+	grip_mode: String,
+	torso_b: Basis,
+	max_reach_ratio: float = 0.965,
+	palm_hint: Vector3 = Vector3.ZERO
+) -> void:
+	var b_arm: int = _bi(ctx, "RightArm")
+	var b_farm: int = _bi(ctx, "RightForeArm")
+	var b_hand: int = _bi(ctx, "RightHand")
+	var hs: float = ctx.hips_y / 0.94
+	var wrist_tgt: Vector3 = _push_outside_torso(ctx, wrist_tgt_raw, torso_b, -1.0, ctx.torso_radius + 0.028 * hs)
+	_apply_clavicle_assist(ctx, "Right", wrist_tgt, torso_b)
+	_solve_two_bone_ik(ctx, b_arm, b_farm, b_hand, wrist_tgt, elbow_pole, 32.0, max_reach_ratio, 0.42, torso_b, -1.0)
+	if b_hand < 0 or b_farm < 0:
+		return
+
+	var desired_hand_b: Basis
+	if ctx.has_weapon:
+		var sw_b: Basis = _make_weapon_basis(blade_dir, edge_dir)
+		desired_hand_b = (sw_b * ctx.sword_socket_in_hand.basis.inverse()).orthonormalized()
+		_orient_hand_biomechanical(ctx, "Right", _char_pos(ctx, b_hand), desired_hand_b, 48.0, 50.0, 54.0, 38.0)
+	else:
+		var farm_dir: Vector3 = (_char_pos(ctx, b_hand) - _char_pos(ctx, b_farm)).normalized()
+		desired_hand_b = _compute_unarmed_hand_basis(ctx, "Right", grip_mode, farm_dir, torso_b, palm_hint)
+		_orient_hand_biomechanical(ctx, "Right", _char_pos(ctx, b_hand), desired_hand_b, 38.0, 40.0, 44.0, 24.0)
 
 	_apply_hand_pose(ctx, "Right", grip_mode)
+
+
+func _solve_left_arm_and_hand(
+	ctx: RigCtx,
+	wrist_tgt_raw: Vector3,
+	elbow_pole: Vector3,
+	grip_mode: String,
+	torso_b: Basis,
+	max_reach_ratio: float = 0.960,
+	palm_hint: Vector3 = Vector3.ZERO
+) -> void:
+	var b_arm: int = _bi(ctx, "LeftArm")
+	var b_farm: int = _bi(ctx, "LeftForeArm")
+	var b_hand: int = _bi(ctx, "LeftHand")
+	var hs: float = ctx.hips_y / 0.94
+	var min_r: float = ctx.torso_radius + (0.042 if grip_mode == "relaxed_back" else 0.028) * hs
+	var wrist_tgt: Vector3 = _push_outside_torso(ctx, wrist_tgt_raw, torso_b, +1.0, min_r)
+	_apply_clavicle_assist(ctx, "Left", wrist_tgt, torso_b)
+	_solve_two_bone_ik(ctx, b_arm, b_farm, b_hand, wrist_tgt, elbow_pole, 32.0, max_reach_ratio, 0.42, torso_b, +1.0)
+	if b_hand >= 0 and b_farm >= 0:
+		var farm_dir: Vector3 = (_char_pos(ctx, b_hand) - _char_pos(ctx, b_farm)).normalized()
+		var desired_hand_b: Basis = _compute_unarmed_hand_basis(ctx, "Left", grip_mode, farm_dir, torso_b, palm_hint)
+		_orient_hand_biomechanical(ctx, "Left", _char_pos(ctx, b_hand), desired_hand_b, 36.0, 38.0, 44.0)
+	_apply_hand_pose(ctx, "Left", grip_mode)
 
 
 func _apply_hand_pose(ctx: RigCtx, side: String, mode: String) -> void:
@@ -524,24 +795,15 @@ func _apply_hand_pose(ctx: RigCtx, side: String, mode: String) -> void:
 			if bi_f >= 0:
 				ctx.skel.set_bone_pose_rotation(bi_f, ctx.gu_grip_quats[k_raw] as Quaternion)
 		return
-	var curl_map: Dictionary = {}
-	if mode == "fist" or mode == "weapon_grip":
-		curl_map = {"Index": [68.0, 74.0, 52.0], "Middle": [72.0, 78.0, 54.0], "Ring": [76.0, 80.0, 56.0], "Pinky": [78.0, 82.0, 58.0], "Thumb": [28.0, 32.0, 26.0]}
-	elif mode == "sword_jue":
-		curl_map = {"Index": [4.0, 4.0, 4.0], "Middle": [4.0, 4.0, 4.0], "Ring": [82.0, 86.0, 62.0], "Pinky": [86.0, 88.0, 64.0], "Thumb": [42.0, 40.0, 30.0]}
-	elif mode == "lotus_open" or mode == "needle_grace" or mode == "relaxed_back":
-		curl_map = {"Index": [10.0, 12.0, 10.0], "Middle": [14.0, 16.0, 12.0], "Ring": [24.0, 26.0, 20.0], "Pinky": [30.0, 32.0, 24.0], "Thumb": [12.0, 10.0, 8.0]}
-	else:
-		return
-	var curl_axis: Vector3 = Vector3(0.0, 0.0, -1.0 if side == "Right" else 1.0)
-	for fn: String in curl_map.keys():
-		var degs: Array = curl_map[fn] as Array
-		for j: int in range(3):
-			var bi_f: int = _bi(ctx, "%sHand%s%d" % [side, fn, j + 1])
-			if bi_f >= 0:
-				var rq: Quaternion = ctx.rest_local_rot[bi_f] as Quaternion
-				var dq: Quaternion = Quaternion(curl_axis, deg_to_rad(float(degs[j])))
-				ctx.skel.set_bone_pose_rotation(bi_f, (rq * dq).normalized())
+	var eff_mode: String = "weapon_grip" if mode == "gu_sword" else mode
+	var cache_k: String = side + "|" + eff_mode
+	if not ctx.hand_pose_cache.has(cache_k):
+		ctx.hand_pose_cache[cache_k] = GuRigCalibMod.compute_anatomical_hand_pose_quats(ctx.skel, ctx.skel_to_char, side, eff_mode)
+	var qmap: Dictionary = ctx.hand_pose_cache[cache_k] as Dictionary
+	for k_raw2: Variant in qmap.keys():
+		var bi_f2: int = _bi(ctx, str(k_raw2))
+		if bi_f2 >= 0:
+			ctx.skel.set_bone_pose_rotation(bi_f2, qmap[k_raw2] as Quaternion)
 
 
 func _eval_sole_min_y(ctx: RigCtx) -> float:
@@ -656,9 +918,10 @@ func _eval_f(t: float, keys: Array) -> float:
 	return float(keys[keys.size() - 1][1])
 
 
-func _build_sample_times(dur: float, contact_u_list: Array[float]) -> Array[float]:
+func _build_sample_times(dur: float, contact_u_list: Array[float], is_loop: bool = false) -> Array[float]:
 	var raw_ts: Array[float] = [0.0, dur]
-	var n_base: int = maxi(4, int(round(dur * BASE_FPS)))
+	var eff_fps: float = BASE_FPS if is_loop else CONTACT_FPS
+	var n_base: int = maxi(4, int(round(dur * eff_fps)))
 	for i: int in range(1, n_base):
 		raw_ts.append((float(i) / float(n_base)) * dur)
 	# Dense >= 60fps window within ±0.10s of every contact event (AB-17 ①)
@@ -703,7 +966,7 @@ func _bake_clip(ctx: RigCtx, clip_name: String, dur: float, is_loop: bool, cfg: 
 	elif cfg.has("contact_u") and float(cfg["contact_u"]) > 0.0:
 		contact_u_list.append(float(cfg["contact_u"]))
 
-	var sample_times: Array[float] = _build_sample_times(dur, contact_u_list)
+	var sample_times: Array[float] = _build_sample_times(dur, contact_u_list, is_loop)
 	var n_samples: int = sample_times.size()
 
 	var anim := Animation.new()
@@ -745,10 +1008,15 @@ func _bake_clip(ctx: RigCtx, clip_name: String, dur: float, is_loop: bool, cfg: 
 	var lw_k: Array = cfg["wrist_l"] as Array
 	var blade_k: Array = cfg.get("blade_dir", [[0.0, Vector3(-0.10, -0.35, 0.92)], [1.0, Vector3(-0.10, -0.35, 0.92)]]) as Array
 	var edge_k: Array = cfg.get("edge_dir", [[0.0, Vector3(-0.08, -0.90, -0.40)], [1.0, Vector3(-0.08, -0.90, -0.40)]]) as Array
-	var r_grip: String = str(cfg.get("r_grip", "gu_sword" if ctx.is_gu else "weapon_grip"))
+	var r_grip: String = str(cfg.get("r_grip", "gu_sword" if ctx.is_gu else ("weapon_grip" if ctx.has_weapon else "lotus_open")))
 	var l_grip: String = str(cfg.get("l_grip", "sword_jue" if ctx.is_gu else "lotus_open"))
 	var r_pole_base: Vector3 = (cfg.get("r_pole", Vector3(-0.76, -0.44, -0.46)) as Vector3).normalized()
 	var l_pole_base: Vector3 = (cfg.get("l_pole", Vector3(+0.78, -0.52, -0.32)) as Vector3).normalized()
+	var l_torso_space: bool = bool(cfg.get("l_torso_space", false))
+	var max_reach_r: float = float(cfg.get("max_reach_r", 0.962))
+	var max_reach_l: float = float(cfg.get("max_reach_l", 0.950))
+	var r_palm_hint_base: Vector3 = cfg.get("r_palm_hint", Vector3.ZERO) as Vector3
+	var l_palm_hint_base: Vector3 = cfg.get("l_palm_hint", Vector3.ZERO) as Vector3
 	var foot_yaw_follow: float = float(cfg.get("foot_yaw_follow", 0.55))
 	var seat_ground: bool = bool(cfg.get("seat_ground", true))
 	var knee_extra_l: Vector3 = cfg.get("knee_extra_l", Vector3.ZERO) as Vector3
@@ -810,23 +1078,29 @@ func _bake_clip(ctx: RigCtx, clip_name: String, dur: float, is_loop: bool, cfg: 
 
 		var fl_ank := Vector3(fl_o.x * hs, ay + fl_lift, fl_o.z * hs)
 		var fr_ank := Vector3(fr_o.x * hs, ay + fr_lift, fr_o.z * hs)
-		var fl_yaw: float = ry + deg_to_rad(10.0) + hy_local * foot_yaw_follow
-		var fr_yaw: float = ry + deg_to_rad(-16.0) + hy_local * foot_yaw_follow
-		_pin_foot_flat(ctx, "Left", fl_ank, fl_yaw, hl_rad, root_rot_b * knee_extra_l)
-		_pin_foot_flat(ctx, "Right", fr_ank, fr_yaw, hr_rad, root_rot_b * knee_extra_r)
+		var fl_base_yaw: float = ry + deg_to_rad(10.0)
+		var fr_base_yaw: float = ry + deg_to_rad(-16.0)
+		var fl_yaw: float = fl_base_yaw + hy_local * foot_yaw_follow
+		var fr_yaw: float = fr_base_yaw + hy_local * foot_yaw_follow
+		_pin_foot_flat(ctx, "Left", fl_ank, fl_yaw, hl_rad, root_rot_b * knee_extra_l, fl_base_yaw)
+		_pin_foot_flat(ctx, "Right", fr_ank, fr_yaw, hr_rad, root_rot_b * knee_extra_r, fr_base_yaw)
 		_clamp_pose_soles(ctx, MIN_SOLE_CLEARANCE_M, seat_ground)
 
+		var torso_yaw_b := Basis(Vector3.UP, ry + hy_local + cy * 0.65)
+		var pole_yaw_b := Basis(Vector3.UP, ry + (hy_local + cy) * 0.45)
 		var ch_p: Vector3 = _char_pos(ctx, _bi(ctx, "Spine2"))
 		var rw_o: Vector3 = (root_rot_b * _eval_v3(u, rw_k)) * hs
-		var lw_o: Vector3 = (root_rot_b * _eval_v3(u, lw_k)) * hs
+		var lw_rot_b: Basis = torso_yaw_b if l_torso_space else root_rot_b
+		var lw_o: Vector3 = (lw_rot_b * _eval_v3(u, lw_k)) * hs
 		var bd_v: Vector3 = (root_rot_b * _eval_v3(u, blade_k)).normalized()
 		var ed_v: Vector3 = (root_rot_b * _eval_v3(u, edge_k)).normalized()
-		var r_pole: Vector3 = (root_rot_b * r_pole_base).normalized()
-		var l_pole: Vector3 = (root_rot_b * l_pole_base).normalized()
+		var r_pole: Vector3 = (pole_yaw_b * r_pole_base).normalized()
+		var l_pole: Vector3 = ((torso_yaw_b if l_torso_space else pole_yaw_b) * l_pole_base).normalized()
+		var r_ph: Vector3 = (root_rot_b * r_palm_hint_base) if r_palm_hint_base.length_squared() > 1e-5 else Vector3.ZERO
+		var l_ph: Vector3 = (lw_rot_b * l_palm_hint_base) if l_palm_hint_base.length_squared() > 1e-5 else Vector3.ZERO
 
-		_aim_right_weapon_hand(ctx, ch_p + rw_o, bd_v, ed_v, r_pole, r_grip)
-		_solve_two_bone_ik(ctx, _bi(ctx, "LeftArm"), _bi(ctx, "LeftForeArm"), _bi(ctx, "LeftHand"), ch_p + lw_o, l_pole, 28.0)
-		_apply_hand_pose(ctx, "Left", l_grip)
+		_solve_right_arm_and_hand(ctx, ch_p + rw_o, bd_v, ed_v, r_pole, r_grip, torso_yaw_b, max_reach_r, r_ph)
+		_solve_left_arm_and_hand(ctx, ch_p + lw_o, l_pole, l_grip, torso_yaw_b, max_reach_l, l_ph)
 
 		raw_hips.append(ctx.skel.get_bone_pose_position(b_hips))
 		var fr_d: Dictionary = {}
@@ -834,17 +1108,22 @@ func _bake_clip(ctx: RigCtx, clip_name: String, dur: float, is_loop: bool, cfg: 
 			fr_d[bi_s] = ctx.skel.get_bone_pose_rotation(bi_s)
 		raw_rots.append(fr_d)
 
+		var b_lt: int = _bi(ctx, "LeftToeBase")
+		var b_rt: int = _bi(ctx, "RightToeBase")
 		var b_lf: int = _bi(ctx, "LeftFoot")
 		var b_rf: int = _bi(ctx, "RightFoot")
-		fl_world_pos.append(_char_pos(ctx, b_lf))
-		fr_world_pos.append(_char_pos(ctx, b_rf))
+		fl_world_pos.append(_char_pos(ctx, b_lt if b_lt >= 0 else b_lf))
+		fr_world_pos.append(_char_pos(ctx, b_rt if b_rt >= 0 else b_rf))
 		fl_heel_arr.append(hl_rad)
 		fr_heel_arr.append(hr_rad)
 		fl_lift_arr.append(fl_lift)
 		fr_lift_arr.append(fr_lift)
 
 	# Light geodesic temporal smoothing ONLY outside contact windows so peak impact velocity is 100% preserved!
-	var sm_bones: Array[int] = [_bi(ctx, "RightArm"), _bi(ctx, "RightForeArm"), _bi(ctx, "RightHand"), _bi(ctx, "LeftArm"), _bi(ctx, "LeftForeArm")]
+	var sm_bones: Array[int] = [
+		_bi(ctx, "RightShoulder"), _bi(ctx, "RightArm"), _bi(ctx, "RightForeArm"), _bi(ctx, "RightHand"),
+		_bi(ctx, "LeftShoulder"), _bi(ctx, "LeftArm"), _bi(ctx, "LeftForeArm"), _bi(ctx, "LeftHand"),
+	]
 	for _it: int in range(2):
 		var snap: Array[Dictionary] = raw_rots.duplicate(true)
 		for fi_s: int in range(1, n_samples - 1):
@@ -863,13 +1142,20 @@ func _bake_clip(ctx: RigCtx, clip_name: String, dur: float, is_loop: bool, cfg: 
 				raw_rots[fi_s][bi_a] = qc.slerp(qm, 0.22).normalized()
 
 	# True foot-lock metadata computation (AB-17 ② / G-C10):
-	# A foot is locked (1.0) ONLY while stationary (<= 4.2mm XZ drift over adjacent step AND not lifted/pivoting).
+	# A foot is locked (1.0) ONLY while stationary within <= 3.6mm cumulative XZ anchor drift across the entire locked span
+	# (plus <= 3.6mm adjacent delta AND not lifted/pivoting) so 60Hz interpolated drift is guaranteed <= 5.0mm!
 	var lock_l_arr: Array[float] = []
 	var lock_r_arr: Array[float] = []
 	lock_l_arr.resize(n_samples)
 	lock_r_arr.resize(n_samples)
 	var unlocked_l_cnt: int = 0
 	var unlocked_r_cnt: int = 0
+	var span_eps_m: float = 0.0028
+	var span_next_m: float = 0.0035
+	var l_in_span: bool = false
+	var r_in_span: bool = false
+	var l_span_anchor: Vector3 = Vector3.ZERO
+	var r_span_anchor: Vector3 = Vector3.ZERO
 	for fi_f: int in range(n_samples):
 		var prev_i: int = maxi(0, fi_f - 1)
 		var next_i: int = mini(n_samples - 1, fi_f + 1)
@@ -877,13 +1163,66 @@ func _bake_clip(ctx: RigCtx, clip_name: String, dur: float, is_loop: bool, cfg: 
 		var dl_next: float = Vector2(fl_world_pos[next_i].x - fl_world_pos[fi_f].x, fl_world_pos[next_i].z - fl_world_pos[fi_f].z).length()
 		var dr_prev: float = Vector2(fr_world_pos[fi_f].x - fr_world_pos[prev_i].x, fr_world_pos[fi_f].z - fr_world_pos[prev_i].z).length()
 		var dr_next: float = Vector2(fr_world_pos[next_i].x - fr_world_pos[fi_f].x, fr_world_pos[next_i].z - fr_world_pos[fi_f].z).length()
-		var ll_ok: bool = (maxf(dl_prev, dl_next) <= FOOT_LOCK_MOVE_EPS_M and fl_lift_arr[fi_f] <= 0.004 and fl_heel_arr[fi_f] <= deg_to_rad(4.0))
-		var lr_ok: bool = (maxf(dr_prev, dr_next) <= FOOT_LOCK_MOVE_EPS_M and fr_lift_arr[fi_f] <= 0.004 and fr_heel_arr[fi_f] <= deg_to_rad(4.0))
-		lock_l_arr[fi_f] = 1.0 if ll_ok else 0.0
-		lock_r_arr[fi_f] = 1.0 if lr_ok else 0.0
-		if not ll_ok:
+		var ll_step_ok: bool = (
+			maxf(dl_prev, dl_next) <= span_eps_m
+			and fl_lift_arr[fi_f] <= 0.004 and fl_lift_arr[next_i] <= 0.004
+			and fl_heel_arr[fi_f] <= deg_to_rad(4.0) and fl_heel_arr[next_i] <= deg_to_rad(4.0)
+		)
+		var lr_step_ok: bool = (
+			maxf(dr_prev, dr_next) <= span_eps_m
+			and fr_lift_arr[fi_f] <= 0.004 and fr_lift_arr[next_i] <= 0.004
+			and fr_heel_arr[fi_f] <= deg_to_rad(4.0) and fr_heel_arr[next_i] <= deg_to_rad(4.0)
+		)
+		if ll_step_ok:
+			if not l_in_span:
+				l_span_anchor = fl_world_pos[fi_f]
+				l_in_span = true
+			if (
+				Vector2(fl_world_pos[fi_f].x - l_span_anchor.x, fl_world_pos[fi_f].z - l_span_anchor.z).length() > span_eps_m
+				or Vector2(fl_world_pos[next_i].x - l_span_anchor.x, fl_world_pos[next_i].z - l_span_anchor.z).length() > span_next_m
+			):
+				ll_step_ok = false
+				l_in_span = false
+		else:
+			l_in_span = false
+		if lr_step_ok:
+			if not r_in_span:
+				r_span_anchor = fr_world_pos[fi_f]
+				r_in_span = true
+			if (
+				Vector2(fr_world_pos[fi_f].x - r_span_anchor.x, fr_world_pos[fi_f].z - r_span_anchor.z).length() > span_eps_m
+				or Vector2(fr_world_pos[next_i].x - r_span_anchor.x, fr_world_pos[next_i].z - r_span_anchor.z).length() > span_next_m
+			):
+				lr_step_ok = false
+				r_in_span = false
+		else:
+			r_in_span = false
+		lock_l_arr[fi_f] = 1.0 if ll_step_ok else 0.0
+		lock_r_arr[fi_f] = 1.0 if lr_step_ok else 0.0
+	# Prevent physically impossible sub-16ms single-key unlock/lock flickers that 60Hz sampling could skip over
+	for arr_lk: Array[float] in [lock_l_arr, lock_r_arr]:
+		var orig_lk: Array[float] = arr_lk.duplicate()
+		for fi_d: int in range(n_samples):
+			if orig_lk[fi_d] < 0.5:
+				if fi_d + 1 < n_samples:
+					arr_lk[fi_d + 1] = 0.0
+		# Suppress isolated 1-2 frame lock islands between moving steps
+		var run_start: int = -1
+		for fi_d2: int in range(n_samples + 1):
+			var is_one: bool = (fi_d2 < n_samples) and (arr_lk[fi_d2] >= 0.5)
+			if is_one and run_start < 0:
+				run_start = fi_d2
+			elif (not is_one) and run_start >= 0:
+				if fi_d2 - run_start < 3:
+					for k_clr: int in range(run_start, fi_d2):
+						arr_lk[k_clr] = 0.0
+				run_start = -1
+	unlocked_l_cnt = 0
+	unlocked_r_cnt = 0
+	for fi_c: int in range(n_samples):
+		if lock_l_arr[fi_c] < 0.5:
 			unlocked_l_cnt += 1
-		if not lr_ok:
+		if lock_r_arr[fi_c] < 0.5:
 			unlocked_r_cnt += 1
 
 	for fi_w: int in range(n_samples):
@@ -949,7 +1288,7 @@ func _bake_gu_v2_extensions() -> void:
 	if lib == null:
 		push_error("Existing gu_wuxia_anims.res not found!")
 		return
-	var ctx: RigCtx = _load_rig(GU_GLB, "gu_changqing", true)
+	var ctx: RigCtx = _load_rig(GU_GLB, "gu_changqing", true, "wpn_gu_qingfeng_sword")
 	if ctx == null:
 		return
 
@@ -989,8 +1328,8 @@ func _bake_gu_v2_extensions() -> void:
 		"foot_l": [[0.0, Vector3(+0.16, 0.0, +0.05)], [0.12, Vector3(+0.17, 0.035, -0.08), "ease_out"], [0.22, Vector3(+0.18, 0.0, -0.20), "ease_in"], [0.66, Vector3(+0.18, 0.0, -0.20), "linear"], [0.84, Vector3(+0.17, 0.03, -0.06), "ease_out"], [1.0, Vector3(+0.16, 0.0, +0.05), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.16, 0.0, -0.05)], [0.14, Vector3(-0.14, 0.045, +0.14), "ease_out"], [0.25, Vector3(-0.10, 0.0, +0.30), "ease_in"], [0.66, Vector3(-0.10, 0.0, +0.30), "linear"], [0.84, Vector3(-0.14, 0.035, +0.10), "ease_out"], [1.0, Vector3(-0.16, 0.0, -0.05), "smooth"]],
 		"heel_l": [[0.0, 0.0], [0.22, 0.0], [0.28, 22.0, "ease_in"], [0.58, 20.0, "smooth"], [0.76, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.26, -0.22, +0.18)], [0.16, Vector3(-0.26, -0.24, -0.10), "ease_out"], [0.28, Vector3(-0.02, -0.08, +0.58), "ease_in"], [0.33, Vector3(+0.01, -0.07, +0.63), "ease_out"], [0.54, Vector3(-0.02, -0.08, +0.58), "smooth"], [1.0, Vector3(-0.26, -0.22, +0.18), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.16, Vector3(+0.10, -0.06, +0.36), "ease_out"], [0.28, Vector3(+0.34, +0.02, -0.14), "ease_in"], [0.33, Vector3(+0.36, +0.04, -0.18), "ease_out"], [0.54, Vector3(+0.32, +0.01, -0.14), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.26, -0.20, +0.18)], [0.16, Vector3(-0.26, -0.20, -0.06), "ease_out"], [0.28, Vector3(-0.04, -0.04, +0.46), "ease_in"], [0.33, Vector3(-0.02, -0.03, +0.49), "ease_out"], [0.54, Vector3(-0.04, -0.04, +0.45), "smooth"], [1.0, Vector3(-0.26, -0.20, +0.18), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.16, Vector3(+0.14, -0.04, +0.32), "ease_out"], [0.28, Vector3(+0.32, +0.02, -0.12), "ease_in"], [0.33, Vector3(+0.34, +0.04, -0.16), "ease_out"], [0.54, Vector3(+0.30, +0.01, -0.12), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(-0.08, -0.30, 0.95)], [0.16, Vector3(+0.04, +0.02, 0.99), "ease_out"], [0.28, Vector3(0.0, +0.02, 1.0), "ease_in"], [0.54, Vector3(0.0, +0.02, 1.0), "smooth"], [1.0, Vector3(-0.08, -0.30, 0.95), "smooth"]],
 		"edge_dir": [[0.0, Vector3(-0.06, -0.92, -0.36)], [0.16, Vector3(-0.26, -0.58, 0.77)], [0.28, Vector3(-0.05, -0.45, 0.89)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1009,8 +1348,8 @@ func _bake_gu_v2_extensions() -> void:
 		"foot_l": [[0.0, Vector3(+0.17, 0.0, +0.06)], [0.10, Vector3(+0.19, 0.038, +0.16), "ease_out"], [0.20, Vector3(+0.19, 0.0, +0.26), "ease_in"], [0.64, Vector3(+0.19, 0.0, +0.26), "linear"], [0.84, Vector3(+0.18, 0.03, +0.14), "ease_out"], [1.0, Vector3(+0.17, 0.0, +0.06), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.17, 0.0, -0.06)], [0.20, Vector3(-0.20, 0.0, -0.16), "ease_out"], [0.64, Vector3(-0.20, 0.0, -0.16), "linear"], [1.0, Vector3(-0.17, 0.0, -0.06), "smooth"]],
 		"heel_r": [[0.0, 0.0], [0.20, 0.0], [0.25, 20.0, "ease_in"], [0.58, 18.0, "smooth"], [0.76, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.26, -0.22, +0.18)], [0.13, Vector3(+0.22, -0.08, +0.26), "ease_out"], [0.24, Vector3(-0.04, +0.04, +0.62), "ease_in"], [0.30, Vector3(-0.18, +0.06, +0.65), "ease_out"], [0.56, Vector3(-0.16, +0.04, +0.58), "smooth"], [1.0, Vector3(-0.26, -0.22, +0.18), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.13, Vector3(+0.10, +0.02, +0.34), "ease_out"], [0.24, Vector3(+0.14, +0.06, +0.56), "ease_in"], [0.30, Vector3(+0.18, +0.08, +0.58), "ease_out"], [0.56, Vector3(+0.22, +0.02, +0.42), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.26, -0.20, +0.18)], [0.13, Vector3(+0.16, -0.06, +0.26), "ease_out"], [0.24, Vector3(-0.08, +0.04, +0.48), "ease_in"], [0.30, Vector3(-0.20, +0.06, +0.49), "ease_out"], [0.56, Vector3(-0.18, +0.04, +0.44), "smooth"], [1.0, Vector3(-0.26, -0.20, +0.18), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.13, Vector3(+0.14, +0.02, +0.30), "ease_out"], [0.24, Vector3(+0.16, +0.06, +0.42), "ease_in"], [0.30, Vector3(+0.20, +0.08, +0.44), "ease_out"], [0.56, Vector3(+0.22, +0.02, +0.34), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(-0.08, -0.30, +0.95)], [0.13, Vector3(+0.78, +0.04, +0.62), "ease_out"], [0.24, Vector3(-0.08, +0.10, +0.99), "ease_in"], [0.30, Vector3(-0.28, +0.12, +0.95), "ease_out"], [1.0, Vector3(-0.08, -0.30, +0.95), "smooth"]],
 		"edge_dir": [[0.0, Vector3(-0.06, -0.92, -0.36)], [0.13, Vector3(+0.45, -0.22, +0.86)], [0.24, Vector3(-0.12, -0.34, +0.93)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1029,8 +1368,8 @@ func _bake_gu_v2_extensions() -> void:
 		"foot_l": [[0.0, Vector3(+0.17, 0.0, +0.05)], [0.16, Vector3(+0.18, 0.045, +0.16), "ease_out"], [0.30, Vector3(+0.19, 0.0, +0.28), "ease_in"], [0.68, Vector3(+0.19, 0.0, +0.28), "linear"], [0.86, Vector3(+0.18, 0.032, +0.14), "ease_out"], [1.0, Vector3(+0.17, 0.0, +0.05), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.17, 0.0, -0.06)], [0.28, Vector3(-0.19, 0.0, -0.20), "ease_out"], [0.68, Vector3(-0.19, 0.0, -0.20), "linear"], [1.0, Vector3(-0.17, 0.0, -0.06), "smooth"]],
 		"heel_r": [[0.0, 0.0], [0.28, 0.0], [0.38, 22.0, "ease_in"], [0.64, 20.0, "smooth"], [0.80, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.26, -0.22, +0.18)], [0.24, Vector3(-0.14, +0.40, +0.06), "ease_out"], [0.32, Vector3(-0.04, +0.20, +0.44), "ease_in"], [0.38, Vector3(+0.12, -0.36, +0.48), "ease_in"], [0.43, Vector3(+0.15, -0.40, +0.50), "ease_out"], [0.62, Vector3(+0.12, -0.35, +0.45), "smooth"], [1.0, Vector3(-0.26, -0.22, +0.18), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.24, Vector3(+0.14, +0.26, +0.24), "ease_out"], [0.38, Vector3(+0.32, -0.02, -0.18), "ease_in"], [0.43, Vector3(+0.35, -0.01, -0.21), "ease_out"], [0.62, Vector3(+0.30, -0.04, -0.16), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.26, -0.20, +0.18)], [0.24, Vector3(-0.14, +0.36, +0.08), "ease_out"], [0.32, Vector3(-0.04, +0.18, +0.40), "ease_in"], [0.38, Vector3(+0.10, -0.32, +0.42), "ease_in"], [0.43, Vector3(+0.12, -0.35, +0.44), "ease_out"], [0.62, Vector3(+0.10, -0.30, +0.40), "smooth"], [1.0, Vector3(-0.26, -0.20, +0.18), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.24, Vector3(+0.16, +0.22, +0.24), "ease_out"], [0.38, Vector3(+0.30, -0.02, -0.14), "ease_in"], [0.43, Vector3(+0.32, -0.01, -0.16), "ease_out"], [0.62, Vector3(+0.28, -0.04, -0.12), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(-0.08, -0.30, 0.95)], [0.24, Vector3(-0.10, +0.72, -0.68), "ease_out"], [0.32, Vector3(0.0, +0.52, +0.85), "ease_in"], [0.38, Vector3(+0.18, -0.64, +0.74), "ease_in"], [0.43, Vector3(+0.22, -0.70, +0.68), "ease_out"], [0.62, Vector3(+0.18, -0.64, +0.74), "smooth"], [1.0, Vector3(-0.08, -0.30, 0.95), "smooth"]],
 		"edge_dir": [[0.0, Vector3(-0.06, -0.92, -0.36)], [0.24, Vector3(+0.10, +0.68, +0.72)], [0.32, Vector3(+0.12, +0.12, +0.98)], [0.38, Vector3(+0.22, -0.74, +0.64)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1049,8 +1388,8 @@ func _bake_gu_v2_extensions() -> void:
 		"foot_l": [[0.0, Vector3(+0.17, 0.0, +0.05)], [0.12, Vector3(+0.20, 0.04, +0.14), "ease_out"], [0.22, Vector3(+0.22, 0.0, +0.24), "ease_in"], [0.66, Vector3(+0.22, 0.0, +0.24), "linear"], [0.84, Vector3(+0.19, 0.032, +0.13), "ease_out"], [1.0, Vector3(+0.17, 0.0, +0.05), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.17, 0.0, -0.06)], [0.26, Vector3(-0.24, 0.04, -0.08), "ease_out"], [0.36, Vector3(-0.28, 0.0, -0.04), "ease_in"], [0.66, Vector3(-0.28, 0.0, -0.04), "linear"], [0.84, Vector3(-0.22, 0.03, -0.05), "ease_out"], [1.0, Vector3(-0.17, 0.0, -0.06), "smooth"]],
 		"heel_l": [[0.0, 0.0], [0.34, 0.0], [0.40, 18.0, "ease_in"], [0.60, 16.0, "smooth"], [0.76, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.26, -0.22, +0.18)], [0.24, Vector3(+0.32, -0.10, +0.24), "ease_out"], [0.33, Vector3(+0.02, -0.10, +0.58), "ease_in"], [0.38, Vector3(-0.32, -0.10, +0.34), "ease_in"], [0.44, Vector3(-0.46, -0.12, +0.16), "ease_out"], [0.62, Vector3(-0.42, -0.10, +0.18), "smooth"], [1.0, Vector3(-0.26, -0.22, +0.18), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.24, Vector3(+0.10, -0.02, +0.36), "ease_out"], [0.38, Vector3(+0.36, -0.02, -0.16), "ease_in"], [0.44, Vector3(+0.38, -0.01, -0.20), "ease_out"], [0.62, Vector3(+0.32, -0.04, -0.14), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.26, -0.20, +0.18)], [0.24, Vector3(+0.22, -0.08, +0.26), "ease_out"], [0.33, Vector3(0.0, -0.08, +0.48), "ease_in"], [0.38, Vector3(-0.30, -0.08, +0.32), "ease_in"], [0.44, Vector3(-0.42, -0.10, +0.16), "ease_out"], [0.62, Vector3(-0.38, -0.08, +0.18), "smooth"], [1.0, Vector3(-0.26, -0.20, +0.18), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.24, Vector3(+0.14, -0.02, +0.32), "ease_out"], [0.38, Vector3(+0.34, -0.02, -0.14), "ease_in"], [0.44, Vector3(+0.36, -0.01, -0.16), "ease_out"], [0.62, Vector3(+0.30, -0.04, -0.12), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(-0.08, -0.30, 0.95)], [0.24, Vector3(+0.86, +0.02, +0.50), "ease_out"], [0.33, Vector3(+0.06, +0.02, +0.99), "ease_in"], [0.38, Vector3(-0.70, -0.02, +0.71), "ease_in"], [0.44, Vector3(-0.90, -0.04, +0.43), "ease_out"], [1.0, Vector3(-0.08, -0.30, 0.95), "smooth"]],
 		"edge_dir": [[0.0, Vector3(-0.06, -0.92, -0.36)], [0.24, Vector3(+0.50, -0.14, +0.85)], [0.38, Vector3(-0.56, -0.22, +0.80)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1068,8 +1407,8 @@ func _bake_gu_v2_extensions() -> void:
 		"chest_pitch": [[0.0, +4.0], [0.24, +6.0, "ease_in"], [0.68, +5.0, "smooth"], [1.0, +4.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.17, 0.0, +0.06)], [0.12, Vector3(+0.22, 0.032, +0.12), "ease_out"], [0.22, Vector3(+0.24, 0.0, +0.16), "ease_in"], [0.72, Vector3(+0.24, 0.0, +0.16), "linear"], [0.88, Vector3(+0.20, 0.025, +0.10), "ease_out"], [1.0, Vector3(+0.17, 0.0, +0.06), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.17, 0.0, -0.06)], [0.22, Vector3(-0.22, 0.0, -0.14), "ease_in"], [0.72, Vector3(-0.22, 0.0, -0.14), "linear"], [1.0, Vector3(-0.17, 0.0, -0.06), "smooth"]],
-		"wrist_r": [[0.0, Vector3(-0.26, -0.22, +0.18)], [0.24, Vector3(-0.04, -0.08, +0.34), "ease_in"], [0.30, Vector3(-0.03, -0.06, +0.36), "ease_out"], [0.68, Vector3(-0.04, -0.08, +0.34), "smooth"], [1.0, Vector3(-0.26, -0.22, +0.18), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.24, Vector3(+0.02, +0.14, +0.34), "ease_in"], [0.30, Vector3(+0.01, +0.16, +0.36), "ease_out"], [0.68, Vector3(+0.02, +0.14, +0.34), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.26, -0.20, +0.18)], [0.24, Vector3(-0.05, -0.06, +0.34), "ease_in"], [0.30, Vector3(-0.04, -0.04, +0.36), "ease_out"], [0.68, Vector3(-0.05, -0.06, +0.34), "smooth"], [1.0, Vector3(-0.26, -0.20, +0.18), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.24, Vector3(+0.05, +0.12, +0.32), "ease_in"], [0.30, Vector3(+0.04, +0.14, +0.34), "ease_out"], [0.68, Vector3(+0.05, +0.12, +0.32), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(-0.08, -0.30, +0.95)], [0.24, Vector3(+0.02, +0.96, +0.26), "ease_in"], [0.68, Vector3(+0.02, +0.95, +0.28), "smooth"], [1.0, Vector3(-0.08, -0.30, +0.95), "smooth"]],
 		"edge_dir": [[0.0, Vector3(-0.06, -0.92, -0.36)], [0.24, Vector3(0.0, -0.26, +0.96)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1088,8 +1427,8 @@ func _bake_gu_v2_extensions() -> void:
 		"foot_l": [[0.0, Vector3(+0.17, 0.0, -0.06)], [1.0, Vector3(+0.17, 0.0, -0.06)]],
 		"foot_r": [[0.0, Vector3(-0.14, 0.0, +0.18)], [0.16, Vector3(-0.10, 0.0, +0.26), "ease_out"], [0.50, Vector3(-0.10, 0.0, +0.26), "linear"], [1.0, Vector3(-0.14, 0.0, +0.18), "smooth"]],
 		"heel_l": [[0.0, 12.0], [0.16, 20.0, "ease_out"], [0.65, 16.0, "smooth"], [1.0, 0.0, "ease_out"]],
-		"wrist_r": [[0.0, Vector3(-0.12, -0.06, +0.34)], [0.06, Vector3(-0.01, +0.02, +0.62), "ease_in_exp"], [0.16, Vector3(0.0, +0.03, +0.65), "ease_out"], [0.48, Vector3(-0.04, 0.0, +0.52), "smooth"], [1.0, Vector3(-0.24, -0.18, +0.22), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.14, -0.02, +0.32)], [0.06, Vector3(+0.22, +0.04, +0.44), "ease_in_exp"], [0.16, Vector3(+0.26, +0.05, +0.46), "ease_out"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.14, -0.06, +0.30)], [0.06, Vector3(-0.04, +0.02, +0.48), "ease_in_exp"], [0.16, Vector3(-0.02, +0.03, +0.50), "ease_out"], [0.48, Vector3(-0.06, 0.0, +0.42), "smooth"], [1.0, Vector3(-0.24, -0.18, +0.22), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.16, -0.02, +0.28)], [0.06, Vector3(+0.22, +0.04, +0.38), "ease_in_exp"], [0.16, Vector3(+0.26, +0.05, +0.40), "ease_out"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(0.0, +0.04, +0.99)], [0.06, Vector3(0.0, +0.06, +1.0), "ease_in_exp"], [1.0, Vector3(-0.08, -0.26, +0.96), "smooth"]],
 		"edge_dir": [[0.0, Vector3(-0.06, -0.45, +0.89)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1107,7 +1446,7 @@ func _bake_gu_v2_extensions() -> void:
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.10)], [1.0, Vector3(+0.18, 0.0, +0.10)]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.10)], [1.0, Vector3(-0.18, 0.0, -0.10)]],
 		"wrist_r": [[0.0, Vector3(-0.30, -0.20, +0.18)], [0.5, Vector3(-0.32, -0.15, +0.21)], [1.0, Vector3(-0.30, -0.20, +0.18)]],
-		"wrist_l": [[0.0, Vector3(+0.12, +0.10, +0.34)], [0.5, Vector3(+0.08, +0.16, +0.38)], [1.0, Vector3(+0.12, +0.10, +0.34)]],
+		"wrist_l": [[0.0, Vector3(+0.14, +0.08, +0.32)], [0.5, Vector3(+0.10, +0.14, +0.35)], [1.0, Vector3(+0.14, +0.08, +0.32)]],
 		"blade_dir": [[0.0, Vector3(-0.16, -0.20, +0.96)], [0.5, Vector3(-0.12, -0.14, +0.98)], [1.0, Vector3(-0.16, -0.20, +0.96)]],
 		"edge_dir": [[0.0, Vector3(-0.08, -0.92, -0.36)], [1.0, Vector3(-0.08, -0.92, -0.36)]],
 	}))
@@ -1126,8 +1465,8 @@ func _bake_gu_v2_extensions() -> void:
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [1.0, Vector3(+0.18, 0.0, +0.12)]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.12)], [1.0, Vector3(-0.18, 0.0, -0.12)]],
 		"heel_r": [[0.0, 0.0], [0.27, 16.0, "ease_in"], [0.54, 14.0, "smooth"], [0.78, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.30, -0.18, +0.12)], [0.15, Vector3(-0.32, -0.16, +0.06), "ease_out"], [0.27, Vector3(-0.06, +0.12, +0.56), "ease_in"], [0.33, Vector3(-0.04, +0.15, +0.59), "ease_out"], [0.56, Vector3(-0.10, +0.08, +0.48), "smooth"], [1.0, Vector3(-0.26, -0.22, +0.18), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.10, +0.12, +0.26)], [0.27, Vector3(+0.06, +0.08, +0.54), "ease_in"], [0.33, Vector3(+0.08, +0.10, +0.57), "ease_out"], [0.56, Vector3(+0.18, +0.04, +0.34), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.30, -0.18, +0.12)], [0.15, Vector3(-0.32, -0.16, +0.06), "ease_out"], [0.27, Vector3(-0.08, +0.10, +0.46), "ease_in"], [0.33, Vector3(-0.06, +0.12, +0.48), "ease_out"], [0.56, Vector3(-0.12, +0.06, +0.40), "smooth"], [1.0, Vector3(-0.26, -0.20, +0.18), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.12, +0.10, +0.26)], [0.27, Vector3(+0.10, +0.08, +0.42), "ease_in"], [0.33, Vector3(+0.12, +0.10, +0.44), "ease_out"], [0.56, Vector3(+0.18, +0.04, +0.32), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(-0.20, -0.10, +0.97)], [0.27, Vector3(+0.04, +0.24, +0.97), "ease_in"], [0.56, Vector3(+0.04, +0.16, +0.98), "smooth"], [1.0, Vector3(-0.08, -0.30, +0.95), "smooth"]],
 		"edge_dir": [[0.0, Vector3(-0.12, -0.88, -0.45)], [0.27, Vector3(-0.06, -0.40, +0.91)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1146,9 +1485,9 @@ func _bake_gu_v2_extensions() -> void:
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.06)], [0.24, Vector3(+0.22, 0.045, +0.14), "ease_out"], [0.34, Vector3(+0.24, 0.0, +0.22), "ease_in"], [0.72, Vector3(+0.24, 0.0, +0.22), "linear"], [0.88, Vector3(+0.20, 0.032, +0.13), "ease_out"], [1.0, Vector3(+0.18, 0.0, +0.06), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.06)], [0.34, Vector3(-0.22, 0.0, -0.18), "ease_out"], [0.72, Vector3(-0.22, 0.0, -0.18), "linear"], [1.0, Vector3(-0.18, 0.0, -0.06), "smooth"]],
 		"heel_r": [[0.0, 0.0], [0.32, 0.0], [0.38, 20.0, "ease_in"], [0.68, 18.0, "smooth"], [0.84, 0.0, "ease_out"], [1.0, 0.0]],
-		# Backhand left-hand tap onto back-mounted broken-jade sword box @ u=0.16, then skyward parting command @ u=0.38!
-		"wrist_r": [[0.0, Vector3(-0.26, -0.22, +0.18)], [0.16, Vector3(-0.24, -0.06, +0.24), "ease_out"], [0.26, Vector3(+0.06, +0.12, +0.34), "ease_out"], [0.38, Vector3(-0.44, +0.28, +0.30), "ease_in"], [0.44, Vector3(-0.48, +0.31, +0.28), "ease_out"], [0.68, Vector3(-0.40, +0.22, +0.28), "smooth"], [1.0, Vector3(-0.26, -0.22, +0.18), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.16, Vector3(+0.12, +0.26, -0.22), "ease_out"], [0.26, Vector3(+0.02, +0.14, +0.34), "ease_out"], [0.38, Vector3(+0.38, +0.28, +0.28), "ease_in"], [0.44, Vector3(+0.42, +0.30, +0.26), "ease_out"], [0.68, Vector3(+0.34, +0.20, +0.26), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		# Backhand left-hand tap onto back-mounted broken-jade sword box @ u=0.16 (via outward shoulder sweep), then skyward parting command @ u=0.38!
+		"wrist_r": [[0.0, Vector3(-0.26, -0.20, +0.18)], [0.16, Vector3(-0.24, -0.06, +0.24), "ease_out"], [0.26, Vector3(+0.02, +0.12, +0.32), "ease_out"], [0.38, Vector3(-0.38, +0.24, +0.26), "ease_in"], [0.44, Vector3(-0.42, +0.26, +0.24), "ease_out"], [0.68, Vector3(-0.36, +0.20, +0.26), "smooth"], [1.0, Vector3(-0.26, -0.20, +0.18), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.09, Vector3(+0.32, +0.10, +0.02), "ease_out"], [0.16, Vector3(+0.18, +0.22, -0.18), "ease_out"], [0.26, Vector3(+0.14, +0.14, +0.28), "ease_out"], [0.38, Vector3(+0.36, +0.24, +0.24), "ease_in"], [0.44, Vector3(+0.38, +0.26, +0.22), "ease_out"], [0.68, Vector3(+0.32, +0.18, +0.24), "smooth"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(-0.08, -0.30, +0.95)], [0.16, Vector3(-0.14, +0.18, +0.97), "ease_out"], [0.26, Vector3(+0.16, +0.86, +0.48), "ease_out"], [0.38, Vector3(-0.56, +0.62, +0.55), "ease_in"], [0.44, Vector3(-0.62, +0.64, +0.46), "ease_out"], [0.68, Vector3(-0.52, +0.58, +0.62), "smooth"], [1.0, Vector3(-0.08, -0.30, +0.95), "smooth"]],
 		"edge_dir": [[0.0, Vector3(-0.06, -0.92, -0.36)], [0.26, Vector3(+0.10, -0.45, +0.88)], [0.38, Vector3(-0.32, -0.62, +0.71)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1167,8 +1506,8 @@ func _bake_gu_v2_extensions() -> void:
 		"foot_r": [[0.0, Vector3(-0.14, 0.07, -0.20)], [0.25, Vector3(-0.14, 0.08, +0.04), "ease_in"], [0.5, Vector3(-0.14, 0.0, +0.24), "ease_in"], [0.75, Vector3(-0.14, 0.0, +0.02), "linear"], [1.0, Vector3(-0.14, 0.07, -0.20), "ease_out"]],
 		"heel_l": [[0.0, 0.0], [0.35, 22.0], [0.65, 18.0], [1.0, 0.0]],
 		"heel_r": [[0.0, 20.0], [0.35, 0.0], [0.80, 22.0], [1.0, 20.0]],
-		"wrist_r": [[0.0, Vector3(-0.34, -0.26, -0.16)], [0.5, Vector3(-0.36, -0.24, -0.20)], [1.0, Vector3(-0.34, -0.26, -0.16)]],
-		"wrist_l": [[0.0, Vector3(+0.18, -0.08, +0.38)], [0.5, Vector3(+0.16, -0.06, +0.42)], [1.0, Vector3(+0.18, -0.08, +0.38)]],
+		"wrist_r": [[0.0, Vector3(-0.34, -0.24, -0.14)], [0.5, Vector3(-0.36, -0.22, -0.18)], [1.0, Vector3(-0.34, -0.24, -0.14)]],
+		"wrist_l": [[0.0, Vector3(+0.20, -0.08, +0.34)], [0.5, Vector3(+0.18, -0.06, +0.36)], [1.0, Vector3(+0.20, -0.08, +0.34)]],
 		"blade_dir": [[0.0, Vector3(-0.22, -0.26, -0.94)], [1.0, Vector3(-0.22, -0.26, -0.94)]],
 		"edge_dir": [[0.0, Vector3(-0.12, -0.92, +0.36)], [1.0, Vector3(-0.12, -0.92, +0.36)]],
 	}))
@@ -1185,8 +1524,8 @@ func _bake_gu_v2_extensions() -> void:
 		"chest_pitch": [[0.0, +4.0], [0.22, -13.0, "ease_out"], [1.0, +4.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.17, 0.0, +0.06)], [1.0, Vector3(+0.17, 0.0, +0.06)]],
 		"foot_r": [[0.0, Vector3(-0.17, 0.0, -0.06)], [0.24, Vector3(-0.19, 0.025, -0.14), "ease_out"], [0.55, Vector3(-0.19, 0.0, -0.14), "linear"], [1.0, Vector3(-0.17, 0.0, -0.06), "smooth"]],
-		"wrist_r": [[0.0, Vector3(-0.26, -0.22, +0.18)], [0.22, Vector3(-0.10, +0.04, +0.32), "ease_out"], [1.0, Vector3(-0.26, -0.22, +0.18), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.22, Vector3(+0.18, +0.08, +0.26), "ease_out"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.26, -0.20, +0.18)], [0.22, Vector3(-0.14, +0.04, +0.30), "ease_out"], [1.0, Vector3(-0.26, -0.20, +0.18), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.22, Vector3(+0.20, +0.08, +0.26), "ease_out"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(-0.08, -0.30, +0.95)], [0.22, Vector3(+0.42, +0.62, +0.66)], [1.0, Vector3(-0.08, -0.30, +0.95)]],
 		"edge_dir": [[0.0, Vector3(-0.06, -0.92, -0.36)], [0.22, Vector3(+0.18, -0.45, +0.87)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1202,8 +1541,8 @@ func _bake_gu_v2_extensions() -> void:
 		"chest_pitch": [[0.0, +4.0], [0.22, -22.0, "ease_out"], [0.55, -14.0, "smooth"], [1.0, +4.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.17, 0.0, +0.06)], [0.22, Vector3(+0.19, 0.028, -0.04), "ease_out"], [0.60, Vector3(+0.19, 0.0, -0.04), "linear"], [1.0, Vector3(+0.17, 0.0, +0.06), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.17, 0.0, -0.06)], [0.22, Vector3(-0.20, 0.035, -0.22), "ease_out"], [0.60, Vector3(-0.20, 0.0, -0.22), "linear"], [1.0, Vector3(-0.17, 0.0, -0.06), "smooth"]],
-		"wrist_r": [[0.0, Vector3(-0.26, -0.22, +0.18)], [0.22, Vector3(-0.04, +0.12, +0.34), "ease_out"], [1.0, Vector3(-0.26, -0.22, +0.18), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.22, Vector3(+0.14, +0.16, +0.30), "ease_out"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.26, -0.20, +0.18)], [0.22, Vector3(-0.10, +0.10, +0.32), "ease_out"], [1.0, Vector3(-0.26, -0.20, +0.18), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.24, -0.14, +0.18)], [0.22, Vector3(+0.16, +0.14, +0.28), "ease_out"], [1.0, Vector3(+0.24, -0.14, +0.18), "smooth"]],
 		"blade_dir": [[0.0, Vector3(-0.08, -0.30, +0.95)], [0.22, Vector3(+0.52, +0.58, +0.62)], [1.0, Vector3(-0.08, -0.30, +0.95)]],
 		"edge_dir": [[0.0, Vector3(-0.06, -0.92, -0.36)], [0.22, Vector3(+0.20, -0.42, +0.88)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
 	}))
@@ -1219,7 +1558,7 @@ func _bake_gu_v2_extensions() -> void:
 
 func _bake_shen_library() -> void:
 	print("--- Baking Shen Qinghe R1.1 Healer Library (Needle Flick + Single/Group/Kneel Heal + Snap) ---")
-	var ctx: RigCtx = _load_rig(SHEN_GLB, "shen_qinghe", false)
+	var ctx: RigCtx = _load_rig(SHEN_GLB, "shen_qinghe", false, "")
 	if ctx == null:
 		return
 	var lib := AnimationLibrary.new()
@@ -1233,8 +1572,9 @@ func _bake_shen_library() -> void:
 		"chest_roll": [[0.0, -3.0], [0.5, +3.0], [1.0, -3.0]],
 		"foot_l": [[0.0, Vector3(+0.14, 0.0, +0.08)], [1.0, Vector3(+0.14, 0.0, +0.08)]],
 		"foot_r": [[0.0, Vector3(-0.14, 0.0, -0.08)], [1.0, Vector3(-0.14, 0.0, -0.08)]],
-		"wrist_r": [[0.0, Vector3(-0.18, +0.02, +0.28)], [0.5, Vector3(-0.20, +0.06, +0.30)], [1.0, Vector3(-0.18, +0.02, +0.28)]],
-		"wrist_l": [[0.0, Vector3(+0.20, -0.18, +0.20)], [0.5, Vector3(+0.21, -0.15, +0.23)], [1.0, Vector3(+0.20, -0.18, +0.20)]],
+		"wrist_r": [[0.0, Vector3(-0.18, +0.01, +0.26)], [0.5, Vector3(-0.20, +0.04, +0.28)], [1.0, Vector3(-0.18, +0.01, +0.26)]],
+		"wrist_l": [[0.0, Vector3(+0.20, -0.14, +0.20)], [0.5, Vector3(+0.21, -0.11, +0.22)], [1.0, Vector3(+0.20, -0.14, +0.20)]],
+		"max_reach_r": 0.90, "max_reach_l": 0.90,
 		"r_grip": "needle_grace", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["idle_combat"], {
@@ -1252,8 +1592,9 @@ func _bake_shen_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.15, 0.0, +0.08)], [0.14, Vector3(+0.16, 0.03, +0.16), "ease_out"], [0.24, Vector3(+0.16, 0.0, +0.20), "ease_in"], [0.64, Vector3(+0.16, 0.0, +0.20), "linear"], [1.0, Vector3(+0.15, 0.0, +0.08), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.15, 0.0, -0.08)], [1.0, Vector3(-0.15, 0.0, -0.08)]],
 		"heel_r": [[0.0, 0.0], [0.28, 16.0, "ease_in"], [0.58, 14.0, "smooth"], [0.78, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.20, -0.04, +0.24)], [0.16, Vector3(+0.14, +0.04, +0.28), "ease_out"], [0.28, Vector3(-0.20, +0.08, +0.54), "ease_in"], [0.34, Vector3(-0.26, +0.09, +0.57), "ease_out"], [0.58, Vector3(-0.24, +0.03, +0.44), "smooth"], [1.0, Vector3(-0.20, -0.04, +0.24), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.18, -0.20, +0.20)], [0.28, Vector3(+0.30, -0.06, -0.10), "ease_in"], [0.34, Vector3(+0.33, -0.05, -0.13), "ease_out"], [1.0, Vector3(+0.18, -0.20, +0.20), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.18, -0.02, +0.24)], [0.16, Vector3(+0.10, +0.04, +0.26), "ease_out"], [0.28, Vector3(-0.20, +0.06, +0.38), "ease_in"], [0.34, Vector3(-0.24, +0.08, +0.40), "ease_out"], [0.58, Vector3(-0.22, +0.02, +0.34), "smooth"], [1.0, Vector3(-0.18, -0.02, +0.24), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.18, -0.16, +0.20)], [0.28, Vector3(+0.28, -0.06, -0.06), "ease_in"], [0.34, Vector3(+0.30, -0.05, -0.08), "ease_out"], [1.0, Vector3(+0.18, -0.16, +0.20), "smooth"]],
+		"max_reach_r": 0.91, "max_reach_l": 0.90,
 		"r_grip": "needle_grace", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["attack_1", "needle_flick_1"], {
@@ -1271,8 +1612,9 @@ func _bake_shen_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.15, 0.0, +0.08)], [1.0, Vector3(+0.15, 0.0, +0.08)]],
 		"foot_r": [[0.0, Vector3(-0.15, 0.0, -0.08)], [0.16, Vector3(-0.14, 0.032, +0.08), "ease_out"], [0.28, Vector3(-0.14, 0.0, +0.18), "ease_in"], [0.64, Vector3(-0.14, 0.0, +0.18), "linear"], [1.0, Vector3(-0.15, 0.0, -0.08), "smooth"]],
 		"heel_l": [[0.0, 0.0], [0.30, 16.0, "ease_in"], [0.60, 14.0, "smooth"], [0.78, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.20, -0.04, +0.24)], [0.18, Vector3(+0.08, +0.02, +0.26), "ease_out"], [0.30, Vector3(-0.36, +0.10, +0.48), "ease_in"], [0.36, Vector3(-0.40, +0.12, +0.50), "ease_out"], [1.0, Vector3(-0.20, -0.04, +0.24), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.18, -0.18, +0.20)], [0.18, Vector3(-0.06, +0.02, +0.26), "ease_out"], [0.30, Vector3(+0.34, +0.08, +0.48), "ease_in"], [0.36, Vector3(+0.38, +0.10, +0.50), "ease_out"], [1.0, Vector3(+0.18, -0.18, +0.20), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.18, -0.02, +0.24)], [0.18, Vector3(+0.06, +0.02, +0.24), "ease_out"], [0.30, Vector3(-0.28, +0.08, +0.36), "ease_in"], [0.36, Vector3(-0.30, +0.10, +0.38), "ease_out"], [1.0, Vector3(-0.18, -0.02, +0.24), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.18, -0.14, +0.20)], [0.18, Vector3(-0.04, +0.02, +0.24), "ease_out"], [0.30, Vector3(+0.28, +0.06, +0.36), "ease_in"], [0.36, Vector3(+0.30, +0.08, +0.38), "ease_out"], [1.0, Vector3(+0.18, -0.14, +0.20), "smooth"]],
+		"max_reach_r": 0.90, "max_reach_l": 0.90,
 		"r_grip": "needle_grace", "l_grip": "needle_grace",
 	}))
 	_reg_timing("shen_qinghe", ["attack_2", "attack_3", "needle_flick_2", "skill_sweep"], {
@@ -1289,8 +1631,9 @@ func _bake_shen_library() -> void:
 		"chest_pitch": [[0.0, +4.0], [0.06, +12.0, "ease_in_exp"], [1.0, +2.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.15, 0.0, +0.10)], [1.0, Vector3(+0.15, 0.0, +0.10)]],
 		"foot_r": [[0.0, Vector3(-0.15, 0.0, -0.08)], [1.0, Vector3(-0.15, 0.0, -0.08)]],
-		"wrist_r": [[0.0, Vector3(-0.02, +0.06, +0.34)], [0.06, Vector3(-0.10, +0.10, +0.58), "ease_in_exp"], [0.18, Vector3(-0.14, +0.12, +0.60), "ease_out"], [1.0, Vector3(-0.18, +0.02, +0.28), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.22, -0.10, +0.14)], [0.06, Vector3(+0.30, -0.04, -0.10), "ease_in_exp"], [1.0, Vector3(+0.20, -0.18, +0.20), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.04, +0.04, +0.28)], [0.06, Vector3(-0.10, +0.08, +0.42), "ease_in_exp"], [0.18, Vector3(-0.14, +0.10, +0.44), "ease_out"], [1.0, Vector3(-0.18, +0.01, +0.26), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.22, -0.10, +0.14)], [0.06, Vector3(+0.28, -0.04, -0.06), "ease_in_exp"], [1.0, Vector3(+0.20, -0.14, +0.20), "smooth"]],
+		"max_reach_r": 0.91, "max_reach_l": 0.90,
 		"r_grip": "needle_grace", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["needle_seal_snap"], {
@@ -1309,8 +1652,9 @@ func _bake_shen_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.15, 0.0, +0.08)], [0.14, Vector3(+0.16, 0.028, +0.14), "ease_out"], [0.24, Vector3(+0.16, 0.0, +0.18), "ease_in"], [0.68, Vector3(+0.16, 0.0, +0.18), "linear"], [1.0, Vector3(+0.15, 0.0, +0.08), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.15, 0.0, -0.08)], [1.0, Vector3(-0.15, 0.0, -0.08)]],
 		"heel_r": [[0.0, 0.0], [0.28, 15.0, "ease_in"], [0.60, 12.0, "smooth"], [0.80, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.18, +0.02, +0.26)], [0.15, Vector3(-0.08, +0.12, +0.26), "ease_out"], [0.28, Vector3(-0.04, +0.14, +0.56), "ease_in"], [0.35, Vector3(-0.03, +0.16, +0.59), "ease_out"], [0.62, Vector3(-0.06, +0.12, +0.48), "smooth"], [1.0, Vector3(-0.18, +0.02, +0.26), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.20, -0.18, +0.20)], [0.15, Vector3(+0.16, -0.04, +0.30), "ease_out"], [0.28, Vector3(+0.22, -0.06, +0.24), "ease_in"], [1.0, Vector3(+0.20, -0.18, +0.20), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.18, +0.01, +0.24)], [0.15, Vector3(-0.10, +0.10, +0.24), "ease_out"], [0.28, Vector3(-0.06, +0.10, +0.40), "ease_in"], [0.35, Vector3(-0.05, +0.12, +0.42), "ease_out"], [0.62, Vector3(-0.08, +0.09, +0.36), "smooth"], [1.0, Vector3(-0.18, +0.01, +0.24), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.20, -0.14, +0.20)], [0.15, Vector3(+0.16, -0.04, +0.28), "ease_out"], [0.28, Vector3(+0.22, -0.06, +0.22), "ease_in"], [1.0, Vector3(+0.20, -0.14, +0.20), "smooth"]],
+		"max_reach_r": 0.90, "max_reach_l": 0.90,
 		"r_grip": "needle_grace", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["needle_heal_point"], {
@@ -1327,8 +1671,9 @@ func _bake_shen_library() -> void:
 		"chest_roll": [[0.0, -4.0], [0.5, +4.0], [1.0, -4.0]],
 		"foot_l": [[0.0, Vector3(+0.14, 0.0, +0.06)], [1.0, Vector3(+0.14, 0.0, +0.06)]],
 		"foot_r": [[0.0, Vector3(-0.14, 0.0, -0.06)], [1.0, Vector3(-0.14, 0.0, -0.06)]],
-		"wrist_r": [[0.0, Vector3(-0.10, +0.02, +0.34)], [0.5, Vector3(-0.13, +0.09, +0.37)], [1.0, Vector3(-0.10, +0.02, +0.34)]],
-		"wrist_l": [[0.0, Vector3(+0.10, +0.03, +0.33)], [0.5, Vector3(+0.13, +0.08, +0.36)], [1.0, Vector3(+0.10, +0.03, +0.33)]],
+		"wrist_r": [[0.0, Vector3(-0.11, +0.01, +0.28)], [0.5, Vector3(-0.14, +0.06, +0.31)], [1.0, Vector3(-0.11, +0.01, +0.28)]],
+		"wrist_l": [[0.0, Vector3(+0.11, +0.02, +0.27)], [0.5, Vector3(+0.14, +0.05, +0.30)], [1.0, Vector3(+0.11, +0.02, +0.27)]],
+		"max_reach_r": 0.88, "max_reach_l": 0.88,
 		"r_grip": "lotus_open", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["cast_loop"], {
@@ -1336,7 +1681,7 @@ func _bake_shen_library() -> void:
 		"cancel_sec": 0.0, "window_class": "loop",
 	})
 
-	# 7. lotus_cast_release (REWORK: ±6° breathing sway & asymmetric lean, contact_u=0.26 -> 0.164s!)
+	# 7. lotus_cast_release (REWORK: ±6° breathing sway & graceful soft-bent lotus parting, contact_u=0.26 -> 0.164s!)
 	lib.add_animation("lotus_cast_release", _bake_clip(ctx, "lotus_cast_release", 0.68, false, {
 		"contact_u": 0.26,
 		"hips": [[0.0, Vector3(0.0, -0.04, -0.02)], [0.14, Vector3(+0.02, -0.06, -0.03), "ease_out"], [0.26, Vector3(-0.02, -0.02, +0.09), "ease_in"], [0.33, Vector3(-0.02, -0.01, +0.11), "ease_out"], [1.0, Vector3(0.0, -0.02, 0.0), "smooth"]],
@@ -1347,8 +1692,9 @@ func _bake_shen_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.15, 0.0, +0.08)], [1.0, Vector3(+0.15, 0.0, +0.08)]],
 		"foot_r": [[0.0, Vector3(-0.15, 0.0, -0.08)], [1.0, Vector3(-0.15, 0.0, -0.08)]],
 		"heel_r": [[0.0, 0.0], [0.26, 15.0, "ease_in"], [0.58, 12.0, "smooth"], [0.78, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.10, +0.02, +0.30)], [0.26, Vector3(-0.32, +0.20, +0.44), "ease_in"], [0.33, Vector3(-0.36, +0.22, +0.46), "ease_out"], [0.60, Vector3(-0.30, +0.14, +0.36), "smooth"], [1.0, Vector3(-0.18, +0.02, +0.28), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.12, +0.04, +0.28)], [0.26, Vector3(+0.36, +0.15, +0.40), "ease_in"], [0.33, Vector3(+0.40, +0.17, +0.42), "ease_out"], [0.60, Vector3(+0.32, +0.10, +0.34), "smooth"], [1.0, Vector3(+0.20, -0.18, +0.20), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.11, +0.01, +0.26)], [0.26, Vector3(-0.26, +0.12, +0.32), "ease_in"], [0.33, Vector3(-0.29, +0.14, +0.33), "ease_out"], [0.60, Vector3(-0.24, +0.09, +0.29), "smooth"], [1.0, Vector3(-0.18, +0.01, +0.26), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.12, +0.02, +0.25)], [0.26, Vector3(+0.28, +0.10, +0.30), "ease_in"], [0.33, Vector3(+0.31, +0.12, +0.31), "ease_out"], [0.60, Vector3(+0.25, +0.06, +0.27), "smooth"], [1.0, Vector3(+0.20, -0.14, +0.20), "smooth"]],
+		"max_reach_r": 0.89, "max_reach_l": 0.89,
 		"r_grip": "lotus_open", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["cast_release", "lotus_cast_release"], {
@@ -1367,8 +1713,9 @@ func _bake_shen_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.15, 0.0, +0.08)], [0.16, Vector3(+0.16, 0.035, +0.20), "ease_out"], [0.24, Vector3(+0.16, 0.0, +0.28), "ease_in"], [0.74, Vector3(+0.16, 0.0, +0.28), "linear"], [0.88, Vector3(+0.15, 0.03, +0.16), "ease_out"], [1.0, Vector3(+0.15, 0.0, +0.08), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.15, 0.0, -0.08)], [0.16, Vector3(-0.15, 0.03, -0.18), "ease_out"], [0.24, Vector3(-0.15, 0.0, -0.26), "ease_in"], [0.74, Vector3(-0.15, 0.0, -0.26), "linear"], [0.88, Vector3(-0.15, 0.025, -0.16), "ease_out"], [1.0, Vector3(-0.15, 0.0, -0.08), "smooth"]],
 		"heel_r": [[0.0, 0.0], [0.24, 24.0, "ease_out"], [0.72, 24.0, "linear"], [0.88, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.18, +0.02, +0.26)], [0.24, Vector3(-0.08, -0.12, +0.32), "ease_out"], [0.38, Vector3(-0.42, -0.02, +0.44), "ease_in"], [0.46, Vector3(-0.46, +0.02, +0.42), "ease_out"], [0.72, Vector3(-0.36, -0.04, +0.36), "smooth"], [1.0, Vector3(-0.18, +0.02, +0.26), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.20, -0.18, +0.20)], [0.24, Vector3(+0.08, -0.10, +0.32), "ease_out"], [0.38, Vector3(+0.42, -0.02, +0.42), "ease_in"], [0.46, Vector3(+0.46, +0.02, +0.40), "ease_out"], [0.72, Vector3(+0.36, -0.06, +0.34), "smooth"], [1.0, Vector3(+0.20, -0.18, +0.20), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.18, +0.01, +0.24)], [0.24, Vector3(-0.10, -0.10, +0.28), "ease_out"], [0.38, Vector3(-0.30, -0.02, +0.34), "ease_in"], [0.46, Vector3(-0.33, +0.01, +0.32), "ease_out"], [0.72, Vector3(-0.28, -0.04, +0.28), "smooth"], [1.0, Vector3(-0.18, +0.01, +0.24), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.20, -0.14, +0.20)], [0.24, Vector3(+0.10, -0.08, +0.28), "ease_out"], [0.38, Vector3(+0.30, -0.02, +0.32), "ease_in"], [0.46, Vector3(+0.33, +0.01, +0.30), "ease_out"], [0.72, Vector3(+0.28, -0.05, +0.27), "smooth"], [1.0, Vector3(+0.20, -0.14, +0.20), "smooth"]],
+		"max_reach_r": 0.90, "max_reach_l": 0.90,
 		"r_grip": "lotus_open", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["herb_field_kneel", "skill_ult"], {
@@ -1386,8 +1733,9 @@ func _bake_shen_library() -> void:
 		"chest_roll": [[0.0, -4.0], [0.40, +5.0, "ease_in"], [1.0, 0.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.16, 0.0, +0.08)], [1.0, Vector3(+0.16, 0.0, +0.08)]],
 		"foot_r": [[0.0, Vector3(-0.16, 0.0, -0.08)], [1.0, Vector3(-0.16, 0.0, -0.08)]],
-		"wrist_r": [[0.0, Vector3(-0.10, +0.04, +0.26)], [0.22, Vector3(-0.08, -0.04, +0.34), "ease_out"], [0.40, Vector3(-0.42, +0.24, +0.36), "ease_in"], [0.46, Vector3(-0.46, +0.26, +0.34), "ease_out"], [0.72, Vector3(-0.38, +0.18, +0.32), "smooth"], [1.0, Vector3(-0.18, +0.02, +0.26), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.10, +0.04, +0.26)], [0.22, Vector3(+0.08, -0.04, +0.34), "ease_out"], [0.40, Vector3(+0.42, +0.24, +0.36), "ease_in"], [0.46, Vector3(+0.46, +0.26, +0.34), "ease_out"], [0.72, Vector3(+0.38, +0.18, +0.32), "smooth"], [1.0, Vector3(+0.20, -0.18, +0.20), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.12, +0.03, +0.24)], [0.22, Vector3(-0.10, -0.04, +0.28), "ease_out"], [0.40, Vector3(-0.30, +0.16, +0.28), "ease_in"], [0.46, Vector3(-0.33, +0.18, +0.27), "ease_out"], [0.72, Vector3(-0.28, +0.12, +0.26), "smooth"], [1.0, Vector3(-0.18, +0.01, +0.24), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.12, +0.03, +0.24)], [0.22, Vector3(+0.10, -0.04, +0.28), "ease_out"], [0.40, Vector3(+0.30, +0.16, +0.28), "ease_in"], [0.46, Vector3(+0.33, +0.18, +0.27), "ease_out"], [0.72, Vector3(+0.28, +0.12, +0.26), "smooth"], [1.0, Vector3(+0.20, -0.14, +0.20), "smooth"]],
+		"max_reach_r": 0.90, "max_reach_l": 0.90,
 		"r_grip": "lotus_open", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["assist_lotus"], {
@@ -1403,8 +1751,9 @@ func _bake_shen_library() -> void:
 		"chest_pitch": [[0.0, +2.0], [0.24, -12.0, "ease_out"], [1.0, +2.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.15, 0.0, +0.08)], [1.0, Vector3(+0.15, 0.0, +0.08)]],
 		"foot_r": [[0.0, Vector3(-0.15, 0.0, -0.10)], [1.0, Vector3(-0.15, 0.0, -0.10)]],
-		"wrist_r": [[0.0, Vector3(-0.18, +0.02, +0.26)], [0.24, Vector3(-0.08, +0.12, +0.30), "ease_out"], [1.0, Vector3(-0.18, +0.02, +0.26), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.20, -0.18, +0.20)], [0.24, Vector3(+0.14, +0.06, +0.28), "ease_out"], [1.0, Vector3(+0.20, -0.18, +0.20), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.18, +0.01, +0.24)], [0.24, Vector3(-0.10, +0.10, +0.28), "ease_out"], [1.0, Vector3(-0.18, +0.01, +0.24), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.20, -0.14, +0.20)], [0.24, Vector3(+0.16, +0.06, +0.26), "ease_out"], [1.0, Vector3(+0.20, -0.14, +0.20), "smooth"]],
+		"max_reach_r": 0.90, "max_reach_l": 0.90,
 		"r_grip": "lotus_open", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["hit"], {
@@ -1419,8 +1768,9 @@ func _bake_shen_library() -> void:
 		"chest_pitch": [[0.0, +2.0], [0.24, -20.0, "ease_out"], [1.0, +2.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.15, 0.0, +0.08)], [0.24, Vector3(+0.16, 0.025, -0.02), "ease_out"], [0.60, Vector3(+0.16, 0.0, -0.02), "linear"], [1.0, Vector3(+0.15, 0.0, +0.08), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.15, 0.0, -0.10)], [0.24, Vector3(-0.17, 0.03, -0.20), "ease_out"], [0.60, Vector3(-0.17, 0.0, -0.20), "linear"], [1.0, Vector3(-0.15, 0.0, -0.10), "smooth"]],
-		"wrist_r": [[0.0, Vector3(-0.18, +0.02, +0.26)], [0.24, Vector3(-0.04, +0.16, +0.34), "ease_out"], [1.0, Vector3(-0.18, +0.02, +0.26), "smooth"]],
-		"wrist_l": [[0.0, Vector3(+0.20, -0.18, +0.20)], [0.24, Vector3(+0.10, +0.12, +0.32), "ease_out"], [1.0, Vector3(+0.20, -0.18, +0.20), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.18, +0.01, +0.24)], [0.24, Vector3(-0.08, +0.14, +0.30), "ease_out"], [1.0, Vector3(-0.18, +0.01, +0.24), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.20, -0.14, +0.20)], [0.24, Vector3(+0.14, +0.10, +0.28), "ease_out"], [1.0, Vector3(+0.20, -0.14, +0.20), "smooth"]],
+		"max_reach_r": 0.90, "max_reach_l": 0.90,
 		"r_grip": "lotus_open", "l_grip": "lotus_open",
 	}))
 	_reg_timing("shen_qinghe", ["hit_heavy"], {
@@ -1435,16 +1785,17 @@ func _bake_shen_library() -> void:
 
 func _bake_pei_library() -> void:
 	print("--- Baking Pei Zhao R1.1 Proud Vanguard Library (Left-Behind-Back Signature + 320deg Whirl + 3-Hit Flurry) ---")
-	var ctx: RigCtx = _load_rig(PEI_GLB, "pei_zhao", false)
+	var ctx: RigCtx = _load_rig(PEI_GLB, "pei_zhao", false, "wpn_pei_frost_blade")
 	if ctx == null:
 		return
 	var lib := AnimationLibrary.new()
 
-	# Pei Zhao Signature (AB-17 ③): Left arm tucked proudly behind lower back on ALL non-ult clips!
-	var pei_l_back := Vector3(+0.13, -0.22, -0.24)
-	var pei_l_pole := Vector3(+0.62, -0.42, -0.66).normalized()
+	# Pei Zhao Signature (AB-17 ③): Left arm tucked proudly behind small-of-back in TORSO-LOCAL space!
+	# Outward-left-back elbow pole keeps left arm cleanly outside ribcage & coat even through 360° whirl spins!
+	var pei_l_back := Vector3(+0.07, -0.24, -0.22)
+	var pei_l_pole := Vector3(+0.84, -0.20, -0.50).normalized()
 
-	# 1. pei_idle_combat (AB-17 ⑥: proud side-angled combat idle, left hand behind back, sword poised forward-low)
+	# 1. pei_idle_combat (AB-17 ⑥: proud side-angled combat idle, left hand behind back, Frost Blade poised forward-low)
 	lib.add_animation("pei_idle_combat", _bake_clip(ctx, "pei_idle_combat", 2.20, true, {
 		"hips": [[0.0, Vector3(0.0, -0.025, 0.0)], [0.5, Vector3(0.0, -0.038, +0.01)], [1.0, Vector3(0.0, -0.025, 0.0)]],
 		"hips_yaw": [[0.0, -24.0], [0.5, -27.0], [1.0, -24.0]],
@@ -1452,9 +1803,11 @@ func _bake_pei_library() -> void:
 		"chest_pitch": [[0.0, +2.0], [0.5, +3.5], [1.0, +2.0]],
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [1.0, Vector3(+0.18, 0.0, +0.12)]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.14)], [1.0, Vector3(-0.18, 0.0, -0.14)]],
-		"wrist_r": [[0.0, Vector3(-0.22, -0.14, +0.30)], [0.5, Vector3(-0.23, -0.11, +0.32)], [1.0, Vector3(-0.22, -0.14, +0.30)]],
-		"wrist_l": [[0.0, pei_l_back], [0.5, pei_l_back + Vector3(0.0, +0.015, 0.0)], [1.0, pei_l_back]],
-		"l_pole": pei_l_pole,
+		"wrist_r": [[0.0, Vector3(-0.24, -0.16, +0.26)], [0.5, Vector3(-0.25, -0.13, +0.28)], [1.0, Vector3(-0.24, -0.16, +0.26)]],
+		"wrist_l": [[0.0, pei_l_back], [0.5, pei_l_back + Vector3(0.0, +0.012, 0.0)], [1.0, pei_l_back]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.08, -0.24, +0.97)], [0.5, Vector3(-0.07, -0.20, +0.98)], [1.0, Vector3(-0.08, -0.24, +0.97)]],
+		"edge_dir": [[0.0, Vector3(-0.06, -0.94, -0.32)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["idle_combat"], {
@@ -1473,12 +1826,12 @@ func _bake_pei_library() -> void:
 		"head_pitch_extra": [[0.0, -4.0], [0.26, -8.0, "ease_in"], [1.0, -4.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.10)], [0.14, Vector3(+0.20, 0.0, -0.24), "ease_out"], [0.68, Vector3(+0.20, 0.0, -0.24), "linear"], [0.86, Vector3(+0.19, 0.035, -0.06), "ease_out"], [1.0, Vector3(+0.18, 0.0, +0.10), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.10)], [0.14, Vector3(-0.16, 0.065, +0.18), "ease_out"], [0.24, Vector3(-0.12, 0.0, +0.44), "ease_in"], [0.68, Vector3(-0.12, 0.0, +0.44), "linear"], [0.86, Vector3(-0.16, 0.045, +0.16), "ease_out"], [1.0, Vector3(-0.18, 0.0, -0.10), "smooth"]],
-		"heel_l": [[0.0, 0.0], [0.20, 0.0], [0.26, 25.0, "ease_in"], [0.60, 23.0, "smooth"], [0.78, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.22, -0.14, +0.28)], [0.14, Vector3(-0.34, +0.18, -0.14), "ease_out"], [0.26, Vector3(-0.14, +0.24, +0.62), "ease_in"], [0.32, Vector3(-0.12, +0.26, +0.66), "ease_out"], [0.56, Vector3(-0.14, +0.20, +0.58), "smooth"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.14, pei_l_back + Vector3(+0.02, +0.02, -0.02), "ease_out"], [0.26, pei_l_back + Vector3(+0.04, +0.03, -0.04), "ease_in"], [1.0, pei_l_back, "smooth"]],
-		"l_pole": pei_l_pole,
-		"blade_dir": [[0.0, Vector3(-0.08, -0.22, +0.97)], [0.14, Vector3(-0.12, +0.16, +0.98), "ease_out"], [0.26, Vector3(-0.04, +0.12, +0.99), "ease_in"], [1.0, Vector3(-0.08, -0.22, +0.97), "smooth"]],
-		"edge_dir": [[0.0, Vector3(-0.06, -0.92, -0.36)], [0.26, Vector3(-0.06, -0.38, +0.92)], [1.0, Vector3(-0.06, -0.92, -0.36)]],
+		"heel_l": [[0.0, 0.0], [0.20, 0.0], [0.26, 24.0, "ease_in"], [0.60, 22.0, "smooth"], [0.78, 0.0, "ease_out"], [1.0, 0.0]],
+		"wrist_r": [[0.0, Vector3(-0.24, -0.16, +0.26)], [0.14, Vector3(-0.30, +0.04, -0.08), "ease_out"], [0.26, Vector3(-0.12, +0.05, +0.47), "ease_in"], [0.32, Vector3(-0.10, +0.06, +0.50), "ease_out"], [0.56, Vector3(-0.12, +0.04, +0.45), "smooth"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
+		"wrist_l": [[0.0, pei_l_back], [0.14, pei_l_back + Vector3(+0.01, +0.01, -0.02), "ease_out"], [0.26, pei_l_back + Vector3(+0.02, +0.02, -0.02), "ease_in"], [1.0, pei_l_back, "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.08, -0.24, +0.97)], [0.14, Vector3(-0.10, +0.04, +0.995), "ease_out"], [0.26, Vector3(-0.04, -0.04, +0.998), "ease_in"], [1.0, Vector3(-0.08, -0.24, +0.97), "smooth"]],
+		"edge_dir": [[0.0, Vector3(-0.06, -0.94, -0.32)], [0.26, Vector3(-0.06, -0.98, +0.12)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["attack_1", "skill_thrust", "pei_thrust"], {
@@ -1486,7 +1839,7 @@ func _bake_pei_library() -> void:
 		"cancel_sec": 0.34, "window_class": "player_light",
 	})
 
-	# 3. pei_whirl (REWORK #2: 烈阳剑芒 / 赤焰回风 / 焚锋斩: TRUE 320° ROOT SPIN + left hand behind back!)
+	# 3. pei_whirl (REWORK #2: 烈阳剑芒 / 赤焰回风 / 焚锋斩: TRUE 320° ROOT SPIN + left hand cleanly behind back!)
 	lib.add_animation("pei_whirl", _bake_clip(ctx, "pei_whirl", 0.92, false, {
 		"contact_u": 0.36,
 		"root_yaw": [[0.0, 0.0], [0.16, +34.0, "ease_out"], [0.36, -180.0, "ease_in"], [0.64, -335.0, "ease_out"], [0.80, -360.0, "smooth"], [1.0, -360.0, "smooth"]],
@@ -1497,10 +1850,11 @@ func _bake_pei_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [0.22, Vector3(+0.18, 0.05, +0.16), "ease_out"], [0.44, Vector3(+0.18, 0.0, +0.16), "ease_in"], [0.66, Vector3(+0.18, 0.045, +0.14), "ease_out"], [0.82, Vector3(+0.18, 0.0, +0.12), "ease_in"], [1.0, Vector3(+0.18, 0.0, +0.12), "linear"]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.12)], [0.26, Vector3(-0.20, 0.0, -0.08), "linear"], [0.46, Vector3(-0.20, 0.055, +0.10), "ease_out"], [0.68, Vector3(-0.18, 0.0, -0.12), "ease_in"], [1.0, Vector3(-0.18, 0.0, -0.12), "linear"]],
 		"heel_r": [[0.0, 0.0], [0.20, 18.0, "ease_out"], [0.40, 22.0, "linear"], [0.68, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.22, -0.14, +0.28)], [0.16, Vector3(+0.28, +0.12, +0.26), "ease_out"], [0.36, Vector3(-0.44, +0.12, +0.42), "ease_in"], [0.44, Vector3(-0.50, +0.14, +0.24), "ease_out"], [0.66, Vector3(-0.38, +0.02, +0.26), "smooth"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.36, pei_l_back + Vector3(+0.03, +0.03, -0.03), "ease_in"], [1.0, pei_l_back, "smooth"]],
-		"l_pole": pei_l_pole,
-		"blade_dir": [[0.0, Vector3(-0.08, -0.22, +0.97)], [0.16, Vector3(+0.86, +0.06, +0.50), "ease_out"], [0.36, Vector3(-0.78, +0.08, +0.62), "ease_in"], [0.64, Vector3(-0.62, -0.06, +0.78), "ease_out"], [1.0, Vector3(-0.08, -0.22, +0.97), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.24, -0.16, +0.26)], [0.16, Vector3(+0.18, +0.08, +0.26), "ease_out"], [0.36, Vector3(-0.36, +0.08, +0.34), "ease_in"], [0.44, Vector3(-0.42, +0.10, +0.20), "ease_out"], [0.66, Vector3(-0.34, 0.0, +0.24), "smooth"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
+		"wrist_l": [[0.0, pei_l_back], [0.36, pei_l_back + Vector3(+0.02, +0.02, -0.02), "ease_in"], [1.0, pei_l_back, "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.08, -0.24, +0.97)], [0.16, Vector3(+0.86, +0.06, +0.50), "ease_out"], [0.36, Vector3(-0.78, +0.08, +0.62), "ease_in"], [0.64, Vector3(-0.62, -0.06, +0.78), "ease_out"], [1.0, Vector3(-0.08, -0.24, +0.97), "smooth"]],
+		"edge_dir": [[0.0, Vector3(-0.06, -0.94, -0.32)], [0.16, Vector3(+0.45, -0.20, +0.87)], [0.36, Vector3(-0.52, -0.24, +0.82)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["attack_2", "skill_sweep", "pei_whirl"], {
@@ -1518,10 +1872,11 @@ func _bake_pei_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [0.36, Vector3(+0.18, 0.035, -0.04), "ease_out"], [0.46, Vector3(+0.18, 0.0, -0.16), "ease_in"], [0.78, Vector3(+0.18, 0.0, -0.16), "linear"], [1.0, Vector3(+0.18, 0.0, +0.12), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.12)], [0.16, Vector3(-0.15, 0.04, +0.08), "ease_out"], [0.22, Vector3(-0.14, 0.0, +0.18), "ease_in"], [0.60, Vector3(-0.13, 0.045, +0.28), "ease_out"], [0.68, Vector3(-0.12, 0.0, +0.38), "ease_in"], [0.80, Vector3(-0.12, 0.0, +0.38), "linear"], [1.0, Vector3(-0.18, 0.0, -0.12), "smooth"]],
 		"heel_l": [[0.0, 0.0], [0.58, 0.0], [0.70, 22.0, "ease_in"], [0.82, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.22, -0.14, +0.24)], [0.12, Vector3(-0.26, -0.08, +0.02), "ease_out"], [0.22, Vector3(+0.18, -0.06, +0.54), "ease_in"], [0.34, Vector3(-0.26, +0.04, +0.04), "ease_out"], [0.46, Vector3(-0.34, +0.06, +0.52), "ease_in"], [0.58, Vector3(-0.28, +0.10, -0.04), "ease_out"], [0.70, Vector3(-0.04, +0.14, +0.64), "ease_in"], [0.76, Vector3(-0.02, +0.16, +0.67), "ease_out"], [1.0, Vector3(-0.22, -0.14, +0.24), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.70, pei_l_back + Vector3(+0.03, +0.03, -0.03), "ease_in"], [1.0, pei_l_back, "smooth"]],
-		"l_pole": pei_l_pole,
-		"blade_dir": [[0.0, Vector3(-0.08, -0.22, +0.97)], [0.22, Vector3(+0.16, -0.04, +0.98), "ease_in"], [0.46, Vector3(-0.20, +0.04, +0.98), "ease_in"], [0.70, Vector3(0.0, +0.06, +1.0), "ease_in"], [1.0, Vector3(-0.08, -0.22, +0.97), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.24, -0.14, +0.24)], [0.12, Vector3(-0.26, -0.08, +0.04), "ease_out"], [0.22, Vector3(+0.12, -0.04, +0.44), "ease_in"], [0.34, Vector3(-0.26, +0.02, +0.06), "ease_out"], [0.46, Vector3(-0.30, +0.04, +0.42), "ease_in"], [0.58, Vector3(-0.28, +0.08, -0.02), "ease_out"], [0.70, Vector3(-0.06, +0.10, +0.48), "ease_in"], [0.76, Vector3(-0.04, +0.12, +0.50), "ease_out"], [1.0, Vector3(-0.24, -0.14, +0.24), "smooth"]],
+		"wrist_l": [[0.0, pei_l_back], [0.70, pei_l_back + Vector3(+0.02, +0.02, -0.02), "ease_in"], [1.0, pei_l_back, "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.08, -0.24, +0.97)], [0.22, Vector3(+0.16, -0.04, +0.98), "ease_in"], [0.46, Vector3(-0.20, +0.04, +0.98), "ease_in"], [0.70, Vector3(0.0, +0.06, +1.0), "ease_in"], [1.0, Vector3(-0.08, -0.24, +0.97), "smooth"]],
+		"edge_dir": [[0.0, Vector3(-0.06, -0.94, -0.32)], [0.22, Vector3(+0.14, -0.96, +0.18)], [0.46, Vector3(-0.18, -0.96, +0.18)], [0.70, Vector3(-0.04, -0.98, +0.12)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["attack_3", "skill_flurry", "pei_flurry"], {
@@ -1540,10 +1895,11 @@ func _bake_pei_library() -> void:
 		"chest_pitch": [[0.0, +4.0], [0.06, +12.0, "ease_in_exp"], [1.0, +2.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [1.0, Vector3(+0.18, 0.0, +0.12)]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.10)], [0.16, Vector3(-0.14, 0.0, +0.14), "ease_out"], [1.0, Vector3(-0.18, 0.0, -0.10), "smooth"]],
-		"wrist_r": [[0.0, Vector3(+0.12, +0.06, +0.34)], [0.06, Vector3(-0.34, +0.08, +0.48), "ease_in_exp"], [0.18, Vector3(-0.38, +0.08, +0.44), "ease_out"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
+		"wrist_r": [[0.0, Vector3(+0.08, +0.04, +0.30)], [0.06, Vector3(-0.30, +0.06, +0.40), "ease_in_exp"], [0.18, Vector3(-0.34, +0.06, +0.36), "ease_out"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
 		"wrist_l": [[0.0, pei_l_back], [1.0, pei_l_back]],
-		"l_pole": pei_l_pole,
-		"blade_dir": [[0.0, Vector3(+0.72, +0.05, +0.69)], [0.06, Vector3(-0.62, +0.06, +0.78), "ease_in_exp"], [1.0, Vector3(-0.08, -0.22, +0.97), "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(+0.72, +0.05, +0.69)], [0.06, Vector3(-0.62, +0.06, +0.78), "ease_in_exp"], [1.0, Vector3(-0.08, -0.24, +0.97), "smooth"]],
+		"edge_dir": [[0.0, Vector3(+0.48, -0.24, +0.84)], [0.06, Vector3(-0.46, -0.26, +0.85)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["pei_seal_snap"], {
@@ -1561,10 +1917,11 @@ func _bake_pei_library() -> void:
 		"head_pitch_extra": [[0.0, -4.0], [0.26, -14.0, "ease_in"], [0.72, -12.0, "smooth"], [1.0, -4.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [1.0, Vector3(+0.18, 0.0, +0.12)]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.14)], [0.16, Vector3(-0.16, 0.035, +0.06), "ease_out"], [0.24, Vector3(-0.14, 0.0, +0.18), "ease_in"], [0.74, Vector3(-0.14, 0.0, +0.18), "linear"], [1.0, Vector3(-0.18, 0.0, -0.14), "smooth"]],
-		"wrist_r": [[0.0, Vector3(-0.22, -0.14, +0.28)], [0.14, Vector3(-0.26, +0.06, +0.16), "ease_out"], [0.26, Vector3(-0.08, +0.22, +0.60), "ease_in"], [0.34, Vector3(-0.08, +0.24, +0.63), "ease_out"], [0.72, Vector3(-0.08, +0.22, +0.58), "smooth"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.26, pei_l_back + Vector3(+0.03, +0.02, -0.03), "ease_in"], [1.0, pei_l_back, "smooth"]],
-		"l_pole": pei_l_pole,
-		"blade_dir": [[0.0, Vector3(-0.08, -0.22, +0.97)], [0.26, Vector3(0.0, +0.14, +0.99), "ease_in"], [0.72, Vector3(0.0, +0.12, +0.99), "smooth"], [1.0, Vector3(-0.08, -0.22, +0.97), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.24, -0.16, +0.26)], [0.14, Vector3(-0.26, +0.04, +0.16), "ease_out"], [0.26, Vector3(-0.10, +0.16, +0.46), "ease_in"], [0.34, Vector3(-0.10, +0.18, +0.48), "ease_out"], [0.72, Vector3(-0.10, +0.16, +0.44), "smooth"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
+		"wrist_l": [[0.0, pei_l_back], [0.26, pei_l_back + Vector3(+0.02, +0.01, -0.02), "ease_in"], [1.0, pei_l_back, "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.08, -0.24, +0.97)], [0.26, Vector3(0.0, +0.12, +0.99), "ease_in"], [0.72, Vector3(0.0, +0.10, +0.99), "smooth"], [1.0, Vector3(-0.08, -0.24, +0.97), "smooth"]],
+		"edge_dir": [[0.0, Vector3(-0.06, -0.94, -0.32)], [0.26, Vector3(-0.04, -0.98, +0.12)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["pei_challenge_point"], {
@@ -1581,10 +1938,11 @@ func _bake_pei_library() -> void:
 		"chest_pitch": [[0.0, +2.0], [0.15, +8.0, "ease_out"], [0.26, -8.0, "ease_in"], [1.0, +2.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [1.0, Vector3(+0.18, 0.0, +0.12)]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.14)], [1.0, Vector3(-0.18, 0.0, -0.14)]],
-		"wrist_r": [[0.0, Vector3(-0.22, -0.14, +0.28)], [0.15, Vector3(-0.34, -0.08, +0.18), "ease_out"], [0.26, Vector3(+0.14, +0.06, +0.34), "ease_in"], [0.34, Vector3(+0.18, +0.08, +0.36), "ease_out"], [0.68, Vector3(+0.12, +0.04, +0.34), "smooth"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.26, pei_l_back + Vector3(+0.04, +0.05, -0.04), "ease_in"], [1.0, pei_l_back, "smooth"]],
-		"l_pole": pei_l_pole,
-		"blade_dir": [[0.0, Vector3(-0.08, -0.22, +0.97)], [0.15, Vector3(-0.68, -0.10, +0.72), "ease_out"], [0.26, Vector3(-0.92, +0.24, +0.30), "ease_in"], [0.68, Vector3(-0.90, +0.22, +0.36), "smooth"], [1.0, Vector3(-0.08, -0.22, +0.97), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.24, -0.16, +0.26)], [0.15, Vector3(-0.32, -0.08, +0.18), "ease_out"], [0.26, Vector3(+0.10, +0.04, +0.32), "ease_in"], [0.34, Vector3(+0.12, +0.06, +0.34), "ease_out"], [0.68, Vector3(+0.08, +0.02, +0.32), "smooth"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
+		"wrist_l": [[0.0, pei_l_back], [0.26, pei_l_back + Vector3(+0.02, +0.03, -0.02), "ease_in"], [1.0, pei_l_back, "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.08, -0.24, +0.97)], [0.15, Vector3(-0.68, -0.10, +0.72), "ease_out"], [0.26, Vector3(-0.92, +0.24, +0.30), "ease_in"], [0.68, Vector3(-0.90, +0.22, +0.36), "smooth"], [1.0, Vector3(-0.08, -0.24, +0.97), "smooth"]],
+		"edge_dir": [[0.0, Vector3(-0.06, -0.94, -0.32)], [0.26, Vector3(-0.20, -0.84, +0.50)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["pei_mantle_ignite"], {
@@ -1602,10 +1960,11 @@ func _bake_pei_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, -0.12)], [1.0, Vector3(+0.18, 0.0, -0.12)]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, +0.04)], [0.14, Vector3(-0.15, 0.045, +0.20), "ease_out"], [0.24, Vector3(-0.13, 0.0, +0.34), "ease_in"], [0.68, Vector3(-0.13, 0.0, +0.34), "linear"], [1.0, Vector3(-0.18, 0.0, +0.04), "smooth"]],
 		"heel_l": [[0.0, 0.0], [0.25, 22.0, "ease_in"], [0.60, 18.0, "smooth"], [0.80, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.28, -0.34, +0.12)], [0.14, Vector3(-0.14, -0.18, +0.32), "ease_in"], [0.25, Vector3(+0.04, +0.36, +0.52), "ease_in"], [0.32, Vector3(+0.06, +0.40, +0.54), "ease_out"], [0.62, Vector3(+0.02, +0.30, +0.46), "smooth"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.25, pei_l_back + Vector3(+0.03, +0.04, -0.04), "ease_in"], [1.0, pei_l_back, "smooth"]],
-		"l_pole": pei_l_pole,
-		"blade_dir": [[0.0, Vector3(-0.16, -0.68, +0.72)], [0.25, Vector3(+0.08, +0.76, +0.64), "ease_in"], [0.32, Vector3(+0.10, +0.80, +0.59), "ease_out"], [1.0, Vector3(-0.08, -0.22, +0.97), "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.28, -0.30, +0.12)], [0.14, Vector3(-0.14, -0.16, +0.30), "ease_in"], [0.25, Vector3(+0.02, +0.30, +0.42), "ease_in"], [0.32, Vector3(+0.04, +0.34, +0.44), "ease_out"], [0.62, Vector3(0.0, +0.26, +0.38), "smooth"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
+		"wrist_l": [[0.0, pei_l_back], [0.25, pei_l_back + Vector3(+0.02, +0.03, -0.02), "ease_in"], [1.0, pei_l_back, "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.16, -0.68, +0.72)], [0.25, Vector3(+0.08, +0.76, +0.64), "ease_in"], [0.32, Vector3(+0.10, +0.80, +0.59), "ease_out"], [1.0, Vector3(-0.08, -0.24, +0.97), "smooth"]],
+		"edge_dir": [[0.0, Vector3(-0.08, -0.72, -0.68)], [0.25, Vector3(+0.06, -0.64, +0.76)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["pei_sky_pierce"], {
@@ -1621,9 +1980,11 @@ func _bake_pei_library() -> void:
 		"chest_pitch": [[0.0, +8.0], [0.5, +11.0], [1.0, +8.0]],
 		"foot_l": [[0.0, Vector3(+0.20, 0.0, +0.14)], [1.0, Vector3(+0.20, 0.0, +0.14)]],
 		"foot_r": [[0.0, Vector3(-0.20, 0.0, -0.14)], [1.0, Vector3(-0.20, 0.0, -0.14)]],
-		"wrist_r": [[0.0, Vector3(-0.14, +0.16, +0.34)], [0.5, Vector3(-0.14, +0.20, +0.36)], [1.0, Vector3(-0.14, +0.16, +0.34)]],
-		"wrist_l": [[0.0, pei_l_back], [0.5, pei_l_back + Vector3(0.0, +0.02, 0.0)], [1.0, pei_l_back]],
-		"l_pole": pei_l_pole,
+		"wrist_r": [[0.0, Vector3(-0.14, +0.14, +0.32)], [0.5, Vector3(-0.14, +0.18, +0.34)], [1.0, Vector3(-0.14, +0.14, +0.32)]],
+		"wrist_l": [[0.0, pei_l_back], [0.5, pei_l_back + Vector3(0.0, +0.015, 0.0)], [1.0, pei_l_back]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.04, +0.86, +0.50)], [0.5, Vector3(-0.02, +0.90, +0.44)], [1.0, Vector3(-0.04, +0.86, +0.50)]],
+		"edge_dir": [[0.0, Vector3(-0.04, -0.50, +0.86)], [1.0, Vector3(-0.04, -0.50, +0.86)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["cast_loop", "pei_cast_loop"], {
@@ -1641,9 +2002,11 @@ func _bake_pei_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.20, 0.0, +0.22)], [1.0, Vector3(+0.20, 0.0, +0.22)]],
 		"foot_r": [[0.0, Vector3(-0.20, 0.0, -0.18)], [1.0, Vector3(-0.20, 0.0, -0.18)]],
 		"heel_r": [[0.0, 0.0], [0.21, 20.0, "ease_in"], [0.60, 18.0, "smooth"], [0.80, 0.0, "ease_out"], [1.0, 0.0]],
-		"wrist_r": [[0.0, Vector3(-0.14, +0.44, +0.06)], [0.13, Vector3(-0.04, +0.22, +0.44), "ease_in"], [0.21, Vector3(+0.10, -0.40, +0.50), "ease_in"], [0.27, Vector3(+0.13, -0.43, +0.52), "ease_out"], [0.62, Vector3(+0.10, -0.36, +0.46), "smooth"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.21, pei_l_back + Vector3(+0.03, +0.04, -0.04), "ease_in"], [1.0, pei_l_back, "smooth"]],
-		"l_pole": pei_l_pole,
+		"wrist_r": [[0.0, Vector3(-0.14, +0.38, +0.08)], [0.13, Vector3(-0.04, +0.18, +0.38), "ease_in"], [0.21, Vector3(+0.08, -0.34, +0.42), "ease_in"], [0.27, Vector3(+0.10, -0.36, +0.44), "ease_out"], [0.62, Vector3(+0.08, -0.30, +0.40), "smooth"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
+		"wrist_l": [[0.0, pei_l_back], [0.21, pei_l_back + Vector3(+0.02, +0.02, -0.02), "ease_in"], [1.0, pei_l_back, "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.08, +0.76, -0.64)], [0.13, Vector3(0.0, +0.48, +0.88), "ease_in"], [0.21, Vector3(+0.12, -0.64, +0.76), "ease_in"], [0.62, Vector3(+0.10, -0.58, +0.80), "smooth"], [1.0, Vector3(-0.08, -0.24, +0.97), "smooth"]],
+		"edge_dir": [[0.0, Vector3(+0.08, +0.64, +0.76)], [0.21, Vector3(+0.14, -0.76, +0.64)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["cast_release", "assist_slam", "pei_assist_slam"], {
@@ -1652,6 +2015,7 @@ func _bake_pei_library() -> void:
 	})
 
 	# 11. pei_starfall_ult (天剑坠星大招: TWO-HANDED grip ONLY on ult per AB-17 ③! contact_u=0.40 -> 0.427s)
+	# Sweeps left arm OUTWARD around left flank (u=0.11 & u=0.84) — NEVER crossing through ribcage!
 	lib.add_animation("pei_starfall_ult", _bake_clip(ctx, "pei_starfall_ult", 1.12, false, {
 		"contact_u": 0.40,
 		"hips": [[0.0, Vector3(0.0, -0.02, 0.0)], [0.24, Vector3(0.0, +0.03, -0.08), "ease_out"], [0.40, Vector3(0.0, -0.16, +0.22), "ease_in"], [0.46, Vector3(0.0, -0.18, +0.25), "ease_out"], [0.70, Vector3(0.0, -0.14, +0.18), "smooth"], [1.0, Vector3(0.0, -0.02, 0.0), "smooth"]],
@@ -1661,10 +2025,11 @@ func _bake_pei_library() -> void:
 		"foot_l": [[0.0, Vector3(+0.20, 0.0, +0.14)], [0.22, Vector3(+0.20, 0.05, +0.24), "ease_out"], [0.34, Vector3(+0.20, 0.0, +0.34), "ease_in"], [0.72, Vector3(+0.20, 0.0, +0.34), "linear"], [0.88, Vector3(+0.20, 0.035, +0.22), "ease_out"], [1.0, Vector3(+0.20, 0.0, +0.14), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.20, 0.0, -0.14)], [0.34, Vector3(-0.20, 0.0, -0.22), "ease_out"], [0.72, Vector3(-0.20, 0.0, -0.22), "linear"], [1.0, Vector3(-0.20, 0.0, -0.14), "smooth"]],
 		"heel_r": [[0.0, 0.0], [0.34, 0.0], [0.40, 24.0, "ease_in"], [0.68, 22.0, "smooth"], [0.84, 0.0, "ease_out"], [1.0, 0.0]],
-		# Both hands gripping the hilt together overhead and driving straight down!
-		"wrist_r": [[0.0, Vector3(-0.22, -0.14, +0.28)], [0.24, Vector3(-0.04, +0.46, +0.10), "ease_out"], [0.32, Vector3(-0.02, +0.26, +0.44), "ease_in"], [0.40, Vector3(+0.06, -0.36, +0.52), "ease_in"], [0.46, Vector3(+0.08, -0.40, +0.55), "ease_out"], [0.70, Vector3(+0.06, -0.34, +0.48), "smooth"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.24, Vector3(+0.04, +0.42, +0.12), "ease_out"], [0.32, Vector3(+0.05, +0.22, +0.42), "ease_in"], [0.40, Vector3(+0.11, -0.32, +0.49), "ease_in"], [0.46, Vector3(+0.13, -0.36, +0.52), "ease_out"], [0.70, Vector3(+0.11, -0.30, +0.45), "smooth"], [1.0, pei_l_back, "smooth"]],
-		"blade_dir": [[0.0, Vector3(-0.08, -0.22, +0.97)], [0.24, Vector3(0.0, +0.86, -0.50), "ease_out"], [0.40, Vector3(+0.06, -0.68, +0.73), "ease_in"], [1.0, Vector3(-0.08, -0.22, +0.97), "smooth"]],
+		# Both hands gripping the hilt cleanly overhead and cleaving straight down; outward flank sweep at u=0.11 & u=0.84!
+		"wrist_r": [[0.0, Vector3(-0.24, -0.16, +0.26)], [0.24, Vector3(-0.04, +0.36, +0.12), "ease_out"], [0.32, Vector3(-0.02, +0.18, +0.38), "ease_in"], [0.40, Vector3(+0.02, -0.28, +0.42), "ease_in"], [0.46, Vector3(+0.04, -0.32, +0.44), "ease_out"], [0.70, Vector3(+0.02, -0.26, +0.40), "smooth"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
+		"wrist_l": [[0.0, Vector3(+0.14, -0.24, -0.20)], [0.11, Vector3(+0.34, -0.04, +0.06), "ease_out"], [0.24, Vector3(+0.05, +0.31, +0.15), "ease_out"], [0.32, Vector3(+0.06, +0.13, +0.36), "ease_in"], [0.40, Vector3(+0.10, -0.24, +0.40), "ease_in"], [0.46, Vector3(+0.12, -0.28, +0.42), "ease_out"], [0.70, Vector3(+0.10, -0.22, +0.38), "smooth"], [0.84, Vector3(+0.34, -0.12, -0.02), "ease_out"], [1.0, Vector3(+0.14, -0.24, -0.20), "smooth"]],
+		"blade_dir": [[0.0, Vector3(-0.08, -0.24, +0.97)], [0.24, Vector3(0.0, +0.86, -0.50), "ease_out"], [0.32, Vector3(0.0, +0.46, +0.89), "ease_in"], [0.40, Vector3(+0.06, -0.68, +0.73), "ease_in"], [0.70, Vector3(+0.06, -0.62, +0.78), "smooth"], [1.0, Vector3(-0.08, -0.24, +0.97), "smooth"]],
+		"edge_dir": [[0.0, Vector3(-0.06, -0.94, -0.32)], [0.24, Vector3(+0.04, +0.50, +0.86)], [0.40, Vector3(+0.08, -0.74, +0.67)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "weapon_grip",
 	}))
 	_reg_timing("pei_zhao", ["skill_ult", "pei_starfall_ult"], {
@@ -1680,8 +2045,11 @@ func _bake_pei_library() -> void:
 		"chest_pitch": [[0.0, +2.0], [0.24, -12.0, "ease_out"], [1.0, +2.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.10)], [1.0, Vector3(+0.18, 0.0, +0.10)]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.12)], [1.0, Vector3(-0.18, 0.0, -0.12)]],
-		"wrist_r": [[0.0, Vector3(-0.22, -0.14, +0.28)], [0.24, Vector3(-0.08, +0.08, +0.34), "ease_out"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.24, Vector3(+0.22, +0.02, +0.12), "ease_out"], [1.0, pei_l_back, "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.24, -0.16, +0.26)], [0.24, Vector3(-0.14, +0.06, +0.30), "ease_out"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
+		"wrist_l": [[0.0, pei_l_back], [0.24, pei_l_back + Vector3(+0.06, +0.03, +0.02), "ease_out"], [1.0, pei_l_back, "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.08, -0.24, +0.97)], [0.24, Vector3(+0.36, +0.54, +0.76)], [1.0, Vector3(-0.08, -0.24, +0.97)]],
+		"edge_dir": [[0.0, Vector3(-0.06, -0.94, -0.32)], [0.24, Vector3(+0.18, -0.50, +0.84)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "relaxed_back",
 	}))
 	_reg_timing("pei_zhao", ["hit"], {
@@ -1696,8 +2064,11 @@ func _bake_pei_library() -> void:
 		"chest_pitch": [[0.0, +2.0], [0.24, -20.0, "ease_out"], [1.0, +2.0, "smooth"]],
 		"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.10)], [0.24, Vector3(+0.20, 0.028, -0.04), "ease_out"], [0.60, Vector3(+0.20, 0.0, -0.04), "linear"], [1.0, Vector3(+0.18, 0.0, +0.10), "smooth"]],
 		"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.12)], [0.24, Vector3(-0.20, 0.032, -0.24), "ease_out"], [0.60, Vector3(-0.20, 0.0, -0.24), "linear"], [1.0, Vector3(-0.18, 0.0, -0.12), "smooth"]],
-		"wrist_r": [[0.0, Vector3(-0.22, -0.14, +0.28)], [0.24, Vector3(-0.04, +0.14, +0.36), "ease_out"], [1.0, Vector3(-0.22, -0.14, +0.28), "smooth"]],
-		"wrist_l": [[0.0, pei_l_back], [0.24, Vector3(+0.20, +0.10, +0.26), "ease_out"], [1.0, pei_l_back, "smooth"]],
+		"wrist_r": [[0.0, Vector3(-0.24, -0.16, +0.26)], [0.24, Vector3(-0.10, +0.12, +0.32), "ease_out"], [1.0, Vector3(-0.24, -0.16, +0.26), "smooth"]],
+		"wrist_l": [[0.0, pei_l_back], [0.12, Vector3(+0.28, -0.14, -0.08), "ease_out"], [0.24, Vector3(+0.30, +0.06, +0.18), "ease_out"], [0.64, Vector3(+0.28, -0.12, -0.06), "smooth"], [1.0, pei_l_back, "smooth"]],
+		"l_torso_space": true, "l_pole": pei_l_pole,
+		"blade_dir": [[0.0, Vector3(-0.08, -0.24, +0.97)], [0.24, Vector3(+0.46, +0.58, +0.67)], [1.0, Vector3(-0.08, -0.24, +0.97)]],
+		"edge_dir": [[0.0, Vector3(-0.06, -0.94, -0.32)], [0.24, Vector3(+0.20, -0.46, +0.86)], [1.0, Vector3(-0.06, -0.94, -0.32)]],
 		"r_grip": "weapon_grip", "l_grip": "fist",
 	}))
 	_reg_timing("pei_zhao", ["hit_heavy"], {
@@ -1715,7 +2086,7 @@ func _bake_enemy_library() -> void:
 	var lib := AnimationLibrary.new()
 
 	# 1. Rogue Cultivator (CB-12 ② enemy_normal >= 0.35s)
-	var r_ctx: RigCtx = _load_rig(ROGUE_GLB, "enemy_rogue_cultivator", false)
+	var r_ctx: RigCtx = _load_rig(ROGUE_GLB, "enemy_rogue_cultivator", false, "wpn_rogue_saber")
 	if r_ctx != null:
 		lib.add_animation("rogue_slash_1", _bake_clip(r_ctx, "rogue_slash_1", 0.84, false, {
 			"contact_u": 0.42,
@@ -1726,8 +2097,10 @@ func _bake_enemy_library() -> void:
 			"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [0.22, Vector3(+0.20, 0.04, +0.20), "ease_out"], [0.34, Vector3(+0.20, 0.0, +0.26), "ease_in"], [0.72, Vector3(+0.20, 0.0, +0.26), "linear"], [1.0, Vector3(+0.18, 0.0, +0.12), "smooth"]],
 			"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.12)], [0.34, Vector3(-0.20, 0.0, -0.20), "ease_out"], [0.72, Vector3(-0.20, 0.0, -0.20), "linear"], [1.0, Vector3(-0.18, 0.0, -0.12), "smooth"]],
 			"heel_r": [[0.0, 0.0], [0.34, 0.0], [0.42, 22.0, "ease_in"], [0.66, 20.0, "smooth"], [0.82, 0.0, "ease_out"], [1.0, 0.0]],
-			"wrist_r": [[0.0, Vector3(-0.28, -0.18, +0.18)], [0.28, Vector3(-0.34, +0.32, +0.02), "ease_out"], [0.42, Vector3(+0.22, -0.26, +0.48), "ease_in"], [0.48, Vector3(+0.26, -0.30, +0.50), "ease_out"], [1.0, Vector3(-0.28, -0.18, +0.18), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.24, -0.10, +0.20)], [0.42, Vector3(+0.34, -0.06, -0.16), "ease_in"], [1.0, Vector3(+0.24, -0.10, +0.20), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.26, -0.16, +0.18)], [0.28, Vector3(-0.30, +0.28, +0.06), "ease_out"], [0.42, Vector3(+0.18, -0.24, +0.42), "ease_in"], [0.48, Vector3(+0.22, -0.26, +0.44), "ease_out"], [1.0, Vector3(-0.26, -0.16, +0.18), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.24, -0.10, +0.20)], [0.42, Vector3(+0.32, -0.06, -0.14), "ease_in"], [1.0, Vector3(+0.24, -0.10, +0.20), "smooth"]],
+			"blade_dir": [[0.0, Vector3(-0.12, -0.26, +0.96)], [0.28, Vector3(-0.34, +0.68, +0.65), "ease_out"], [0.42, Vector3(+0.42, -0.50, +0.76), "ease_in"], [0.48, Vector3(+0.52, -0.54, +0.66), "ease_out"], [1.0, Vector3(-0.12, -0.26, +0.96), "smooth"]],
+			"edge_dir": [[0.0, Vector3(-0.08, -0.94, -0.32)], [0.28, Vector3(-0.12, -0.66, +0.74)], [0.42, Vector3(+0.36, -0.78, +0.52)], [1.0, Vector3(-0.08, -0.94, -0.32)]],
 			"r_grip": "weapon_grip", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_rogue_cultivator", ["attack_1"], {
@@ -1744,8 +2117,10 @@ func _bake_enemy_library() -> void:
 			"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [0.34, Vector3(+0.20, 0.0, +0.20), "ease_out"], [0.72, Vector3(+0.20, 0.0, +0.20), "linear"], [1.0, Vector3(+0.18, 0.0, +0.12), "smooth"]],
 			"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.12)], [0.24, Vector3(-0.22, 0.04, +0.02), "ease_out"], [0.36, Vector3(-0.22, 0.0, +0.12), "ease_in"], [0.72, Vector3(-0.22, 0.0, +0.12), "linear"], [1.0, Vector3(-0.18, 0.0, -0.12), "smooth"]],
 			"heel_l": [[0.0, 0.0], [0.36, 0.0], [0.42, 20.0, "ease_in"], [0.66, 18.0, "smooth"], [0.82, 0.0, "ease_out"], [1.0, 0.0]],
-			"wrist_r": [[0.0, Vector3(-0.28, -0.18, +0.18)], [0.28, Vector3(+0.26, -0.28, +0.24), "ease_out"], [0.42, Vector3(-0.36, +0.24, +0.36), "ease_in"], [0.48, Vector3(-0.40, +0.28, +0.34), "ease_out"], [1.0, Vector3(-0.28, -0.18, +0.18), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.24, -0.10, +0.20)], [0.42, Vector3(+0.32, -0.04, -0.16), "ease_in"], [1.0, Vector3(+0.24, -0.10, +0.20), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.26, -0.16, +0.18)], [0.28, Vector3(+0.16, -0.18, +0.32), "ease_out"], [0.42, Vector3(-0.32, +0.20, +0.34), "ease_in"], [0.48, Vector3(-0.36, +0.24, +0.32), "ease_out"], [1.0, Vector3(-0.26, -0.16, +0.18), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.24, -0.10, +0.20)], [0.28, Vector3(+0.32, -0.08, +0.16), "ease_out"], [0.42, Vector3(+0.30, -0.04, -0.14), "ease_in"], [1.0, Vector3(+0.24, -0.10, +0.20), "smooth"]],
+			"blade_dir": [[0.0, Vector3(-0.12, -0.26, +0.96)], [0.28, Vector3(+0.62, -0.44, +0.65), "ease_out"], [0.42, Vector3(-0.62, +0.38, +0.69), "ease_in"], [0.48, Vector3(-0.72, +0.44, +0.54), "ease_out"], [1.0, Vector3(-0.12, -0.26, +0.96), "smooth"]],
+			"edge_dir": [[0.0, Vector3(-0.08, -0.94, -0.32)], [0.28, Vector3(+0.42, -0.62, +0.66)], [0.42, Vector3(-0.46, -0.42, +0.78)], [1.0, Vector3(-0.08, -0.94, -0.32)]],
 			"r_grip": "weapon_grip", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_rogue_cultivator", ["attack_2", "attack_3"], {
@@ -1760,8 +2135,10 @@ func _bake_enemy_library() -> void:
 			"chest_pitch": [[0.0, +22.0], [0.5, +25.0], [1.0, +22.0]],
 			"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.22)], [1.0, Vector3(+0.18, 0.0, +0.22)]],
 			"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.22)], [1.0, Vector3(-0.18, 0.0, -0.22)]],
-			"wrist_r": [[0.0, Vector3(-0.30, -0.22, -0.16)], [0.5, Vector3(-0.32, -0.20, -0.18)], [1.0, Vector3(-0.30, -0.22, -0.16)]],
-			"wrist_l": [[0.0, Vector3(+0.16, -0.06, +0.34)], [1.0, Vector3(+0.16, -0.06, +0.34)]],
+			"wrist_r": [[0.0, Vector3(-0.28, -0.18, -0.10)], [0.5, Vector3(-0.30, -0.16, -0.12)], [1.0, Vector3(-0.28, -0.18, -0.10)]],
+			"wrist_l": [[0.0, Vector3(+0.18, -0.06, +0.30)], [1.0, Vector3(+0.18, -0.06, +0.30)]],
+			"blade_dir": [[0.0, Vector3(-0.36, -0.24, +0.90)], [0.5, Vector3(-0.38, -0.20, +0.90)], [1.0, Vector3(-0.36, -0.24, +0.90)]],
+			"edge_dir": [[0.0, Vector3(-0.14, -0.92, -0.36)], [1.0, Vector3(-0.14, -0.92, -0.36)]],
 			"r_grip": "weapon_grip", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_rogue_cultivator", ["cast_loop"], {
@@ -1778,8 +2155,10 @@ func _bake_enemy_library() -> void:
 			"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.22)], [0.22, Vector3(+0.18, 0.0, -0.08), "ease_out"], [0.64, Vector3(+0.18, 0.0, -0.08), "linear"], [1.0, Vector3(+0.18, 0.0, +0.14), "smooth"]],
 			"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.20)], [0.12, Vector3(-0.16, 0.055, +0.08), "ease_out"], [0.22, Vector3(-0.14, 0.0, +0.32), "ease_in"], [0.64, Vector3(-0.14, 0.0, +0.32), "linear"], [1.0, Vector3(-0.18, 0.0, -0.12), "smooth"]],
 			"heel_l": [[0.0, 0.0], [0.22, 24.0, "ease_in"], [0.60, 20.0, "smooth"], [0.80, 0.0, "ease_out"], [1.0, 0.0]],
-			"wrist_r": [[0.0, Vector3(-0.32, -0.20, -0.16)], [0.22, Vector3(+0.22, -0.18, +0.54), "ease_in"], [0.29, Vector3(+0.26, -0.20, +0.57), "ease_out"], [0.58, Vector3(+0.22, -0.20, +0.46), "smooth"], [1.0, Vector3(-0.28, -0.18, +0.18), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.16, -0.06, +0.34)], [0.22, Vector3(+0.34, -0.04, -0.18), "ease_in"], [1.0, Vector3(+0.24, -0.10, +0.20), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.28, -0.18, -0.10)], [0.22, Vector3(+0.16, -0.14, +0.44), "ease_in"], [0.29, Vector3(+0.20, -0.16, +0.46), "ease_out"], [0.58, Vector3(+0.16, -0.16, +0.38), "smooth"], [1.0, Vector3(-0.26, -0.16, +0.18), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.18, -0.06, +0.30)], [0.22, Vector3(+0.32, -0.04, -0.14), "ease_in"], [1.0, Vector3(+0.24, -0.10, +0.20), "smooth"]],
+			"blade_dir": [[0.0, Vector3(-0.36, -0.24, +0.90)], [0.22, Vector3(+0.36, -0.18, +0.92), "ease_in"], [0.29, Vector3(+0.46, -0.22, +0.86), "ease_out"], [1.0, Vector3(-0.12, -0.26, +0.96), "smooth"]],
+			"edge_dir": [[0.0, Vector3(-0.14, -0.92, -0.36)], [0.22, Vector3(+0.32, -0.84, +0.44)], [1.0, Vector3(-0.08, -0.94, -0.32)]],
 			"r_grip": "weapon_grip", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_rogue_cultivator", ["cast_release", "rogue_ambush_strike"], {
@@ -1794,8 +2173,10 @@ func _bake_enemy_library() -> void:
 			"chest_pitch": [[0.0, +6.0], [0.24, -16.0, "ease_out"], [1.0, +6.0, "smooth"]],
 			"foot_l": [[0.0, Vector3(+0.18, 0.0, +0.12)], [1.0, Vector3(+0.18, 0.0, +0.12)]],
 			"foot_r": [[0.0, Vector3(-0.18, 0.0, -0.12)], [1.0, Vector3(-0.18, 0.0, -0.12)]],
-			"wrist_r": [[0.0, Vector3(-0.28, -0.18, +0.18)], [0.24, Vector3(-0.34, +0.08, +0.16), "ease_out"], [1.0, Vector3(-0.28, -0.18, +0.18), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.24, -0.10, +0.20)], [0.24, Vector3(+0.24, +0.12, +0.22), "ease_out"], [1.0, Vector3(+0.24, -0.10, +0.20), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.26, -0.16, +0.18)], [0.24, Vector3(-0.30, +0.06, +0.16), "ease_out"], [1.0, Vector3(-0.26, -0.16, +0.18), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.24, -0.10, +0.20)], [0.24, Vector3(+0.24, +0.10, +0.22), "ease_out"], [1.0, Vector3(+0.24, -0.10, +0.20), "smooth"]],
+			"blade_dir": [[0.0, Vector3(-0.12, -0.26, +0.96)], [0.24, Vector3(-0.34, +0.46, +0.82)], [1.0, Vector3(-0.12, -0.26, +0.96)]],
+			"edge_dir": [[0.0, Vector3(-0.08, -0.94, -0.32)], [0.24, Vector3(-0.14, -0.78, +0.60)], [1.0, Vector3(-0.08, -0.94, -0.32)]],
 			"r_grip": "weapon_grip", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_rogue_cultivator", ["hit", "hit_heavy"], {
@@ -1804,8 +2185,8 @@ func _bake_enemy_library() -> void:
 		})
 		_free_rig(r_ctx)
 
-	# 2. Miasma Shaman (CB-12 ② enemy_normal >= 0.35s)
-	var s_ctx: RigCtx = _load_rig(SHAMAN_GLB, "enemy_miasma_shaman", false)
+	# 2. Miasma Shaman (CB-12 ② enemy_normal >= 0.35s, Staff -Z = finial top!)
+	var s_ctx: RigCtx = _load_rig(SHAMAN_GLB, "enemy_miasma_shaman", false, "wpn_shaman_staff")
 	if s_ctx != null:
 		lib.add_animation("shaman_staff_poke", _bake_clip(s_ctx, "shaman_staff_poke", 0.84, false, {
 			"contact_u": 0.42,
@@ -1816,8 +2197,10 @@ func _bake_enemy_library() -> void:
 			"foot_l": [[0.0, Vector3(+0.16, 0.0, +0.08)], [0.24, Vector3(+0.17, 0.03, +0.16), "ease_out"], [0.36, Vector3(+0.17, 0.0, +0.20), "ease_in"], [0.72, Vector3(+0.17, 0.0, +0.20), "linear"], [1.0, Vector3(+0.16, 0.0, +0.08), "smooth"]],
 			"foot_r": [[0.0, Vector3(-0.16, 0.0, -0.08)], [1.0, Vector3(-0.16, 0.0, -0.08)]],
 			"heel_r": [[0.0, 0.0], [0.42, 16.0, "ease_in"], [0.68, 14.0, "smooth"], [0.84, 0.0, "ease_out"], [1.0, 0.0]],
-			"wrist_r": [[0.0, Vector3(-0.24, -0.06, +0.22)], [0.26, Vector3(-0.28, +0.06, +0.06), "ease_out"], [0.42, Vector3(-0.08, +0.10, +0.54), "ease_in"], [0.48, Vector3(-0.06, +0.11, +0.57), "ease_out"], [1.0, Vector3(-0.24, -0.06, +0.22), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.22, -0.06, +0.24)], [0.42, Vector3(+0.28, -0.02, -0.08), "ease_in"], [1.0, Vector3(+0.22, -0.06, +0.24), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.22, -0.04, +0.22)], [0.26, Vector3(-0.24, +0.06, +0.08), "ease_out"], [0.42, Vector3(-0.08, +0.08, +0.44), "ease_in"], [0.48, Vector3(-0.06, +0.09, +0.46), "ease_out"], [1.0, Vector3(-0.22, -0.04, +0.22), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.22, -0.06, +0.24)], [0.42, Vector3(+0.28, -0.02, -0.06), "ease_in"], [1.0, Vector3(+0.22, -0.06, +0.24), "smooth"]],
+			"blade_dir": [[0.0, Vector3(-0.08, +0.76, +0.64)], [0.26, Vector3(-0.10, +0.64, +0.76), "ease_out"], [0.42, Vector3(-0.04, +0.16, +0.985), "ease_in"], [1.0, Vector3(-0.08, +0.76, +0.64), "smooth"]],
+			"edge_dir": [[0.0, Vector3(-0.04, -0.64, +0.76)], [0.42, Vector3(-0.04, -0.96, +0.20)], [1.0, Vector3(-0.04, -0.64, +0.76)]],
 			"r_grip": "weapon_grip", "l_grip": "lotus_open",
 		}))
 		_reg_timing("enemy_miasma_shaman", ["attack_1", "attack_2"], {
@@ -1833,8 +2216,10 @@ func _bake_enemy_library() -> void:
 			"chest_roll": [[0.0, -8.0], [0.5, +8.0], [1.0, -8.0]],
 			"foot_l": [[0.0, Vector3(+0.16, 0.0, +0.06)], [1.0, Vector3(+0.16, 0.0, +0.06)]],
 			"foot_r": [[0.0, Vector3(-0.16, 0.0, -0.06)], [1.0, Vector3(-0.16, 0.0, -0.06)]],
-			"wrist_r": [[0.0, Vector3(-0.24, +0.34, +0.24)], [0.5, Vector3(-0.18, +0.40, +0.28)], [1.0, Vector3(-0.24, +0.34, +0.24)]],
-			"wrist_l": [[0.0, Vector3(+0.22, +0.16, +0.30)], [0.5, Vector3(+0.26, +0.22, +0.34)], [1.0, Vector3(+0.22, +0.16, +0.30)]],
+			"wrist_r": [[0.0, Vector3(-0.22, +0.26, +0.24)], [0.5, Vector3(-0.18, +0.30, +0.26)], [1.0, Vector3(-0.22, +0.26, +0.24)]],
+			"wrist_l": [[0.0, Vector3(+0.22, +0.14, +0.26)], [0.5, Vector3(+0.24, +0.18, +0.30)], [1.0, Vector3(+0.22, +0.14, +0.26)]],
+			"blade_dir": [[0.0, Vector3(-0.08, +0.90, +0.42)], [0.5, Vector3(-0.04, +0.94, +0.34)], [1.0, Vector3(-0.08, +0.90, +0.42)]],
+			"edge_dir": [[0.0, Vector3(-0.06, -0.42, +0.90)], [1.0, Vector3(-0.06, -0.42, +0.90)]],
 			"r_grip": "weapon_grip", "l_grip": "lotus_open",
 		}))
 		_reg_timing("enemy_miasma_shaman", ["cast_loop"], {
@@ -1850,8 +2235,10 @@ func _bake_enemy_library() -> void:
 			"chest_pitch": [[0.0, -4.0], [0.25, +20.0, "ease_in"], [1.0, +8.0, "smooth"]],
 			"foot_l": [[0.0, Vector3(+0.16, 0.0, +0.10)], [1.0, Vector3(+0.16, 0.0, +0.10)]],
 			"foot_r": [[0.0, Vector3(-0.16, 0.0, -0.10)], [1.0, Vector3(-0.16, 0.0, -0.10)]],
-			"wrist_r": [[0.0, Vector3(-0.22, +0.36, +0.22)], [0.25, Vector3(-0.08, +0.02, +0.56), "ease_in"], [0.32, Vector3(-0.06, 0.0, +0.59), "ease_out"], [0.58, Vector3(-0.10, 0.0, +0.48), "smooth"], [1.0, Vector3(-0.24, -0.06, +0.22), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.20, +0.18, +0.28)], [0.25, Vector3(+0.12, +0.04, +0.50), "ease_in"], [1.0, Vector3(+0.22, -0.06, +0.24), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.22, +0.28, +0.22)], [0.25, Vector3(-0.08, +0.04, +0.44), "ease_in"], [0.32, Vector3(-0.06, +0.02, +0.46), "ease_out"], [0.58, Vector3(-0.10, +0.02, +0.38), "smooth"], [1.0, Vector3(-0.22, -0.04, +0.22), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.20, +0.14, +0.26)], [0.25, Vector3(+0.14, +0.04, +0.38), "ease_in"], [1.0, Vector3(+0.22, -0.06, +0.24), "smooth"]],
+			"blade_dir": [[0.0, Vector3(-0.08, +0.90, +0.42)], [0.25, Vector3(-0.06, +0.28, +0.96), "ease_in"], [0.32, Vector3(-0.04, +0.22, +0.97), "ease_out"], [1.0, Vector3(-0.08, +0.76, +0.64), "smooth"]],
+			"edge_dir": [[0.0, Vector3(-0.06, -0.42, +0.90)], [0.25, Vector3(-0.04, -0.94, +0.30)], [1.0, Vector3(-0.04, -0.64, +0.76)]],
 			"r_grip": "weapon_grip", "l_grip": "lotus_open",
 		}))
 		_reg_timing("enemy_miasma_shaman", ["cast_release", "shaman_bolt_release"], {
@@ -1866,8 +2253,10 @@ func _bake_enemy_library() -> void:
 			"chest_pitch": [[0.0, +8.0], [0.24, -14.0, "ease_out"], [1.0, +8.0, "smooth"]],
 			"foot_l": [[0.0, Vector3(+0.16, 0.0, +0.08)], [1.0, Vector3(+0.16, 0.0, +0.08)]],
 			"foot_r": [[0.0, Vector3(-0.16, 0.0, -0.08)], [1.0, Vector3(-0.16, 0.0, -0.08)]],
-			"wrist_r": [[0.0, Vector3(-0.24, -0.06, +0.22)], [0.24, Vector3(-0.30, +0.12, +0.14), "ease_out"], [1.0, Vector3(-0.24, -0.06, +0.22), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.22, -0.06, +0.24)], [0.24, Vector3(+0.24, +0.14, +0.20), "ease_out"], [1.0, Vector3(+0.22, -0.06, +0.24), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.22, -0.04, +0.22)], [0.24, Vector3(-0.28, +0.10, +0.16), "ease_out"], [1.0, Vector3(-0.22, -0.04, +0.22), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.22, -0.06, +0.24)], [0.24, Vector3(+0.24, +0.12, +0.20), "ease_out"], [1.0, Vector3(+0.22, -0.06, +0.24), "smooth"]],
+			"blade_dir": [[0.0, Vector3(-0.08, +0.76, +0.64)], [0.24, Vector3(-0.20, +0.86, +0.46)], [1.0, Vector3(-0.08, +0.76, +0.64)]],
+			"edge_dir": [[0.0, Vector3(-0.04, -0.64, +0.76)], [1.0, Vector3(-0.04, -0.64, +0.76)]],
 			"r_grip": "weapon_grip", "l_grip": "lotus_open",
 		}))
 		_reg_timing("enemy_miasma_shaman", ["hit", "hit_heavy"], {
@@ -1877,7 +2266,7 @@ func _bake_enemy_library() -> void:
 		_free_rig(s_ctx)
 
 	# 3. Wood Golem (2.30m massive guardian: play_rate = 0.84-0.86x, elite_heavy >= 0.55s!)
-	var g_ctx: RigCtx = _load_rig(GOLEM_GLB, "enemy_wood_golem", false)
+	var g_ctx: RigCtx = _load_rig(GOLEM_GLB, "enemy_wood_golem", false, "")
 	if g_ctx != null:
 		lib.add_animation("golem_heavy_swipe", _bake_clip(g_ctx, "golem_heavy_swipe", 1.08, false, {
 			"contact_u": 0.46,
@@ -1888,8 +2277,8 @@ func _bake_enemy_library() -> void:
 			"foot_l": [[0.0, Vector3(+0.22, 0.0, +0.10)], [0.26, Vector3(+0.24, 0.035, +0.20), "ease_out"], [0.38, Vector3(+0.25, 0.0, +0.26), "ease_in"], [0.74, Vector3(+0.25, 0.0, +0.26), "linear"], [1.0, Vector3(+0.22, 0.0, +0.10), "smooth"]],
 			"foot_r": [[0.0, Vector3(-0.22, 0.0, -0.10)], [0.38, Vector3(-0.24, 0.0, -0.18), "ease_out"], [0.74, Vector3(-0.24, 0.0, -0.18), "linear"], [1.0, Vector3(-0.22, 0.0, -0.10), "smooth"]],
 			"heel_r": [[0.0, 0.0], [0.38, 0.0], [0.46, 18.0, "ease_in"], [0.70, 16.0, "smooth"], [0.86, 0.0, "ease_out"], [1.0, 0.0]],
-			"wrist_r": [[0.0, Vector3(-0.34, -0.18, +0.16)], [0.32, Vector3(-0.46, +0.08, -0.16), "ease_out"], [0.46, Vector3(+0.28, -0.18, +0.48), "ease_in"], [0.53, Vector3(+0.33, -0.20, +0.50), "ease_out"], [1.0, Vector3(-0.34, -0.18, +0.16), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.34, -0.18, +0.16)], [0.46, Vector3(+0.42, -0.10, -0.18), "ease_in"], [1.0, Vector3(+0.34, -0.18, +0.16), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.34, -0.18, +0.16)], [0.32, Vector3(-0.44, +0.08, -0.14), "ease_out"], [0.46, Vector3(+0.22, -0.16, +0.44), "ease_in"], [0.53, Vector3(+0.26, -0.18, +0.46), "ease_out"], [1.0, Vector3(-0.34, -0.18, +0.16), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.34, -0.18, +0.16)], [0.46, Vector3(+0.40, -0.10, -0.14), "ease_in"], [1.0, Vector3(+0.34, -0.18, +0.16), "smooth"]],
 			"r_grip": "fist", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_wood_golem", ["attack_1", "attack_2"], {
@@ -1904,8 +2293,8 @@ func _bake_enemy_library() -> void:
 			"chest_pitch": [[0.0, -14.0], [0.5, -18.0], [1.0, -14.0]],
 			"foot_l": [[0.0, Vector3(+0.24, 0.0, +0.10)], [1.0, Vector3(+0.24, 0.0, +0.10)]],
 			"foot_r": [[0.0, Vector3(-0.24, 0.0, -0.10)], [1.0, Vector3(-0.24, 0.0, -0.10)]],
-			"wrist_r": [[0.0, Vector3(-0.26, +0.44, +0.10)], [0.5, Vector3(-0.22, +0.48, +0.06)], [1.0, Vector3(-0.26, +0.44, +0.10)]],
-			"wrist_l": [[0.0, Vector3(+0.26, +0.44, +0.10)], [0.5, Vector3(+0.22, +0.48, +0.06)], [1.0, Vector3(+0.26, +0.44, +0.10)]],
+			"wrist_r": [[0.0, Vector3(-0.26, +0.38, +0.12)], [0.5, Vector3(-0.22, +0.42, +0.08)], [1.0, Vector3(-0.26, +0.38, +0.12)]],
+			"wrist_l": [[0.0, Vector3(+0.26, +0.38, +0.12)], [0.5, Vector3(+0.22, +0.42, +0.08)], [1.0, Vector3(+0.26, +0.38, +0.12)]],
 			"r_grip": "fist", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_wood_golem", ["cast_loop"], {
@@ -1921,8 +2310,9 @@ func _bake_enemy_library() -> void:
 			"chest_pitch": [[0.0, -14.0], [0.24, -20.0, "ease_out"], [0.46, +32.0, "ease_in"], [0.54, +35.0, "ease_out"], [0.72, +26.0, "smooth"], [1.0, +6.0, "smooth"]],
 			"foot_l": [[0.0, Vector3(+0.24, 0.0, +0.12)], [1.0, Vector3(+0.24, 0.0, +0.12)]],
 			"foot_r": [[0.0, Vector3(-0.24, 0.0, -0.12)], [1.0, Vector3(-0.24, 0.0, -0.12)]],
-			"wrist_r": [[0.0, Vector3(-0.24, +0.44, +0.08)], [0.24, Vector3(-0.22, +0.49, +0.02), "ease_out"], [0.46, Vector3(-0.18, -0.44, +0.46), "ease_in"], [0.54, Vector3(-0.18, -0.46, +0.48), "ease_out"], [0.72, Vector3(-0.18, -0.40, +0.42), "smooth"], [1.0, Vector3(-0.34, -0.18, +0.16), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.24, +0.44, +0.08)], [0.24, Vector3(+0.22, +0.49, +0.02), "ease_out"], [0.46, Vector3(+0.18, -0.44, +0.46), "ease_in"], [0.54, Vector3(+0.18, -0.46, +0.48), "ease_out"], [0.72, Vector3(+0.18, -0.40, +0.42), "smooth"], [1.0, Vector3(+0.34, -0.18, +0.16), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.24, +0.38, +0.10)], [0.24, Vector3(-0.22, +0.42, +0.04), "ease_out"], [0.46, Vector3(-0.20, -0.38, +0.40), "ease_in"], [0.54, Vector3(-0.20, -0.40, +0.42), "ease_out"], [0.72, Vector3(-0.20, -0.34, +0.36), "smooth"], [1.0, Vector3(-0.34, -0.18, +0.16), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.24, +0.38, +0.10)], [0.24, Vector3(+0.22, +0.42, +0.04), "ease_out"], [0.46, Vector3(+0.20, -0.38, +0.40), "ease_in"], [0.54, Vector3(+0.20, -0.40, +0.42), "ease_out"], [0.72, Vector3(+0.20, -0.34, +0.36), "smooth"], [1.0, Vector3(+0.34, -0.18, +0.16), "smooth"]],
+			"r_palm_hint": Vector3(0.0, -1.0, -0.2), "l_palm_hint": Vector3(0.0, -1.0, -0.2),
 			"r_grip": "fist", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_wood_golem", ["cast_release", "golem_slam"], {
@@ -1938,8 +2328,8 @@ func _bake_enemy_library() -> void:
 			"chest_roll": [[0.0, -10.0], [0.5, +10.0], [1.0, -10.0]],
 			"foot_l": [[0.0, Vector3(+0.24, 0.0, +0.08)], [1.0, Vector3(+0.24, 0.0, +0.08)]],
 			"foot_r": [[0.0, Vector3(-0.24, 0.0, -0.08)], [1.0, Vector3(-0.24, 0.0, -0.08)]],
-			"wrist_r": [[0.0, Vector3(-0.34, -0.34, +0.20)], [0.5, Vector3(-0.38, -0.32, +0.16)], [1.0, Vector3(-0.34, -0.34, +0.20)]],
-			"wrist_l": [[0.0, Vector3(+0.34, -0.34, +0.20)], [0.5, Vector3(+0.38, -0.32, +0.16)], [1.0, Vector3(+0.34, -0.34, +0.20)]],
+			"wrist_r": [[0.0, Vector3(-0.34, -0.32, +0.20)], [0.5, Vector3(-0.36, -0.30, +0.16)], [1.0, Vector3(-0.34, -0.32, +0.20)]],
+			"wrist_l": [[0.0, Vector3(+0.34, -0.32, +0.20)], [0.5, Vector3(+0.36, -0.30, +0.16)], [1.0, Vector3(+0.34, -0.32, +0.20)]],
 			"r_grip": "fist", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_wood_golem", ["stagger"], {
@@ -1955,8 +2345,8 @@ func _bake_enemy_library() -> void:
 			"chest_pitch": [[0.0, +6.0], [0.28, -9.0, "ease_out"], [1.0, +6.0, "smooth"]],
 			"foot_l": [[0.0, Vector3(+0.22, 0.0, +0.10)], [1.0, Vector3(+0.22, 0.0, +0.10)]],
 			"foot_r": [[0.0, Vector3(-0.22, 0.0, -0.10)], [1.0, Vector3(-0.22, 0.0, -0.10)]],
-			"wrist_r": [[0.0, Vector3(-0.34, -0.18, +0.16)], [0.28, Vector3(-0.38, -0.08, +0.12), "ease_out"], [1.0, Vector3(-0.34, -0.18, +0.16), "smooth"]],
-			"wrist_l": [[0.0, Vector3(+0.34, -0.18, +0.16)], [0.28, Vector3(+0.38, -0.08, +0.12), "ease_out"], [1.0, Vector3(+0.34, -0.18, +0.16), "smooth"]],
+			"wrist_r": [[0.0, Vector3(-0.34, -0.18, +0.16)], [0.28, Vector3(-0.36, -0.08, +0.12), "ease_out"], [1.0, Vector3(-0.34, -0.18, +0.16), "smooth"]],
+			"wrist_l": [[0.0, Vector3(+0.34, -0.18, +0.16)], [0.28, Vector3(+0.36, -0.08, +0.12), "ease_out"], [1.0, Vector3(+0.34, -0.18, +0.16), "smooth"]],
 			"r_grip": "fist", "l_grip": "fist",
 		}))
 		_reg_timing("enemy_wood_golem", ["hit", "hit_heavy"], {

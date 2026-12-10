@@ -25,6 +25,7 @@ class TestCombatAnimLint(unittest.TestCase):
         self.assertEqual(summary["dead_clips"], [])
         self.assertEqual(summary["missing_res_clips"], [])
         self.assertEqual(summary["foot_lock_failures"], [])
+        self.assertEqual(summary["anatomy_failures"], [])
         self.assertGreaterEqual(summary["skills_checked"], 46)
 
 

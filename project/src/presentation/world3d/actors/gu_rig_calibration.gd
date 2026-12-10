@@ -34,3 +34,265 @@ static func get_right_grip_quats() -> Dictionary:
 		"mixamorig_RightHandThumb3": Quaternion(0.072682, 0.000001, -0.472983, 0.878069),
 		"mixamorig_RightHandThumb4": Quaternion(-0.000003, 0.000002, 0.000004, 1.000000),
 	}
+
+
+static func _find_bone_idx(skel: Skeleton3D, short_name: String) -> int:
+	if skel == null:
+		return -1
+	for cand: String in [short_name, "mixamorig_" + short_name, "mixamorig:" + short_name]:
+		var bi: int = skel.find_bone(cand)
+		if bi >= 0:
+			return bi
+	return -1
+
+
+static func compute_hand_rest_frame(skel: Skeleton3D, skel_to_char: Transform3D, side: String) -> Dictionary:
+	var b_h: int = _find_bone_idx(skel, side + "Hand")
+	var b_i1: int = _find_bone_idx(skel, side + "HandIndex1")
+	var b_m1: int = _find_bone_idx(skel, side + "HandMiddle1")
+	var b_r1: int = _find_bone_idx(skel, side + "HandRing1")
+	var b_p1: int = _find_bone_idx(skel, side + "HandPinky1")
+	if b_h < 0 or b_i1 < 0 or b_m1 < 0 or b_p1 < 0:
+		return {}
+	var p_h: Vector3 = (skel_to_char * skel.get_bone_global_rest(b_h)).origin
+	var p_i1: Vector3 = (skel_to_char * skel.get_bone_global_rest(b_i1)).origin
+	var p_m1: Vector3 = (skel_to_char * skel.get_bone_global_rest(b_m1)).origin
+	var p_p1: Vector3 = (skel_to_char * skel.get_bone_global_rest(b_p1)).origin
+	var p_r1: Vector3 = (skel_to_char * skel.get_bone_global_rest(b_r1)).origin if b_r1 >= 0 else p_m1.lerp(p_p1, 0.5)
+	var b_h_char: Basis = (skel_to_char.basis * skel.get_bone_global_rest(b_h).basis).orthonormalized()
+
+	var v_distal: Vector3 = (p_m1 - p_h).normalized()
+	var v_knuckle: Vector3 = (p_i1 - p_p1).normalized()
+	# In Tripo/Mixamo A-pose, palms face +Z (forward); enforce +Z palm outward normal consistently across all rigs.
+	var n_palm: Vector3 = v_distal.cross(v_knuckle).normalized() if side == "Right" else v_knuckle.cross(v_distal).normalized()
+	if n_palm.z < 0.0:
+		n_palm = -n_palm
+	var ax_flex: Vector3 = n_palm.cross(v_distal).normalized()
+	var mcp_mid: Vector3 = (p_i1 + p_m1 + p_r1 + p_p1) * 0.25
+
+	return {
+		"b_hand": b_h,
+		"p_hand": p_h,
+		"p_idx1": p_i1,
+		"p_mid1": p_m1,
+		"p_rng1": p_r1,
+		"p_pnk1": p_p1,
+		"mcp_mid": mcp_mid,
+		"hand_b_char": b_h_char,
+		"v_distal": v_distal,
+		"v_knuckle": v_knuckle,
+		"n_palm": n_palm,
+		"ax_flex": ax_flex,
+		"loc_dist": (b_h_char.inverse() * v_distal).normalized(),
+		"loc_knk": (b_h_char.inverse() * v_knuckle).normalized(),
+		"loc_palm": (b_h_char.inverse() * n_palm).normalized(),
+		"loc_flex": (b_h_char.inverse() * ax_flex).normalized(),
+	}
+
+
+static func compute_anatomical_weapon_socket(skel: Skeleton3D, skel_to_char: Transform3D, wpn_key: String) -> Transform3D:
+	# Preserve Gu Changqing's M2-verified 3D triangle-contact hilt calibration bit-for-bit!
+	if wpn_key == "wpn_gu_qingfeng_sword" or skel == null:
+		return get_sword_socket_transform()
+	var f: Dictionary = compute_hand_rest_frame(skel, skel_to_char, "Right")
+	if f.is_empty():
+		return get_sword_socket_transform()
+
+	var v_distal: Vector3 = f["v_distal"] as Vector3
+	var v_knuckle: Vector3 = f["v_knuckle"] as Vector3
+	var n_palm: Vector3 = f["n_palm"] as Vector3
+	var mcp_mid: Vector3 = f["mcp_mid"] as Vector3
+	var p_idx1: Vector3 = f["p_idx1"] as Vector3
+	var p_hand: Vector3 = f["p_hand"] as Vector3
+	var b_hand_char: Basis = f["hand_b_char"] as Basis
+
+	# Match Gu M2 weapon convention: -Z = blade/staff tip along oblique palm grip (18 deg swords matching M2 Gu, 6 deg staff), +Y = edge/distal, +X = palm normal
+	var oblique_rad: float = deg_to_rad(6.0 if wpn_key == "wpn_shaman_staff" else 18.0)
+	var e_blade: Vector3 = (v_knuckle * cos(oblique_rad) + v_distal * sin(oblique_rad)).normalized()
+	var z_sw: Vector3 = -e_blade
+	var x_sw: Vector3 = n_palm
+	var y_sw: Vector3 = z_sw.cross(x_sw).normalized()
+	if y_sw.dot(v_distal) < 0.0:
+		x_sw = -x_sw
+		y_sw = z_sw.cross(x_sw).normalized()
+
+	var palm_depth: float = 0.022 if wpn_key == "wpn_shaman_staff" else 0.020
+	var edge_back: float = 0.0115
+	var idx_z_on_grip: float = 0.016 if wpn_key == "wpn_shaman_staff" else 0.022
+
+	var c_grip: Vector3 = mcp_mid - y_sw * edge_back + n_palm * palm_depth
+	var s_idx: float = (p_idx1 - c_grip).dot(e_blade)
+	c_grip += e_blade * (s_idx + idx_z_on_grip)
+
+	var sw_char_xf: Transform3D = Transform3D(Basis(x_sw, y_sw, z_sw).orthonormalized(), c_grip)
+	var rh_char_xf: Transform3D = Transform3D(b_hand_char, p_hand)
+	return rh_char_xf.affine_inverse() * sw_char_xf
+
+
+static func compute_anatomical_hand_pose_quats(skel: Skeleton3D, skel_to_char: Transform3D, side: String, mode: String) -> Dictionary:
+	var out: Dictionary = {}
+	if skel == null:
+		return out
+	var f: Dictionary = compute_hand_rest_frame(skel, skel_to_char, side)
+	if f.is_empty():
+		return out
+
+	var b_h: int = int(f["b_hand"])
+	var v_distal: Vector3 = f["v_distal"] as Vector3
+	var v_knuckle: Vector3 = f["v_knuckle"] as Vector3
+	var n_palm: Vector3 = f["n_palm"] as Vector3
+	var hand_g_rest: Transform3D = skel.get_bone_global_rest(b_h)
+
+	# Cumulative inward curl angles (deg from straight v_distal toward +n_palm) and knuckle splay per mode
+	var finger_cfg: Dictionary = {}
+	if mode == "weapon_grip":
+		finger_cfg = {
+			"Index":  [[64.0, 144.0, 206.0], -0.04],
+			"Middle": [[68.0, 148.0, 210.0],  0.00],
+			"Ring":   [[72.0, 152.0, 214.0], +0.03],
+			"Pinky":  [[74.0, 154.0, 216.0], +0.06],
+		}
+	elif mode == "fist":
+		finger_cfg = {
+			"Index":  [[76.0, 162.0, 226.0], -0.03],
+			"Middle": [[80.0, 166.0, 230.0],  0.00],
+			"Ring":   [[82.0, 168.0, 232.0], +0.02],
+			"Pinky":  [[84.0, 170.0, 234.0], +0.04],
+		}
+	elif mode == "sword_jue":
+		finger_cfg = {
+			"Index":  [[5.0,  10.0,  14.0], -0.04],
+			"Middle": [[5.0,  10.0,  14.0], +0.03],
+			"Ring":   [[68.0, 148.0, 212.0],  0.00],
+			"Pinky":  [[72.0, 152.0, 216.0], +0.02],
+		}
+	elif mode == "lotus_open":
+		finger_cfg = {
+			"Index":  [[14.0, 30.0, 44.0], +0.06],
+			"Middle": [[10.0, 22.0, 34.0], +0.01],
+			"Ring":   [[26.0, 54.0, 76.0], -0.04],
+			"Pinky":  [[20.0, 42.0, 60.0], -0.09],
+		}
+	elif mode == "needle_grace":
+		finger_cfg = {
+			"Index":  [[22.0, 46.0, 68.0], +0.02],
+			"Middle": [[14.0, 30.0, 44.0], -0.02],
+			"Ring":   [[28.0, 58.0, 84.0], -0.06],
+			"Pinky":  [[22.0, 46.0, 66.0], -0.10],
+		}
+	elif mode == "relaxed_back":
+		finger_cfg = {
+			"Index":  [[24.0, 52.0, 74.0], +0.02],
+			"Middle": [[30.0, 62.0, 88.0],  0.00],
+			"Ring":   [[36.0, 72.0, 100.0], -0.02],
+			"Pinky":  [[40.0, 78.0, 108.0], -0.04],
+		}
+	else:
+		return out
+
+	var solved_pos: Dictionary = {}
+	for fn: String in ["Index", "Middle", "Ring", "Pinky"]:
+		var spec: Array = finger_cfg[fn] as Array
+		var angs: Array = spec[0] as Array
+		var splay: float = float(spec[1])
+		var parent_xf: Transform3D = hand_g_rest
+		for j: int in range(3):
+			var bi_c: int = _find_bone_idx(skel, "%sHand%s%d" % [side, fn, j + 1])
+			var bi_n: int = _find_bone_idx(skel, "%sHand%s%d" % [side, fn, j + 2])
+			if bi_c < 0 or bi_n < 0:
+				break
+			var rest_c: Transform3D = skel.get_bone_rest(bi_c)
+			var rest_n: Transform3D = skel.get_bone_rest(bi_n)
+			var cur_xf: Transform3D = parent_xf * rest_c
+			var p_c: Vector3 = (skel_to_char * cur_xf).origin
+			var p_n: Vector3 = (skel_to_char * (cur_xf * rest_n)).origin
+			solved_pos["%s%d" % [fn, j + 1]] = p_c
+			var cur_d: Vector3 = (p_n - p_c).normalized()
+			var rad: float = deg_to_rad(float(angs[j]))
+			var tgt_d: Vector3 = (v_distal * cos(rad) + n_palm * sin(rad) + v_knuckle * (splay if j == 0 else 0.0)).normalized()
+			var q_del: Quaternion = Quaternion(cur_d, tgt_d)
+			var parent_b_c: Basis = (skel_to_char.basis * parent_xf.basis).orthonormalized()
+			var cur_b_c: Basis = (skel_to_char.basis * cur_xf.basis).orthonormalized()
+			var new_b_c: Basis = (Basis(q_del) * cur_b_c).orthonormalized()
+			var new_loc_q: Quaternion = (parent_b_c.inverse() * new_b_c).orthonormalized().get_rotation_quaternion()
+			out[skel.get_bone_name(bi_c)] = new_loc_q
+			parent_xf = parent_xf * Transform3D(Basis(new_loc_q).scaled(rest_c.basis.get_scale()), rest_c.origin)
+			if j == 2:
+				solved_pos["%s4" % fn] = (skel_to_char * (parent_xf * rest_n)).origin
+
+	# Pose Thumb1..3 cleanly in character space relative to the solved finger pads!
+	var p_i1: Vector3 = solved_pos.get("Index1", f["p_idx1"] as Vector3) as Vector3
+	var p_i2: Vector3 = solved_pos.get("Index2", p_i1 + v_distal * 0.03) as Vector3
+	var p_i3: Vector3 = solved_pos.get("Index3", p_i2 + n_palm * 0.02) as Vector3
+	var p_m2: Vector3 = solved_pos.get("Middle2", p_i2 - v_knuckle * 0.02) as Vector3
+	var p_r2: Vector3 = solved_pos.get("Ring2", p_m2 - v_knuckle * 0.02) as Vector3
+
+	var th_parent: Transform3D = hand_g_rest
+	for tj: int in range(3):
+		var bi_t: int = _find_bone_idx(skel, "%sHandThumb%d" % [side, tj + 1])
+		var bi_tn: int = _find_bone_idx(skel, "%sHandThumb%d" % [side, tj + 2])
+		if bi_t < 0 or bi_tn < 0:
+			break
+		var rest_t: Transform3D = skel.get_bone_rest(bi_t)
+		var rest_tn: Transform3D = skel.get_bone_rest(bi_tn)
+		var cur_txf: Transform3D = th_parent * rest_t
+		var p_t: Vector3 = (skel_to_char * cur_txf).origin
+		var p_tn: Vector3 = (skel_to_char * (cur_txf * rest_tn)).origin
+		var cur_td: Vector3 = (p_tn - p_t).normalized()
+		var tgt_td: Vector3 = cur_td
+		if mode == "weapon_grip":
+			if tj == 0:
+				tgt_td = (p_i1 + n_palm * 0.030 + v_knuckle * 0.012) - p_t
+			elif tj == 1:
+				tgt_td = (p_i2 + n_palm * 0.024 - v_knuckle * 0.006) - p_t
+			else:
+				tgt_td = (p_m2 + n_palm * 0.016 - v_knuckle * 0.014) - p_t
+		elif mode == "fist":
+			if tj == 0:
+				tgt_td = (p_i1 + n_palm * 0.022 + v_knuckle * 0.006) - p_t
+			elif tj == 1:
+				tgt_td = (p_i2 + n_palm * 0.018 - v_knuckle * 0.010) - p_t
+			else:
+				tgt_td = (p_m2 + n_palm * 0.012 - v_knuckle * 0.020) - p_t
+		elif mode == "sword_jue":
+			if tj == 0:
+				tgt_td = (p_r2 + n_palm * 0.018) - p_t
+			elif tj == 1:
+				tgt_td = (p_r2 + n_palm * 0.010) - p_t
+			else:
+				tgt_td = (p_r2 - v_knuckle * 0.010) - p_t
+		elif mode == "needle_grace":
+			if tj == 0:
+				tgt_td = (p_i2 + n_palm * 0.022 + v_knuckle * 0.010) - p_t
+			elif tj == 1:
+				tgt_td = (p_i3 + n_palm * 0.014 + v_knuckle * 0.004) - p_t
+			else:
+				tgt_td = (p_i3 + n_palm * 0.005) - p_t
+		elif mode == "lotus_open":
+			if tj == 0:
+				tgt_td = v_distal * 0.65 + v_knuckle * 0.50 + n_palm * 0.56
+			elif tj == 1:
+				tgt_td = v_distal * 0.60 + v_knuckle * 0.30 + n_palm * 0.74
+			else:
+				tgt_td = v_distal * 0.52 + v_knuckle * 0.12 + n_palm * 0.84
+		elif mode == "relaxed_back":
+			if tj == 0:
+				tgt_td = v_distal * 0.62 + v_knuckle * 0.38 + n_palm * 0.68
+			elif tj == 1:
+				tgt_td = v_distal * 0.52 + v_knuckle * 0.16 + n_palm * 0.84
+			else:
+				tgt_td = v_distal * 0.40 + n_palm * 0.91
+		if tgt_td.length_squared() < 1e-8:
+			tgt_td = cur_td
+		else:
+			tgt_td = tgt_td.normalized()
+		var q_tdel: Quaternion = Quaternion(cur_td, tgt_td)
+		var th_pb_c: Basis = (skel_to_char.basis * th_parent.basis).orthonormalized()
+		var th_cb_c: Basis = (skel_to_char.basis * cur_txf.basis).orthonormalized()
+		var th_nb_c: Basis = (Basis(q_tdel) * th_cb_c).orthonormalized()
+		var th_loc_q: Quaternion = (th_pb_c.inverse() * th_nb_c).orthonormalized().get_rotation_quaternion()
+		out[skel.get_bone_name(bi_t)] = th_loc_q
+		th_parent = th_parent * Transform3D(Basis(th_loc_q).scaled(rest_t.basis.get_scale()), rest_t.origin)
+
+	return out
+

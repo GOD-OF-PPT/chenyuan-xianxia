@@ -67,5 +67,17 @@
   "G_C11": {
     "boss_windup_pose_dist_min_deg": 18.0,
     "boss_pounce_jump_min_hip_ratio": 0.35
+  },
+  "anatomy_limits": {
+    "wrist_bend_max_deg": 60.0,
+    "wrist_twist_max_deg": 25.0,
+    "elbow_flex_min_deg": 7.0,
+    "elbow_flex_max_deg": 148.0,
+    "elbow_torso_clearance_min_m": 0.11,
+    "wrist_torso_clearance_min_m": 0.10,
+    "locked_sole_skyward_max_deg": 8.0,
+    "locked_toe_pitch_max_deg": 12.0,
+    "finger_hyperext_max_deg": 15.0,
+    "weapon_grip_inward_min_deg": 40.0
   }
 }

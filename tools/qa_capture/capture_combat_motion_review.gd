@@ -182,6 +182,10 @@ func _run() -> void:
 		showcase.queue_free()
 		for _cl: int in range(3):
 			await process_frame
+		if OS.get_environment("REVIEW_ONLY_STUDIO") == "1":
+			print("CAPTURE_COMBAT_MOTION_REVIEW_DONE stage=%s only_studio=1 studio=%s" % [stage_tag, JSON.stringify(studio_counts)])
+			quit(0)
+			return
 
 	# =========================================================================
 	# PART B: Gameplay 1080p Capture (Tingyu Town Dummy + Cangmu Cave Boss)

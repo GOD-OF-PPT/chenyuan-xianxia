@@ -723,7 +723,12 @@ func _cache_bone_indices() -> void:
 			_bone_idx_cache[sc] = bi
 			_bone_idx_cache["mixamorig_" + sc] = bi
 
-	_grip_quats = GuRigCalibMod.get_right_grip_quats()
+	if is_gu_hero:
+		_grip_quats = GuRigCalibMod.get_right_grip_quats()
+	elif str(_profile.get("weapon", "")) != "":
+		_grip_quats = GuRigCalibMod.compute_anatomical_hand_pose_quats(skeleton, _skel_to_char, "Right", "weapon_grip")
+	else:
+		_grip_quats = {}
 
 
 func _cache_blend_shapes() -> void:
@@ -949,21 +954,7 @@ func _setup_bone_mounts_and_single_sword() -> void:
 
 		hand_grip_socket = Node3D.new()
 		hand_grip_socket.name = "ExactHiltGripSocket"
-		var sock_xf: Transform3D = GuRigCalibMod.get_sword_socket_transform()
-		if not is_gu_hero:
-			# Calibrate palm grip center relative to each non-Gu character's RightHand -> RightHandMiddle1 palm span
-			var b_m1_c: int = _bidx("RightHandMiddle1")
-			if b_m1_c >= 0:
-				var hand_span_m: float = skeleton.get_bone_rest(b_m1_c).origin.length() * _skel_scale
-				var span_scale: float = clampf(hand_span_m / 0.088, 0.78, 1.30)
-				sock_xf.origin *= span_scale
-			if wpn_key == "wpn_shaman_staff":
-				sock_xf.origin += Vector3(0.0, 0.012, 0.020)
-			elif wpn_key == "wpn_rogue_saber":
-				sock_xf.origin += Vector3(0.0, 0.004, -0.010)
-			elif wpn_key == "wpn_pei_frost_blade":
-				sock_xf.origin += Vector3(0.0, 0.005, -0.008)
-		hand_grip_socket.transform = sock_xf
+		hand_grip_socket.transform = GuRigCalibMod.compute_anatomical_weapon_socket(skeleton, _skel_to_char, wpn_key)
 		hand_r_mount.add_child(hand_grip_socket)
 
 		if wpn_key != "":
@@ -1124,8 +1115,9 @@ func step_rig(
 			if not is_rel:
 				var sw_b: float = sin(cyc_t * 4.4)
 				var sw_c: float = cos(cyc_t * 5.2)
-				_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(5.5 * sw_c))
-				_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(6.0 * sw_b))
+				_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(3.8 * sw_c))
+				if actor_id != "pei_zhao":
+					_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(4.0 * sw_b))
 		else:
 			var breath_w: float = sin(cyc_t * 4.8)
 			var mudra_s: float = sin(cyc_t * 5.6)
@@ -2693,17 +2685,19 @@ func _update_active_lod_and_telemetry() -> void:
 
 	# 2. Update world-space telemetry markers
 	if is_inside_tree():
-		if is_gu_hero:
+		if skeleton != null:
 			var b_lf: int = _bidx("LeftFoot")
 			var b_rf: int = _bidx("RightFoot")
 			var b_lt: int = _bidx("LeftToeBase")
 			var b_rt: int = _bidx("RightToeBase")
 			var b_hp: int = _bidx("Hips")
-			if b_lf >= 0 and b_lt >= 0:
-				var lf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_lf)).origin
+			var b_l_contact: int = b_lt if b_lt >= 0 else b_lf
+			var b_r_contact: int = b_rt if b_rt >= 0 else b_rf
+			if b_l_contact >= 0:
+				var lf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_l_contact)).origin
 				left_foot_contact_world = Vector3(lf_w.x, global_position.y + 0.008, lf_w.z)
-			if b_rf >= 0 and b_rt >= 0:
-				var rf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_rf)).origin
+			if b_r_contact >= 0:
+				var rf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_r_contact)).origin
 				right_foot_contact_world = Vector3(rf_w.x, global_position.y + 0.008, rf_w.z)
 			if b_hp >= 0:
 				var hp_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_hp)).origin

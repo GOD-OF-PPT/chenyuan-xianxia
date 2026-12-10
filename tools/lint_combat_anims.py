@@ -293,12 +293,26 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
                 elif abs(sum(float(x) for x in splits) - 1.0) > 0.002:
                     errors.append(f"damage_splits sum != 1.0 for {role_k}.{st_k}: {splits}")
 
-    # 4. Inspect .res AnimationLibraries & 60Hz foot-lock consistency via headless Godot
+    # 4. Inspect .res AnimationLibraries & 60Hz foot-lock + anatomical sanity via headless Godot
     dead_clips: list[str] = []
     missing_res_clips: list[str] = []
     foot_lock_failures: list[str] = []
+    anatomy_failures: list[str] = []
     total_res_clips = 0
     max_observed_drift_mm = 0.0
+    anat_limits = thresholds.get("anatomy_limits", {})
+    anat_worst: dict[str, Any] = {
+        "max_wrist_bend_deg": 0.0,
+        "max_wrist_twist_deg": 0.0,
+        "min_elbow_flex_deg": 180.0,
+        "max_elbow_flex_deg": 0.0,
+        "min_elbow_torso_m": 9.0,
+        "min_wrist_torso_m": 9.0,
+        "max_locked_sole_skyward_deg": 0.0,
+        "max_locked_toe_pitch_deg": 0.0,
+        "max_finger_hyperext_deg": 0.0,
+        "min_weapon_grip_inward_deg": 180.0,
+    }
 
     if not skip_godot:
         insp = _run_godot_inspect()
@@ -336,6 +350,71 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
                     f"G-C10 foot-lock consistency failure on {chk['clip']}: max_drift={drift:.2f}mm > {max_drift_mm:.1f}mm"
                 )
 
+        # Check 60Hz biomechanical / anatomical constraints on all non-M2-preserved clips
+        wb_lim = float(anat_limits.get("wrist_bend_max_deg", 60.0))
+        wt_lim = float(anat_limits.get("wrist_twist_max_deg", 25.0))
+        ef_min = float(anat_limits.get("elbow_flex_min_deg", 7.0))
+        ef_max = float(anat_limits.get("elbow_flex_max_deg", 148.0))
+        ec_min = float(anat_limits.get("elbow_torso_clearance_min_m", 0.11))
+        wc_min = float(anat_limits.get("wrist_torso_clearance_min_m", 0.10))
+        sky_lim = float(anat_limits.get("locked_sole_skyward_max_deg", 8.0))
+        toe_lim = float(anat_limits.get("locked_toe_pitch_max_deg", 12.0))
+        fhyp_lim = float(anat_limits.get("finger_hyperext_max_deg", 15.0))
+        grip_min = float(anat_limits.get("weapon_grip_inward_min_deg", 45.0))
+
+        for achk in insp.get("anatomy_checks", []):
+            if achk.get("is_m2_preserved"):
+                continue
+            cn = str(achk["clip"])
+            wb = float(achk.get("max_wrist_bend_deg", 0.0))
+            wt = float(achk.get("max_wrist_twist_deg", 0.0))
+            el_lo = float(achk.get("min_elbow_flex_deg", 180.0))
+            el_hi = float(achk.get("max_elbow_flex_deg", 0.0))
+            ec = float(achk.get("min_elbow_torso_m", 9.0))
+            wc = float(achk.get("min_wrist_torso_m", 9.0))
+            sky = float(achk.get("max_locked_sole_skyward_deg", 0.0))
+            toe = float(achk.get("max_locked_toe_pitch_deg", 0.0))
+            fhyp = float(achk.get("max_finger_hyperext_deg", 0.0))
+            grip = achk.get("min_weapon_grip_inward_deg", None)
+
+            anat_worst["max_wrist_bend_deg"] = max(anat_worst["max_wrist_bend_deg"], wb)
+            anat_worst["max_wrist_twist_deg"] = max(anat_worst["max_wrist_twist_deg"], wt)
+            anat_worst["min_elbow_flex_deg"] = min(anat_worst["min_elbow_flex_deg"], el_lo)
+            anat_worst["max_elbow_flex_deg"] = max(anat_worst["max_elbow_flex_deg"], el_hi)
+            anat_worst["min_elbow_torso_m"] = min(anat_worst["min_elbow_torso_m"], ec)
+            anat_worst["min_wrist_torso_m"] = min(anat_worst["min_wrist_torso_m"], wc)
+            anat_worst["max_locked_sole_skyward_deg"] = max(anat_worst["max_locked_sole_skyward_deg"], sky)
+            anat_worst["max_locked_toe_pitch_deg"] = max(anat_worst["max_locked_toe_pitch_deg"], toe)
+            anat_worst["max_finger_hyperext_deg"] = max(anat_worst["max_finger_hyperext_deg"], fhyp)
+            if grip is not None:
+                anat_worst["min_weapon_grip_inward_deg"] = min(anat_worst["min_weapon_grip_inward_deg"], float(grip))
+
+            clip_issues: list[str] = []
+            if wb > wb_lim:
+                clip_issues.append(f"wrist_bend={wb:.1f}deg>{wb_lim:.1f} ({achk.get('worst_wrist_bend')})")
+            if wt > wt_lim:
+                clip_issues.append(f"wrist_twist={wt:.1f}deg>{wt_lim:.1f} ({achk.get('worst_wrist_twist')})")
+            if el_lo < ef_min:
+                clip_issues.append(f"elbow_flex_min={el_lo:.1f}deg<{ef_min:.1f}")
+            if el_hi > ef_max:
+                clip_issues.append(f"elbow_flex_max={el_hi:.1f}deg>{ef_max:.1f}")
+            if ec < ec_min:
+                clip_issues.append(f"elbow_torso={ec:.3f}m<{ec_min:.2f}")
+            if wc < wc_min:
+                clip_issues.append(f"wrist_torso={wc:.3f}m<{wc_min:.2f}")
+            if sky > sky_lim:
+                clip_issues.append(f"sole_skyward={sky:.1f}deg>{sky_lim:.1f}")
+            if toe > toe_lim:
+                clip_issues.append(f"toe_pitch={toe:.1f}deg>{toe_lim:.1f}")
+            if fhyp > fhyp_lim:
+                clip_issues.append(f"finger_hyperext={fhyp:.1f}deg>{fhyp_lim:.1f} ({achk.get('worst_finger_hyperext')})")
+            if grip is not None and float(grip) < grip_min:
+                clip_issues.append(f"weapon_grip_inward={float(grip):.1f}deg<{grip_min:.1f}")
+            if clip_issues:
+                msg = f"{cn}: " + "; ".join(clip_issues)
+                anatomy_failures.append(msg)
+                errors.append(f"Anatomy limit failure on {msg}")
+
     summary = {
         "skills_checked": len(skills_list),
         "required_role_state_pairs": len(required_pairs),
@@ -346,6 +425,8 @@ def run_lint(skip_godot: bool = False) -> tuple[list[str], dict[str, Any]]:
         "dead_clips": dead_clips,
         "max_locked_foot_drift_mm": round(max_observed_drift_mm, 2),
         "foot_lock_failures": foot_lock_failures,
+        "anatomy_worst": anat_worst,
+        "anatomy_failures": anatomy_failures,
         "error_count": len(errors),
         "passed": len(errors) == 0,
     }
