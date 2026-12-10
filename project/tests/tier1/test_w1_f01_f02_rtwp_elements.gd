@@ -499,7 +499,7 @@ func case_t1_f02_04_wood_fire_synergy() -> void:
 	var shen: BattleActor = ctrl.party_actors["shen_qinghe"] as BattleActor
 
 	var golem: BattleActor = ctrl.spawn_enemy_unit("wood_golem", gu.position + Vector2(180.0, 0.0), "enc_syn_wf")
-	var wolf_near: BattleActor = ctrl.spawn_enemy_unit("rot_wolf", golem.position + Vector2(130.0, 0.0), "enc_syn_wf") # 130px <= 165px synergy AoE (outside 110px skill AoE!)
+	var wolf_near: BattleActor = ctrl.spawn_enemy_unit("rot_wolf", golem.position + Vector2(148.0, 0.0), "enc_syn_wf") # 148px <= 165px synergy AoE (outside 110px skill AoE & 140px vine AoE even during contact stepping!)
 	ctrl.engage_enemy_group("enc_syn_wf", "gu_changqing", false)
 	ctrl.preemptive_buff_timer = 0.0
 	ctrl.set_locked_enemy(golem.actor_id, false)

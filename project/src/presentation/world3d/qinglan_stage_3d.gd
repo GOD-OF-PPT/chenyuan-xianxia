@@ -1474,6 +1474,12 @@ func sync_actor_state_3d(
 				has_gaze = true
 		a3.set_gaze_target_world(best_pos3, has_gaze)
 
+	var hit_tint_v: Variant = actor_2d.get("hit_flash_tint_color")
+	var hit_dir_v: Variant = actor_2d.get("last_hit_dir_2d")
+	var hit_tint: Color = (hit_tint_v as Color) if (hit_tint_v is Color) else Color(0.42, 0.68, 0.70, 1.0)
+	var hit_dir2: Vector2 = (hit_dir_v as Vector2) if (hit_dir_v is Vector2) else Vector2(0.0, 1.0)
+	a3.set_hit_feedback_context(hit_tint, hit_dir2)
+
 	a3.step_pose_3d(
 		fdir,
 		astate,
@@ -1484,6 +1490,14 @@ func sync_actor_state_3d(
 		alpha_val,
 		occ_a
 	)
+
+
+func trigger_actor_shudder_3d(actor_2d: Node2D, hit_dir_2d: Vector2, dur_sec: float = 0.18) -> void:
+	if actor_2d == null:
+		return
+	var a3: ProceduralActor3D = actor_3d_map.get(actor_2d.get_instance_id(), null) as ProceduralActor3D
+	if a3 != null and is_instance_valid(a3):
+		a3.trigger_upper_body_shudder_2d(hit_dir_2d, dur_sec)
 
 
 func get_actor_socket_2d(actor_2d: Node2D, slot: String) -> Vector2:
@@ -1526,7 +1540,7 @@ func get_actor_socket_2d(actor_2d: Node2D, slot: String) -> Vector2:
 	return actor_2d.position + Vector2(0.0, -48.0)
 
 
-func spawn_slash_arc_3d(origin_2d: Vector2, dir_2d: Vector2, stage_idx: int, element: String = "metal") -> void:
+func spawn_slash_arc_3d(origin_2d: Vector2, dir_2d: Vector2, stage_idx: int, element: String = "metal", caster_actor: Node2D = null) -> void:
 	total_slashes_spawned += 1
 	if vfx_root_3d == null or _headless_mode:
 		return
@@ -1555,12 +1569,17 @@ func spawn_slash_arc_3d(origin_2d: Vector2, dir_2d: Vector2, stage_idx: int, ele
 	var has_echo: bool = (stage_idx >= 2 or element == "gold_assist")
 
 	var ground_y: float = sample_ground_height(origin_2d)
+	var slash_y: float = ground_y + 1.02
+	if caster_actor != null and is_instance_valid(caster_actor):
+		var a3_c: ProceduralActor3D = actor_3d_map.get(caster_actor.get_instance_id(), null) as ProceduralActor3D
+		if a3_c != null and is_instance_valid(a3_c) and a3_c.weapon_tip_marker != null and is_instance_valid(a3_c.weapon_tip_marker) and a3_c.weapon_tip_marker.is_inside_tree():
+			slash_y = clampf(a3_c.weapon_tip_marker.global_position.y, ground_y + 0.55, ground_y + 1.85)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.layers = 1
 	mi.mesh = CombatVfxBuilder3D.get_crescent_slash_mesh(radius, 0.96, sweep, has_echo)
 	var smat: ShaderMaterial = CombatVfxBuilder3D.make_calligraphic_slash_material(core_c, edge_c, ink_c)
 	mi.material_override = smat
-	mi.position = pos_2d_to_3d(origin_2d, ground_y + 1.02)
+	mi.position = pos_2d_to_3d(origin_2d, slash_y)
 	var yaw: float = GroundMetric.yaw_from_2d(dir_2d)
 	mi.rotation = Vector3(0.0, yaw, roll_tilt)
 	if stage_idx == 2:
@@ -1623,9 +1642,12 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 		dir = Vector2(1.0, 0.4).normalized()
 
 	var is_pei: bool = (companion_id == "pei_zhao")
+	var clip_st: String = "assist_slam" if is_pei else "assist_lotus"
+	var clip_hit_d: float = AnimClipTiming.get_hit_delay_sec(companion_id, clip_st)
+	var clip_offset: float = maxf(0.0, clip_hit_d - 0.04)
 	var imp_h: float = sample_ground_height(impact_2d)
-	var start_h: float = 3.4 if is_pei else 0.6
-	comp.position = pos_2d_to_3d(impact_2d if not is_pei else start_2d.lerp(impact_2d, 0.35), imp_h + start_h)
+	var start_h: float = 2.6 if is_pei else 0.45
+	comp.position = pos_2d_to_3d(impact_2d if not is_pei else start_2d.lerp(impact_2d, 0.55), imp_h + start_h)
 	if is_painted_backdrop_active():
 		comp.set_painted_zone_lighting(
 			true,
@@ -1635,7 +1657,7 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 			painted_backdrop.sample_local_chromatic_sat(impact_2d)
 		)
 		comp.set_painted_local_light(painted_backdrop.sample_local_light_mult(impact_2d))
-	comp.step_pose_3d(dir, "assist_slam" if is_pei else "assist_lotus", 0.08, 0.0, 2, 0.18, 0.95, 0.0)
+	comp.step_pose_3d(dir, clip_st, clip_offset, 0.0, 2, 0.14, 0.96, 0.0)
 
 	# Sculpted 12-spike golden sword-crown ring (Pei) / 8-petal celadon lotus array (Shen)
 	var ring_mi: MeshInstance3D = MeshInstance3D.new()
@@ -1660,10 +1682,12 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 	active_assists.append({
 		"node": comp,
 		"is_pei": is_pei,
+		"clip_st": clip_st,
+		"clip_offset": clip_offset,
 		"impact_3d": pos_2d_to_3d(impact_2d, imp_h),
 		"facing": dir,
 		"age": 0.0,
-		"dur": 0.92,
+		"dur": maxf(0.65, AnimClipTiming.get_visual_duration(companion_id, clip_st) - clip_offset + 0.24),
 	})
 
 
@@ -1874,13 +1898,15 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 		else:
 			var t_norm: float = age_c / dur_c
 			var imp: Vector3 = cd["impact_3d"] as Vector3
+			var clip_off: float = float(cd.get("clip_offset", 0.0))
+			var clip_st_a: String = str(cd.get("clip_st", "assist_slam" if bool(cd["is_pei"]) else "assist_lotus"))
 			if bool(cd["is_pei"]):
-				var drop_t: float = clampf(age_c / 0.16, 0.0, 1.0)
-				cnode.position = Vector3(imp.x, lerpf(imp.y + 3.2, imp.y, drop_t * drop_t), imp.z)
+				var drop_t: float = clampf(age_c / 0.08, 0.0, 1.0)
+				cnode.position = Vector3(imp.x, lerpf(imp.y + 2.6, imp.y, drop_t * drop_t), imp.z)
 			else:
-				cnode.position = Vector3(imp.x, lerpf(imp.y + 0.45, imp.y, clampf(age_c / 0.18, 0.0, 1.0)), imp.z)
+				cnode.position = Vector3(imp.x, lerpf(imp.y + 0.45, imp.y, clampf(age_c / 0.10, 0.0, 1.0)), imp.z)
 			var alpha_c: float = 1.0 - smoothstep(0.68, 1.0, t_norm)
-			cnode.step_pose_3d(cd["facing"] as Vector2, "assist_slam" if bool(cd["is_pei"]) else "assist_lotus", age_c, combat_delta, 2, maxf(0.0, 0.35 - age_c), alpha_c, 0.0)
+			cnode.step_pose_3d(cd["facing"] as Vector2, clip_st_a, clip_off + age_c, combat_delta, 2, maxf(0.0, 0.24 - age_c), alpha_c, 0.0)
 		i -= 1
 
 	i = active_rings.size() - 1

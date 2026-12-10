@@ -260,13 +260,18 @@ func case_t2_f01_04_threat_anti_jitter_and_taunt() -> void:
 	var r131: Dictionary = RtwpSimStep.update_threat_and_pick_target(tbl, "pei_zhao", "", 0.0, cands, "gu_changqing")
 	assert_eq(str(r131.get("target_id", "")), "shen_qinghe", "131% (>=130% ranged) pulls aggro to Shen Qinghe")
 
-	# Live Taunt (sk_pei_qingyun_challenge): sets threat = top_threat(500) + flat_threat(210) = 710 & locks 3.5s
+	# Live Taunt (sk_pei_qingyun_challenge): resolves on contact_u via PendingHitTimeline -> sets threat = top_threat(500) + flat_threat(210) = 710 & locks 3.5s
 	eu_b["threat_table"] = {"pei_zhao": 100.0, "gu_changqing": 80.0, "shen_qinghe": 500.0}
 	eu_b["target_id"] = "shen_qinghe"
+	for pid_hold: String in ["pei_zhao", "gu_changqing", "shen_qinghe"]:
+		var pu_h: Dictionary = ctrl.unit_states.get(pid_hold, {}) as Dictionary
+		pu_h["attack_timer"] = 2.0
+		pu_h["gcd_timer"] = 2.0
 	var ok_taunt: bool = ctrl._try_execute_party_skill("pei_zhao", "sk_pei_qingyun_challenge", boss.actor_id, false)
 	assert_true(ok_taunt, "Pei Zhao executed sk_pei_qingyun_challenge")
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_approx(float((eu_b["threat_table"] as Dictionary).get("pei_zhao", 0.0)), 710.0, 0.5, "Taunt snaps Pei threat to 500 + 210 = 710")
-	assert_eq(str(eu_b.get("target_id", "")), "pei_zhao", "Taunt immediately locks target_id == 'pei_zhao'")
+	assert_eq(str(eu_b.get("target_id", "")), "pei_zhao", "Taunt locks target_id == 'pei_zhao' on contact frame")
 	assert_approx(float(eu_b.get("taunt_timer", 0.0)), 3.5, 0.05, "Taunt locks aggro for 3.5s (>= 3.0s)")
 
 

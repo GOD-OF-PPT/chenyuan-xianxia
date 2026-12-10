@@ -75,6 +75,7 @@ const QUAD_PROFILES: Dictionary = {
 const CROSSFADE_SEC: float = 0.14
 
 static var _packed_cache: Dictionary = {}
+static var _quad_hull_cache: Dictionary = {}
 static var _char_shader: Shader = null
 static var _outline_shader: Shader = null
 
@@ -101,18 +102,88 @@ var standing_height_m: float = 1.10
 var _skel_to_char: Transform3D = Transform3D.IDENTITY
 var _mesh_to_meter: float = 1.0
 var _bone_map: Dictionary = {}
+var _limb_chains: Dictionary = {}
 var _anim_names: Dictionary = {"idle": "idle", "walk": "walk", "run": "run"}
 var _is_turtle: bool = false
 var _is_boss: bool = false
+
+var _qhull_b0: PackedInt32Array = PackedInt32Array()
+var _qhull_b1: PackedInt32Array = PackedInt32Array()
+var _qhull_b2: PackedInt32Array = PackedInt32Array()
+var _qhull_b3: PackedInt32Array = PackedInt32Array()
+var _qhull_w0: PackedFloat32Array = PackedFloat32Array()
+var _qhull_w1: PackedFloat32Array = PackedFloat32Array()
+var _qhull_w2: PackedFloat32Array = PackedFloat32Array()
+var _qhull_w3: PackedFloat32Array = PackedFloat32Array()
+var _qhull_p0: PackedVector3Array = PackedVector3Array()
+var _qhull_p1: PackedVector3Array = PackedVector3Array()
+var _qhull_p2: PackedVector3Array = PackedVector3Array()
+var _qhull_p3: PackedVector3Array = PackedVector3Array()
+var _qhull_unique_bones: PackedInt32Array = PackedInt32Array()
 
 var _pose_init: bool = false
 var _last_rots: Array[Quaternion] = []
 var _snap_rots: Array[Quaternion] = []
 var _last_root_pos: Vector3 = Vector3.ZERO
 var _snap_root_pos: Vector3 = Vector3.ZERO
+var _last_spine0_pos: Vector3 = Vector3.ZERO
+var _snap_spine0_pos: Vector3 = Vector3.ZERO
 var _prev_clip_key: String = ""
 var _xfade_t: float = 1.0
 var _root_bone_idx: int = -1
+var _spine0_bone_idx: int = -1
+var _chest_bone_idx: int = -1
+var _head_bone_idx: int = -1
+var _hip_height_m: float = 1.15
+var _last_root_lift_ratio: float = 0.0
+var _last_base_clip_key: String = "idle"
+var _last_min_y_m: float = 0.006
+
+var hit_dir_local: Vector3 = Vector3(0.0, 0.0, -1.0)
+var hit_flash_tint: Vector3 = Vector3(0.42, 0.68, 0.70)
+var _shudder_t: float = -1.0
+var _shudder_dur: float = 0.18
+var _shudder_dir: Vector3 = Vector3(0.0, 0.0, -1.0)
+
+
+func trigger_upper_body_shudder(local_dir: Vector3 = Vector3(0.0, 0.0, -1.0), dur_sec: float = 0.18) -> void:
+	_shudder_t = 0.0
+	_shudder_dur = clampf(dur_sec, 0.10, 0.20)
+	_shudder_dir = local_dir.normalized() if local_dir.length_squared() > 0.001 else Vector3(0.0, 0.0, -1.0)
+
+
+func get_current_root_lift_ratio() -> float:
+	return _last_root_lift_ratio
+
+
+func is_using_run_loop_base() -> bool:
+	return _last_base_clip_key == "run"
+
+
+func get_independent_mouth_world() -> Vector3:
+	if skeleton == null or not is_inside_tree():
+		return global_position + Vector3(0.0, standing_height_m * 0.65, 0.0)
+	var b_hd: int = _head_bone_idx if _head_bone_idx >= 0 else _bidx("Head_2")
+	if b_hd < 0:
+		b_hd = _bidx("Head_1")
+	if b_hd < 0:
+		b_hd = _bidx("Head_0")
+	if b_hd < 0:
+		return global_position + Vector3(0.0, standing_height_m * 0.65, 0.0)
+	var p_char: Vector3 = (_skel_to_char * _fk_skel_pose(b_hd)).origin
+	return to_global(p_char)
+
+
+func get_independent_chest_world() -> Vector3:
+	if skeleton == null or not is_inside_tree():
+		return global_position + Vector3(0.0, standing_height_m * 0.48, 0.0)
+	var b_sp: int = _chest_bone_idx if _chest_bone_idx >= 0 else _bidx("Spine_1")
+	if b_sp < 0:
+		b_sp = _bidx("Spine_0")
+	if b_sp < 0:
+		return global_position + Vector3(0.0, standing_height_m * 0.48, 0.0)
+	var p_char: Vector3 = (_skel_to_char * _fk_skel_pose(b_sp)).origin
+	return to_global(p_char)
 
 
 static func is_available_for(p_sprite_id: String) -> bool:
@@ -163,6 +234,7 @@ func setup_quadruped(p_sprite_id: String) -> bool:
 		return false
 
 	_cache_bones_and_anims()
+	_cache_quad_ground_hull(res_path)
 	_apply_materials(prof)
 	_setup_vfx_attachments()
 
@@ -220,6 +292,7 @@ func _locate_nodes(root_n: Node) -> void:
 
 func _cache_bones_and_anims() -> void:
 	_bone_map.clear()
+	_limb_chains.clear()
 	var bcnt: int = skeleton.get_bone_count()
 	_last_rots.resize(bcnt)
 	_snap_rots.resize(bcnt)
@@ -234,6 +307,38 @@ func _cache_bones_and_anims() -> void:
 		elif nm.begins_with("tripo_"):
 			_bone_map[nm.substr(6)] = bi
 	_root_bone_idx = int(_bone_map.get("Root", _bone_map.get("Spine_0", 0)))
+	_spine0_bone_idx = int(_bone_map.get("Spine_0", -1))
+
+	skeleton.reset_bone_poses()
+	if _spine0_bone_idx >= 0:
+		var sp_char_y: float = (_skel_to_char * _fk_skel_pose(_spine0_bone_idx)).origin.y
+		_hip_height_m = maxf(0.28, sp_char_y)
+	else:
+		_hip_height_m = maxf(0.28, standing_height_m * 0.45)
+
+	# Resolve anatomical 2-bone IK chains (upper -> mid -> paw) for all 4 quadruped limbs,
+	# skipping horizontal scapula segments when Limb_0 -> Limb_1 is nearly horizontal (e.g. Wolf King & Fox forelegs).
+	for pref: String in ["0_Left", "0_Right", "1_Left", "1_Right"]:
+		var chain: Array[int] = []
+		for k: int in range(5):
+			var lbi: int = _bidx("%s_Limb_%d" % [pref, k])
+			if lbi >= 0:
+				chain.append(lbi)
+		if chain.size() >= 3:
+			var y0: float = (_skel_to_char * _fk_skel_pose(chain[0])).origin.y
+			var y1: float = (_skel_to_char * _fk_skel_pose(chain[1])).origin.y
+			var skip_scapula: bool = (chain.size() >= 4) and ((y0 - y1) < 0.14 * _hip_height_m)
+			var b_up: int = chain[1] if skip_scapula else chain[0]
+			var b_mid: int = chain[2] if skip_scapula else chain[1]
+			var b_paw: int = chain[chain.size() - 1]
+			_limb_chains[pref] = {
+				"root": chain[0],
+				"upper": b_up,
+				"mid": b_mid,
+				"paw": b_paw,
+				"is_front": pref.begins_with("0_"),
+				"side_s": 1.0 if pref.ends_with("Left") else -1.0,
+			}
 
 	if anim_player != null:
 		for an: String in anim_player.get_animation_list():
@@ -244,6 +349,155 @@ func _cache_bones_and_anims() -> void:
 				_anim_names["walk"] = an
 			elif low.begins_with("run"):
 				_anim_names["run"] = an
+
+
+func _cache_quad_ground_hull(cache_key: String) -> void:
+	_qhull_b0.clear(); _qhull_b1.clear(); _qhull_b2.clear(); _qhull_b3.clear()
+	_qhull_w0.clear(); _qhull_w1.clear(); _qhull_w2.clear(); _qhull_w3.clear()
+	_qhull_p0.clear(); _qhull_p1.clear(); _qhull_p2.clear(); _qhull_p3.clear()
+	_qhull_unique_bones.clear()
+	if skeleton == null or lod_meshes.is_empty():
+		return
+
+	if _quad_hull_cache.has(cache_key):
+		var c: Dictionary = _quad_hull_cache[cache_key] as Dictionary
+		_qhull_b0 = (c["b0"] as PackedInt32Array).duplicate()
+		_qhull_b1 = (c["b1"] as PackedInt32Array).duplicate()
+		_qhull_b2 = (c["b2"] as PackedInt32Array).duplicate()
+		_qhull_b3 = (c["b3"] as PackedInt32Array).duplicate()
+		_qhull_w0 = (c["w0"] as PackedFloat32Array).duplicate()
+		_qhull_w1 = (c["w1"] as PackedFloat32Array).duplicate()
+		_qhull_w2 = (c["w2"] as PackedFloat32Array).duplicate()
+		_qhull_w3 = (c["w3"] as PackedFloat32Array).duplicate()
+		_qhull_p0 = (c["p0"] as PackedVector3Array).duplicate()
+		_qhull_p1 = (c["p1"] as PackedVector3Array).duplicate()
+		_qhull_p2 = (c["p2"] as PackedVector3Array).duplicate()
+		_qhull_p3 = (c["p3"] as PackedVector3Array).duplicate()
+		_qhull_unique_bones = (c["ub"] as PackedInt32Array).duplicate()
+		return
+
+	skeleton.reset_bone_poses()
+	var bcount: int = skeleton.get_bone_count()
+	var rest_fk: Array[Transform3D] = []
+	rest_fk.resize(bcount)
+	for bi: int in range(bcount):
+		rest_fk[bi] = _skel_to_char * _fk_skel_pose(bi)
+
+	# Also sample side-rolled `down` pose so flank/ribcage/shoulder vertices are included in ground clamp!
+	if not _is_turtle and _root_bone_idx >= 0:
+		_rot_bone_by_idx_char_axis(_root_bone_idx, Vector3.FORWARD, 1.18)
+	var down_fk: Array[Transform3D] = []
+	down_fk.resize(bcount)
+	for bi_d: int in range(bcount):
+		down_fk[bi_d] = _skel_to_char * _fk_skel_pose(bi_d)
+	skeleton.reset_bone_poses()
+
+	var used_bones: Dictionary = {}
+	for lmi: MeshInstance3D in lod_meshes:
+		if lmi == null or lmi.mesh == null or lmi.skin == null or lmi.mesh.get_surface_count() == 0:
+			continue
+		var sk: Skin = lmi.skin
+		var bind_cnt: int = sk.get_bind_count()
+		if bind_cnt <= 0:
+			continue
+		var bind_to_skel: PackedInt32Array = PackedInt32Array()
+		bind_to_skel.resize(bind_cnt)
+		var bind_poses: Array[Transform3D] = []
+		bind_poses.resize(bind_cnt)
+		for b_i: int in range(bind_cnt):
+			var sb: int = sk.get_bind_bone(b_i)
+			if sb < 0:
+				sb = _bidx(sk.get_bind_name(b_i))
+			bind_to_skel[b_i] = sb
+			bind_poses[b_i] = sk.get_bind_pose(b_i)
+
+		var arrs: Array = lmi.mesh.surface_get_arrays(0)
+		if arrs.size() <= Mesh.ARRAY_WEIGHTS:
+			continue
+		var verts: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrs[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrs[Mesh.ARRAY_WEIGHTS]
+		var vcnt: int = verts.size()
+		if vcnt == 0 or bones.size() < vcnt * 4 or weights.size() < vcnt * 4:
+			continue
+
+		var sector_min_y: Dictionary = {}
+		var sector_min_idx: Dictionary = {}
+		var down_min_y: Dictionary = {}
+		var down_min_idx: Dictionary = {}
+
+		for vi: int in range(vcnt):
+			var rv: Vector3 = verts[vi]
+			var cpos: Vector3 = Vector3.ZERO
+			var dpos: Vector3 = Vector3.ZERO
+			var ws: float = 0.0
+			for k: int in range(4):
+				var wk: float = weights[vi * 4 + k]
+				if wk > 0.0001:
+					var bk: int = bones[vi * 4 + k]
+					if bk >= 0 and bk < bind_cnt:
+						var sb_k: int = bind_to_skel[bk]
+						if sb_k >= 0 and sb_k < bcount:
+							var bp_v: Vector3 = bind_poses[bk] * rv
+							cpos += (rest_fk[sb_k] * bp_v) * wk
+							dpos += (down_fk[sb_k] * bp_v) * wk
+							ws += wk
+			if ws <= 0.001:
+				continue
+			cpos /= ws
+			dpos /= ws
+
+			var gx: int = clampi(int(floor((cpos.x / maxf(0.25, _hip_height_m) + 1.5) * 3.0)), 0, 8)
+			var gz: int = clampi(int(floor((cpos.z / maxf(0.25, _hip_height_m) + 1.5) * 4.0)), 0, 11)
+			var skey: int = gx * 16 + gz
+			if not sector_min_y.has(skey) or cpos.y < float(sector_min_y[skey]):
+				sector_min_y[skey] = cpos.y
+				sector_min_idx[skey] = vi
+
+			var dkey: int = clampi(int(floor((dpos.z / maxf(0.25, _hip_height_m) + 1.5) * 5.0)), 0, 14)
+			if not down_min_y.has(dkey) or dpos.y < float(down_min_y[dkey]):
+				down_min_y[dkey] = dpos.y
+				down_min_idx[dkey] = vi
+
+		var chosen: Dictionary = {}
+		for vi_s: Variant in sector_min_idx.values():
+			chosen[int(vi_s)] = true
+		for vi_d: Variant in down_min_idx.values():
+			chosen[int(vi_d)] = true
+
+		for sel_v: Variant in chosen.keys():
+			var svi: int = int(sel_v)
+			var rv2: Vector3 = verts[svi]
+			var sb_a: Array[int] = [0, 0, 0, 0]
+			var w_a: Array[float] = [0.0, 0.0, 0.0, 0.0]
+			var p_a: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+			var ws2: float = 0.0
+			for k2: int in range(4):
+				var wk2: float = weights[svi * 4 + k2]
+				var bk2: int = bones[svi * 4 + k2]
+				if wk2 > 0.0001 and bk2 >= 0 and bk2 < bind_cnt:
+					var sb2: int = bind_to_skel[bk2]
+					if sb2 >= 0 and sb2 < bcount:
+						sb_a[k2] = sb2
+						w_a[k2] = wk2
+						p_a[k2] = bind_poses[bk2] * rv2
+						used_bones[sb2] = true
+						ws2 += wk2
+			if ws2 > 0.01:
+				var inv_w: float = 1.0 / ws2
+				_qhull_b0.append(sb_a[0]); _qhull_b1.append(sb_a[1]); _qhull_b2.append(sb_a[2]); _qhull_b3.append(sb_a[3])
+				_qhull_w0.append(w_a[0] * inv_w); _qhull_w1.append(w_a[1] * inv_w); _qhull_w2.append(w_a[2] * inv_w); _qhull_w3.append(w_a[3] * inv_w)
+				_qhull_p0.append(p_a[0]); _qhull_p1.append(p_a[1]); _qhull_p2.append(p_a[2]); _qhull_p3.append(p_a[3])
+
+	for ub_v: Variant in used_bones.keys():
+		_qhull_unique_bones.append(int(ub_v))
+
+	_quad_hull_cache[cache_key] = {
+		"b0": _qhull_b0.duplicate(), "b1": _qhull_b1.duplicate(), "b2": _qhull_b2.duplicate(), "b3": _qhull_b3.duplicate(),
+		"w0": _qhull_w0.duplicate(), "w1": _qhull_w1.duplicate(), "w2": _qhull_w2.duplicate(), "w3": _qhull_w3.duplicate(),
+		"p0": _qhull_p0.duplicate(), "p1": _qhull_p1.duplicate(), "p2": _qhull_p2.duplicate(), "p3": _qhull_p3.duplicate(),
+		"ub": _qhull_unique_bones.duplicate(),
+	}
 
 
 func _bidx(short_name: String) -> int:
@@ -269,6 +523,7 @@ func _apply_materials(prof: Dictionary) -> void:
 	character_mat.set_shader_parameter("has_open_eyesocket", false)
 	character_mat.set_shader_parameter("ink_celadon_grade", float(prof["celadon_grade"]))
 	character_mat.set_shader_parameter("hair_sheen_strength", 0.12)
+	character_mat.set_shader_parameter("hit_flash_tint", hit_flash_tint)
 	character_mat.next_pass = outline_mat
 
 	var orig_mat: Material = body_mesh_inst.get_active_material(0)
@@ -304,6 +559,7 @@ func _setup_vfx_attachments() -> void:
 	var b_sp: int = _bidx("Spine_1")
 	if b_sp < 0:
 		b_sp = _bidx("Spine_0")
+	_chest_bone_idx = b_sp
 	if b_sp >= 0:
 		chest_attach = BoneAttachment3D.new()
 		chest_attach.bone_name = skeleton.get_bone_name(b_sp)
@@ -316,12 +572,22 @@ func _setup_vfx_attachments() -> void:
 		b_hd = _bidx("Head_1")
 	if b_hd < 0:
 		b_hd = _bidx("Head_0")
+	_head_bone_idx = b_hd
 	if b_hd >= 0:
 		head_attach = BoneAttachment3D.new()
 		head_attach.bone_name = skeleton.get_bone_name(b_hd)
 		skeleton.add_child(head_attach)
 		weapon_tip_marker = Marker3D.new()
 		head_attach.add_child(weapon_tip_marker)
+
+
+func _sync_bone_attachments_immediate() -> void:
+	if skeleton == null:
+		return
+	if chest_attach != null and is_instance_valid(chest_attach) and _chest_bone_idx >= 0:
+		chest_attach.transform = _fk_skel_pose(_chest_bone_idx)
+	if head_attach != null and is_instance_valid(head_attach) and _head_bone_idx >= 0:
+		head_attach.transform = _fk_skel_pose(_head_bone_idx)
 
 
 func _fk_skel_pose(bi: int) -> Transform3D:
@@ -335,6 +601,15 @@ func _fk_skel_pose(bi: int) -> Transform3D:
 	return xf
 
 
+func _offset_bone_char_m(bi: int, delta_char_m: Vector3) -> void:
+	if bi < 0 or skeleton == null or delta_char_m.length_squared() < 0.0000001:
+		return
+	var p_bi: int = skeleton.get_bone_parent(bi)
+	var parent_to_char: Transform3D = (_skel_to_char * _fk_skel_pose(p_bi)) if p_bi >= 0 else _skel_to_char
+	var delta_local: Vector3 = parent_to_char.basis.inverse() * delta_char_m
+	skeleton.set_bone_pose_position(bi, skeleton.get_bone_pose_position(bi) + delta_local)
+
+
 func _is_bone_descendant_of(child_bi: int, ancestor_bi: int) -> bool:
 	if child_bi < 0 or ancestor_bi < 0 or child_bi == ancestor_bi:
 		return false
@@ -346,39 +621,144 @@ func _is_bone_descendant_of(child_bi: int, ancestor_bi: int) -> bool:
 	return false
 
 
-func _rot_bone_char_axis(short_name: String, axis_char: Vector3, angle_rad: float) -> void:
-	var bi: int = _bidx(short_name)
+func _char_pos(bi: int) -> Vector3:
+	return (_skel_to_char * _fk_skel_pose(bi)).origin
+
+
+func _char_basis_ortho(bi: int) -> Basis:
+	return (_skel_to_char.basis * _fk_skel_pose(bi).basis).orthonormalized()
+
+
+func _rot_bone_by_idx_char_axis(bi: int, axis_char: Vector3, angle_rad: float) -> void:
 	if bi < 0 or absf(angle_rad) < 0.0001:
 		return
-	var cur_char_b: Basis = (_skel_to_char.basis * _fk_skel_pose(bi).basis).orthonormalized()
+	var cur_char_b: Basis = _char_basis_ortho(bi)
 	var new_char_b: Basis = (Basis(axis_char.normalized(), angle_rad) * cur_char_b).orthonormalized()
 	var p_bi: int = skeleton.get_bone_parent(bi)
-	var parent_char_b: Basis = (_skel_to_char.basis * _fk_skel_pose(p_bi).basis).orthonormalized() if p_bi >= 0 else _skel_to_char.basis.orthonormalized()
+	var parent_char_b: Basis = _char_basis_ortho(p_bi) if p_bi >= 0 else _skel_to_char.basis.orthonormalized()
 	skeleton.set_bone_pose_rotation(bi, (parent_char_b.inverse() * new_char_b).get_rotation_quaternion())
+
+
+func _rot_bone_char_axis(short_name: String, axis_char: Vector3, angle_rad: float) -> void:
+	_rot_bone_by_idx_char_axis(_bidx(short_name), axis_char, angle_rad)
+
+
+func _aim_bone_to_child_char(bi: int, child_bi: int, tgt_dir_char: Vector3) -> void:
+	if bi < 0 or child_bi < 0 or tgt_dir_char.length_squared() < 1e-8:
+		return
+	var cur_d: Vector3 = (_char_pos(child_bi) - _char_pos(bi)).normalized()
+	if cur_d.length_squared() < 0.25:
+		return
+	var q_d: Quaternion = Quaternion(cur_d, tgt_dir_char.normalized())
+	var p_bi: int = skeleton.get_bone_parent(bi)
+	var parent_b: Basis = _char_basis_ortho(p_bi) if p_bi >= 0 else _skel_to_char.basis.orthonormalized()
+	var new_b: Basis = (Basis(q_d) * _char_basis_ortho(bi)).orthonormalized()
+	skeleton.set_bone_pose_rotation(bi, (parent_b.inverse() * new_b).get_rotation_quaternion())
+
+
+func _capture_idle_paw_anchors() -> Dictionary:
+	var out: Dictionary = {}
+	for pref: String in _limb_chains.keys():
+		var cd: Dictionary = _limb_chains[pref] as Dictionary
+		var b_up: int = int(cd["upper"])
+		var b_mid: int = int(cd["mid"])
+		var b_paw: int = int(cd["paw"])
+		var p_u: Vector3 = _char_pos(b_up)
+		var p_m: Vector3 = _char_pos(b_mid)
+		var p_p: Vector3 = _char_pos(b_paw)
+		var bend_v: Vector3 = p_m - (p_u + p_p) * 0.5
+		var is_front: bool = bool(cd["is_front"])
+		var side_s: float = float(cd["side_s"])
+		var pole_c: Vector3 = bend_v.normalized() if bend_v.length() > 0.015 * _hip_height_m else Vector3(side_s * 0.15, 0.0, -0.85 if is_front else 0.85).normalized()
+		out[pref] = {
+			"pos": p_p,
+			"paw_b": _char_basis_ortho(b_paw),
+			"pole": pole_c,
+		}
+	return out
+
+
+func _solve_quad_limb_ik(pref: String, target_paw: Vector3, pole_dir: Vector3, paw_b: Basis, has_paw_b: bool, weight: float = 1.0) -> void:
+	if weight <= 0.001 or not _limb_chains.has(pref):
+		return
+	var cd: Dictionary = _limb_chains[pref] as Dictionary
+	var b_up: int = int(cd["upper"])
+	var b_mid: int = int(cd["mid"])
+	var b_paw: int = int(cd["paw"])
+	var q_up0: Quaternion = skeleton.get_bone_pose_rotation(b_up)
+	var q_mid0: Quaternion = skeleton.get_bone_pose_rotation(b_mid)
+	var q_paw0: Quaternion = skeleton.get_bone_pose_rotation(b_paw)
+
+	var p0: Vector3 = _char_pos(b_up)
+	var p1: Vector3 = _char_pos(b_mid)
+	var p2: Vector3 = _char_pos(b_paw)
+	var l1: float = p0.distance_to(p1)
+	var l2: float = p1.distance_to(p2)
+	if l1 < 1e-4 or l2 < 1e-4:
+		return
+	var to_t: Vector3 = target_paw - p0
+	var dist: float = clampf(to_t.length(), absf(l1 - l2) + 0.008, (l1 + l2) - 0.004)
+	var dn: Vector3 = to_t.normalized() if to_t.length_squared() > 1e-8 else Vector3.DOWN
+	var cos_a: float = clampf((l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist), -1.0, 1.0)
+	var sin_a: float = sqrt(maxf(0.0, 1.0 - cos_a * cos_a))
+	var po: Vector3 = pole_dir - dn * pole_dir.dot(dn)
+	if po.length_squared() < 1e-6:
+		po = Vector3.BACK - dn * Vector3.BACK.dot(dn)
+		if po.length_squared() < 1e-6:
+			po = Vector3.RIGHT - dn * Vector3.RIGHT.dot(dn)
+	po = po.normalized()
+
+	var mid_tgt: Vector3 = p0 + dn * (l1 * cos_a) + po * (l1 * sin_a)
+	_aim_bone_to_child_char(b_up, b_mid, mid_tgt - p0)
+	_aim_bone_to_child_char(b_mid, b_paw, (p0 + dn * dist) - _char_pos(b_mid))
+	if has_paw_b:
+		var p_paw_par: int = skeleton.get_bone_parent(b_paw)
+		var par_b: Basis = _char_basis_ortho(p_paw_par) if p_paw_par >= 0 else _skel_to_char.basis.orthonormalized()
+		skeleton.set_bone_pose_rotation(b_paw, (par_b.inverse() * paw_b).orthonormalized().get_rotation_quaternion())
+
+	if weight < 0.999:
+		skeleton.set_bone_pose_rotation(b_up, q_up0.slerp(skeleton.get_bone_pose_rotation(b_up), weight).normalized())
+		skeleton.set_bone_pose_rotation(b_mid, q_mid0.slerp(skeleton.get_bone_pose_rotation(b_mid), weight).normalized())
+		skeleton.set_bone_pose_rotation(b_paw, q_paw0.slerp(skeleton.get_bone_pose_rotation(b_paw), weight).normalized())
+
+
+func _pin_grounded_paws(idle_paws: Dictionary, skip_pref: String = "", weight: float = 1.0, paw_offset_char: Vector3 = Vector3.ZERO) -> void:
+	if weight <= 0.001:
+		return
+	for pref: String in _limb_chains.keys():
+		if pref == skip_pref or not idle_paws.has(pref):
+			continue
+		var anc: Dictionary = idle_paws[pref] as Dictionary
+		_solve_quad_limb_ik(
+			pref,
+			(anc["pos"] as Vector3) + paw_offset_char,
+			anc["pole"] as Vector3,
+			anc["paw_b"] as Basis,
+			true,
+			weight
+		)
 
 
 func _rot_bone_preserving_limbs(short_name: String, axis_char: Vector3, angle_rad: float, free_limb: String = "") -> void:
 	var bi: int = _bidx(short_name)
 	if bi < 0 or absf(angle_rad) < 0.0001:
 		return
-	# Snapshot character-space orientation of any limb roots that are descendants of `bi` (e.g. wolf front limbs under Head_0 or hind limbs under Spine_0)
 	var saved_limbs: Array[Dictionary] = []
 	for lm_name: String in ["0_Left_Limb_0", "0_Right_Limb_0", "1_Left_Limb_0", "1_Right_Limb_0"]:
 		if lm_name == free_limb:
 			continue
 		var lbi: int = _bidx(lm_name)
 		if lbi >= 0 and _is_bone_descendant_of(lbi, bi):
-			var lb_char: Basis = (_skel_to_char.basis * _fk_skel_pose(lbi).basis).orthonormalized()
+			var lb_char: Basis = _char_basis_ortho(lbi)
 			saved_limbs.append({"bi": lbi, "char_b": lb_char})
 
-	_rot_bone_char_axis(short_name, axis_char, angle_rad)
+	_rot_bone_by_idx_char_axis(bi, axis_char, angle_rad)
 
-	# Counter-rotate descendant limb roots so head/spine overlays never swing planted legs!
 	for entry: Dictionary in saved_limbs:
 		var lbi2: int = int(entry["bi"])
 		var target_char_b: Basis = entry["char_b"] as Basis
 		var lp_bi: int = skeleton.get_bone_parent(lbi2)
-		var lp_char_b: Basis = (_skel_to_char.basis * _fk_skel_pose(lp_bi).basis).orthonormalized() if lp_bi >= 0 else _skel_to_char.basis.orthonormalized()
+		var lp_char_b: Basis = _char_basis_ortho(lp_bi) if lp_bi >= 0 else _skel_to_char.basis.orthonormalized()
 		skeleton.set_bone_pose_rotation(lbi2, (lp_char_b.inverse() * target_char_b).get_rotation_quaternion())
 
 
@@ -387,6 +767,16 @@ func _front_limbs_under_head0() -> bool:
 	if b_h0 < 0:
 		return false
 	return _is_bone_descendant_of(_bidx("0_Left_Limb_0"), b_h0) or _is_bone_descendant_of(_bidx("0_Right_Limb_0"), b_h0)
+
+
+static func _ease_in_cubic(x: float) -> float:
+	var c: float = clampf(x, 0.0, 1.0)
+	return c * c * c
+
+
+static func _ease_out_cubic(x: float) -> float:
+	var c: float = 1.0 - clampf(x, 0.0, 1.0)
+	return 1.0 - c * c * c
 
 
 func step_rig(
@@ -403,11 +793,19 @@ func step_rig(
 
 	# Tactical Pause Strict Freeze (combat_delta == 0.0 when staying in the SAME state)
 	if _pose_init and combat_delta <= 0.000001 and anim_state == _prev_clip_key:
+		_sync_bone_attachments_immediate()
 		_sync_uniforms_and_lod(hit_flash_val, alpha_val, occluded_val)
 		return
 
-	skeleton.reset_bone_poses()
+	if combat_delta > 0.0 and _shudder_t >= 0.0:
+		_shudder_t += combat_delta
+		if _shudder_t >= _shudder_dur:
+			_shudder_t = -1.0
 
+	skeleton.reset_bone_poses()
+	_last_root_lift_ratio = 0.0
+
+	# AB-17 / R1.1: wolf_pounce & windups NEVER run a run-loop under crouch/leap!
 	var base_clip_key: String = "idle"
 	var speed_mult: float = 1.0
 	if anim_state == "walk":
@@ -416,9 +814,7 @@ func step_rig(
 		base_clip_key = "run"
 		if anim_state == "dash":
 			speed_mult = 1.45
-	elif anim_state == "wolf_pounce":
-		base_clip_key = "run" if not _is_turtle else "walk"
-		speed_mult = 1.10
+	_last_base_clip_key = base_clip_key
 
 	var clip_name: String = str(_anim_names.get(base_clip_key, "idle"))
 	if anim_player != null and anim_player.has_animation(clip_name):
@@ -430,119 +826,337 @@ func step_rig(
 			anim_player.seek(st, true)
 			anim_player.advance(0.0)
 
+	var idle_paws: Dictionary = {}
+	if base_clip_key == "idle" and anim_state != "idle":
+		idle_paws = _capture_idle_paw_anchors()
+
 	# Determine true neck/skull bone so rotating head NEVER swings front legs when front limbs are children of Head_0!
 	var head_free_bone: String = "Head_1" if (_front_limbs_under_head0() and _bidx("Head_1") >= 0) else "Head_0"
 	var head_tip_bone: String = "Head_2" if (head_free_bone == "Head_1" and _bidx("Head_2") >= 0) else "Head_1"
+	var airborne_w: float = 0.0
 
-	# Layer procedural Wuxia beast combat kinematics in Character Space (+Z forward, +Y up, +X left)
+	# Layer SSOT-timed Wuxia beast combat kinematics in Character Space (+Z forward, +Y up, +X left)
 	if anim_state == "attack_1" or anim_state == "attack_2" or anim_state == "slash":
-		var dur: float = 0.56 if _is_boss else 0.44
+		var timing_st: String = "attack_2" if anim_state == "attack_2" else "attack_1"
+		var dur: float = maxf(0.20, AnimClipTiming.get_visual_duration(actor_key, timing_st, combo_idx))
+		var cu: float = clampf(AnimClipTiming.get_contact_u(actor_key, timing_st, combo_idx), 0.15, 0.72)
 		var u: float = clampf(maxf(0.0, anim_clock) / dur, 0.0, 1.0)
-		var coil: float = sin(clampf(u / 0.28, 0.0, 1.0) * PI)
-		var strike: float = smoothstep(0.20, 0.44, u) * (1.0 - smoothstep(0.58, 0.96, u))
-		var swipe_bone: String = "0_Right_Limb_0" if (combo_idx % 2 == 1 and anim_state != "attack_2") else "0_Left_Limb_0"
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, strike * 0.22 - coil * 0.14, swipe_bone)
-		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, strike * 0.24 - coil * 0.10, swipe_bone)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -strike * 0.28 + coil * 0.14, swipe_bone)
-		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, strike * 0.34)
-		_rot_bone_char_axis("Tail_0", Vector3.UP, (strike - coil) * 0.38)
-		if not _is_turtle:
-			_rot_bone_char_axis(swipe_bone, Vector3.RIGHT, -strike * 0.82 + coil * 0.26)
-			_rot_bone_char_axis(swipe_bone.replace("Limb_0", "Limb_1"), Vector3.RIGHT, strike * 0.48)
+		var wind_end: float = cu * 0.56
+		var coil: float = 0.0
+		var strike: float = 0.0
+		if u < wind_end:
+			coil = _ease_out_cubic(u / maxf(0.05, wind_end))
+		elif u < cu:
+			var su: float = (u - wind_end) / maxf(0.05, cu - wind_end)
+			coil = 1.0 - su
+			strike = _ease_in_cubic(su)
+		elif u < cu + 0.14:
+			var ou: float = (u - cu) / 0.14
+			strike = 1.0 + 0.12 * sin(ou * PI)
+		else:
+			var ru: float = clampf((u - (cu + 0.14)) / maxf(0.08, 1.0 - (cu + 0.14)), 0.0, 1.0)
+			strike = 1.0 - _ease_out_cubic(ru)
+
+		var swipe_pref: String = "0_Right" if (combo_idx % 2 == 1 and anim_state != "attack_2") else "0_Left"
+		var swipe_bone: String = swipe_pref + "_Limb_0"
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.04 * strike * _hip_height_m, (strike * 0.12 - coil * 0.06) * _hip_height_m))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, strike * 0.10 - coil * 0.08, swipe_bone)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, strike * 0.10 - coil * 0.07, swipe_bone)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -strike * 0.16 + coil * 0.12, swipe_bone)
+		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, strike * 0.28)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, (strike - coil) * 0.36)
+		if _is_turtle:
+			_pin_grounded_paws(idle_paws)
+		else:
+			# Keep 3 stance paws firmly planted on Y=0 while active foreleg raises & slashes forward!
+			_pin_grounded_paws(idle_paws, swipe_pref)
+			if idle_paws.has(swipe_pref) and _limb_chains.has(swipe_pref):
+				var sw_anc: Dictionary = idle_paws[swipe_pref] as Dictionary
+				var sw_cd: Dictionary = _limb_chains[swipe_pref] as Dictionary
+				var sw_side: float = float(sw_cd["side_s"])
+				var sw_base: Vector3 = sw_anc["pos"] as Vector3
+				var lift_y: float = (0.28 * coil + 0.18 * strike) * _hip_height_m
+				var reach_z: float = (0.08 * coil + 0.34 * strike) * _hip_height_m
+				var sweep_x: float = (0.07 * coil - 0.14 * strike) * sw_side * _hip_height_m
+				var sw_tgt: Vector3 = sw_base + Vector3(sweep_x, maxf(0.02, lift_y), reach_z)
+				_solve_quad_limb_ik(swipe_pref, sw_tgt, sw_anc["pole"] as Vector3, Basis.IDENTITY, false, clampf(coil + strike, 0.0, 1.0))
+	elif anim_state == "wolf_pounce_windup":
+		# NEW #11 (AB-17 ③ / G-C11): Deep 4-paw planted predatory crouch, head lowered aimed forward at prey, tail stretched taut
+		var tense: float = sin(anim_clock * 6.5) * 0.020
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, (-0.14 + tense * 0.35) * _hip_height_m, -0.08 * _hip_height_m))
+		_last_root_lift_ratio = -0.14 + tense * 0.35
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.10 + tense * 0.5)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, 0.08 - tense * 0.3)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.22)
+		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, -0.10)
+		_rot_bone_char_axis("Tail_0", Vector3.RIGHT, 0.26)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 14.0) * 0.04)
+		_pin_grounded_paws(idle_paws)
+	elif anim_state == "wolf_roar_windup" or anim_state == "cast_loop":
+		# NEW #12 (AB-17 ③ / G-C11): Proud 4-paw planted stance, chest arched, head lifted roaring skyward, tail wide sweeping
+		var heave: float = sin(anim_clock * 5.2) * 0.05
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, (0.04 + heave * 0.25) * _hip_height_m, 0.0))
+		_last_root_lift_ratio = 0.04 + heave * 0.25
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.11 + heave * 0.3)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, -0.09 + heave * 0.4)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.62 - heave * 0.35)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, sin(anim_clock * 4.4) * 0.18)
+		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, -0.32)
+		_rot_bone_char_axis("Tail_0", Vector3.RIGHT, -0.44)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 5.6) * 0.46)
+		_pin_grounded_paws(idle_paws)
 	elif anim_state == "wolf_pounce":
-		var dur_p: float = 0.72
+		# REWORK #4 (AB-17 ③ / G-C11): Zero run-loop! Planted spring coil -> airborne leap >= 0.42 * hip_h peaking at contact_u=0.36 -> hindleg kick -> planted landing absorb
+		var dur_p: float = maxf(0.30, AnimClipTiming.get_visual_duration(actor_key, "wolf_pounce"))
+		var cu_p: float = clampf(AnimClipTiming.get_contact_u(actor_key, "wolf_pounce"), 0.24, 0.52)
 		var up: float = clampf(maxf(0.0, anim_clock) / dur_p, 0.0, 1.0)
-		var crouch: float = smoothstep(0.0, 0.22, up) * (1.0 - smoothstep(0.24, 0.40, up))
-		var leap: float = smoothstep(0.24, 0.48, up) * (1.0 - smoothstep(0.62, 0.96, up))
-		if _root_bone_idx >= 0:
-			var rp_p: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx)
-			skeleton.set_bone_pose_position(_root_bone_idx, Vector3(rp_p.x, rp_p.y * (1.0 - 0.14 * crouch + 0.16 * leap), rp_p.z))
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.24 * crouch + 0.28 * leap)
-		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, -0.18 * crouch + 0.24 * leap)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.18 * crouch - 0.32 * leap)
-		_rot_bone_char_axis("0_Left_Limb_0", Vector3.RIGHT, -0.78 * leap)
-		_rot_bone_char_axis("0_Right_Limb_0", Vector3.RIGHT, -0.78 * leap)
-		_rot_bone_char_axis("Tail_0", Vector3.RIGHT, -0.34 * leap)
-	elif anim_state == "wolf_roar" or anim_state == "cast_loop" or anim_state == "cast_release":
-		var is_roar_rel: bool = (anim_state == "wolf_roar" or anim_state == "cast_release")
-		var tremor: float = sin(anim_clock * 11.5) * (0.14 if is_roar_rel else 0.08)
-		var heave: float = sin(anim_clock * 5.4) * 0.09
-		var arch: float = -0.24 if is_roar_rel else 0.12
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, arch + heave * 0.5)
-		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, arch * 0.8 + heave)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.36 if is_roar_rel else -0.20)
+		var coil_end: float = cu_p * 0.36
+		var peak_u: float = cu_p * 0.88
+		var land_u: float = minf(0.76, cu_p + 0.22)
+
+		var crouch_w: float = 0.0
+		var leap_w: float = 0.0
+		var strike_w: float = 0.0
+		var land_dip: float = 0.0
+		if up < coil_end:
+			crouch_w = _ease_out_cubic(up / maxf(0.04, coil_end))
+		elif up < peak_u:
+			var lu: float = (up - coil_end) / maxf(0.04, peak_u - coil_end)
+			crouch_w = maxf(0.0, 1.0 - lu * 2.2)
+			leap_w = _ease_out_cubic(lu)
+			strike_w = _ease_in_cubic(lu)
+		elif up < land_u:
+			var du: float = (up - peak_u) / maxf(0.04, land_u - peak_u)
+			leap_w = 1.0 - _ease_in_cubic(du)
+			strike_w = 1.0 - du * 0.35
+		else:
+			var ru: float = (up - land_u) / maxf(0.06, 1.0 - land_u)
+			land_dip = sin(clampf(ru / 0.45, 0.0, 1.0) * PI)
+			strike_w = 0.65 * (1.0 - _ease_out_cubic(ru))
+
+		airborne_w = leap_w
+		var lift_ratio: float = -0.14 * crouch_w + 0.44 * leap_w - 0.10 * land_dip
+		var fwd_ratio: float = -0.07 * crouch_w + 0.26 * leap_w + 0.10 * strike_w * (1.0 - leap_w)
+		_last_root_lift_ratio = lift_ratio
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, lift_ratio * _hip_height_m, fwd_ratio * _hip_height_m))
+
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.10 * crouch_w - 0.18 * leap_w + 0.12 * strike_w + 0.08 * land_dip)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, 0.08 * crouch_w - 0.14 * leap_w + 0.12 * strike_w)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.18 * crouch_w - 0.20 * leap_w + 0.22 * strike_w)
+		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, 0.24 * strike_w)
+		_rot_bone_char_axis("Tail_0", Vector3.RIGHT, 0.22 * crouch_w - 0.44 * leap_w)
+
+		# Airborne foreleg reach & hindleg kick on resolved upper/mid bones (works cleanly even with horizontal scapulae!)
+		for pref_p: String in ["0_Left", "0_Right"]:
+			if _limb_chains.has(pref_p):
+				var fcd: Dictionary = _limb_chains[pref_p] as Dictionary
+				_rot_bone_by_idx_char_axis(int(fcd["upper"]), Vector3.RIGHT, -0.88 * leap_w - 0.18 * strike_w)
+				_rot_bone_by_idx_char_axis(int(fcd["mid"]), Vector3.RIGHT, 0.42 * leap_w + 0.34 * strike_w)
+		for pref_h: String in ["1_Left", "1_Right"]:
+			if _limb_chains.has(pref_h):
+				var hcd: Dictionary = _limb_chains[pref_h] as Dictionary
+				_rot_bone_by_idx_char_axis(int(hcd["upper"]), Vector3.RIGHT, 0.64 * leap_w)
+				_rot_bone_by_idx_char_axis(int(hcd["mid"]), Vector3.RIGHT, -0.38 * leap_w)
+
+		var pin_w: float = clampf(1.0 - leap_w * 2.2, 0.0, 1.0)
+		if pin_w > 0.001:
+			var land_fwd: Vector3 = Vector3(0.0, 0.0, fwd_ratio * 0.55 * _hip_height_m) if up >= peak_u else Vector3.ZERO
+			_pin_grounded_paws(idle_paws, "", pin_w, land_fwd)
+	elif anim_state == "wolf_roar" or anim_state == "cast_release":
+		var dur_r: float = maxf(0.30, AnimClipTiming.get_visual_duration(actor_key, "wolf_roar"))
+		var cu_r: float = clampf(AnimClipTiming.get_contact_u(actor_key, "wolf_roar"), 0.18, 0.52)
+		var ur: float = clampf(maxf(0.0, anim_clock) / dur_r, 0.0, 1.0)
+		var inhale_end: float = cu_r * 0.58
+		var inhale_w: float = 0.0
+		var blast_w: float = 0.0
+		if ur < inhale_end:
+			inhale_w = _ease_out_cubic(ur / maxf(0.04, inhale_end))
+		elif ur < cu_r:
+			var bu: float = (ur - inhale_end) / maxf(0.04, cu_r - inhale_end)
+			inhale_w = 1.0 - bu
+			blast_w = _ease_in_cubic(bu)
+		elif ur < cu_r + 0.26:
+			blast_w = 1.0 + 0.10 * sin(((ur - cu_r) / 0.26) * PI)
+		else:
+			blast_w = 1.0 - _ease_out_cubic((ur - (cu_r + 0.26)) / maxf(0.08, 1.0 - (cu_r + 0.26)))
+
+		var tremor: float = sin(anim_clock * 24.0) * 0.16 * clampf(blast_w, 0.0, 1.0)
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, (0.04 * inhale_w - 0.04 * blast_w) * _hip_height_m, 0.07 * blast_w * _hip_height_m))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.12 * inhale_w + 0.09 * blast_w)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, -0.10 * inhale_w + 0.10 * blast_w)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.58 * inhale_w - 0.14 * blast_w)
 		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, tremor)
-		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, -0.24 if is_roar_rel else 0.08)
-		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 6.5) * 0.34)
+		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, -0.32 * inhale_w + 0.18 * blast_w)
+		_rot_bone_char_axis("Tail_0", Vector3.RIGHT, -0.44 * inhale_w + 0.14 * blast_w)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 9.5) * 0.42 * maxf(inhale_w, blast_w))
+		_pin_grounded_paws(idle_paws)
 	elif anim_state == "fox_flare":
-		var uf: float = clampf(maxf(0.0, anim_clock) / 0.52, 0.0, 1.0)
-		var flare: float = sin(uf * PI)
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.20 * flare)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.26 * flare)
-		_rot_bone_char_axis("Tail_0", Vector3.RIGHT, -0.68 * flare)
-		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 16.0) * 0.36)
+		var dur_f: float = maxf(0.25, AnimClipTiming.get_visual_duration(actor_key, "fox_flare"))
+		var cu_f: float = clampf(AnimClipTiming.get_contact_u(actor_key, "fox_flare"), 0.18, 0.50)
+		var uf: float = clampf(maxf(0.0, anim_clock) / dur_f, 0.0, 1.0)
+		var flare: float = _ease_in_cubic(uf / cu_f) if uf < cu_f else (1.0 - _ease_out_cubic((uf - cu_f) / maxf(0.1, 1.0 - cu_f)))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.10 * flare)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.34 * flare)
+		_rot_bone_char_axis("Tail_0", Vector3.RIGHT, -0.74 * flare)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 16.0) * 0.40)
+		_pin_grounded_paws(idle_paws)
 	elif anim_state == "turtle_guard":
 		var pulse_t: float = sin(anim_clock * 6.0)
-		if _root_bone_idx >= 0:
-			var rp_t: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx)
-			skeleton.set_bone_pose_position(_root_bone_idx, Vector3(rp_t.x, rp_t.y * 0.86, rp_t.z))
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.08 + 0.05 * pulse_t)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.24 + 0.06 * pulse_t)
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.10 * _hip_height_m, 0.0))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.06 + 0.03 * pulse_t)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.24 + 0.05 * pulse_t)
+		_pin_grounded_paws(idle_paws)
 	elif anim_state == "stagger":
 		var sw: float = sin(anim_clock * 3.8)
 		var pant: float = sin(anim_clock * 7.6)
-		if _root_bone_idx >= 0:
-			var rp_s: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx)
-			skeleton.set_bone_pose_position(_root_bone_idx, Vector3(rp_s.x, rp_s.y * 0.82, rp_s.z))
-		_rot_bone_preserving_limbs("Spine_0", Vector3.FORWARD, 0.16 * sw)
-		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, 0.18 + 0.08 * pant)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.32 + 0.10 * pant)
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.12 * _hip_height_m, 0.0))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.FORWARD, 0.10 * sw)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, 0.08 + 0.04 * pant)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.28 + 0.08 * pant)
 		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, 0.22 * sw)
-	elif anim_state == "hit":
-		# Dynamic damped recoil + rebound head/spine/tail shudder (eliminates static 0.9deg frozen hit bug!)
+		_pin_grounded_paws(idle_paws)
+	elif anim_state == "hit" or anim_state == "hit_heavy":
+		# Dynamic directional damped recoil + rebound head/spine/tail shudder (G-C5 >= 8 deg) with 4 paws planted!
 		var ht: float = maxf(0.0, anim_clock)
+		var heavy_m: float = 1.25 if anim_state == "hit_heavy" else 1.0
 		var prim: float = sin(clampf(ht / 0.22, 0.0, 1.0) * PI)
 		var osc: float = sin(ht * 16.0) * exp(-ht * 2.1)
 		var tail_w: float = sin(ht * 13.5 + 0.6) * exp(-ht * 1.6)
-		var flinch: float = 0.55 * prim + 0.45 * osc
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, -0.26 * flinch - 0.12 * exp(-ht * 2.2))
-		_rot_bone_preserving_limbs("Spine_1", Vector3.UP, 0.22 * osc)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.32 * flinch)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, 0.30 * osc + 0.12 * cos(ht * 11.0) * exp(-ht * 1.8))
+		var flinch: float = (0.55 * prim + 0.45 * osc) * heavy_m
+		var lat_s: float = clampf(hit_dir_local.x, -1.0, 1.0)
+		var fwd_s: float = clampf(-hit_dir_local.z, -1.0, 1.0)
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.04 * prim * _hip_height_m, -0.06 * prim * _hip_height_m))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, (-0.11 * flinch - 0.05 * exp(-ht * 2.2)) * maxf(0.45, absf(fwd_s)))
+		_rot_bone_preserving_limbs("Spine_1", Vector3.UP, 0.22 * osc + lat_s * 0.20 * prim)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.34 * flinch)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, 0.32 * osc + lat_s * 0.24 * prim + 0.12 * cos(ht * 11.0) * exp(-ht * 1.8))
 		_rot_bone_char_axis(head_tip_bone, Vector3.UP, -0.26 * osc)
 		_rot_bone_char_axis("Tail_0", Vector3.UP, 0.42 * tail_w)
+		_pin_grounded_paws(idle_paws)
 	elif anim_state == "down":
-		if _root_bone_idx >= 0:
-			var rp: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx)
-			skeleton.set_bone_pose_position(_root_bone_idx, Vector3(rp.x, rp.y * 0.35, rp.z))
-		_rot_bone_char_axis("Spine_0", Vector3.FORWARD, 0.58)
-		_rot_bone_char_axis(head_free_bone, Vector3.RIGHT, 0.25)
+		if _is_turtle:
+			_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.22 * _hip_height_m, 0.0))
+			_rot_bone_char_axis(head_free_bone, Vector3.RIGHT, 0.24)
+			for pref_t: String in _limb_chains.keys():
+				var tcd: Dictionary = _limb_chains[pref_t] as Dictionary
+				_rot_bone_by_idx_char_axis(int(tcd["upper"]), Vector3.FORWARD, float(tcd["side_s"]) * 0.42)
+		else:
+			# Anatomical prone wounded crouch (趴伏重伤蜷卧): lower belly/sternum onto ground, gentle flank lean, 4 paws tucked on ground via 2-bone IK!
+			_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.44 * _hip_height_m, 0.0))
+			_rot_bone_by_idx_char_axis(_root_bone_idx, Vector3.FORWARD, -0.18)
+			_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.08)
+			_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.34)
+			_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, 0.22)
+			_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, 0.14)
+			_rot_bone_char_axis("Tail_0", Vector3.RIGHT, 0.52 if actor_key.contains("fox") else 0.24)
+			var down_paws: Dictionary = {}
+			for pref_d: String in idle_paws.keys():
+				var anc_d: Dictionary = (idle_paws[pref_d] as Dictionary).duplicate()
+				var ip: Vector3 = anc_d["pos"] as Vector3
+				var is_f: bool = pref_d.begins_with("0_")
+				anc_d["pos"] = Vector3(ip.x * 1.12, ip.y, ip.z + (0.12 if is_f else -0.06) * _hip_height_m)
+				down_paws[pref_d] = anc_d
+			_pin_grounded_paws(down_paws)
 
-	_apply_crossfade(anim_state, combat_delta)
+	# CB-12 ⑦ / AB-17 ④: Boss/Elite Super-Armor Additive Upper-Body Shudder (<= 0.20s, NEVER interrupts windup/attack!)
+	if _shudder_t >= 0.0 and _shudder_t < _shudder_dur and anim_state != "down":
+		var sh_u: float = clampf(_shudder_t / maxf(0.05, _shudder_dur), 0.0, 1.0)
+		var sh_env: float = sin(sh_u * PI) * exp(-sh_u * 1.4)
+		var sh_vib: float = sin(sh_u * TAU * 2.2) * (1.0 - sh_u)
+		var yaw_s: float = clampf(_shudder_dir.x, -1.0, 1.0) * 0.14 * sh_env + 0.08 * sh_vib
+		var pitch_s: float = -0.08 * sh_env
+		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, pitch_s * 0.6)
+		_rot_bone_preserving_limbs("Spine_1", Vector3.UP, yaw_s * 0.6)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, pitch_s)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, yaw_s)
+		_rot_bone_char_axis(head_tip_bone, Vector3.UP, -yaw_s * 0.5)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, 0.16 * sh_vib)
+
+	var just_snapped: bool = _apply_crossfade(anim_state, combat_delta)
+	_apply_quad_ground_hull_clamp(anim_state, airborne_w)
+	if just_snapped or combat_delta > 0.000001:
+		_record_quad_final_pose(just_snapped)
+	_sync_bone_attachments_immediate()
 	_sync_uniforms_and_lod(hit_flash_val, alpha_val, occluded_val)
 
 
-func _apply_crossfade(state_id: String, combat_delta: float) -> void:
+func _apply_quad_ground_hull_clamp(anim_state: String, airborne_w: float) -> void:
+	var scnt: int = _qhull_w0.size()
+	if scnt == 0 or skeleton == null or _root_bone_idx < 0:
+		return
+	var fk_map: Dictionary = {}
+	for ub: int in _qhull_unique_bones:
+		fk_map[ub] = _skel_to_char * _fk_skel_pose(ub)
+
+	var min_y: float = 1e9
+	for i: int in range(scnt):
+		var y_acc: float = 0.0
+		var w0: float = _qhull_w0[i]
+		if w0 > 0.0:
+			y_acc += ((fk_map[_qhull_b0[i]] as Transform3D) * _qhull_p0[i]).y * w0
+		var w1: float = _qhull_w1[i]
+		if w1 > 0.0:
+			y_acc += ((fk_map[_qhull_b1[i]] as Transform3D) * _qhull_p1[i]).y * w1
+		var w2: float = _qhull_w2[i]
+		if w2 > 0.0:
+			y_acc += ((fk_map[_qhull_b2[i]] as Transform3D) * _qhull_p2[i]).y * w2
+		var w3: float = _qhull_w3[i]
+		if w3 > 0.0:
+			y_acc += ((fk_map[_qhull_b3[i]] as Transform3D) * _qhull_p3[i]).y * w3
+		if y_acc < min_y:
+			min_y = y_acc
+
+	const MIN_CLEAR_M: float = 0.0040
+	const MAX_GROUNDED_Y_M: float = 0.0160
+	var shift_y: float = 0.0
+	if anim_state == "down":
+		shift_y = MIN_CLEAR_M - min_y
+	elif min_y < MIN_CLEAR_M:
+		shift_y = MIN_CLEAR_M - min_y
+	elif airborne_w <= 0.05 and anim_state != "walk" and anim_state != "run" and anim_state != "dash" and min_y > MAX_GROUNDED_Y_M:
+		shift_y = MAX_GROUNDED_Y_M - min_y
+
+	if absf(shift_y) > 1e-6:
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, shift_y, 0.0))
+		_last_min_y_m = min_y + shift_y
+	else:
+		_last_min_y_m = min_y
+
+
+func _record_quad_final_pose(update_snaps: bool = false) -> void:
+	var bcnt: int = skeleton.get_bone_count()
+	for bi: int in range(bcnt):
+		var q: Quaternion = skeleton.get_bone_pose_rotation(bi)
+		_last_rots[bi] = q
+		if update_snaps:
+			_snap_rots[bi] = q
+	if _root_bone_idx >= 0:
+		_last_root_pos = skeleton.get_bone_pose_position(_root_bone_idx)
+		if update_snaps:
+			_snap_root_pos = _last_root_pos
+	if _spine0_bone_idx >= 0:
+		_last_spine0_pos = skeleton.get_bone_pose_position(_spine0_bone_idx)
+		if update_snaps:
+			_snap_spine0_pos = _last_spine0_pos
+
+
+func _apply_crossfade(state_id: String, combat_delta: float) -> bool:
 	var bcnt: int = skeleton.get_bone_count()
 	var rpos: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx) if _root_bone_idx >= 0 else Vector3.ZERO
+	var spos: Vector3 = skeleton.get_bone_pose_position(_spine0_bone_idx) if _spine0_bone_idx >= 0 else Vector3.ZERO
 
 	# Initialize pose OR apply static-prop state switch at combat_delta == 0 (e.g. injured fire fox `down` pose!)
 	if not _pose_init or (combat_delta <= 0.000001 and state_id != _prev_clip_key):
-		for bi: int in range(bcnt):
-			var q: Quaternion = skeleton.get_bone_pose_rotation(bi)
-			_last_rots[bi] = q
-			_snap_rots[bi] = q
-		_last_root_pos = rpos
-		_snap_root_pos = rpos
 		_prev_clip_key = state_id
 		_xfade_t = CROSSFADE_SEC
 		_pose_init = true
-		return
+		return true
 
 	if state_id != _prev_clip_key:
 		for bi: int in range(bcnt):
 			_snap_rots[bi] = _last_rots[bi]
 		_snap_root_pos = _last_root_pos
+		_snap_spine0_pos = _last_spine0_pos
 		_xfade_t = 0.0
 		_prev_clip_key = state_id
 
@@ -551,7 +1165,9 @@ func _apply_crossfade(state_id: String, combat_delta: float) -> void:
 			skeleton.set_bone_pose_rotation(bi, _last_rots[bi])
 		if _root_bone_idx >= 0:
 			skeleton.set_bone_pose_position(_root_bone_idx, _last_root_pos)
-		return
+		if _spine0_bone_idx >= 0 and _spine0_bone_idx != _root_bone_idx:
+			skeleton.set_bone_pose_position(_spine0_bone_idx, _last_spine0_pos)
+		return false
 
 	if _xfade_t < CROSSFADE_SEC:
 		_xfade_t = minf(CROSSFADE_SEC, _xfade_t + combat_delta)
@@ -559,15 +1175,12 @@ func _apply_crossfade(state_id: String, combat_delta: float) -> void:
 		var w: float = u * u * (3.0 - 2.0 * u)
 		for bi: int in range(bcnt):
 			var out_q: Quaternion = _snap_rots[bi].slerp(skeleton.get_bone_pose_rotation(bi), w).normalized()
-			_last_rots[bi] = out_q
 			skeleton.set_bone_pose_rotation(bi, out_q)
 		if _root_bone_idx >= 0:
-			_last_root_pos = _snap_root_pos.lerp(rpos, w)
-			skeleton.set_bone_pose_position(_root_bone_idx, _last_root_pos)
-	else:
-		for bi: int in range(bcnt):
-			_last_rots[bi] = skeleton.get_bone_pose_rotation(bi)
-		_last_root_pos = rpos
+			skeleton.set_bone_pose_position(_root_bone_idx, _snap_root_pos.lerp(rpos, w))
+		if _spine0_bone_idx >= 0 and _spine0_bone_idx != _root_bone_idx:
+			skeleton.set_bone_pose_position(_spine0_bone_idx, _snap_spine0_pos.lerp(spos, w))
+	return false
 
 
 func _sync_uniforms_and_lod(hit_flash_val: float, alpha_val: float, occluded_val: float) -> void:
@@ -612,6 +1225,7 @@ func _sync_uniforms_and_lod(hit_flash_val: float, alpha_val: float, occluded_val
 	if character_mat != null:
 		character_mat.set_shader_parameter("actor_root_z_m", root_z_q)
 		character_mat.set_shader_parameter("hit_flash", clampf(hit_flash_val, 0.0, 1.0))
+		character_mat.set_shader_parameter("hit_flash_tint", hit_flash_tint)
 		character_mat.set_shader_parameter("alpha_mul", al_c)
 		character_mat.set_shader_parameter("occlusion_tint", clampf(occluded_val, 0.0, 1.0))
 		var b_hd: int = _bidx("Head_0")

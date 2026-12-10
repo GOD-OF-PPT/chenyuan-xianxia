@@ -1,191 +1,1073 @@
 {
-  "schema_version": 2,
-  "description": "Single source of truth for 3D skeletal clip timing, hit_u impact-frame delays, decoupled gameplay cancel windows, and zero-slip locomotion speeds (TA-09 / CB-09 / CB-11 / TA-11).",
-  "gu_changqing": {
-    "walk_mps": 1.03,
-    "run_mps": 3.42,
-    "walk_to_run_mps": 1.80,
-    "combo_1": {
-      "clip": "wuxia/sword_slash_1",
-      "clip_len": 0.84,
-      "play_rate": 1.15,
-      "hit_u": 0.24,
-      "hit_delay_sec": 0.17,
-      "cancel_sec": 0.34,
-      "visual_duration": 0.75
-    },
-    "combo_2": {
-      "clip": "wuxia/sword_slash_2",
-      "clip_len": 0.72,
-      "play_rate": 1.12,
-      "hit_u": 0.24,
-      "hit_delay_sec": 0.15,
-      "cancel_sec": 0.34,
-      "visual_duration": 0.66
-    },
-    "combo_3": {
-      "clip": "wuxia/sword_slash_3",
-      "clip_len": 1.20,
-      "play_rate": 1.22,
-      "hit_u": 0.22,
-      "hit_delay_sec": 0.21,
-      "cancel_sec": 0.42,
-      "visual_duration": 1.00
-    },
-    "skill_thrust": {
-      "clip": "wuxia/sword_thrust",
-      "clip_len": 0.78,
-      "play_rate": 1.15,
-      "hit_u": 0.26,
-      "hit_delay_sec": 0.16,
-      "cancel_sec": 0.36,
-      "visual_duration": 0.68
-    },
-    "skill_cleave": {
-      "clip": "wuxia/sword_heavy_cleave",
-      "clip_len": 0.94,
-      "play_rate": 1.15,
-      "hit_u": 0.32,
-      "hit_delay_sec": 0.22,
-      "cancel_sec": 0.44,
-      "visual_duration": 0.82
-    },
-    "skill_sweep": {
-      "clip": "wuxia/sword_sweep_wide",
-      "clip_len": 0.86,
-      "play_rate": 1.15,
-      "hit_u": 0.28,
-      "hit_delay_sec": 0.18,
-      "cancel_sec": 0.40,
-      "visual_duration": 0.75
-    },
-    "skill_ult": {
-      "clip": "wuxia/sword_ult_box",
-      "clip_len": 1.12,
-      "play_rate": 1.12,
-      "hit_u": 0.30,
-      "hit_delay_sec": 0.24,
+  "boss_mist_wolf_king": {
+    "attack_1": {
       "cancel_sec": 0.56,
-      "visual_duration": 1.00
-    },
-    "cast_release": {
-      "clip": "wuxia/sword_cast_release",
-      "clip_len": 0.66,
-      "play_rate": 1.10,
-      "hit_u": 0.22,
-      "hit_delay_sec": 0.12,
-      "cancel_sec": 0.34,
-      "visual_duration": 0.60
-    }
-  },
-  "shen_qinghe": {
-    "walk_mps": 1.02,
-    "run_mps": 3.30,
-    "walk_to_run_mps": 1.75,
-    "attack_1": {
-      "clip": "shen/needle_flick_1",
-      "clip_len": 0.64,
-      "play_rate": 1.15,
-      "hit_u": 0.24,
-      "hit_delay_sec": 0.13,
-      "cancel_sec": 0.32,
-      "visual_duration": 0.56
+      "clip": "quad/wolf_claw_attack",
+      "clip_len": 0.8,
+      "contact_u": 0.48,
+      "play_rate": 1,
+      "visual_duration": 0.8,
+      "window_class": "enemy_normal"
     },
     "attack_2": {
-      "clip": "shen/needle_flick_2",
-      "clip_len": 0.68,
-      "play_rate": 1.15,
-      "hit_u": 0.26,
-      "hit_delay_sec": 0.14,
-      "cancel_sec": 0.34,
-      "visual_duration": 0.60
+      "cancel_sec": 0.56,
+      "clip": "quad/wolf_claw_attack",
+      "clip_len": 0.8,
+      "contact_u": 0.48,
+      "play_rate": 1,
+      "visual_duration": 0.8,
+      "window_class": "enemy_normal"
     },
     "cast_release": {
-      "clip": "shen/lotus_cast_release",
-      "clip_len": 0.68,
-      "play_rate": 1.08,
-      "hit_u": 0.24,
-      "hit_delay_sec": 0.12,
-      "cancel_sec": 0.36,
-      "visual_duration": 0.62
-    }
-  },
-  "pei_zhao": {
-    "walk_mps": 1.06,
-    "run_mps": 3.46,
-    "walk_to_run_mps": 1.82,
-    "attack_1": {
-      "clip": "pei/pei_thrust",
-      "clip_len": 0.74,
-      "play_rate": 1.15,
-      "hit_u": 0.24,
-      "hit_delay_sec": 0.14,
-      "cancel_sec": 0.34,
-      "visual_duration": 0.65
-    },
-    "attack_2": {
-      "clip": "pei/pei_whirl",
+      "cancel_sec": 0.58,
+      "clip": "quad/wolf_roar",
       "clip_len": 0.88,
-      "play_rate": 1.15,
-      "hit_u": 0.28,
-      "hit_delay_sec": 0.18,
-      "cancel_sec": 0.40,
-      "visual_duration": 0.76
+      "contact_u": 0.34,
+      "play_rate": 1,
+      "visual_duration": 0.88,
+      "window_class": "boss_post_cast_windup"
     },
-    "skill_flurry": {
-      "clip": "pei/pei_flurry",
-      "clip_len": 0.92,
-      "play_rate": 1.15,
-      "hit_u": 0.22,
-      "hit_delay_sec": 0.15,
-      "cancel_sec": 0.44,
-      "visual_duration": 0.80
+    "hit": {
+      "cancel_sec": 0.16,
+      "clip": "quad/wolf_hit_shudder",
+      "clip_len": 0.2,
+      "play_rate": 1,
+      "visual_duration": 0.2,
+      "window_class": "recoil"
     },
-    "skill_ult": {
-      "clip": "pei/pei_starfall_ult",
-      "clip_len": 1.08,
-      "play_rate": 1.10,
-      "hit_u": 0.32,
-      "hit_delay_sec": 0.24,
-      "cancel_sec": 0.54,
-      "visual_duration": 0.98
+    "hit_heavy": {
+      "cancel_sec": 0.16,
+      "clip": "quad/wolf_hit_shudder",
+      "clip_len": 0.2,
+      "play_rate": 1,
+      "visual_duration": 0.2,
+      "window_class": "recoil"
+    },
+    "run_mps": 3.6,
+    "stagger": {
+      "cancel_sec": 0,
+      "clip": "quad/wolf_stagger",
+      "clip_len": 1.4,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.4,
+      "window_class": "loop"
+    },
+    "walk_mps": 1.25,
+    "walk_to_run_mps": 1.95,
+    "wolf_pounce": {
+      "cancel_sec": 0.58,
+      "clip": "quad/wolf_pounce",
+      "clip_len": 0.84,
+      "contact_u": 0.36,
+      "play_rate": 1,
+      "visual_duration": 0.84,
+      "window_class": "boss_post_cast_windup"
+    },
+    "wolf_pounce_windup": {
+      "cancel_sec": 0,
+      "clip": "quad/wolf_pounce_windup",
+      "clip_len": 1.2,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.2,
+      "window_class": "loop"
+    },
+    "wolf_roar": {
+      "cancel_sec": 0.58,
+      "clip": "quad/wolf_roar",
+      "clip_len": 0.88,
+      "contact_u": 0.34,
+      "play_rate": 1,
+      "visual_duration": 0.88,
+      "window_class": "boss_post_cast_windup"
+    },
+    "wolf_roar_windup": {
+      "cancel_sec": 0,
+      "clip": "quad/wolf_roar_windup",
+      "clip_len": 1.2,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.2,
+      "window_class": "loop"
     }
   },
-  "humanoid_default": {
-    "walk_mps": 1.05,
-    "run_mps": 3.42,
-    "walk_to_run_mps": 1.80,
+  "description": "Single source of truth for 3D skeletal clip timing (CB-12 / AB-17 / TA-12). Generated and written back by tools/build_ch01_combat_anims.gd. Runtime derives hit_delay_sec = contact_u * clip_len / play_rate.",
+  "enemy_miasma_shaman": {
     "attack_1": {
-      "start_t": 0.55,
-      "end_t": 1.55,
-      "play_rate": 1.18,
-      "hit_u": 0.28,
-      "hit_delay_sec": 0.16,
-      "cancel_sec": 0.38,
-      "visual_duration": 0.86
+      "cancel_sec": 0.56,
+      "clip": "enemy/shaman_staff_poke",
+      "clip_len": 0.84,
+      "contact_u": 0.42,
+      "play_rate": 0.94,
+      "visual_duration": 0.894,
+      "window_class": "enemy_normal"
     },
     "attack_2": {
-      "start_t": 1.85,
-      "end_t": 2.95,
-      "play_rate": 1.18,
-      "hit_u": 0.30,
-      "hit_delay_sec": 0.18,
-      "cancel_sec": 0.40,
-      "visual_duration": 0.94
+      "cancel_sec": 0.56,
+      "clip": "enemy/shaman_staff_poke",
+      "clip_len": 0.84,
+      "contact_u": 0.42,
+      "play_rate": 0.94,
+      "visual_duration": 0.894,
+      "window_class": "enemy_normal"
+    },
+    "cast_loop": {
+      "cancel_sec": 0,
+      "clip": "enemy/shaman_cast_loop",
+      "clip_len": 1.3,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.3,
+      "window_class": "loop"
+    },
+    "cast_release": {
+      "cancel_sec": 0.38,
+      "clip": "enemy/shaman_bolt_release",
+      "clip_len": 0.7,
+      "contact_u": 0.25,
+      "play_rate": 1.05,
+      "visual_duration": 0.667,
+      "window_class": "cast_release"
+    },
+    "hit": {
+      "cancel_sec": 0.2,
+      "clip": "enemy/shaman_hit_recoil",
+      "clip_len": 0.32,
+      "play_rate": 1,
+      "visual_duration": 0.32,
+      "window_class": "recoil"
+    },
+    "hit_heavy": {
+      "cancel_sec": 0.2,
+      "clip": "enemy/shaman_hit_recoil",
+      "clip_len": 0.32,
+      "play_rate": 1,
+      "visual_duration": 0.32,
+      "window_class": "recoil"
+    },
+    "idle_combat": {
+      "cancel_sec": 0,
+      "clip": "enemy/shaman_idle_combat",
+      "clip_len": 1.8,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.8,
+      "window_class": "loop"
+    },
+    "run_mps": 3.15,
+    "shaman_bolt_release": {
+      "cancel_sec": 0.38,
+      "clip": "enemy/shaman_bolt_release",
+      "clip_len": 0.7,
+      "contact_u": 0.25,
+      "play_rate": 1.05,
+      "visual_duration": 0.667,
+      "window_class": "cast_release"
+    },
+    "walk_mps": 1,
+    "walk_to_run_mps": 1.72
+  },
+  "enemy_rogue_cultivator": {
+    "attack_1": {
+      "cancel_sec": 0.56,
+      "clip": "enemy/rogue_slash_1",
+      "clip_len": 0.84,
+      "contact_u": 0.42,
+      "play_rate": 0.95,
+      "visual_duration": 0.884,
+      "window_class": "enemy_normal"
+    },
+    "attack_2": {
+      "cancel_sec": 0.54,
+      "clip": "enemy/rogue_slash_2",
+      "clip_len": 0.82,
+      "contact_u": 0.42,
+      "play_rate": 0.95,
+      "visual_duration": 0.863,
+      "window_class": "enemy_normal"
     },
     "attack_3": {
-      "start_t": 3.25,
-      "end_t": 4.45,
-      "play_rate": 1.20,
-      "hit_u": 0.32,
-      "hit_delay_sec": 0.20,
+      "cancel_sec": 0.54,
+      "clip": "enemy/rogue_slash_2",
+      "clip_len": 0.82,
+      "contact_u": 0.42,
+      "play_rate": 0.95,
+      "visual_duration": 0.863,
+      "window_class": "enemy_normal"
+    },
+    "cast_loop": {
+      "cancel_sec": 0,
+      "clip": "enemy/rogue_ambush_charge",
+      "clip_len": 1,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1,
+      "window_class": "loop"
+    },
+    "cast_release": {
       "cancel_sec": 0.44,
-      "visual_duration": 1.02
-    }
+      "clip": "enemy/rogue_ambush_strike",
+      "clip_len": 0.8,
+      "contact_u": 0.22,
+      "play_rate": 1.05,
+      "visual_duration": 0.762,
+      "window_class": "cast_release"
+    },
+    "hit": {
+      "cancel_sec": 0.2,
+      "clip": "enemy/rogue_hit_recoil",
+      "clip_len": 0.32,
+      "play_rate": 1,
+      "visual_duration": 0.32,
+      "window_class": "recoil"
+    },
+    "hit_heavy": {
+      "cancel_sec": 0.2,
+      "clip": "enemy/rogue_hit_recoil",
+      "clip_len": 0.32,
+      "play_rate": 1,
+      "visual_duration": 0.32,
+      "window_class": "recoil"
+    },
+    "idle_combat": {
+      "cancel_sec": 0,
+      "clip": "enemy/rogue_idle_combat",
+      "clip_len": 1.6,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.6,
+      "window_class": "loop"
+    },
+    "rogue_ambush_strike": {
+      "cancel_sec": 0.44,
+      "clip": "enemy/rogue_ambush_strike",
+      "clip_len": 0.8,
+      "contact_u": 0.22,
+      "play_rate": 1.05,
+      "visual_duration": 0.762,
+      "window_class": "cast_release"
+    },
+    "run_mps": 3.4,
+    "walk_mps": 1.05,
+    "walk_to_run_mps": 1.8
+  },
+  "enemy_rot_wolf": {
+    "attack_1": {
+      "cancel_sec": 0.52,
+      "clip": "quad/wolf_claw_attack",
+      "clip_len": 0.76,
+      "contact_u": 0.48,
+      "play_rate": 1,
+      "visual_duration": 0.76,
+      "window_class": "enemy_normal"
+    },
+    "attack_2": {
+      "cancel_sec": 0.52,
+      "clip": "quad/wolf_claw_attack",
+      "clip_len": 0.76,
+      "contact_u": 0.48,
+      "play_rate": 1,
+      "visual_duration": 0.76,
+      "window_class": "enemy_normal"
+    },
+    "hit": {
+      "cancel_sec": 0.22,
+      "clip": "quad/wolf_hit_recoil",
+      "clip_len": 0.34,
+      "play_rate": 1,
+      "visual_duration": 0.34,
+      "window_class": "recoil"
+    },
+    "hit_heavy": {
+      "cancel_sec": 0.22,
+      "clip": "quad/wolf_hit_recoil",
+      "clip_len": 0.34,
+      "play_rate": 1,
+      "visual_duration": 0.34,
+      "window_class": "recoil"
+    },
+    "run_mps": 3.55,
+    "walk_mps": 1.15,
+    "walk_to_run_mps": 1.85
+  },
+  "enemy_wood_golem": {
+    "attack_1": {
+      "cancel_sec": 0.82,
+      "clip": "enemy/golem_heavy_swipe",
+      "clip_len": 1.08,
+      "contact_u": 0.46,
+      "play_rate": 0.84,
+      "visual_duration": 1.286,
+      "window_class": "elite_heavy"
+    },
+    "attack_2": {
+      "cancel_sec": 0.82,
+      "clip": "enemy/golem_heavy_swipe",
+      "clip_len": 1.08,
+      "contact_u": 0.46,
+      "play_rate": 0.84,
+      "visual_duration": 1.286,
+      "window_class": "elite_heavy"
+    },
+    "cast_loop": {
+      "cancel_sec": 0,
+      "clip": "enemy/golem_slam_charge",
+      "clip_len": 1.2,
+      "is_loop": true,
+      "play_rate": 0.85,
+      "visual_duration": 1.412,
+      "window_class": "loop"
+    },
+    "cast_release": {
+      "cancel_sec": 0.82,
+      "clip": "enemy/golem_slam_impact",
+      "clip_len": 1.06,
+      "contact_u": 0.46,
+      "play_rate": 0.85,
+      "visual_duration": 1.247,
+      "window_class": "elite_heavy"
+    },
+    "golem_slam": {
+      "cancel_sec": 0.82,
+      "clip": "enemy/golem_slam_impact",
+      "clip_len": 1.06,
+      "contact_u": 0.46,
+      "play_rate": 0.85,
+      "visual_duration": 1.247,
+      "window_class": "elite_heavy"
+    },
+    "hit": {
+      "cancel_sec": 0.18,
+      "clip": "enemy/golem_hit_recoil",
+      "clip_len": 0.24,
+      "play_rate": 0.86,
+      "visual_duration": 0.279,
+      "window_class": "recoil"
+    },
+    "hit_heavy": {
+      "cancel_sec": 0.18,
+      "clip": "enemy/golem_hit_recoil",
+      "clip_len": 0.24,
+      "play_rate": 0.86,
+      "visual_duration": 0.279,
+      "window_class": "recoil"
+    },
+    "idle_combat": {
+      "cancel_sec": 0,
+      "clip": "enemy/golem_idle_combat",
+      "clip_len": 2,
+      "is_loop": true,
+      "play_rate": 0.85,
+      "visual_duration": 2.353,
+      "window_class": "loop"
+    },
+    "run_mps": 2.65,
+    "stagger": {
+      "cancel_sec": 0,
+      "clip": "enemy/golem_stagger",
+      "clip_len": 1.4,
+      "is_loop": true,
+      "play_rate": 0.85,
+      "visual_duration": 1.647,
+      "window_class": "loop"
+    },
+    "walk_mps": 0.9,
+    "walk_to_run_mps": 1.55
+  },
+  "gu_changqing": {
+    "attack_1": {
+      "cancel_sec": 0.34,
+      "clip": "wuxia/sword_slash_1",
+      "clip_len": 0.84,
+      "contact_u": 0.31,
+      "play_rate": 1.32,
+      "visual_duration": 0.636,
+      "window_class": "player_light"
+    },
+    "attack_2": {
+      "cancel_sec": 0.32,
+      "clip": "wuxia/sword_slash_2",
+      "clip_len": 0.72,
+      "contact_u": 0.306,
+      "play_rate": 1.24,
+      "visual_duration": 0.581,
+      "window_class": "player_light"
+    },
+    "attack_3": {
+      "cancel_sec": 0.46,
+      "clip": "wuxia/sword_slash_3",
+      "clip_len": 1.2,
+      "contact_u": 0.3,
+      "play_rate": 1.12,
+      "visual_duration": 1.071,
+      "window_class": "player_heavy"
+    },
+    "cast_loop": {
+      "cancel_sec": 0,
+      "clip": "wuxia/sword_cast_loop",
+      "clip_len": 1.2,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.2,
+      "window_class": "loop"
+    },
+    "cast_release": {
+      "cancel_sec": 0.34,
+      "clip": "wuxia/sword_cast_release",
+      "clip_len": 0.66,
+      "contact_u": 0.27,
+      "play_rate": 1.1,
+      "visual_duration": 0.6,
+      "window_class": "cast_release"
+    },
+    "combo_1": {
+      "cancel_sec": 0.34,
+      "clip": "wuxia/sword_slash_1",
+      "clip_len": 0.84,
+      "contact_u": 0.31,
+      "play_rate": 1.32,
+      "visual_duration": 0.636,
+      "window_class": "player_light"
+    },
+    "combo_2": {
+      "cancel_sec": 0.32,
+      "clip": "wuxia/sword_slash_2",
+      "clip_len": 0.72,
+      "contact_u": 0.306,
+      "play_rate": 1.24,
+      "visual_duration": 0.581,
+      "window_class": "player_light"
+    },
+    "combo_3": {
+      "cancel_sec": 0.46,
+      "clip": "wuxia/sword_slash_3",
+      "clip_len": 1.2,
+      "contact_u": 0.3,
+      "play_rate": 1.12,
+      "visual_duration": 1.071,
+      "window_class": "player_heavy"
+    },
+    "dash": {
+      "cancel_sec": 0,
+      "clip": "wuxia/dash_burst",
+      "clip_len": 0.36,
+      "is_loop": true,
+      "play_rate": 1.45,
+      "visual_duration": 0.248,
+      "window_class": "loop"
+    },
+    "hit": {
+      "cancel_sec": 0.2,
+      "clip": "wuxia/hit_recoil",
+      "clip_len": 0.32,
+      "play_rate": 1,
+      "visual_duration": 0.32,
+      "window_class": "recoil"
+    },
+    "hit_heavy": {
+      "cancel_sec": 0.28,
+      "clip": "wuxia/hit_heavy",
+      "clip_len": 0.44,
+      "play_rate": 1,
+      "visual_duration": 0.44,
+      "window_class": "recoil"
+    },
+    "idle_combat": {
+      "cancel_sec": 1.32,
+      "clip": "wuxia/sword_idle",
+      "clip_len": 2.4,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 2.4,
+      "window_class": "loop"
+    },
+    "run_combat": {
+      "cancel_sec": 0.396,
+      "clip": "wuxia/sword_run",
+      "clip_len": 0.72,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 0.72,
+      "window_class": "loop"
+    },
+    "run_mps": 3.42,
+    "skill_cleave": {
+      "cancel_sec": 0.52,
+      "clip": "wuxia/sword_heavy_cleave",
+      "clip_len": 0.96,
+      "contact_u": 0.38,
+      "play_rate": 1.08,
+      "visual_duration": 0.889,
+      "window_class": "player_heavy"
+    },
+    "skill_sweep": {
+      "cancel_sec": 0.46,
+      "clip": "wuxia/sword_sweep_wide",
+      "clip_len": 0.88,
+      "contact_u": 0.38,
+      "play_rate": 1.1,
+      "visual_duration": 0.8,
+      "window_class": "player_heavy"
+    },
+    "skill_thrust": {
+      "cancel_sec": 0.36,
+      "clip": "wuxia/sword_thrust",
+      "clip_len": 0.76,
+      "contact_u": 0.28,
+      "play_rate": 1.18,
+      "visual_duration": 0.644,
+      "window_class": "player_light"
+    },
+    "skill_ult": {
+      "cancel_sec": 0.66,
+      "clip": "wuxia/sword_ult_box",
+      "clip_len": 1.2,
+      "contact_u": 0.38,
+      "play_rate": 1.05,
+      "visual_duration": 1.143,
+      "window_class": "player_ult"
+    },
+    "sword_guard_stance": {
+      "cancel_sec": 0.34,
+      "clip": "wuxia/sword_guard_stance",
+      "clip_len": 0.74,
+      "contact_u": 0.24,
+      "play_rate": 1.08,
+      "visual_duration": 0.685,
+      "window_class": "player_light"
+    },
+    "sword_qi_release": {
+      "cancel_sec": 0.38,
+      "clip": "wuxia/sword_qi_release",
+      "clip_len": 0.84,
+      "contact_u": 0.24,
+      "play_rate": 1.12,
+      "visual_duration": 0.75,
+      "window_class": "player_light"
+    },
+    "sword_seal_snap": {
+      "cancel_sec": 0.14,
+      "clip": "wuxia/sword_seal_snap",
+      "clip_len": 0.25,
+      "contact_u": 0.06,
+      "play_rate": 1,
+      "visual_duration": 0.25,
+      "window_class": "instant_snap"
+    },
+    "walk_combat": {
+      "cancel_sec": 0.55,
+      "clip": "wuxia/sword_walk",
+      "clip_len": 1,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1,
+      "window_class": "loop"
+    },
+    "walk_mps": 1.03,
+    "walk_to_run_mps": 1.8
+  },
+  "humanoid_default": {
+    "run_mps": 3.42,
+    "walk_mps": 1.05,
+    "walk_to_run_mps": 1.8
   },
   "npc_walk_only": [
     "npc_elder",
     "npc_peddler",
     "npc_steward_zhou"
-  ]
+  ],
+  "pei_zhao": {
+    "assist_slam": {
+      "cancel_sec": 0.44,
+      "clip": "pei/pei_assist_slam",
+      "clip_len": 0.86,
+      "contact_u": 0.21,
+      "play_rate": 1.08,
+      "visual_duration": 0.796,
+      "window_class": "cast_release"
+    },
+    "attack_1": {
+      "cancel_sec": 0.34,
+      "clip": "pei/pei_thrust",
+      "clip_len": 0.76,
+      "contact_u": 0.26,
+      "play_rate": 1.18,
+      "visual_duration": 0.644,
+      "window_class": "player_light"
+    },
+    "attack_2": {
+      "cancel_sec": 0.48,
+      "clip": "pei/pei_whirl",
+      "clip_len": 0.92,
+      "contact_u": 0.36,
+      "play_rate": 1.08,
+      "visual_duration": 0.852,
+      "window_class": "player_heavy"
+    },
+    "attack_3": {
+      "cancel_sec": 0.66,
+      "clip": "pei/pei_flurry",
+      "clip_len": 0.96,
+      "contact_events": [
+        0.22,
+        0.46,
+        0.7
+      ],
+      "contact_u": 0.22,
+      "damage_splits": [
+        0.3,
+        0.3,
+        0.4
+      ],
+      "play_rate": 1.12,
+      "visual_duration": 0.857,
+      "window_class": "player_light"
+    },
+    "cast_loop": {
+      "cancel_sec": 0,
+      "clip": "pei/pei_cast_loop",
+      "clip_len": 1.2,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.2,
+      "window_class": "loop"
+    },
+    "cast_release": {
+      "cancel_sec": 0.44,
+      "clip": "pei/pei_assist_slam",
+      "clip_len": 0.86,
+      "contact_u": 0.21,
+      "play_rate": 1.08,
+      "visual_duration": 0.796,
+      "window_class": "cast_release"
+    },
+    "hit": {
+      "cancel_sec": 0.2,
+      "clip": "pei/hit_recoil",
+      "clip_len": 0.32,
+      "play_rate": 1,
+      "visual_duration": 0.32,
+      "window_class": "recoil"
+    },
+    "hit_heavy": {
+      "cancel_sec": 0.28,
+      "clip": "pei/hit_heavy",
+      "clip_len": 0.44,
+      "play_rate": 1,
+      "visual_duration": 0.44,
+      "window_class": "recoil"
+    },
+    "idle_combat": {
+      "cancel_sec": 0,
+      "clip": "pei/pei_idle_combat",
+      "clip_len": 2.2,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 2.2,
+      "window_class": "loop"
+    },
+    "pei_assist_slam": {
+      "cancel_sec": 0.44,
+      "clip": "pei/pei_assist_slam",
+      "clip_len": 0.86,
+      "contact_u": 0.21,
+      "play_rate": 1.08,
+      "visual_duration": 0.796,
+      "window_class": "cast_release"
+    },
+    "pei_cast_loop": {
+      "cancel_sec": 0,
+      "clip": "pei/pei_cast_loop",
+      "clip_len": 1.2,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.2,
+      "window_class": "loop"
+    },
+    "pei_challenge_point": {
+      "cancel_sec": 0.36,
+      "clip": "pei/pei_challenge_point",
+      "clip_len": 0.76,
+      "contact_u": 0.26,
+      "play_rate": 1.1,
+      "visual_duration": 0.691,
+      "window_class": "player_light"
+    },
+    "pei_flurry": {
+      "cancel_sec": 0.66,
+      "clip": "pei/pei_flurry",
+      "clip_len": 0.96,
+      "contact_events": [
+        0.22,
+        0.46,
+        0.7
+      ],
+      "contact_u": 0.22,
+      "damage_splits": [
+        0.3,
+        0.3,
+        0.4
+      ],
+      "play_rate": 1.12,
+      "visual_duration": 0.857,
+      "window_class": "player_light"
+    },
+    "pei_mantle_ignite": {
+      "cancel_sec": 0.36,
+      "clip": "pei/pei_mantle_ignite",
+      "clip_len": 0.78,
+      "contact_u": 0.26,
+      "play_rate": 1.08,
+      "visual_duration": 0.722,
+      "window_class": "player_light"
+    },
+    "pei_seal_snap": {
+      "cancel_sec": 0.14,
+      "clip": "pei/pei_seal_snap",
+      "clip_len": 0.25,
+      "contact_u": 0.06,
+      "play_rate": 1,
+      "visual_duration": 0.25,
+      "window_class": "instant_snap"
+    },
+    "pei_sky_pierce": {
+      "cancel_sec": 0.36,
+      "clip": "pei/pei_sky_pierce",
+      "clip_len": 0.72,
+      "contact_u": 0.25,
+      "play_rate": 1.12,
+      "visual_duration": 0.643,
+      "window_class": "cast_release"
+    },
+    "pei_starfall_ult": {
+      "cancel_sec": 0.64,
+      "clip": "pei/pei_starfall_ult",
+      "clip_len": 1.12,
+      "contact_u": 0.4,
+      "play_rate": 1.05,
+      "visual_duration": 1.067,
+      "window_class": "player_ult"
+    },
+    "pei_thrust": {
+      "cancel_sec": 0.34,
+      "clip": "pei/pei_thrust",
+      "clip_len": 0.76,
+      "contact_u": 0.26,
+      "play_rate": 1.18,
+      "visual_duration": 0.644,
+      "window_class": "player_light"
+    },
+    "pei_whirl": {
+      "cancel_sec": 0.48,
+      "clip": "pei/pei_whirl",
+      "clip_len": 0.92,
+      "contact_u": 0.36,
+      "play_rate": 1.08,
+      "visual_duration": 0.852,
+      "window_class": "player_heavy"
+    },
+    "run_mps": 3.46,
+    "skill_flurry": {
+      "cancel_sec": 0.66,
+      "clip": "pei/pei_flurry",
+      "clip_len": 0.96,
+      "contact_events": [
+        0.22,
+        0.46,
+        0.7
+      ],
+      "contact_u": 0.22,
+      "damage_splits": [
+        0.3,
+        0.3,
+        0.4
+      ],
+      "play_rate": 1.12,
+      "visual_duration": 0.857,
+      "window_class": "player_light"
+    },
+    "skill_sweep": {
+      "cancel_sec": 0.48,
+      "clip": "pei/pei_whirl",
+      "clip_len": 0.92,
+      "contact_u": 0.36,
+      "play_rate": 1.08,
+      "visual_duration": 0.852,
+      "window_class": "player_heavy"
+    },
+    "skill_thrust": {
+      "cancel_sec": 0.34,
+      "clip": "pei/pei_thrust",
+      "clip_len": 0.76,
+      "contact_u": 0.26,
+      "play_rate": 1.18,
+      "visual_duration": 0.644,
+      "window_class": "player_light"
+    },
+    "skill_ult": {
+      "cancel_sec": 0.64,
+      "clip": "pei/pei_starfall_ult",
+      "clip_len": 1.12,
+      "contact_u": 0.4,
+      "play_rate": 1.05,
+      "visual_duration": 1.067,
+      "window_class": "player_ult"
+    },
+    "walk_mps": 1.06,
+    "walk_to_run_mps": 1.82
+  },
+  "pet_fire_fox": {
+    "attack_1": {
+      "cancel_sec": 0.3,
+      "clip": "quad/fox_bite",
+      "clip_len": 0.52,
+      "contact_u": 0.34,
+      "play_rate": 1.05,
+      "visual_duration": 0.495,
+      "window_class": "player_light"
+    },
+    "attack_2": {
+      "cancel_sec": 0.3,
+      "clip": "quad/fox_bite",
+      "clip_len": 0.52,
+      "contact_u": 0.34,
+      "play_rate": 1.05,
+      "visual_duration": 0.495,
+      "window_class": "player_light"
+    },
+    "fox_flare": {
+      "cancel_sec": 0.36,
+      "clip": "quad/fox_flare",
+      "clip_len": 0.56,
+      "contact_u": 0.32,
+      "play_rate": 1,
+      "visual_duration": 0.56,
+      "window_class": "player_light"
+    },
+    "hit": {
+      "cancel_sec": 0.2,
+      "clip": "quad/pet_hit_recoil",
+      "clip_len": 0.3,
+      "play_rate": 1,
+      "visual_duration": 0.3,
+      "window_class": "recoil"
+    },
+    "hit_heavy": {
+      "cancel_sec": 0.2,
+      "clip": "quad/pet_hit_recoil",
+      "clip_len": 0.3,
+      "play_rate": 1,
+      "visual_duration": 0.3,
+      "window_class": "recoil"
+    },
+    "run_mps": 3.6,
+    "walk_mps": 1.15,
+    "walk_to_run_mps": 1.85
+  },
+  "pet_spirit_turtle": {
+    "attack_1": {
+      "cancel_sec": 0.34,
+      "clip": "quad/turtle_ram",
+      "clip_len": 0.56,
+      "contact_u": 0.34,
+      "play_rate": 1,
+      "visual_duration": 0.56,
+      "window_class": "player_light"
+    },
+    "attack_2": {
+      "cancel_sec": 0.34,
+      "clip": "quad/turtle_ram",
+      "clip_len": 0.56,
+      "contact_u": 0.34,
+      "play_rate": 1,
+      "visual_duration": 0.56,
+      "window_class": "player_light"
+    },
+    "hit": {
+      "cancel_sec": 0.2,
+      "clip": "quad/pet_hit_recoil",
+      "clip_len": 0.3,
+      "play_rate": 1,
+      "visual_duration": 0.3,
+      "window_class": "recoil"
+    },
+    "hit_heavy": {
+      "cancel_sec": 0.2,
+      "clip": "quad/pet_hit_recoil",
+      "clip_len": 0.3,
+      "play_rate": 1,
+      "visual_duration": 0.3,
+      "window_class": "recoil"
+    },
+    "run_mps": 2.5,
+    "turtle_guard": {
+      "cancel_sec": 0.38,
+      "clip": "quad/turtle_guard",
+      "clip_len": 0.64,
+      "contact_u": 0.28,
+      "play_rate": 1,
+      "visual_duration": 0.64,
+      "window_class": "player_light"
+    },
+    "walk_mps": 0.85,
+    "walk_to_run_mps": 1.45
+  },
+  "schema_version": 3,
+  "shen_qinghe": {
+    "assist_lotus": {
+      "cancel_sec": 0.45,
+      "clip": "shen/assist_lotus_drop",
+      "clip_len": 0.84,
+      "contact_u": 0.4,
+      "play_rate": 1.05,
+      "visual_duration": 0.8,
+      "window_class": "player_heavy"
+    },
+    "attack_1": {
+      "cancel_sec": 0.3,
+      "clip": "shen/needle_flick_1",
+      "clip_len": 0.64,
+      "contact_u": 0.28,
+      "play_rate": 1.12,
+      "visual_duration": 0.571,
+      "window_class": "player_light"
+    },
+    "attack_2": {
+      "cancel_sec": 0.34,
+      "clip": "shen/needle_flick_2",
+      "clip_len": 0.68,
+      "contact_u": 0.3,
+      "play_rate": 1.1,
+      "visual_duration": 0.618,
+      "window_class": "player_light"
+    },
+    "attack_3": {
+      "cancel_sec": 0.34,
+      "clip": "shen/needle_flick_2",
+      "clip_len": 0.68,
+      "contact_u": 0.3,
+      "play_rate": 1.1,
+      "visual_duration": 0.618,
+      "window_class": "player_light"
+    },
+    "cast_loop": {
+      "cancel_sec": 0,
+      "clip": "shen/lotus_cast_loop",
+      "clip_len": 1.4,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 1.4,
+      "window_class": "loop"
+    },
+    "cast_release": {
+      "cancel_sec": 0.36,
+      "clip": "shen/lotus_cast_release",
+      "clip_len": 0.68,
+      "contact_u": 0.26,
+      "play_rate": 1.08,
+      "visual_duration": 0.63,
+      "window_class": "cast_release"
+    },
+    "herb_field_kneel": {
+      "cancel_sec": 0.62,
+      "clip": "shen/herb_field_kneel",
+      "clip_len": 1.12,
+      "contact_u": 0.38,
+      "play_rate": 1.05,
+      "visual_duration": 1.067,
+      "window_class": "player_ult"
+    },
+    "hit": {
+      "cancel_sec": 0.2,
+      "clip": "shen/hit_recoil",
+      "clip_len": 0.32,
+      "play_rate": 1,
+      "visual_duration": 0.32,
+      "window_class": "recoil"
+    },
+    "hit_heavy": {
+      "cancel_sec": 0.28,
+      "clip": "shen/hit_heavy",
+      "clip_len": 0.44,
+      "play_rate": 1,
+      "visual_duration": 0.44,
+      "window_class": "recoil"
+    },
+    "idle_combat": {
+      "cancel_sec": 0,
+      "clip": "shen/herb_idle_combat",
+      "clip_len": 2.4,
+      "is_loop": true,
+      "play_rate": 1,
+      "visual_duration": 2.4,
+      "window_class": "loop"
+    },
+    "lotus_cast_release": {
+      "cancel_sec": 0.36,
+      "clip": "shen/lotus_cast_release",
+      "clip_len": 0.68,
+      "contact_u": 0.26,
+      "play_rate": 1.08,
+      "visual_duration": 0.63,
+      "window_class": "cast_release"
+    },
+    "needle_flick_1": {
+      "cancel_sec": 0.3,
+      "clip": "shen/needle_flick_1",
+      "clip_len": 0.64,
+      "contact_u": 0.28,
+      "play_rate": 1.12,
+      "visual_duration": 0.571,
+      "window_class": "player_light"
+    },
+    "needle_flick_2": {
+      "cancel_sec": 0.34,
+      "clip": "shen/needle_flick_2",
+      "clip_len": 0.68,
+      "contact_u": 0.3,
+      "play_rate": 1.1,
+      "visual_duration": 0.618,
+      "window_class": "player_light"
+    },
+    "needle_heal_point": {
+      "cancel_sec": 0.34,
+      "clip": "shen/needle_heal_point",
+      "clip_len": 0.66,
+      "contact_u": 0.28,
+      "play_rate": 1.1,
+      "visual_duration": 0.6,
+      "window_class": "player_light"
+    },
+    "needle_seal_snap": {
+      "cancel_sec": 0.14,
+      "clip": "shen/needle_seal_snap",
+      "clip_len": 0.25,
+      "contact_u": 0.06,
+      "play_rate": 1,
+      "visual_duration": 0.25,
+      "window_class": "instant_snap"
+    },
+    "run_mps": 3.3,
+    "skill_sweep": {
+      "cancel_sec": 0.34,
+      "clip": "shen/needle_flick_2",
+      "clip_len": 0.68,
+      "contact_u": 0.3,
+      "play_rate": 1.1,
+      "visual_duration": 0.618,
+      "window_class": "player_light"
+    },
+    "skill_ult": {
+      "cancel_sec": 0.62,
+      "clip": "shen/herb_field_kneel",
+      "clip_len": 1.12,
+      "contact_u": 0.38,
+      "play_rate": 1.05,
+      "visual_duration": 1.067,
+      "window_class": "player_ult"
+    },
+    "walk_mps": 1.02,
+    "walk_to_run_mps": 1.75
+  }
 }

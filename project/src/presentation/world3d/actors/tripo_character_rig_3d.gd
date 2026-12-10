@@ -202,6 +202,8 @@ var _blend_shape_map_lod0: Dictionary = {}
 var _blend_shape_map_lod1: Dictionary = {}
 var _grip_quats: Dictionary = {}
 var _rest_local_rots: Dictionary = {}
+var _limb_hinge_local: Dictionary = {}
+var _rest_foot_char_b: Dictionary = {}
 var _anim_names: Dictionary = {"idle": "idle", "walk": "walk", "run": "run", "slash": "slash"}
 var _has_wuxia_lib: bool = false
 var _role_anim_lib: String = ""
@@ -221,6 +223,19 @@ var enable_pose_smoothing_filter: bool = false # Audit #5: 默认关闭常驻低
 var expression_override: String = "auto"       # auto / neutral / blink_half / blink_closed / smile / combat_focus
 var lod_override: int = -1                     # -1=按视距自动, 0=LOD0, 1=LOD1, 2=LOD2
 var ground_offset_y: float = 0.0
+var hit_dir_local: Vector3 = Vector3(0.0, 0.0, -1.0)
+var _additive_shudder_t: float = -1.0
+var _additive_shudder_dur: float = 0.18
+var _additive_shudder_dir: Vector3 = Vector3(0.0, 0.0, -1.0)
+var _combat_stance_active: bool = false
+var hit_flash_tint: Vector3 = Vector3(0.42, 0.68, 0.70)
+
+
+func trigger_upper_body_shudder(local_dir: Vector3 = Vector3(0.0, 0.0, -1.0), dur_sec: float = 0.18) -> void:
+	_additive_shudder_t = 0.0
+	_additive_shudder_dur = clampf(dur_sec, 0.10, 0.20)
+	_additive_shudder_dir = local_dir.normalized() if local_dir.length_squared() > 0.001 else Vector3(0.0, 0.0, -1.0)
+
 
 ## 拔收剑连续可逆状态机（Audit #3：0.0=完全在鞘, 0.34=手柄接触交接帧, 0.78=剑尖出鲤口, 1.0=执剑护身）
 var draw_progress_u: float = 0.0
@@ -241,6 +256,7 @@ var _crossfade_elapsed: float = 1.0
 var _crossfade_duration: float = CROSSFADE_WINDOW_SEC
 var _has_prev_hand_char_q: bool = false
 var _prev_hand_char_q: Quaternion = Quaternion.IDENTITY
+var _prev_arm_char_q: Quaternion = Quaternion.IDENTITY
 
 ## 动态蒙皮极值底包采样缓存（覆盖 LOD0/LOD1/LOD2 足底/鞋尖/足跟/胫膝/下摆，根除跨帧率与切招下穿）
 var _eyeball_tri_count: int = 0
@@ -710,7 +726,19 @@ func _cache_bone_indices() -> void:
 			_bone_idx_cache[sc] = bi
 			_bone_idx_cache["mixamorig_" + sc] = bi
 
-	_grip_quats = GuRigCalibMod.get_right_grip_quats()
+	if is_gu_hero:
+		_grip_quats = GuRigCalibMod.compute_anatomical_hand_pose_quats(skeleton, _skel_to_char, "Right", "gu_sword")
+	elif str(_profile.get("weapon", "")) != "":
+		_grip_quats = GuRigCalibMod.compute_anatomical_hand_pose_quats(skeleton, _skel_to_char, "Right", "weapon_grip")
+	else:
+		_grip_quats = {}
+
+	_limb_hinge_local = GuRigCalibMod.compute_limb_rest_hinge_axes(skeleton, _skel_to_char)
+	_rest_foot_char_b.clear()
+	for side_f: String in ["Left", "Right"]:
+		var b_ft_r: int = _bidx(side_f + "Foot")
+		if b_ft_r >= 0:
+			_rest_foot_char_b[side_f] = (_skel_to_char * skeleton.get_bone_global_rest(b_ft_r)).basis.orthonormalized()
 
 
 func _cache_blend_shapes() -> void:
@@ -886,12 +914,12 @@ func _setup_bone_mounts_and_single_sword() -> void:
 		back_mount.add_child(chest_vfx_marker)
 
 		if peaceful_back:
-			var z_scab: Vector3 = Vector3(-0.36, +0.91, +0.20).normalized() if is_gu_hero else Vector3(-0.53, +0.83, +0.16).normalized()
+			var z_scab: Vector3 = Vector3(-0.36, +0.91, +0.20).normalized() if is_gu_hero else Vector3(-0.46, +0.86, +0.20).normalized()
 			var x_scab_raw: Vector3 = Vector3(0.0, +0.18, -0.98)
 			var y_scab: Vector3 = z_scab.cross(x_scab_raw).normalized()
 			var x_scab: Vector3 = y_scab.cross(z_scab).normalized()
 			_scabbard_rest_basis_m = Basis(x_scab, y_scab, z_scab).orthonormalized()
-			_scabbard_rest_origin_m = Vector3(-0.158, 0.146, -0.214) if is_gu_hero else Vector3(-0.105, 0.175, -0.155)
+			_scabbard_rest_origin_m = Vector3(-0.158, 0.146, -0.214) if is_gu_hero else Vector3(-0.115, 0.185, -0.192)
 
 			scabbard_pivot = Node3D.new()
 			scabbard_pivot.name = "ScabbardBaldricPivot"
@@ -936,21 +964,7 @@ func _setup_bone_mounts_and_single_sword() -> void:
 
 		hand_grip_socket = Node3D.new()
 		hand_grip_socket.name = "ExactHiltGripSocket"
-		var sock_xf: Transform3D = GuRigCalibMod.get_sword_socket_transform()
-		if not is_gu_hero:
-			# Calibrate palm grip center relative to each non-Gu character's RightHand -> RightHandMiddle1 palm span
-			var b_m1_c: int = _bidx("RightHandMiddle1")
-			if b_m1_c >= 0:
-				var hand_span_m: float = skeleton.get_bone_rest(b_m1_c).origin.length() * _skel_scale
-				var span_scale: float = clampf(hand_span_m / 0.088, 0.78, 1.30)
-				sock_xf.origin *= span_scale
-			if wpn_key == "wpn_shaman_staff":
-				sock_xf.origin += Vector3(0.0, 0.012, 0.020)
-			elif wpn_key == "wpn_rogue_saber":
-				sock_xf.origin += Vector3(0.0, 0.004, -0.010)
-			elif wpn_key == "wpn_pei_frost_blade":
-				sock_xf.origin += Vector3(0.0, 0.005, -0.008)
-		hand_grip_socket.transform = sock_xf
+		hand_grip_socket.transform = GuRigCalibMod.compute_anatomical_weapon_socket(skeleton, _skel_to_char, wpn_key)
 		hand_r_mount.add_child(hand_grip_socket)
 
 		if wpn_key != "":
@@ -1009,30 +1023,27 @@ func step_rig(
 	elif force_instant_pose:
 		_life_clock = anim_clock
 
-	# 1. Determine desired sheathed vs unsheathed target & advance reversible `draw_progress_u` (`Audit #3`)
+	# 1. Determine desired sheathed vs unsheathed target & advance reversible `draw_progress_u` (`Audit #3` / AB-17 ⑥)
 	var peaceful_back: bool = bool(_profile.get("peaceful_back_weapon", false))
 	var is_attack_req: bool = (
-		anim_state == "slash"
-		or anim_state.begins_with("attack")
-		or anim_state.begins_with("cast")
-		or anim_state.begins_with("skill_")
-		or anim_state.begins_with("assist_")
-		or anim_state == "golem_slam"
+		anim_state != "idle"
+		and anim_state != "walk"
+		and anim_state != "run"
+		and anim_state != "down"
 	)
+	var combat_on: bool = false
+	if is_inside_tree() and get_tree() != null and get_tree().root != null:
+		var nh: Node = get_tree().root.get_node_or_null("NotifyHub")
+		if nh != null:
+			combat_on = bool(nh.get("combat_active"))
+	_combat_stance_active = combat_on or is_attack_req or force_unsheathed_override == 1
+	if force_unsheathed_override == 0 and not is_attack_req:
+		_combat_stance_active = false
+
 	if not peaceful_back or weapon_mesh_node == null:
 		draw_progress_u = 1.0 if weapon_mesh_node != null else 0.0
 	else:
-		var combat_on: bool = false
-		if is_inside_tree() and get_tree() != null and get_tree().root != null:
-			var nh: Node = get_tree().root.get_node_or_null("NotifyHub")
-			if nh != null:
-				combat_on = bool(nh.get("combat_active"))
-		var want_unsheathed: bool = combat_on or is_attack_req
-		if force_unsheathed_override == 0 and not is_attack_req:
-			want_unsheathed = false
-		elif force_unsheathed_override == 1:
-			want_unsheathed = true
-
+		var want_unsheathed: bool = _combat_stance_active
 		var target_u: float = 1.0 if want_unsheathed else 0.0
 		if force_instant_pose and absf(draw_progress_u - target_u) > 0.95:
 			draw_progress_u = target_u
@@ -1041,8 +1052,9 @@ func step_rig(
 			draw_progress_u = move_toward(draw_progress_u, target_u, combat_delta * draw_speed)
 
 	var combo_tag: int = combo_idx if anim_state.begins_with("attack") else 0
-	var primary_clip_id: String = _peek_target_clip_id(anim_state, combo_idx, peaceful_back and draw_progress_u < 0.0001)
-	var draw_mode_tag: int = 1 if (not peaceful_back or draw_progress_u > 0.0001) else 0
+	var is_peaceful_now: bool = (peaceful_back and draw_progress_u < 0.0001) or (not peaceful_back and not _combat_stance_active)
+	var primary_clip_id: String = _peek_target_clip_id(anim_state, combo_idx, is_peaceful_now)
+	var draw_mode_tag: int = 1 if (not is_peaceful_now) else 0
 	var xfade_state_key: String = "%s|%s|%d|%d" % [primary_clip_id if not peaceful_back else "hero", anim_state, combo_tag, draw_mode_tag]
 	_cur_anim_state_for_clamp = anim_state
 	_active_idle_ref_key = "%s|%d" % [primary_clip_id, draw_mode_tag]
@@ -1062,8 +1074,8 @@ func step_rig(
 		_sync_shader_uniforms(hit_flash_val, alpha_val, occluded_val)
 		return
 
-	if anim_state == "idle":
-		_ensure_idle_ref_pose(_active_idle_ref_key, peaceful_back and draw_progress_u < 0.0001)
+	if anim_state == "idle" or anim_state == "idle_combat":
+		_ensure_idle_ref_pose(_active_idle_ref_key, is_peaceful_now, anim_state)
 
 	# 2. Sample base skeletal animation with C1-continuous peaceful->unsheathed blend across u in [0.78, 1.00]
 	skeleton.reset_bone_poses()
@@ -1097,7 +1109,7 @@ func step_rig(
 				left_foot_locked = peace_ll
 				right_foot_locked = peace_rl
 	else:
-		active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, false)
+		active_clip_id = _sample_clean_animation(anim_state, anim_clock, combo_idx, is_peaceful_now)
 
 	# 3. Dynamic overlays: when a dedicated role clip is active (`wuxia/`/`shen/`/`pei/`/`enemy/`), apply only restrained secondary life; otherwise keep full fallback kinematics
 	var has_baked_role_clip: bool = (
@@ -1113,8 +1125,9 @@ func step_rig(
 			if not is_rel:
 				var sw_b: float = sin(cyc_t * 4.4)
 				var sw_c: float = cos(cyc_t * 5.2)
-				_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(5.5 * sw_c))
-				_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(6.0 * sw_b))
+				_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(3.8 * sw_c))
+				if actor_id != "pei_zhao":
+					_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(4.0 * sw_b))
 		else:
 			var breath_w: float = sin(cyc_t * 4.8)
 			var mudra_s: float = sin(cyc_t * 5.6)
@@ -1139,12 +1152,18 @@ func step_rig(
 				_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-18.0 + 12.0 * sin(cyc_t * 4.8 - 0.5)))
 				if weapon_mesh_node != null and actor_id.contains("shaman"):
 					_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-42.0 + 14.0 * mudra_s))
-	elif anim_state == "hit":
+	elif anim_state == "hit" or anim_state == "hit_heavy":
 		var ht: float = maxf(0.0, anim_clock)
-		if has_baked_role_clip and active_clip_id.contains("hit_recoil"):
-			# Secondary damped shudder on top of baked recoil so rapid hit chains & steady-state checks stay lively
+		var is_hvy: bool = (anim_state == "hit_heavy")
+		var hd: Vector3 = hit_dir_local.normalized() if hit_dir_local.length_squared() > 0.001 else Vector3(0.0, 0.0, -1.0)
+		var dir_env: float = sin(clampf(ht / (0.36 if is_hvy else 0.26), 0.0, 1.0) * PI)
+		if has_baked_role_clip and (active_clip_id.contains("hit_recoil") or active_clip_id.contains("hit_heavy")):
+			# Directional front/back/left/right recoil lean + damped secondary shudder (AB-17 ④)
 			var reb: float = sin(ht * 17.0) * exp(-ht * 2.4)
-			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(6.5 * reb))
+			var amp_dir: float = 12.0 if is_hvy else 7.5
+			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(hd.z * amp_dir * dir_env))
+			_rot_bone_char_axis("Spine2", Vector3.FORWARD, deg_to_rad(-hd.x * amp_dir * dir_env))
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad((6.5 * reb) - hd.x * 8.0 * dir_env))
 			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(7.0 * sin((ht - 0.02) * 14.0) * exp(-ht * 2.0)))
 		else:
 			var recoil_p: float = sin(clampf(ht / 0.24, 0.0, 1.0) * PI)
@@ -1173,6 +1192,20 @@ func step_rig(
 		left_foot_locked = true
 		right_foot_locked = true
 
+	# Elite Super-Armor Additive Upper-Body Shudder (<= 0.20s, NEVER interrupts attack/cast windups — CB-12 ⑦ / AB-17 ④)
+	if _additive_shudder_t >= 0.0:
+		if combat_delta > 0.0:
+			_additive_shudder_t += combat_delta
+		if _additive_shudder_t >= _additive_shudder_dur:
+			_additive_shudder_t = -1.0
+		else:
+			var sh_u: float = clampf(_additive_shudder_t / maxf(0.05, _additive_shudder_dur), 0.0, 1.0)
+			var sh_env: float = sin(sh_u * PI) * (1.0 - 0.35 * sh_u)
+			var sh_osc: float = sin(_additive_shudder_t * 42.0) * (1.0 - sh_u)
+			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(_additive_shudder_dir.z * 9.0 * sh_env))
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(7.5 * sh_osc - _additive_shudder_dir.x * 8.0 * sh_env))
+			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(-6.0 * sh_env))
+
 	# Subtle locomotion start/stop inertia lean (strictly 0.0 at idle & frozen on combat_delta == 0)
 	if combat_delta > 0.0:
 		var tgt_lean: float = deg_to_rad(2.4) if anim_state == "run" else (deg_to_rad(1.1) if anim_state == "walk" else 0.0)
@@ -1188,13 +1221,15 @@ func step_rig(
 	# 5. Unified Composite-Key Crossfade Window (`active_clip_id + "|" + anim_state`)
 	var composite_key: String = (active_clip_id + "|" + anim_state) if not peaceful_back else xfade_state_key
 	_apply_decoupled_crossfade(composite_key, combat_delta)
-	if anim_state == "idle":
+	if anim_state == "idle" or anim_state == "idle_combat":
 		if force_instant_pose or not _pose_initialized or _crossfade_elapsed >= _crossfade_duration:
 			_idle_lock_w = 1.0
 		else:
 			var xf_u: float = clampf(_crossfade_elapsed / maxf(0.001, _crossfade_duration), 0.0, 1.0)
 			var xf_smooth: float = xf_u * xf_u * (3.0 - 2.0 * xf_u)
 			_idle_lock_w = minf(1.0, xf_smooth)
+	elif force_instant_pose or anim_state == "down":
+		_idle_lock_w = 0.0
 	else:
 		_idle_lock_w = move_toward(_idle_lock_w, 0.0, maxf(0.016, combat_delta) * 10.0)
 	if _idle_lock_w > 0.001 and _idle_ref_cache.has(_active_idle_ref_key):
@@ -1245,7 +1280,7 @@ func step_rig(
 	_sync_shader_uniforms(hit_flash_val, alpha_val, occluded_val)
 
 
-func _ensure_idle_ref_pose(ref_key: String, peaceful_flag: bool) -> void:
+func _ensure_idle_ref_pose(ref_key: String, peaceful_flag: bool, ref_state: String = "idle") -> void:
 	if _idle_ref_cache.has(ref_key) or skeleton == null:
 		return
 	var bcnt: int = skeleton.get_bone_count()
@@ -1265,7 +1300,7 @@ func _ensure_idle_ref_pose(ref_key: String, peaceful_flag: bool) -> void:
 	var saved_rl: bool = right_foot_locked
 
 	skeleton.reset_bone_poses()
-	_sample_clean_animation("idle", 0.0, 1, peaceful_flag)
+	_sample_clean_animation(ref_state, 0.0, 1, peaceful_flag)
 	var ref_d: Dictionary = {}
 	var anc_poses: Array = []
 	if b_hips >= 0:
@@ -1298,7 +1333,7 @@ func _ensure_idle_ref_pose(ref_key: String, peaceful_flag: bool) -> void:
 			ref_d[tag + "_ft_b"] = ref_ft_b
 			ref_d[tag + "_pole_c"] = ref_pole
 			ref_d[tag + "_toe_q"] = ref_toe_q
-			_solve_two_bone_limb_ik_char(b_up, b_lo, b_ft, p_ft, ref_pole, 14.0)
+			_solve_two_bone_limb_ik_char(b_up, b_lo, b_ft, p_ft, ref_pole, 42.0)
 			var lo_bc: Basis = _char_basis_ortho(b_lo)
 			skeleton.set_bone_pose_rotation(b_ft, (lo_bc.inverse() * ref_ft_b).orthonormalized().get_rotation_quaternion())
 			if b_toe >= 0:
@@ -1365,133 +1400,43 @@ func _resolve_role_clip_if_exists(cand: String) -> String:
 
 
 func _peek_target_clip_id(state: String, combo_idx: int, peaceful_loco: bool) -> String:
-	if _has_wuxia_lib and not peaceful_loco:
-		if state == "walk":
-			return "wuxia/sword_walk"
-		if state == "run":
-			return "wuxia/sword_run"
-		if state == "dash":
-			var db: String = _resolve_role_clip_if_exists("wuxia/dash_burst")
-			return db if db != "" else "wuxia/sword_run"
-		if state == "slash":
-			return "wuxia/sword_slash_combo"
-		if state == "attack_1" or state == "attack_2" or state == "attack_3":
-			if combo_idx == 2 or state == "attack_2":
-				return "wuxia/sword_slash_2"
-			if combo_idx >= 3 or state == "attack_3":
-				return "wuxia/sword_slash_3"
-			return "wuxia/sword_slash_1"
-		if state == "skill_thrust":
-			var c1: String = _resolve_role_clip_if_exists("wuxia/sword_thrust")
-			if c1 != "":
-				return c1
-		elif state == "skill_cleave":
-			var c2: String = _resolve_role_clip_if_exists("wuxia/sword_heavy_cleave")
-			if c2 != "":
-				return c2
-		elif state == "skill_sweep":
-			var c3: String = _resolve_role_clip_if_exists("wuxia/sword_sweep_wide")
-			if c3 != "":
-				return c3
-		elif state == "skill_ult":
-			var c4: String = _resolve_role_clip_if_exists("wuxia/sword_ult_box")
-			if c4 != "":
-				return c4
-		elif state == "cast_loop":
-			var c5: String = _resolve_role_clip_if_exists("wuxia/sword_cast_loop")
-			if c5 != "":
-				return c5
-		elif state == "cast_release":
-			var c6: String = _resolve_role_clip_if_exists("wuxia/sword_cast_release")
-			if c6 != "":
-				return c6
-		elif state == "hit":
-			var c7: String = _resolve_role_clip_if_exists("wuxia/hit_recoil")
-			if c7 != "":
-				return c7
-		return "wuxia/sword_idle"
+	if state == "idle":
+		if not peaceful_loco:
+			if _has_wuxia_lib:
+				return "wuxia/sword_idle"
+			var idle_c: String = _resolve_role_clip_if_exists(AnimClipTiming.get_clip_id(actor_id, "idle_combat", 1))
+			if idle_c != "":
+				return idle_c
+		return str(_anim_names.get("idle", ""))
 
-	if _role_anim_lib == "shen":
-		var sh_cand: String = ""
-		if state == "attack_1" or state == "skill_thrust":
-			sh_cand = "shen/needle_flick_1"
-		elif state == "attack_2" or state == "attack_3" or state == "skill_sweep" or state == "slash":
-			sh_cand = "shen/needle_flick_2"
-		elif state == "cast_loop":
-			sh_cand = "shen/lotus_cast_loop"
-		elif state == "cast_release" or state == "skill_ult":
-			sh_cand = "shen/lotus_cast_release"
-		elif state == "assist_lotus":
-			sh_cand = "shen/assist_lotus_drop"
-		elif state == "hit":
-			sh_cand = "shen/hit_recoil"
-		var sh_ok: String = _resolve_role_clip_if_exists(sh_cand)
-		if sh_ok != "":
-			return sh_ok
-	elif _role_anim_lib == "pei" and not peaceful_loco:
-		var pei_cand: String = ""
-		if state == "attack_1" or state == "skill_thrust":
-			pei_cand = "pei/pei_thrust"
-		elif state == "attack_2" or state == "skill_sweep" or state == "slash":
-			pei_cand = "pei/pei_whirl"
-		elif state == "attack_3" or state == "skill_flurry":
-			pei_cand = "pei/pei_flurry"
-		elif state == "cast_loop":
-			pei_cand = "pei/pei_cast_loop"
-		elif state == "cast_release" or state == "skill_cleave" or state == "assist_slam":
-			pei_cand = "pei/pei_assist_slam"
-		elif state == "skill_ult":
-			pei_cand = "pei/pei_starfall_ult"
-		elif state == "hit":
-			pei_cand = "pei/hit_recoil"
-		var pei_ok: String = _resolve_role_clip_if_exists(pei_cand)
-		if pei_ok != "":
-			return pei_ok
-	elif _role_anim_lib == "enemy":
-		var en_cand: String = ""
-		if actor_id.contains("rogue"):
-			if state == "attack_1" or state == "slash":
-				en_cand = "enemy/rogue_slash_1"
-			elif state == "attack_2" or state == "attack_3":
-				en_cand = "enemy/rogue_slash_2"
-			elif state == "cast_loop":
-				en_cand = "enemy/rogue_ambush_charge"
-			elif state == "cast_release" or state == "skill_thrust":
-				en_cand = "enemy/rogue_ambush_strike"
-			elif state == "hit":
-				en_cand = "enemy/rogue_hit_recoil"
-		elif actor_id.contains("shaman"):
-			if state == "attack_1" or state == "attack_2" or state == "slash":
-				en_cand = "enemy/shaman_staff_poke"
-			elif state == "cast_loop":
-				en_cand = "enemy/shaman_cast_loop"
-			elif state == "cast_release":
-				en_cand = "enemy/shaman_bolt_release"
-			elif state == "hit":
-				en_cand = "enemy/shaman_hit_recoil"
-		elif actor_id.contains("golem"):
-			if state == "attack_1" or state == "attack_2" or state == "slash":
-				en_cand = "enemy/golem_heavy_swipe"
-			elif state == "cast_loop":
-				en_cand = "enemy/golem_slam_charge"
-			elif state == "cast_release" or state == "golem_slam":
-				en_cand = "enemy/golem_slam_impact"
-			elif state == "stagger":
-				en_cand = "enemy/golem_stagger"
-			elif state == "hit":
-				en_cand = "enemy/golem_hit_recoil"
-		var en_ok: String = _resolve_role_clip_if_exists(en_cand)
-		if en_ok != "":
-			return en_ok
-
-	var clip_key: String = "idle"
 	if state == "walk":
-		clip_key = "walk"
-	elif state == "run" or state == "dash":
-		clip_key = "run"
-	elif (state == "slash" or state.begins_with("attack") or state.begins_with("skill_") or state.begins_with("assist_") or state == "golem_slam") and str(_anim_names.get("slash", "")) != "":
-		clip_key = "slash"
-	return str(_anim_names.get(clip_key, _anim_names.get("idle", "")))
+		if _has_wuxia_lib and not peaceful_loco:
+			return "wuxia/sword_walk"
+		return str(_anim_names.get("walk", _anim_names.get("idle", "")))
+
+	if state == "run":
+		if _has_wuxia_lib and not peaceful_loco:
+			return "wuxia/sword_run"
+		return str(_anim_names.get("run", _anim_names.get("walk", _anim_names.get("idle", ""))))
+
+	if state == "slash":
+		if _has_wuxia_lib and not peaceful_loco:
+			return "wuxia/sword_slash_combo"
+		var atk1_c: String = _resolve_role_clip_if_exists(AnimClipTiming.get_clip_id(actor_id, "attack_1", 1))
+		if atk1_c != "":
+			return atk1_c
+
+	# SSOT lookup in AnimClipTiming (covers ALL Gu/Shen/Pei/Rogue/Shaman/Golem combat clips, 0 silent fallbacks!)
+	var ssot_clip: String = _resolve_role_clip_if_exists(AnimClipTiming.get_clip_id(actor_id, state, combo_idx))
+	if ssot_clip != "":
+		return ssot_clip
+
+	if state == "dash":
+		if _has_wuxia_lib and not peaceful_loco:
+			return "wuxia/sword_run"
+		return str(_anim_names.get("run", _anim_names.get("idle", "")))
+
+	return str(_anim_names.get("idle", ""))
 
 
 func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_loco: bool) -> String:
@@ -1515,31 +1460,30 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 		or target_anim.begins_with("enemy/")
 	)
 	if is_role_baked:
-		if target_anim.begins_with("wuxia/sword_slash_") and (state == "attack_1" or state == "attack_2" or state == "attack_3"):
-			var c_step: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if (combo_idx >= 3 or state == "attack_3") else 1)
-			var c_cfg: Dictionary = AnimClipTiming.get_gu_combo(c_step)
-			var p_rate: float = float(c_cfg.get("play_rate", 1.15))
-			sample_t = clampf(maxf(0.0, t) * p_rate, 0.0, n_anim.length - 0.001)
-		elif n_anim.loop_mode != Animation.LOOP_NONE or state == "walk" or state == "run" or state == "dash" or state == "idle" or state == "cast_loop" or state == "stagger" or state == "slash":
-			var l_rate: float = 1.45 if state == "dash" else 1.0
-			sample_t = fposmod(maxf(0.0, t * l_rate), n_anim.length)
-		else:
-			var s_rate: float = 1.15 if (state.begins_with("attack") or state.begins_with("skill_")) else 1.05
-			sample_t = clampf(maxf(0.0, t) * s_rate, 0.0, n_anim.length - 0.001)
-	else:
-		var is_native_slash: bool = (target_anim == str(_anim_names.get("slash", "")) and target_anim != "")
-		var is_native_idle: bool = (target_anim == str(_anim_names.get("idle", "")) and target_anim != "")
-		if is_native_slash:
-			if state == "slash":
-				sample_t = fposmod(maxf(0.0, t), n_anim.length)
-			else:
-				var h_idx: int = 2 if (combo_idx == 2 or state == "attack_2") else (3 if (combo_idx >= 3 or state == "attack_3") else 1)
-				var h_cfg: Dictionary = AnimClipTiming.get_humanoid_attack(h_idx)
-				var s_t: float = float(h_cfg.get("start_t", 0.55))
-				var e_t: float = minf(float(h_cfg.get("end_t", 1.55)), n_anim.length - 0.01)
-				var h_rate: float = float(h_cfg.get("play_rate", 1.18))
-				sample_t = clampf(s_t + maxf(0.0, t) * h_rate, s_t, e_t)
+		var eff_state: String = "idle_combat" if (state == "idle" and (target_anim.ends_with("_idle_combat") or target_anim == "wuxia/sword_idle")) else state
+		var p_rate: float = 1.0
+		if AnimClipTiming.has_role_action_timing(actor_id, eff_state, combo_idx):
+			p_rate = AnimClipTiming.get_play_rate(actor_id, eff_state, combo_idx)
 		elif state == "dash":
+			p_rate = 1.45
+		var is_looping_clip: bool = (
+			n_anim.loop_mode != Animation.LOOP_NONE
+			or state == "walk"
+			or state == "run"
+			or state == "dash"
+			or state == "idle"
+			or state == "idle_combat"
+			or state == "cast_loop"
+			or state == "stagger"
+			or state == "slash"
+		)
+		if is_looping_clip:
+			sample_t = fposmod(maxf(0.0, t * p_rate), n_anim.length)
+		else:
+			sample_t = clampf(maxf(0.0, t) * p_rate, 0.0, n_anim.length - 0.001)
+	else:
+		var is_native_idle: bool = (target_anim == str(_anim_names.get("idle", "")) and target_anim != "")
+		if state == "dash":
 			sample_t = fposmod(maxf(0.0, t * 1.45), n_anim.length)
 		elif is_native_idle:
 			sample_t = fposmod(maxf(0.0, t) + 3.6, n_anim.length)
@@ -1551,10 +1495,10 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 	anim_player.seek(sample_t, true)
 	anim_player.advance(0.0)
 
-	# Read authored foot-contact lock metadata tracks if present (`Audit #4`)
+	# Read authored foot-contact lock metadata tracks if present (`Audit #4` / AB-17 ②)
 	var cur_a: Animation = anim_player.get_animation(target_anim)
-	left_foot_locked = (state == "idle")
-	right_foot_locked = (state == "idle")
+	left_foot_locked = (state == "idle" or state == "idle_combat")
+	right_foot_locked = (state == "idle" or state == "idle_combat")
 	if cur_a != null:
 		var tl: int = cur_a.find_track(".:meta_left_foot_lock", Animation.TYPE_VALUE)
 		var tr: int = cur_a.find_track(".:meta_right_foot_lock", Animation.TYPE_VALUE)
@@ -1569,38 +1513,45 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 func _apply_anatomical_down_pose() -> void:
 	var hs: float = clampf(standing_height_m / 1.78, 0.72, 1.40)
 	var b_hips: int = _bidx("Hips")
+	var b_lft: int = _bidx("LeftFoot")
+	var rest_ank_y: float = 0.082 * hs
+	if b_lft >= 0:
+		rest_ank_y = clampf((_skel_to_char * skeleton.get_bone_global_rest(b_lft)).origin.y, 0.055 * hs, 0.115 * hs)
 	if b_hips >= 0:
 		var cur_hc: Vector3 = _char_pos(b_hips)
-		var tgt_hc: Vector3 = Vector3(cur_hc.x * 0.45, 0.555 * hs, -0.035 * hs)
+		var tgt_hc: Vector3 = Vector3(cur_hc.x * 0.45, 0.625 * hs, -0.020 * hs)
 		var p_hp: int = skeleton.get_bone_parent(b_hips)
 		var hp_parent_b: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp).basis) if p_hp >= 0 else _skel_to_char.basis
 		var cur_hp_local: Vector3 = skeleton.get_bone_pose_position(b_hips)
 		skeleton.set_bone_pose_position(b_hips, cur_hp_local + hp_parent_b.inverse() * (tgt_hc - cur_hc))
 
-	# Pitch torso +12 deg forward in Character Space (wounded single-knee sword brace)
-	_rot_bone_char_axis("Spine", Vector3.RIGHT, deg_to_rad(4.0))
-	_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(4.0))
-	_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(4.0))
-	_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(5.5))
+	# Pitch pelvis +14 deg forward (lifting rigid Hips-skinned back coat-tails clear of floor) + gentle spine/neck brace
+	_rot_bone_char_axis("Hips", Vector3.RIGHT, deg_to_rad(14.0))
+	_rot_bone_char_axis("Spine", Vector3.RIGHT, deg_to_rad(1.5))
+	_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(1.5))
+	_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(2.0))
+	_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(4.0))
 
-	# Left leg: planted lead boot in front (ankle near Y=0.148m, sole flat near Y=+0.012m)
+	# Left leg: planted lead boot in front at true rest ankle height (sole flat on floor, zero ankle twist)
 	var b_lul: int = _bidx("LeftUpLeg")
 	var b_llg: int = _bidx("LeftLeg")
-	var b_lft: int = _bidx("LeftFoot")
 	var b_ltoe: int = _bidx("LeftToeBase")
 	if b_lul >= 0 and b_llg >= 0 and b_lft >= 0:
 		_solve_two_bone_limb_ik_char(
 			b_lul,
 			b_llg,
 			b_lft,
-			Vector3(0.115 * hs, 0.148 * hs, 0.335 * hs),
+			Vector3(0.125 * hs, rest_ank_y, 0.355 * hs),
 			Vector3(0.10, 0.55, 0.83).normalized(),
-			22.0
+			42.0
 		)
-		if b_ltoe >= 0:
-			_aim_bone_to_child_char(b_lft, b_ltoe, Vector3(0.05, -0.56, 0.82).normalized())
+		if _rest_foot_char_b.has("Left"):
+			var llg_b: Basis = _char_basis_ortho(b_llg)
+			skeleton.set_bone_pose_rotation(b_lft, (llg_b.inverse() * (_rest_foot_char_b["Left"] as Basis)).orthonormalized().get_rotation_quaternion())
+		elif b_ltoe >= 0:
+			_aim_bone_to_child_char(b_lft, b_ltoe, Vector3(0.05, -0.50, 0.86).normalized())
 
-	# Right leg: grounded knee near Y=+0.02m, trailing boot/toe cleanly above Y=+0.02m
+	# Right leg: grounded kneeling knee + trailing boot pitched 48 deg so ball/toe rests on floor
 	var b_rul: int = _bidx("RightUpLeg")
 	var b_rlg: int = _bidx("RightLeg")
 	var b_rft: int = _bidx("RightFoot")
@@ -1610,16 +1561,55 @@ func _apply_anatomical_down_pose() -> void:
 			b_rul,
 			b_rlg,
 			b_rft,
-			Vector3(-0.105 * hs, 0.172 * hs, -0.300 * hs),
-			Vector3(-0.08, -0.64, 0.76).normalized(),
-			22.0
+			Vector3(-0.115 * hs, rest_ank_y + 0.048 * hs, -0.335 * hs),
+			Vector3(-0.08, -0.76, 0.64).normalized(),
+			42.0
 		)
-		if b_rtoe >= 0:
+		if _rest_foot_char_b.has("Right"):
+			var rft_des: Basis = (Basis(Vector3.RIGHT, deg_to_rad(48.0)) * (_rest_foot_char_b["Right"] as Basis)).orthonormalized()
+			var rlg_b: Basis = _char_basis_ortho(b_rlg)
+			skeleton.set_bone_pose_rotation(b_rft, (rlg_b.inverse() * rft_des).orthonormalized().get_rotation_quaternion())
+		elif b_rtoe >= 0:
 			_aim_bone_to_child_char(b_rft, b_rtoe, Vector3(-0.04, -0.66, -0.75).normalized())
 
-	_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(14.0))
-	_rot_bone_char_axis("LeftForeArm", Vector3.RIGHT, deg_to_rad(18.0))
-	_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(10.0))
+	# Left arm: resting hand braced over lead left thigh/knee
+	var b_la: int = _bidx("LeftArm")
+	var b_lfa: int = _bidx("LeftForeArm")
+	var b_lh: int = _bidx("LeftHand")
+	if b_la >= 0 and b_lfa >= 0 and b_lh >= 0:
+		_solve_two_bone_limb_ik_char(
+			b_la,
+			b_lfa,
+			b_lh,
+			Vector3(0.13 * hs, 0.46 * hs, 0.27 * hs),
+			Vector3(0.72, -0.25, -0.65).normalized(),
+			78.0
+		)
+
+	# Right arm: hold weapon horizontally/diagonally clear of the floor (zero -51 deg floor-stabbing!)
+	var b_ra: int = _bidx("RightArm")
+	var b_rfa: int = _bidx("RightForeArm")
+	var b_rh: int = _bidx("RightHand")
+	if b_ra >= 0 and b_rfa >= 0 and b_rh >= 0:
+		var has_wpn_dn: bool = (str(_profile.get("weapon", "")) != "")
+		var r_tgt: Vector3 = Vector3(-0.24 * hs, 0.56 * hs, 0.24 * hs) if has_wpn_dn else Vector3(-0.22 * hs, 0.38 * hs, 0.14 * hs)
+		_solve_two_bone_limb_ik_char(
+			b_ra,
+			b_rfa,
+			b_rh,
+			r_tgt,
+			Vector3(-0.68, -0.45, -0.58).normalized(),
+			78.0
+		)
+		if actor_id.contains("shaman"):
+			var u_rfa: Vector3 = (_char_pos(b_rh) - _char_pos(b_rfa)).normalized()
+			if u_rfa.length_squared() > 0.25:
+				_rot_bone_char_axis("RightForeArm", u_rfa, deg_to_rad(-58.0))
+		elif has_wpn_dn and not is_gu_hero:
+			var u_rfa2: Vector3 = (_char_pos(b_rh) - _char_pos(b_rfa)).normalized()
+			if u_rfa2.length_squared() > 0.25:
+				_rot_bone_char_axis("RightForeArm", u_rfa2, deg_to_rad(-34.0))
+			_rot_bone_char_axis("RightHand", Vector3.RIGHT, deg_to_rad(-16.0))
 
 
 func _apply_idle_dual_foot_lock_ik(lock_w: float) -> void:
@@ -1639,7 +1629,7 @@ func _apply_idle_dual_foot_lock_ik(lock_w: float) -> void:
 		var ref_ft_c: Vector3 = ref.get(tag + "_ft_c", Vector3.ZERO) as Vector3
 		var ref_pole_c: Vector3 = ref.get(tag + "_pole_c", Vector3.BACK) as Vector3
 		var tgt_ft_c: Vector3 = _char_pos(b_ft).lerp(ref_ft_c, lock_w)
-		_solve_two_bone_limb_ik_char(b_up, b_lo, b_ft, tgt_ft_c, ref_pole_c, 14.0)
+		_solve_two_bone_limb_ik_char(b_up, b_lo, b_ft, tgt_ft_c, ref_pole_c, 42.0)
 		if ref.has(tag + "_ft_b"):
 			var ref_ft_b: Basis = ref[tag + "_ft_b"] as Basis
 			var parent_b_c: Basis = _char_basis_ortho(b_lo)
@@ -1723,7 +1713,7 @@ func _apply_world_stance_foot_lock_ik(anim_state: String, combat_delta: float) -
 			var p_lo_c: Vector3 = _char_pos(b_lo)
 			var knee_bias: Vector3 = (p_lo_c - (p_up_c + p_ft_c) * 0.5)
 			var pole_c: Vector3 = (knee_bias + Vector3(0.0, 0.0, 0.35)).normalized()
-			_solve_two_bone_limb_ik_char(b_up, b_lo, b_ft, tgt_ft_c, pole_c, 16.0)
+			_solve_two_bone_limb_ik_char(b_up, b_lo, b_ft, tgt_ft_c, pole_c, 42.0)
 		else:
 			if side == 0:
 				_fl_l_locked = false
@@ -1799,11 +1789,12 @@ func _apply_dynamic_ground_hull_clamp() -> void:
 		if i < _hull_is_foot.size() and _hull_is_foot[i] == 1 and y_acc < min_foot_y_char:
 			min_foot_y_char = y_acc
 
-	# +4.2mm safety clearance in motion; bidirectional ~2.2mm foot-sole clamp during stationary idle!
+	# +5.6mm safety clearance in motion; bidirectional ~2.2mm foot-sole clamp during stationary idle/idle_combat and ~4.0mm on down!
 	const MIN_GROUND_CLEARANCE_M: float = 0.0056
 	const IDLE_SOLE_TARGET_M: float = 0.0022
+	const DOWN_TARGET_M: float = 0.0040
 	var eff_min_y_char: float = min_y_char + ground_offset_y
-	if _cur_anim_state_for_clamp == "idle" and _idle_lock_w > 0.001:
+	if (_cur_anim_state_for_clamp == "idle" or _cur_anim_state_for_clamp == "idle_combat") and _idle_lock_w > 0.001:
 		var raw_foot_y: float = (min_foot_y_char if min_foot_y_char < 1e8 else min_y_char) + ground_offset_y
 		var shift_m: float = (IDLE_SOLE_TARGET_M - raw_foot_y) * _idle_lock_w
 		if _idle_lock_w >= 0.999 and _idle_ref_cache.has(_active_idle_ref_key):
@@ -1815,8 +1806,8 @@ func _apply_dynamic_ground_hull_clamp() -> void:
 				iref["sole_shift_m"] = s0
 				iref["locked_sole_y_m"] = eff_min_y_char + s0
 			shift_m = float(iref["sole_shift_m"])
-		elif eff_min_y_char + shift_m < 0.0006:
-			shift_m = 0.0006 - eff_min_y_char
+		if eff_min_y_char + shift_m < 0.0016:
+			shift_m = 0.0016 - eff_min_y_char
 		if absf(shift_m) > 1e-6:
 			var p_hp_i: int = skeleton.get_bone_parent(b_hips)
 			var hp_parent_bi: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp_i).basis) if p_hp_i >= 0 else _skel_to_char.basis
@@ -1826,6 +1817,18 @@ func _apply_dynamic_ground_hull_clamp() -> void:
 			_last_eff_sole_y_m = float((_idle_ref_cache[_active_idle_ref_key] as Dictionary)["locked_sole_y_m"])
 		else:
 			_last_eff_sole_y_m = raw_foot_y + shift_m
+	elif _cur_anim_state_for_clamp == "down":
+		var raw_foot_dn: float = (min_foot_y_char if min_foot_y_char < 1e8 else min_y_char) + ground_offset_y
+		var shift_dn: float = DOWN_TARGET_M - raw_foot_dn
+		var min_allow_dn: float = 0.0022 if is_gu_hero else -0.036
+		if eff_min_y_char + shift_dn < min_allow_dn:
+			shift_dn = min_allow_dn - eff_min_y_char
+		if absf(shift_dn) > 1e-6:
+			var p_hp_d: int = skeleton.get_bone_parent(b_hips)
+			var hp_parent_bd: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp_d).basis) if p_hp_d >= 0 else _skel_to_char.basis
+			var cur_hp_d: Vector3 = skeleton.get_bone_pose_position(b_hips)
+			skeleton.set_bone_pose_position(b_hips, cur_hp_d + hp_parent_bd.inverse() * Vector3(0.0, shift_dn, 0.0))
+		_last_eff_sole_y_m = raw_foot_dn + shift_dn
 	elif eff_min_y_char < MIN_GROUND_CLEARANCE_M:
 		var lift_m: float = MIN_GROUND_CLEARANCE_M - eff_min_y_char
 		var p_hp: int = skeleton.get_bone_parent(b_hips)
@@ -1873,6 +1876,9 @@ func _record_final_output_pose() -> void:
 	var b_hips: int = _bidx("Hips")
 	if b_hips >= 0:
 		_last_output_hips = skeleton.get_bone_pose_position(b_hips)
+	var b_ra: int = _bidx("RightArm")
+	if b_ra >= 0:
+		_prev_arm_char_q = _char_basis_ortho(b_ra).get_rotation_quaternion()
 	var b_rh: int = _bidx("RightHand")
 	if b_rh >= 0:
 		_prev_hand_char_q = _char_basis_ortho(b_rh).get_rotation_quaternion()
@@ -1975,7 +1981,28 @@ func _aim_bone_to_child_char(bi: int, child_bi: int, tgt_dir_char: Vector3) -> v
 	skeleton.set_bone_pose_rotation(bi, (parent_b.inverse() * new_b).get_rotation_quaternion())
 
 
-func _solve_two_bone_limb_ik_char(b_upper: int, b_lower: int, b_end: int, target_end: Vector3, pole_dir: Vector3, max_twist_deg: float) -> void:
+func _clamp_bone_twist_local(bi: int, child_bi: int, lim_r: float) -> void:
+	if not _rest_local_rots.has(bi):
+		return
+	var rq: Quaternion = _rest_local_rots[bi] as Quaternion
+	var cq: Quaternion = skeleton.get_bone_pose_rotation(bi)
+	var rel: Quaternion = (rq.inverse() * cq).normalized()
+	if rel.w < 0.0:
+		rel = -rel
+	var shaft_raw: Vector3 = skeleton.get_bone_rest(child_bi).origin
+	var shaft: Vector3 = shaft_raw.normalized() if shaft_raw.length_squared() > 1e-8 else Vector3.UP
+	var prj: Vector3 = shaft * Vector3(rel.x, rel.y, rel.z).dot(shaft)
+	var tw: Quaternion = Quaternion(prj.x, prj.y, prj.z, rel.w)
+	tw = Quaternion.IDENTITY if tw.length_squared() < 1e-8 else tw.normalized()
+	var sw: Quaternion = (rel * tw.inverse()).normalized()
+	var ax_v: Vector3 = Vector3(tw.x, tw.y, tw.z)
+	var sang: float = 2.0 * atan2(ax_v.length(), tw.w)
+	if ax_v.dot(shaft) < 0.0:
+		sang = -sang
+	skeleton.set_bone_pose_rotation(bi, (rq * sw * Quaternion(shaft, clampf(sang, -lim_r, lim_r))).normalized())
+
+
+func _solve_two_bone_limb_ik_char(b_upper: int, b_lower: int, b_end: int, target_end: Vector3, pole_dir: Vector3, max_twist_deg: float, align_hinge: bool = true) -> void:
 	var p0: Vector3 = _char_pos(b_upper)
 	var p1: Vector3 = _char_pos(b_lower)
 	var p2: Vector3 = _char_pos(b_end)
@@ -1991,33 +2018,63 @@ func _solve_two_bone_limb_ik_char(b_upper: int, b_lower: int, b_end: int, target
 	var po: Vector3 = pole_dir - dn * pole_dir.dot(dn)
 	if po.length_squared() < 1e-6:
 		po = Vector3.BACK - dn * Vector3.BACK.dot(dn)
+		if po.length_squared() < 1e-6:
+			po = Vector3.RIGHT - dn * Vector3.RIGHT.dot(dn)
 	po = po.normalized()
+
+	var use_hinge: bool = align_hinge and _limb_hinge_local.has(b_upper)
+	var h_loc: Vector3 = (_limb_hinge_local[b_upper] as Vector3) if use_hinge else Vector3.RIGHT
+	if use_hinge:
+		var orig_q_u: Quaternion = skeleton.get_bone_pose_rotation(b_upper)
+		_aim_bone_to_child_char(b_upper, b_lower, dn)
+		_clamp_bone_twist_local(b_upper, b_lower, 0.0)
+		var h_zero: Vector3 = _char_basis_ortho(b_upper) * h_loc
+		h_zero = h_zero - dn * h_zero.dot(dn)
+		if h_zero.length_squared() > 1e-6:
+			h_zero = h_zero.normalized()
+			var n_des: Vector3 = po.cross(dn).normalized()
+			var req_tw: float = atan2(h_zero.cross(n_des).dot(dn), h_zero.dot(n_des))
+			var lim_r0: float = deg_to_rad(max_twist_deg)
+			var cl_tw: float = clampf(req_tw, -lim_r0, lim_r0)
+			if absf(cl_tw - req_tw) > 1e-4:
+				var n_cl: Vector3 = (Basis(dn, cl_tw) * h_zero).normalized()
+				po = dn.cross(n_cl).normalized()
+		skeleton.set_bone_pose_rotation(b_upper, orig_q_u)
+
 	var mid_tgt: Vector3 = p0 + dn * (l1 * cos_a) + po * (l1 * sin_a)
-	_aim_bone_to_child_char(b_upper, b_lower, mid_tgt - p0)
+	var u_1: Vector3 = (mid_tgt - p0).normalized()
+	_aim_bone_to_child_char(b_upper, b_lower, u_1)
 
-	if _rest_local_rots.has(b_upper):
-		var rq: Quaternion = _rest_local_rots[b_upper] as Quaternion
-		var cq: Quaternion = skeleton.get_bone_pose_rotation(b_upper)
-		var rel: Quaternion = (rq.inverse() * cq).normalized()
-		if rel.w < 0.0:
-			rel = -rel
-		var shaft_raw: Vector3 = skeleton.get_bone_rest(b_lower).origin
-		var shaft: Vector3 = shaft_raw.normalized() if shaft_raw.length_squared() > 1e-8 else Vector3.UP
-		var prj: Vector3 = shaft * Vector3(rel.x, rel.y, rel.z).dot(shaft)
-		var tw: Quaternion = Quaternion(prj.x, prj.y, prj.z, rel.w).normalized()
-		var sw: Quaternion = (rel * tw.inverse()).normalized()
-		var ax_v: Vector3 = Vector3(tw.x, tw.y, tw.z)
-		var sang: float = 2.0 * atan2(ax_v.length(), tw.w)
-		if ax_v.dot(shaft) < 0.0:
-			sang = -sang
-		var lim_r: float = deg_to_rad(max_twist_deg)
-		skeleton.set_bone_pose_rotation(b_upper, (rq * sw * Quaternion(shaft, clampf(sang, -lim_r, lim_r))).normalized())
+	var p_end_tgt: Vector3 = p0 + dn * dist
+	var aim_dir_le: Vector3 = p_end_tgt - _char_pos(b_lower)
+	if use_hinge:
+		var n_geom: Vector3 = po.cross(dn).normalized()
+		var h_live: Vector3 = _char_basis_ortho(b_upper) * h_loc
+		h_live = h_live - u_1 * h_live.dot(u_1)
+		if h_live.length_squared() > 1e-6:
+			h_live = h_live.normalized()
+			var phi: float = atan2(h_live.cross(n_geom).dot(u_1), h_live.dot(n_geom))
+			var p_bi_u: int = skeleton.get_bone_parent(b_upper)
+			var par_b_u: Basis = _char_basis_ortho(p_bi_u) if p_bi_u >= 0 else _skel_to_char.basis.orthonormalized()
+			var new_b_u: Basis = (Basis(u_1, phi) * _char_basis_ortho(b_upper)).orthonormalized()
+			skeleton.set_bone_pose_rotation(b_upper, (par_b_u.inverse() * new_b_u).get_rotation_quaternion())
+		_clamp_bone_twist_local(b_upper, b_lower, deg_to_rad(max_twist_deg + 4.0))
+		var p_low_now: Vector3 = _char_pos(b_lower)
+		var u1_now: Vector3 = (p_low_now - p0).normalized()
+		var u2_raw: Vector3 = (p_end_tgt - p_low_now).normalized()
+		var flex_r: float = acos(clampf(u1_now.dot(u2_raw), -1.0, 1.0))
+		var h_aft: Vector3 = _char_basis_ortho(b_upper) * h_loc
+		h_aft = h_aft - u1_now * h_aft.dot(u1_now)
+		if h_aft.length_squared() > 1e-6 and flex_r > 1e-4:
+			aim_dir_le = (Basis(h_aft.normalized(), flex_r) * u1_now) * l2
+	else:
+		_clamp_bone_twist_local(b_upper, b_lower, deg_to_rad(max_twist_deg))
 
-	_aim_bone_to_child_char(b_lower, b_end, target_end - _char_pos(b_lower))
+	_aim_bone_to_child_char(b_lower, b_end, aim_dir_le)
 
 
 func _solve_two_bone_arm_ik_char(b_arm: int, b_farm: int, b_hand: int, target_wrist: Vector3, pole_dir: Vector3) -> void:
-	_solve_two_bone_limb_ik_char(b_arm, b_farm, b_hand, target_wrist, pole_dir, 28.0)
+	_solve_two_bone_limb_ik_char(b_arm, b_farm, b_hand, target_wrist, pole_dir, 28.0, false)
 
 
 func _clamp_right_wrist_cone_and_twist(max_cone_deg: float, max_twist_deg: float) -> void:
@@ -2107,42 +2164,55 @@ func _enforce_post_pose_right_wrist_limits_and_slew(combat_delta: float) -> void
 	var b_ra: int = _bidx("RightArm")
 	var b_rf: int = _bidx("RightForeArm")
 	var b_rh: int = _bidx("RightHand")
-	if b_rf < 0 or b_rh < 0:
+	if b_ra < 0 or b_rf < 0 or b_rh < 0:
 		return
-	_clamp_right_wrist_cone_and_twist(58.5, 30.0)
+	_clamp_right_wrist_cone_and_twist(30.0, 18.0)
 
-	if not force_instant_pose and _has_prev_hand_char_q and combat_delta > 0.00001:
-		var max_step_r: float = deg_to_rad(18.0) * clampf(combat_delta * 60.0, 0.25, 4.5)
-		var cur_char_q: Quaternion = _char_basis_ortho(b_rh).get_rotation_quaternion()
-		var step_ang: float = _prev_hand_char_q.angle_to(cur_char_q)
-		if step_ang > max_step_r:
-			var slew_t: float = clampf(max_step_r / step_ang, 0.02, 1.0)
-			# Coordinate RightArm & RightForeArm slew with RightHand so forearm never leaves wrist cone exceeding 62 deg!
-			if b_ra >= 0 and b_ra < _last_output_rots.size():
-				var prev_ra: Quaternion = _last_output_rots[b_ra]
-				var cur_ra: Quaternion = skeleton.get_bone_pose_rotation(b_ra)
-				skeleton.set_bone_pose_rotation(b_ra, prev_ra.slerp(cur_ra, slew_t).normalized())
-			if b_rf < _last_output_rots.size():
-				var prev_rf: Quaternion = _last_output_rots[b_rf]
-				var cur_rf: Quaternion = skeleton.get_bone_pose_rotation(b_rf)
-				skeleton.set_bone_pose_rotation(b_rf, prev_rf.slerp(cur_rf, slew_t).normalized())
-			var limited_char_q: Quaternion = _prev_hand_char_q.slerp(cur_char_q, slew_t).normalized()
-			var rf_char_b: Basis = _char_basis_ortho(b_rf)
-			skeleton.set_bone_pose_rotation(b_rh, (rf_char_b.inverse() * Basis(limited_char_q)).get_rotation_quaternion())
-			_clamp_right_wrist_cone_and_twist(60.5, 32.0)
-			# Final verification: if cone clamp still pulled RightHand beyond max_step_r, bring RightForeArm closer to previous pose
-			var post_char_q: Quaternion = _char_basis_ortho(b_rh).get_rotation_quaternion()
-			var post_step: float = _prev_hand_char_q.angle_to(post_char_q)
-			if post_step > deg_to_rad(19.5) * clampf(combat_delta * 60.0, 0.25, 4.5):
-				var tighten_t: float = clampf((deg_to_rad(18.5) * clampf(combat_delta * 60.0, 0.25, 4.5)) / maxf(1e-5, post_step), 0.05, 0.95)
-				if b_ra >= 0 and b_ra < _last_output_rots.size():
-					skeleton.set_bone_pose_rotation(b_ra, _last_output_rots[b_ra].slerp(skeleton.get_bone_pose_rotation(b_ra), tighten_t).normalized())
-				if b_rf < _last_output_rots.size():
-					skeleton.set_bone_pose_rotation(b_rf, _last_output_rots[b_rf].slerp(skeleton.get_bone_pose_rotation(b_rf), tighten_t).normalized())
-				var rf_char_b2: Basis = _char_basis_ortho(b_rf)
-				var lim_q2: Quaternion = _prev_hand_char_q.slerp(post_char_q, tighten_t).normalized()
-				skeleton.set_bone_pose_rotation(b_rh, (rf_char_b2.inverse() * Basis(lim_q2)).get_rotation_quaternion())
-				_clamp_right_wrist_cone_and_twist(61.0, 32.0)
+	if not force_instant_pose and _has_prev_hand_char_q and combat_delta > 0.00001 and b_rf < _last_output_rots.size() and b_rh < _last_output_rots.size():
+		var rate_mul: float = clampf(combat_delta * 60.0, 0.25, 4.5)
+		var max_step_r: float = deg_to_rad(18.0) * rate_mul
+		var tgt_hand_q: Quaternion = _char_basis_ortho(b_rh).get_rotation_quaternion()
+		var raw_step: float = _prev_hand_char_q.angle_to(tgt_hand_q)
+		if raw_step > max_step_r:
+			var tgt_arm_q: Quaternion = _char_basis_ortho(b_ra).get_rotation_quaternion()
+			if _prev_arm_char_q.dot(tgt_arm_q) < 0.0:
+				tgt_arm_q = -tgt_arm_q
+			var prev_rf_loc: Quaternion = _last_output_rots[b_rf]
+			var tgt_rf_loc: Quaternion = skeleton.get_bone_pose_rotation(b_rf)
+			if prev_rf_loc.dot(tgt_rf_loc) < 0.0:
+				tgt_rf_loc = -tgt_rf_loc
+			var prev_rh_loc: Quaternion = _last_output_rots[b_rh]
+			var tgt_rh_loc: Quaternion = skeleton.get_bone_pose_rotation(b_rh)
+			if prev_rh_loc.dot(tgt_rh_loc) < 0.0:
+				tgt_rh_loc = -tgt_rh_loc
+			var b_ra_parent: int = skeleton.get_bone_parent(b_ra)
+			var par_b_inv: Basis = _char_basis_ortho(b_ra_parent).inverse() if b_ra_parent >= 0 else Basis.IDENTITY
+
+			# Exact 5-step bisection on t in [0, 1]: t=0 reproduces _prev_hand_char_q exactly (0 deg step)
+			# while slerping local ForeArm & Hand inside their [prev, cur] convex hull (preserving <=30 deg wrist cone!).
+			var t_lo: float = 0.0
+			var t_hi: float = 1.0
+			var t_cur: float = clampf(max_step_r / maxf(1e-5, raw_step), 0.02, 0.98)
+			for _it: int in range(5):
+				var q_arm_c: Quaternion = _prev_arm_char_q.slerp(tgt_arm_q, t_cur).normalized()
+				skeleton.set_bone_pose_rotation(b_ra, (par_b_inv * Basis(q_arm_c)).get_rotation_quaternion())
+				skeleton.set_bone_pose_rotation(b_rf, prev_rf_loc.slerp(tgt_rf_loc, t_cur).normalized())
+				skeleton.set_bone_pose_rotation(b_rh, prev_rh_loc.slerp(tgt_rh_loc, t_cur).normalized())
+				var step_now: float = _prev_hand_char_q.angle_to(_char_basis_ortho(b_rh).get_rotation_quaternion())
+				if absf(step_now - max_step_r) < deg_to_rad(0.4):
+					break
+				if step_now > max_step_r:
+					t_hi = t_cur
+				else:
+					t_lo = t_cur
+				t_cur = 0.5 * (t_lo + t_hi)
+			# Final safety clamp if bisection exited slightly above max_step_r
+			if _prev_hand_char_q.angle_to(_char_basis_ortho(b_rh).get_rotation_quaternion()) > deg_to_rad(19.5) * rate_mul:
+				var q_arm_lo: Quaternion = _prev_arm_char_q.slerp(tgt_arm_q, t_lo).normalized()
+				skeleton.set_bone_pose_rotation(b_ra, (par_b_inv * Basis(q_arm_lo)).get_rotation_quaternion())
+				skeleton.set_bone_pose_rotation(b_rf, prev_rf_loc.slerp(tgt_rf_loc, t_lo).normalized())
+				skeleton.set_bone_pose_rotation(b_rh, prev_rh_loc.slerp(tgt_rh_loc, t_lo).normalized())
+			_clamp_right_wrist_cone_and_twist(30.5, 18.0)
 
 
 func _sync_bone_attachments_immediate() -> void:
@@ -2410,16 +2480,21 @@ func _step_secondary_bone_chains_with_colliders(state: String, combat_delta: flo
 		var side_l_push: float = maxf(0.0, (l_knee_rel.x - 0.04) / 0.32) * 0.48 + clampf(-_yaw_rate_smooth * 0.04, 0.0, 0.22)
 		var side_r_push: float = maxf(0.0, (-r_knee_rel.x - 0.04) / 0.32) * 0.48 + clampf(+_yaw_rate_smooth * 0.04, 0.0, 0.22)
 
+		var down_flare: float = 0.56 if state == "down" else 0.0
 		var hem_targets: Dictionary = {
-			"Hem_Front": Vector2(fwd_thigh_push + absf(breeze) * 0.3, clampf(-_yaw_rate_smooth * 0.03, -0.18, 0.18)),
-			"Hem_Back":  Vector2(back_thigh_push + absf(breeze) * 0.4, clampf(+_yaw_rate_smooth * 0.03, -0.18, 0.18)),
-			"Hem_SideL": Vector2(side_l_push + absf(breeze) * 0.35, clampf(-fwd_speed * 0.035, -0.22, 0.22)),
-			"Hem_SideR": Vector2(side_r_push + absf(breeze) * 0.35, clampf(-fwd_speed * 0.035, -0.22, 0.22)),
+			"Hem_Front": Vector2(maxf(down_flare, fwd_thigh_push) + absf(breeze) * 0.3, clampf(-_yaw_rate_smooth * 0.03, -0.18, 0.18)),
+			"Hem_Back":  Vector2(maxf(down_flare, back_thigh_push) + absf(breeze) * 0.4, clampf(+_yaw_rate_smooth * 0.03, -0.18, 0.18)),
+			"Hem_SideL": Vector2(maxf(down_flare * 0.85, side_l_push) + absf(breeze) * 0.35, clampf(-fwd_speed * 0.035, -0.22, 0.22)),
+			"Hem_SideR": Vector2(maxf(down_flare * 0.85, side_r_push) + absf(breeze) * 0.35, clampf(-fwd_speed * 0.035, -0.22, 0.22)),
 		}
 		for hk: String in hem_targets.keys():
 			var cur_a: Vector2 = _hem_angles[hk] as Vector2
 			var cur_v: Vector2 = _hem_vels[hk] as Vector2
 			var tgt_a: Vector2 = hem_targets[hk] as Vector2
+			if force_instant_pose or state == "down":
+				_hem_angles[hk] = tgt_a
+				_hem_vels[hk] = Vector2.ZERO
+				continue
 			var h_acc: Vector2 = (tgt_a - cur_a) * 62.0 - cur_v * 10.5
 			cur_v += h_acc * dt
 			cur_a += cur_v * dt
@@ -2753,17 +2828,19 @@ func _update_active_lod_and_telemetry() -> void:
 
 	# 2. Update world-space telemetry markers
 	if is_inside_tree():
-		if is_gu_hero:
+		if skeleton != null:
 			var b_lf: int = _bidx("LeftFoot")
 			var b_rf: int = _bidx("RightFoot")
 			var b_lt: int = _bidx("LeftToeBase")
 			var b_rt: int = _bidx("RightToeBase")
 			var b_hp: int = _bidx("Hips")
-			if b_lf >= 0 and b_lt >= 0:
-				var lf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_lf)).origin
+			var b_l_contact: int = b_lt if b_lt >= 0 else b_lf
+			var b_r_contact: int = b_rt if b_rt >= 0 else b_rf
+			if b_l_contact >= 0:
+				var lf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_l_contact)).origin
 				left_foot_contact_world = Vector3(lf_w.x, global_position.y + 0.008, lf_w.z)
-			if b_rf >= 0 and b_rt >= 0:
-				var rf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_rf)).origin
+			if b_r_contact >= 0:
+				var rf_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_r_contact)).origin
 				right_foot_contact_world = Vector3(rf_w.x, global_position.y + 0.008, rf_w.z)
 			if b_hp >= 0:
 				var hp_w: Vector3 = (skeleton.global_transform * _fk_skel_pose(b_hp)).origin
@@ -2833,6 +2910,7 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 		character_mat.set_shader_parameter("head_inv_skin_mat", Projection(head_inv_skin_xf))
 		character_mat.set_shader_parameter("head_skin_basis", head_skin_xf.basis)
 		character_mat.set_shader_parameter("hit_flash", hit_flash_val)
+		character_mat.set_shader_parameter("hit_flash_tint", hit_flash_tint)
 		character_mat.set_shader_parameter("alpha_mul", al_c)
 		character_mat.set_shader_parameter("occlusion_tint", occluded_val)
 

@@ -176,12 +176,22 @@ func case_t3_w1_01_pause_synergy_bond_ult_wardbreak() -> void:
 	eu_b["ward_current"] = 90.0
 	boss.ward_current = 90.0
 	ctrl.trigger_hotkey_slot("G")
-	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
+	var peak_wb_flash: float = _read_hit_flash_amount(boss)
+	var peak_wb_hitstop: float = float(obj_get(ctrl, "_hitstop_timer", 0.0))
+	for _uf: int in range(45):
+		var ph_v: Variant = obj_get(ctrl, "_pending_hits", [])
+		if not (ph_v is Array) or (ph_v as Array).is_empty():
+			break
+		ctrl.step_world_and_combat(1.0 / 60.0, QinglanWorld.ZONE_BOUNDS)
+		peak_wb_flash = maxf(peak_wb_flash, _read_hit_flash_amount(boss))
+		peak_wb_hitstop = maxf(peak_wb_hitstop, float(obj_get(ctrl, "_hitstop_timer", 0.0)))
+		if boss.ward_current <= 0.01:
+			break
 
 	assert_approx(boss.ward_current, 0.0, 0.01, "G Bond Ultimate shattered remaining Boss Wood Ward")
 	assert_approx(boss.stagger_timer, 6.0, 0.05, "Boss entered 6.0s 气机破绽 stagger")
-	assert_gt(_read_hit_flash_amount(boss), 0.1, "Boss actor_hit_flash.gdshader triggered on Ultimate Ward-Break")
-	assert_ge(float(obj_get(ctrl, "_hitstop_timer", -1.0)), 0.045, "Boss Ward-Break triggered >=45ms hitstop")
+	assert_gt(peak_wb_flash, 0.1, "Boss actor_hit_flash.gdshader triggered on Ultimate Ward-Break")
+	assert_ge(peak_wb_hitstop, 0.045, "Boss Ward-Break triggered >=45ms hitstop")
 
 
 func case_t3_w1_02_preemptive_fox_haste_and_interrupt() -> void:
@@ -269,6 +279,7 @@ func case_t3_w1_03_ai_heal_threat_taunt_and_mouseover_pill() -> void:
 
 	var shen_threat_before: float = float((eu_b["threat_table"] as Dictionary).get("shen_qinghe", 0.0))
 	_step_combat_at_least(ctrl, 0.049, 0.05, 6)
+	step_until_pending_hits_resolved(ctrl, QinglanWorld.ZONE_BOUNDS)
 	assert_eq(str(eu_b.get("taunt_target_id", "")), "pei_zhao", "Pei tank AI auto-taunted Boss off healer Shen")
 	assert_eq(str(eu_b.get("target_id", "")), "pei_zhao", "Boss target locked onto Pei Zhao")
 

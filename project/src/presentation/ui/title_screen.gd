@@ -41,11 +41,12 @@ func _ready() -> void:
 
 func _should_launch_gu_showcase() -> bool:
 	for arg_s: String in OS.get_cmdline_user_args():
-		if arg_s == "--gu-viewer":
+		if arg_s == "--gu-viewer" or arg_s == "--roster-viewer":
 			return true
 	if OS.has_feature("web"):
 		var q_v: Variant = JavaScriptBridge.eval("window.location.search || ''", true)
-		if str(q_v).contains("viewer=gu"):
+		var qs: String = str(q_v)
+		if qs.contains("viewer=gu") or qs.contains("viewer=roster"):
 			return true
 	return false
 

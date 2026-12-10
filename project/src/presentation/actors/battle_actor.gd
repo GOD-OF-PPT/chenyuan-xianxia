@@ -41,6 +41,7 @@ var lockout_timer: float = 0.0
 
 var is_casting: bool = false
 var cast_skill_name: String = ""
+var cast_anim_state: String = "cast_loop"
 var cast_progress: float = 0.0
 var cast_duration: float = 1.0
 var cast_interruptible: bool = true
@@ -107,8 +108,10 @@ var _occ_silhouette_shader: Shader = null
 
 var _hit_flash_mat: ShaderMaterial = null
 var _hit_flash_timer: float = 0.0
-var _hit_flash_duration: float = 0.12
+var _hit_flash_duration: float = 0.08
 var _hit_flash_peak: float = 0.0
+var hit_flash_tint_color: Color = Color(0.42, 0.68, 0.70, 1.0)
+var last_hit_dir_2d: Vector2 = Vector2(0.0, 1.0)
 var _hit_shake_timer: float = 0.0
 var _hp_trail_ratio: float = 1.0
 var _ward_trail_ratio: float = 1.0
@@ -147,6 +150,7 @@ func setup_actor(
 	_anim_timer = 0.0
 	_one_shot_state = ""
 	_one_shot_remaining = 0.0
+	cast_anim_state = "cast_loop"
 	_visual_root_offset = Vector2.ZERO
 	_gait_lift = 0.0
 	_last_step_half = -1
@@ -156,6 +160,8 @@ func setup_actor(
 	_death_dissolve = 0.0
 	_hit_flash_timer = 0.0
 	_hit_flash_peak = 0.0
+	hit_flash_tint_color = Color(0.42, 0.68, 0.70, 1.0)
+	last_hit_dir_2d = Vector2(0.0, 1.0)
 	_hit_shake_timer = 0.0
 	_hp_trail_ratio = 1.0
 	_ward_trail_ratio = 1.0
@@ -358,9 +364,10 @@ func has_active_attack_or_cast() -> bool:
 	if is_casting:
 		return true
 	return _one_shot_cancel_remaining > 0.0 and (
-		_one_shot_state == "attack_1"
-		or _one_shot_state == "attack_2"
-		or _one_shot_state == "cast_release"
+		_one_shot_state != ""
+		and _one_shot_state != "hit"
+		and _one_shot_state != "hit_heavy"
+		and _one_shot_state != "dash"
 	)
 
 
@@ -413,19 +420,35 @@ func clear_hit_flash() -> void:
 		_hit_flash_mat.set_shader_parameter("hit_flash", 0.0)
 
 
-func trigger_hit_flash(duration: float = 0.12, intensity: float = 1.0) -> void:
+static func _element_to_hit_flash_tint(element_hint: String) -> Color:
+	match element_hint:
+		"fire":
+			return Color(0.86, 0.44, 0.24, 1.0)
+		"wood":
+			return Color(0.34, 0.72, 0.54, 1.0)
+		"water":
+			return Color(0.32, 0.58, 0.78, 1.0)
+		"earth":
+			return Color(0.76, 0.60, 0.32, 1.0)
+		_:
+			return Color(0.42, 0.68, 0.70, 1.0)
+
+
+func trigger_hit_flash(duration: float = 0.08, intensity: float = 0.56, element_hint: String = "metal") -> void:
 	if SaveManager.reduced_motion or duration <= 0.0 or intensity <= 0.0:
 		clear_hit_flash()
 		return
-	var dur: float = maxf(0.03, duration)
-	var pk: float = clampf(intensity, 0.0, 1.0)
+	# AB-17 ④: Strict Gongbi rim-weighted flash cap (peak <= 0.60, crisp <= 0.14s decay, zero white blowout!)
+	var dur: float = clampf(duration, 0.03, 0.14)
+	var pk: float = clampf(intensity, 0.0, 0.60)
 	var cur_val: float = _compute_hit_flash_value()
 	if pk >= cur_val or _hit_flash_timer <= 0.0:
 		_hit_flash_duration = dur
 		_hit_flash_timer = dur
 		_hit_flash_peak = pk
-	if pk >= 0.60:
-		_hit_shake_timer = maxf(_hit_shake_timer, minf(0.16, dur * 1.15))
+		hit_flash_tint_color = _element_to_hit_flash_tint(element_hint)
+	if pk >= 0.45:
+		_hit_shake_timer = maxf(_hit_shake_timer, minf(0.12, dur * 1.15))
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("hit_flash", _compute_hit_flash_value())
 
@@ -562,13 +585,10 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 			_one_shot_cancel_remaining = maxf(0.0, _one_shot_cancel_remaining - combat_delta)
 			var is_attack_tail: bool = (
 				_one_shot_cancel_remaining <= 0.0
-				and (
-					_one_shot_state == "attack_1"
-					or _one_shot_state == "attack_2"
-					or _one_shot_state == "attack_3"
-					or _one_shot_state == "cast_release"
-					or _one_shot_state.begins_with("skill_")
-				)
+				and _one_shot_state != ""
+				and _one_shot_state != "hit"
+				and _one_shot_state != "hit_heavy"
+				and _one_shot_state != "dash"
 			)
 			if is_attack_tail and is_moving:
 				# Manual movement cleanly cancels post-hit recovery tail without truncating standing follow-through (TA-09 / C3)
@@ -577,13 +597,13 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 			elif _one_shot_remaining > 0.0:
 				next_state = _one_shot_state
 			elif is_casting:
-				next_state = "cast_loop"
+				next_state = cast_anim_state if cast_anim_state != "" else "cast_loop"
 			elif stagger_timer > 0.0:
 				next_state = "stagger"
 			elif is_moving:
 				next_state = loco_state
 		elif is_casting:
-			next_state = "cast_loop"
+			next_state = cast_anim_state if cast_anim_state != "" else "cast_loop"
 		elif stagger_timer > 0.0:
 			next_state = "stagger"
 		elif is_moving:
@@ -629,7 +649,7 @@ func _resolve_effective_lookup_key() -> String:
 	if _one_shot_remaining > 0.0 and _one_shot_state != "":
 		return _one_shot_state
 	if is_casting and _anim_state != "cast_release":
-		return "cast_loop"
+		return cast_anim_state if cast_anim_state != "" else "cast_loop"
 	if facing_dir.y < -0.22:
 		_use_back_facing = true
 	elif facing_dir.y > -0.06:
@@ -675,9 +695,24 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 		if step_dt > 0.0:
 			_gait_lift = 0.0
 
-	if SaveManager.reduced_motion or not alive or is_knocked_down():
+	var suppress_2d_lunge_3d: bool = use_3d_stage and (faction != "enemy" or is_boss or sprite_id == "enemy_wood_golem")
+	if SaveManager.reduced_motion or not alive or is_knocked_down() or suppress_2d_lunge_3d:
+		# AB-17 ②: In 3D stage mode, party heroes, Boss & heavy Golem carry true baked/procedural root motion; avoid fake 2D root-offset sliding!
+		if is_run_key and use_3d_stage and step_dt > 0.0 and alive and not is_knocked_down():
+			var cyc_u3: float = fmod(_anim_timer * fps, float(frame_cnt)) / float(frame_cnt)
+			_gait_lift = absf(sin(cyc_u3 * TAU))
+			var half_f3: float = maxf(1.0, float(frame_cnt) * 0.5)
+			var cur_h3: int = int(floor((_anim_timer * fps) / half_f3))
+			if cur_h3 != _last_step_half:
+				var emit3: bool = (_last_step_half >= 0) or (_anim_timer > 0.015)
+				_last_step_half = cur_h3
+				if emit3 and is_inside_tree():
+					var is_l3: bool = (cur_h3 % 2 == 0)
+					var perp3: Vector2 = Vector2(-dir_n.y, dir_n.x) * (6.5 if is_l3 else -6.5)
+					footstep_landed.emit(self, global_position + dir_n * 5.0 + perp3, is_l3)
 		_visual_root_offset = Vector2.ZERO
-		_gait_lift = 0.0
+		if not is_run_key:
+			_gait_lift = 0.0
 	else:
 		if is_run_key:
 			if step_dt > 0.0:
@@ -706,16 +741,13 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 			else:
 				lunge_curve = cos(((u_atk - 0.52) / 0.48) * PI * 0.5)
 			var max_lunge: float = 28.0 if is_boss else (14.0 if lookup_key == "cast_release" else 22.0)
-			if use_3d_stage and sprite_id == "gu_changqing" and lookup_key != "cast_release":
-				# Gu's custom martial slash clips already bake 0.12-0.19m hip lunge; scale 2D root step to prevent double displacement
-				max_lunge *= 0.35
 			target_root = dir_n * lunge_curve * max_lunge
 			if step_dt > 0.0:
 				_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 360.0)
-		elif lookup_key == "hit" or _hit_shake_timer > 0.0:
+		elif lookup_key == "hit" or lookup_key == "hit_heavy" or _hit_shake_timer > 0.0:
 			var perp_h: Vector2 = Vector2(-dir_n.y, dir_n.x)
 			var sh_amp: float = clampf(_hit_shake_timer / 0.16, 0.0, 1.0)
-			var knock: float = (5.5 if is_boss else 10.0) * (1.0 if lookup_key == "hit" else sh_amp * 0.65)
+			var knock: float = (5.5 if is_boss else 10.0) * (1.0 if (lookup_key == "hit" or lookup_key == "hit_heavy") else sh_amp * 0.65)
 			target_root = -dir_n * knock + perp_h * (sin(_pulse_clock * 54.0) * 4.5 * sh_amp)
 			if step_dt > 0.0:
 				_visual_root_offset = _visual_root_offset.move_toward(target_root, step_dt * 260.0)
@@ -1070,12 +1102,14 @@ func _draw_persistent_aura() -> void:
 func _get_current_overhead_top_px() -> float:
 	if use_3d_stage:
 		if is_boss:
-			return 182.0
+			return 198.0
 		if sprite_id.begins_with("pet_") or sprite_id == "wolf_pup":
-			return 54.0
-		if sprite_id == "corrupt_wolf":
-			return 68.0
-		return 94.0
+			return 66.0
+		if sprite_id == "corrupt_wolf" or sprite_id == "enemy_rot_wolf":
+			return 80.0
+		if sprite_id == "training_wooden_dummy":
+			return 114.0
+		return 114.0
 	var top_px: float = float(_head_top_px)
 	var state_anchors_raw: Variant = _sheet_meta.get("state_anchors", null)
 	if state_anchors_raw is Dictionary:
@@ -1093,6 +1127,9 @@ func _draw_overhead_ui() -> void:
 		return
 	# 极简去噪（21-ui-ux-spec.md §3.1.2）：脱战巡逻且未锁定未悬停的普通小怪隐藏头顶血条框，仅在交战/瞄准/悬停或有气泡时浮现！
 	if use_3d_stage and faction == "enemy" and alive and not is_boss and not NotifyHub.combat_active and not is_targeted and not is_hovered and not has_active_bark() and hp >= max_hp:
+		return
+	# 演武三尊木人桩间距仅 64px：仅当前瞄准/悬停中的木人桩显示铭牌，杜绝溅射后相邻桩名牌重叠（AB-17 ⑤）
+	if use_3d_stage and sprite_id == "training_wooden_dummy" and alive and not is_targeted and not is_hovered and not has_active_bark():
 		return
 
 	# 战败妖物化瘴青紫墨烟升腾消散演出
@@ -1162,10 +1199,10 @@ func _draw_overhead_ui() -> void:
 				else:
 					by = 268.0 + 25.0 - scr_o.y
 					bx = clampf(bx, 16.0 - scr_o.x, vp_sz.x - 16.0 - bar_w - seal_extra_w - scr_o.x)
-			# 避让顶中首领铭牌（Rect2(vp_sz.x*0.5 - 322, 0, 644, 198)）
+			# 避让顶中首领铭牌（Rect2(vp_sz.x*0.5 - 322, 0, 644, 198)，木人桩演武非首领战不驱离名牌）
 			var plaque_l: float = vp_sz.x * 0.5 - 322.0
 			var plaque_r: float = vp_sz.x * 0.5 + 322.0
-			if NotifyHub.combat_active and scr_o.y + by - 25.0 < 198.0:
+			if NotifyHub.combat_active and sprite_id != "training_wooden_dummy" and scr_o.y + by - 25.0 < 198.0:
 				if scr_o.x + bx + bar_w + seal_extra_w > plaque_l and scr_o.x + bx - 6.0 < plaque_r:
 					if scr_o.x >= vp_sz.x * 0.5 and (plaque_r + 8.0 + bar_w + seal_extra_w) <= vp_sz.x - 356.0:
 						bx = plaque_r + 8.0 - scr_o.x
