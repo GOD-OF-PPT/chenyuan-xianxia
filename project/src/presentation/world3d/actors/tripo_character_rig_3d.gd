@@ -208,6 +208,11 @@ var _anim_names: Dictionary = {"idle": "idle", "walk": "walk", "run": "run", "sl
 var _has_wuxia_lib: bool = false
 var _role_anim_lib: String = ""
 var _loco_lean_rad: float = 0.0
+var _turn_bank_rad: float = 0.0
+var _prev_bank_yaw: float = 0.0
+var _has_bank_yaw: bool = false
+var _recent_action_hold_sec: float = 0.0
+var is_talking_npc: bool = false
 
 var _skel_to_char: Transform3D = Transform3D.IDENTITY
 var _char_to_skel: Transform3D = Transform3D.IDENTITY
@@ -826,17 +831,20 @@ func _apply_npr_wuxia_materials() -> void:
 	if _eye_sh_cached == null:
 		_eye_sh_cached = load("res://src/presentation/shaders_3d/npr_wuxia_eyeball.gdshader") as Shader
 
+	var use_humanoid_masks: bool = (actor_id != "enemy_wood_golem")
 	outline_mat = ShaderMaterial.new()
 	outline_mat.shader = _out_sh_cached
 	outline_mat.set_shader_parameter("ink_color", Color(0.07, 0.09, 0.11, 1.0))
 	outline_mat.set_shader_parameter("outline_width", float(_profile.get("outline_w", 0.0024)))
 	outline_mat.set_shader_parameter("max_screen_px", 0.78)
 	outline_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
+	outline_mat.set_shader_parameter("is_humanoid_face_mask", use_humanoid_masks)
 
 	character_mat = ShaderMaterial.new()
 	character_mat.shader = _char_sh_cached
 	character_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
 	character_mat.set_shader_parameter("has_open_eyesocket", is_gu_hero)
+	character_mat.set_shader_parameter("is_humanoid_mask", use_humanoid_masks)
 	character_mat.set_shader_parameter("ink_celadon_grade", float(_profile.get("celadon_grade", 0.16)))
 	character_mat.next_pass = outline_mat
 
@@ -887,7 +895,7 @@ func _apply_npr_wuxia_materials() -> void:
 func _spawn_static_prop_wrapper(key_or_path: String, wrap_name: String) -> TripoWorldAssetLoader3D:
 	var inst: TripoWorldAssetLoader3D = TripoWorldLoaderMod.new()
 	inst.name = wrap_name
-	if inst.setup_static_asset(key_or_path, {"ground_ao_height": 0.0, "ground_ao_strength": 0.0}):
+	if inst.setup_static_asset(key_or_path, {"ground_ao_height": 0.0, "ground_ao_strength": 0.0, "is_actor_attachment": true}):
 		return inst
 	inst.free()
 	return null
@@ -1035,12 +1043,16 @@ func step_rig(
 		and anim_state != "run"
 		and anim_state != "down"
 	)
+	if is_attack_req:
+		_recent_action_hold_sec = 2.4
+	elif combat_delta > 0.0 and _recent_action_hold_sec > 0.0:
+		_recent_action_hold_sec = maxf(0.0, _recent_action_hold_sec - combat_delta)
 	var combat_on: bool = false
 	if is_inside_tree() and get_tree() != null and get_tree().root != null:
 		var nh: Node = get_tree().root.get_node_or_null("NotifyHub")
 		if nh != null:
 			combat_on = bool(nh.get("combat_active"))
-	_combat_stance_active = combat_on or is_attack_req or force_unsheathed_override == 1
+	_combat_stance_active = combat_on or is_attack_req or (_recent_action_hold_sec > 0.0 and not force_instant_pose) or force_unsheathed_override == 1
 	if force_unsheathed_override == 0 and not is_attack_req:
 		_combat_stance_active = false
 
@@ -1163,18 +1175,25 @@ func step_rig(
 		var dir_env: float = sin(clampf(ht / (0.36 if is_hvy else 0.26), 0.0, 1.0) * PI)
 		if has_baked_role_clip and (active_clip_id.contains("hit_recoil") or active_clip_id.contains("hit_heavy")):
 			# Directional front/back/left/right recoil lean + damped secondary shudder (AB-17 ④)
+			# Rear blows (hd.z > 0.25) overcome baked backward pitch so torso genuinely pitches FORWARD!
 			var reb: float = sin(ht * 17.0) * exp(-ht * 2.4)
 			var amp_dir: float = 12.0 if is_hvy else 7.5
-			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(hd.z * amp_dir * dir_env))
+			if hd.z > 0.25:
+				var rear_comp: float = (34.0 if is_hvy else 24.0) * clampf((hd.z - 0.15) / 0.85, 0.0, 1.0)
+				_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(rear_comp * 0.55 * dir_env))
+				_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(rear_comp * 0.45 * dir_env))
+			else:
+				_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(hd.z * amp_dir * dir_env))
 			_rot_bone_char_axis("Spine2", Vector3.FORWARD, deg_to_rad(-hd.x * amp_dir * dir_env))
 			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad((6.5 * reb) - hd.x * 8.0 * dir_env))
-			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(7.0 * sin((ht - 0.02) * 14.0) * exp(-ht * 2.0)))
+			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad((10.0 if hd.z > 0.25 else 7.0) * sin((ht - 0.02) * 14.0) * exp(-ht * 2.0)))
 		else:
 			var recoil_p: float = sin(clampf(ht / 0.24, 0.0, 1.0) * PI)
 			var rebound: float = sin(ht * 16.5) * exp(-ht * 2.2)
 			var eff_imp: float = 0.65 * recoil_p + 0.42 * rebound + 0.25 * (1.0 - clampf(ht / 0.55, 0.0, 1.0))
-			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-18.0 * eff_imp))
-			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-14.0 * eff_imp))
+			var fb_sign: float = 1.0 if hd.z > 0.25 else -1.0
+			_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(fb_sign * 18.0 * eff_imp))
+			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(fb_sign * 14.0 * eff_imp))
 			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(-16.0 * eff_imp + 8.0 * rebound))
 			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(12.0 * sin((ht - 0.03) * 14.0) * exp(-ht * 1.8)))
 			_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-28.0 * eff_imp))
@@ -1196,27 +1215,28 @@ func step_rig(
 		left_foot_locked = true
 		right_foot_locked = true
 
-	# Elite Super-Armor Additive Upper-Body Shudder (<= 0.20s, NEVER interrupts attack/cast windups — CB-12 ⑦ / AB-17 ④)
-	if _additive_shudder_t >= 0.0:
-		if combat_delta > 0.0:
-			_additive_shudder_t += combat_delta
-		if _additive_shudder_t >= _additive_shudder_dur:
-			_additive_shudder_t = -1.0
-		else:
-			var sh_u: float = clampf(_additive_shudder_t / maxf(0.05, _additive_shudder_dur), 0.0, 1.0)
-			var sh_env: float = sin(sh_u * PI) * (1.0 - 0.35 * sh_u)
-			var sh_osc: float = sin(_additive_shudder_t * 42.0) * (1.0 - sh_u)
-			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(_additive_shudder_dir.z * 9.0 * sh_env))
-			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(7.5 * sh_osc - _additive_shudder_dir.x * 8.0 * sh_env))
-			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(-6.0 * sh_env))
-
-	# Subtle locomotion start/stop inertia lean (strictly 0.0 at idle & frozen on combat_delta == 0)
+	# Subtle locomotion start/stop inertia lean + gentle turn banking (smoothly decays on idle without 2.4 deg snap!)
 	if combat_delta > 0.0:
 		var tgt_lean: float = deg_to_rad(2.4) if anim_state == "run" else (deg_to_rad(1.1) if anim_state == "walk" else 0.0)
 		_loco_lean_rad = move_toward(_loco_lean_rad, tgt_lean, combat_delta * deg_to_rad(14.0))
-	if anim_state == "walk" or anim_state == "run":
-		if absf(_loco_lean_rad) > 0.001:
+		var tgt_bank: float = 0.0
+		if _has_bank_yaw and (anim_state == "walk" or anim_state == "run"):
+			var yaw_rate: float = wrapf(actor_yaw - _prev_bank_yaw, -PI, PI) / maxf(0.008, combat_delta)
+			tgt_bank = clampf(yaw_rate * 0.025, deg_to_rad(-3.5), deg_to_rad(3.5))
+		_prev_bank_yaw = actor_yaw
+		_has_bank_yaw = true
+		_turn_bank_rad = move_toward(_turn_bank_rad, tgt_bank, combat_delta * deg_to_rad(18.0))
+	if anim_state == "walk" or anim_state == "run" or anim_state == "idle" or anim_state == "idle_combat":
+		if absf(_loco_lean_rad) > 0.0005:
 			_rot_bone_char_axis("Spine1", Vector3.RIGHT, _loco_lean_rad)
+		if absf(_turn_bank_rad) > 0.0005:
+			_rot_bone_char_axis("Spine1", Vector3.FORWARD, _turn_bank_rad)
+
+	# Restrained speaking NPC nod/breath gesture during town dialogue or world bark
+	if is_talking_npc and (anim_state == "idle" or anim_state == "idle_combat") and not force_instant_pose:
+		var talk_nod: float = sin(_life_clock * 3.6) * deg_to_rad(3.2) + sin(_life_clock * 1.9) * deg_to_rad(1.6)
+		_rot_bone_char_axis("Spine2", Vector3.UP, sin(_life_clock * 2.1) * deg_to_rad(2.8))
+		_rot_bone_char_axis("Head", Vector3.RIGHT, talk_nod)
 
 	# 4. Restrained head/neck orientation + true 3D Eyeball (`Eye_L`, `Eye_R`) bone gaze (`Audit #2`)
 	if is_gu_hero or has_gaze_target:
@@ -1243,6 +1263,20 @@ func step_rig(
 		_idle_lock_w = move_toward(_idle_lock_w, 0.0, maxf(0.016, combat_delta) * 10.0)
 	if _idle_lock_w > 0.001 and _idle_ref_cache.has(_active_idle_ref_key):
 		_apply_idle_hips_stabilization_and_breathing(_idle_lock_w)
+
+	# 5b. Elite Super-Armor Additive Upper-Body Shudder applied AFTER crossfade so state switches never erase it (CB-12 ⑦ / AB-17 ④)
+	if _additive_shudder_t >= 0.0 and anim_state != "down":
+		if combat_delta > 0.0:
+			_additive_shudder_t += combat_delta
+		if _additive_shudder_t >= _additive_shudder_dur:
+			_additive_shudder_t = -1.0
+		else:
+			var sh_u: float = clampf(_additive_shudder_t / maxf(0.05, _additive_shudder_dur), 0.0, 1.0)
+			var sh_env: float = sin(sh_u * PI) * (1.0 - 0.35 * sh_u)
+			var sh_osc: float = sin(_additive_shudder_t * 42.0) * (1.0 - sh_u)
+			_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(_additive_shudder_dir.z * 9.0 * sh_env))
+			_rot_bone_char_axis("Spine2", Vector3.UP, deg_to_rad(7.5 * sh_osc - _additive_shudder_dir.x * 8.0 * sh_env))
+			_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(-6.0 * sh_env))
 
 	# 6. Apply Weapon Grip or Reversible C1 Draw / Sheathe Two-Hand IK + Exact Contact-Frame Sword Handover (`Audit #1 & #3`)
 	var handled_wrist_in_draw: bool = false
@@ -1274,9 +1308,8 @@ func step_rig(
 	# 8b. World-space stance foot-lock 2-bone IK during live ground travel (TA-09 / C1 / C8)
 	_apply_world_stance_foot_lock_ik(anim_state, combat_delta)
 
-	# 9. Dynamic Skinned Hull Ground Clamp (0.0mm penetration across LOD0/1/2, crossfades, down & 15..120Hz)
-	if anim_state != "dash":
-		_apply_dynamic_ground_hull_clamp()
+	# 9. Dynamic Skinned Hull Ground Clamp (0.0mm penetration across LOD0/1/2, crossfades, dash, down & 15..120Hz)
+	_apply_dynamic_ground_hull_clamp()
 
 	# 10. Snapshot final post-IK, post-secondary, post-ground-clamp pose for seamless crossfades & Space pause!
 	_record_final_output_pose()
@@ -1484,7 +1517,6 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 			or state == "idle_combat"
 			or state == "cast_loop"
 			or state == "stagger"
-			or state == "slash"
 		)
 		if is_looping_clip:
 			sample_t = fposmod(maxf(0.0, t * p_rate), n_anim.length)
@@ -2995,5 +3027,5 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 
 	for prop_n: Node3D in [weapon_mesh_node, scabbard_mesh_node, dorsal_prop_node]:
 		if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n):
-			(prop_n as TripoWorldAssetLoader3D).set_actor_tint(hit_flash_val, al_c)
+			(prop_n as TripoWorldAssetLoader3D).set_actor_tint(hit_flash_val, al_c, hit_flash_tint)
 

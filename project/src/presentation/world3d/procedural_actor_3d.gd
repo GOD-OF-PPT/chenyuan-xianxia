@@ -323,11 +323,24 @@ func set_gaze_target_world(world_pos: Vector3, enabled: bool = true) -> void:
 		tripo_rig.gaze_target_world = world_pos
 
 
+func set_npc_talking(talking: bool) -> void:
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		tripo_rig.is_talking_npc = talking
+
+
 func set_painted_local_light(mult: Vector3) -> void:
-	if tripo_rig != null and is_instance_valid(tripo_rig) and tripo_rig.character_mat != null:
-		tripo_rig.character_mat.set_shader_parameter("painted_local_light", mult)
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		if tripo_rig.character_mat != null:
+			tripo_rig.character_mat.set_shader_parameter("painted_local_light", mult)
+		if tripo_rig.eyeball_mat != null:
+			tripo_rig.eyeball_mat.set_shader_parameter("painted_local_light", mult)
+		for prop_n: Node3D in [tripo_rig.weapon_mesh_node, tripo_rig.scabbard_mesh_node, tripo_rig.dorsal_prop_node]:
+			if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n):
+				(prop_n as TripoWorldAssetLoader3D).set_painted_local_light(mult)
 	elif quad_rig != null and is_instance_valid(quad_rig) and quad_rig.character_mat != null:
 		quad_rig.character_mat.set_shader_parameter("painted_local_light", mult)
+	elif is_training_dummy and actor_mat != null:
+		actor_mat.set_shader_parameter("painted_local_light", mult)
 
 
 func set_painted_skill_light(rgb: Vector3) -> void:
@@ -418,18 +431,44 @@ func set_painted_zone_lighting(
 			"npc_peddler":
 				exp_gain = 1.04
 				exp_shoulder = 0.84
-			"npc_steward_zhou":
+			"npc_steward_zhou", "npc_apothecary":
 				exp_gain = 1.95
 				exp_shoulder = 0.86
-			"enemy_rogue_cultivator":
+			"enemy_rogue_cultivator", "bamboo_rogue":
 				exp_gain = 1.75
 				exp_shoulder = 0.86
+			"enemy_miasma_shaman", "miasma_shaman":
+				exp_gain = 1.48
+				exp_shoulder = 0.86
+			"enemy_wood_golem", "wood_golem":
+				exp_gain = 1.32
+				exp_shoulder = 0.86
+			"boss_mist_wolf_king":
+				exp_gain = 1.24
+				exp_shoulder = 0.86
+			"enemy_rot_wolf", "wolf_pup":
+				exp_gain = 1.22
+				exp_shoulder = 0.85
+			"pet_fire_fox":
+				exp_gain = 0.94
+				exp_shoulder = 0.84
+			"pet_spirit_turtle":
+				exp_gain = 1.16
+				exp_shoulder = 0.85
 		cmat.set_shader_parameter("painted_exposure_gain", exp_gain if active else 1.0)
 		cmat.set_shader_parameter("painted_exposure_shoulder", exp_shoulder)
 	if omat != null:
 		omat.set_shader_parameter("painted_light_active", active)
 	if emat != null:
 		emat.set_shader_parameter("painted_light_active", active)
+	if tripo_rig != null and is_instance_valid(tripo_rig):
+		var prop_exp: float = 1.08 if sprite_id == "gu_changqing" else (0.94 if sprite_id == "pei_zhao" else 1.02)
+		for prop_n: Node3D in [tripo_rig.weapon_mesh_node, tripo_rig.scabbard_mesh_node, tripo_rig.dorsal_prop_node]:
+			if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n):
+				(prop_n as TripoWorldAssetLoader3D).set_painted_lighting(active, shd_tint, prop_exp)
+	if is_training_dummy and actor_mat != null:
+		actor_mat.set_shader_parameter("painted_light_active", active)
+		actor_mat.set_shader_parameter("painted_shadow_tint", Vector3(shd_tint.r, shd_tint.g, shd_tint.b))
 
 	if _contact_shadow_mat != null:
 		if active:
@@ -451,6 +490,9 @@ func set_debug_raw_albedo_unshaded(enabled: bool) -> void:
 	if tripo_rig != null and is_instance_valid(tripo_rig):
 		cmat = tripo_rig.character_mat
 		omat = tripo_rig.outline_mat
+		for prop_n: Node3D in [tripo_rig.weapon_mesh_node, tripo_rig.scabbard_mesh_node, tripo_rig.dorsal_prop_node]:
+			if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n):
+				(prop_n as TripoWorldAssetLoader3D).set_debug_raw_albedo_unshaded(enabled, _painted_light_active)
 	elif quad_rig != null and is_instance_valid(quad_rig):
 		cmat = quad_rig.character_mat
 		omat = quad_rig.outline_mat
@@ -1515,12 +1557,16 @@ func step_pose_3d(
 	if is_training_dummy:
 		if combat_delta > 0.0:
 			var step_dt: float = minf(combat_delta, 0.05)
-			var accel: Vector2 = -125.0 * _dummy_tilt_vec - 9.0 * _dummy_tilt_vel
+			var accel: Vector2 = -260.0 * _dummy_tilt_vec - 22.0 * _dummy_tilt_vel
 			_dummy_tilt_vel += accel * step_dt
 			_dummy_tilt_vec += _dummy_tilt_vel * step_dt
 			var max_tilt: float = deg_to_rad(24.0)
 			if _dummy_tilt_vec.length() > max_tilt:
-				_dummy_tilt_vec = _dummy_tilt_vec.normalized() * max_tilt
+				var clamp_n: Vector2 = _dummy_tilt_vec.normalized()
+				_dummy_tilt_vec = clamp_n * max_tilt
+				var out_v: float = _dummy_tilt_vel.dot(clamp_n)
+				if out_v > 0.0:
+					_dummy_tilt_vel -= clamp_n * (out_v * 1.25)
 			if _dummy_tilt_vec.length() < 0.001 and _dummy_tilt_vel.length() < 0.004:
 				_dummy_tilt_vec = Vector2.ZERO
 				_dummy_tilt_vel = Vector2.ZERO

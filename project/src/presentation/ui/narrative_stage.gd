@@ -40,6 +40,7 @@ var _active_dialogue_id: String = ""
 var _active_dialogue: Dictionary = {}
 var _line_index: int = 0
 var _is_already_read: bool = false
+var _is_replay_dialogue: bool = false
 var _ctrl_ff_accum: float = 0.0
 var _stage_fx_clock: float = 0.0
 var _rain_seeds: Array[Vector3] = []
@@ -485,8 +486,8 @@ func _process(delta: float) -> void:
 			_cg_layers[2].modulate.a = 0.65 + 0.35 * sin(_cg_anim_time * 2.6)
 			_cg_layers[3].position = Vector2(wave * -10.0, 0.0)
 
-	# 已读文本支持长按 Ctrl 快进
-	if not _cg_active and _is_already_read and not _choices_box.visible and Input.is_key_pressed(KEY_CTRL):
+	# 已读文本支持长按 Ctrl 快进（仍受防连点锁保护）
+	if not _cg_active and _is_already_read and not _choices_box.visible and Input.is_key_pressed(KEY_CTRL) and InputRouter.can_advance_dialogue():
 		_ctrl_ff_accum += delta
 		if _ctrl_ff_accum >= 0.14:
 			_ctrl_ff_accum = 0.0
@@ -499,8 +500,9 @@ func start_dialogue(dialogue_id: String, force_replay: bool = false) -> void:
 		return
 
 	var already_read: bool = CampaignState.read_dialogues.has(dialogue_id)
-	# 首领战重开自动跳过已读战前重复台词（14-narrative-design.md 第 6 节）
-	if already_read and not force_replay and dialogue_id == "dlg_ch01_wolf_king_intro":
+	var can_skip_retry: bool = bool(ddef.get("skippable_on_retry", false)) or dialogue_id == "dlg_ch01_wolf_king_intro"
+	# 首领战与标注可跳过重开对话自动跳过已读战前重复台词（14-narrative-design.md 第 6 节）
+	if already_read and not force_replay and can_skip_retry:
 		_run_action_list(ddef.get("on_finish_actions", []) as Array)
 		dialogue_finished.emit(dialogue_id)
 		return
@@ -509,6 +511,7 @@ func start_dialogue(dialogue_id: String, force_replay: bool = false) -> void:
 	_active_dialogue = ddef
 	_line_index = 0
 	_is_already_read = already_read
+	_is_replay_dialogue = force_replay and already_read
 	_active_cue_kind = ""
 	_cue_timer = 0.0
 
@@ -769,33 +772,48 @@ func _present_choices(choices: Array) -> void:
 		_choices_box.add_child(btn)
 
 
+func _is_action_allowed_on_replay(act: Dictionary) -> bool:
+	if not _is_replay_dialogue:
+		return true
+	var atype: String = str(act.get("type", ""))
+	if atype in ["add_item", "add_bond", "add_stones", "add_rep", "stamp_seal", "advance_realm", "recruit"]:
+		return false
+	return true
+
+
 func _finish_current_dialogue(choice_actions: Array = []) -> void:
 	var finished_id: String = _active_dialogue_id
 	CampaignState.read_dialogues[finished_id] = true
 	var base_actions: Array = _active_dialogue.get("on_finish_actions", []) as Array
 	var chained_dlg: String = ""
+	var pending_actions: Array[Dictionary] = []
 
 	for raw_a: Variant in base_actions:
 		if raw_a is Dictionary:
 			var a: Dictionary = raw_a as Dictionary
 			if str(a.get("type", "")) == "play_dialogue":
 				chained_dlg = str(a.get("id", ""))
-			else:
-				dialogue_action_triggered.emit(a)
+			elif _is_action_allowed_on_replay(a):
+				pending_actions.append(a)
 
 	for raw_ca: Variant in choice_actions:
 		if raw_ca is Dictionary:
 			var ca: Dictionary = raw_ca as Dictionary
 			if str(ca.get("type", "")) == "play_dialogue":
 				chained_dlg = str(ca.get("id", ""))
-			else:
-				dialogue_action_triggered.emit(ca)
+			elif _is_action_allowed_on_replay(ca):
+				pending_actions.append(ca)
 
 	if chained_dlg != "":
+		for act_c: Dictionary in pending_actions:
+			dialogue_action_triggered.emit(act_c)
+		dialogue_finished.emit(finished_id)
 		start_dialogue(chained_dlg, false)
 		return
 
 	_close_stage()
+	for act_f: Dictionary in pending_actions:
+		dialogue_action_triggered.emit(act_f)
 	dialogue_finished.emit(finished_id)
 
 

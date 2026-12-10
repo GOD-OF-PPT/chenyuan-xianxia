@@ -54,6 +54,7 @@ const AFTERIMAGE_POOL_SIZE: int = 12
 var _bound_ground_vfx: Node = null
 var _ground_decal_pool: Array[Dictionary] = []
 var _afterimage_pool: Array[Dictionary] = []
+var _assist_actor_pool: Dictionary = {} # companion_id (String) -> {node: ProceduralActor3D, trail: WeaponTrailMod}
 var _weapon_trails: Dictionary = {} # actor_iid (int) -> WeaponTrailRibbon3D
 var _skill_light_pulses: Array[Dictionary] = [] # [{pos_3d: Vector3, rgb: Vector3, radius_m: float, age: float, dur: float}]
 var _pending_projectiles_3d: Array[Dictionary] = []
@@ -300,6 +301,7 @@ func _init_3d_viewport() -> void:
 
 	_init_ground_decal_pool()
 	_init_afterimage_pool()
+	_init_assist_actor_pool()
 	_init_weather_particles()
 
 	# Display Sprite2D anchored in world space following camera center
@@ -363,6 +365,36 @@ func _init_afterimage_pool() -> void:
 			"age": 0.0,
 			"dur": 0.32,
 		})
+
+
+func _init_assist_actor_pool() -> void:
+	if _headless_mode or vfx_root_3d == null or not _assist_actor_pool.is_empty():
+		return
+	for cid: String in ["pei_zhao", "shen_qinghe"]:
+		_acquire_assist_slot(cid)
+
+
+func _acquire_assist_slot(companion_id: String) -> Dictionary:
+	if _assist_actor_pool.has(companion_id):
+		var existing: Dictionary = _assist_actor_pool[companion_id] as Dictionary
+		if is_instance_valid(existing.get("node", null)):
+			return existing
+	var comp := ProceduralActor3D.new()
+	comp.name = "AssistPool_" + companion_id
+	vfx_root_3d.add_child(comp)
+	comp.setup_character_3d(companion_id, 1.04)
+	comp.visible = false
+	var trail_n: WeaponTrailMod = null
+	if companion_id == "pei_zhao":
+		trail_n = WeaponTrailMod.new()
+		trail_n.name = "WeaponTrail_AssistPool_" + companion_id
+		vfx_root_3d.add_child(trail_n)
+	var slot := {
+		"node": comp,
+		"trail": trail_n,
+	}
+	_assist_actor_pool[companion_id] = slot
+	return slot
 
 
 func _sync_subviewport_size() -> void:
@@ -513,9 +545,27 @@ func clear_all_3d_zone_content() -> void:
 		if is_instance_valid(gn):
 			gn.visible = false
 	for d: Dictionary in active_assists:
-		if is_instance_valid(d.get("node", null)):
-			(d["node"] as Node).queue_free()
+		var an_c: Node = d.get("node", null) as Node
+		var at_c: WeaponTrailMod = d.get("trail", null) as WeaponTrailMod
+		if bool(d.get("pooled", false)):
+			if is_instance_valid(an_c) and an_c is Node3D:
+				(an_c as Node3D).visible = false
+			if at_c != null and is_instance_valid(at_c):
+				at_c.clear_trail()
+		else:
+			if is_instance_valid(an_c):
+				an_c.queue_free()
+			if at_c != null and is_instance_valid(at_c):
+				at_c.queue_free()
 	active_assists.clear()
+	for slot_k: Variant in _assist_actor_pool.keys():
+		var slot_d: Dictionary = _assist_actor_pool[slot_k] as Dictionary
+		var snode: Node3D = slot_d.get("node", null) as Node3D
+		var strail: WeaponTrailMod = slot_d.get("trail", null) as WeaponTrailMod
+		if is_instance_valid(snode):
+			snode.visible = false
+		if strail != null and is_instance_valid(strail):
+			strail.clear_trail()
 	for d: Dictionary in active_rings:
 		if is_instance_valid(d.get("node", null)):
 			(d["node"] as Node).queue_free()
@@ -1515,6 +1565,19 @@ func ensure_actor_3d(actor_2d: Node2D, scale_mult: float = 1.0) -> ProceduralAct
 	return node3d
 
 
+func get_actor_standing_height_px_3d(actor_2d: Node2D) -> float:
+	if actor_2d == null or not is_instance_valid(actor_2d):
+		return 0.0
+	var iid: int = actor_2d.get_instance_id()
+	if not actor_3d_map.has(iid):
+		return 0.0
+	var a3: ProceduralActor3D = actor_3d_map[iid] as ProceduralActor3D
+	if a3 == null or not is_instance_valid(a3):
+		return 0.0
+	var h_m: float = maxf(0.65, a3._standing_height_m)
+	return (h_m * COS_PITCH) / METERS_PER_PX
+
+
 func sync_actor_state_3d(
 	actor_2d: Node2D,
 	combat_delta: float,
@@ -1527,7 +1590,9 @@ func sync_actor_state_3d(
 	if not actor_3d_map.has(iid):
 		if not actor_2d.visible:
 			return
-		ensure_actor_3d(actor_2d, 1.0)
+		var sm_v: Variant = actor_2d.get("base_scale_mult")
+		var eff_sm: float = float(sm_v) if ((sm_v is float or sm_v is int) and float(sm_v) > 0.05) else (1.55 if bool(actor_2d.get("is_boss")) else 1.0)
+		ensure_actor_3d(actor_2d, eff_sm)
 	var a3: ProceduralActor3D = actor_3d_map[iid] as ProceduralActor3D
 	if not is_instance_valid(a3):
 		return
@@ -1567,6 +1632,25 @@ func sync_actor_state_3d(
 				best_pos3 = other_a3.position + Vector3(0.0, 1.48, 0.0)
 				has_gaze = true
 		a3.set_gaze_target_world(best_pos3, has_gaze)
+	elif str(actor_2d.get("faction")) == "npc" or a3.sprite_id.begins_with("npc_"):
+		var npc_gaze: bool = false
+		var npc_gaze_p3: Vector3 = Vector3.ZERO
+		var near_gu_talk: bool = false
+		for other_k2: Variant in actor_3d_map.keys():
+			var other_a3_n: ProceduralActor3D = actor_3d_map[other_k2] as ProceduralActor3D
+			if not (is_instance_valid(other_a3_n) and other_a3_n.visible):
+				continue
+			if other_a3_n.sprite_id == "gu_changqing":
+				var d2_n: float = a3.position.distance_squared_to(other_a3_n.position)
+				if d2_n <= 30.25 and d2_n > 0.16:
+					npc_gaze = true
+					npc_gaze_p3 = other_a3_n.position + Vector3(0.0, 1.54, 0.0)
+					near_gu_talk = (d2_n <= 18.0)
+				break
+		a3.set_gaze_target_world(npc_gaze_p3, npc_gaze)
+		var bark_on: bool = actor_2d.has_method("has_active_bark") and bool(actor_2d.call("has_active_bark"))
+		var dlg_on: bool = (InputRouter != null and InputRouter.current_mode == InputRouter.MODE_DIALOGUE and near_gu_talk)
+		a3.set_npc_talking(bark_on or dlg_on)
 
 	var hit_tint_v: Variant = actor_2d.get("hit_flash_tint_color")
 	var hit_dir_v: Variant = actor_2d.get("last_hit_dir_2d")
@@ -1614,8 +1698,23 @@ func sync_actor_state_3d(
 			or astate == "attack_3"
 			or astate == "slash"
 			or astate == "skill_slash"
+			or astate == "skill_thrust"
+			or astate == "sword_qi_release"
+			or astate == "skill_cleave"
+			or astate == "skill_sweep"
+			or astate == "sword_seal_snap"
+			or astate == "skill_ult"
 			or astate == "pei_slash"
 			or astate == "pei_heavy"
+			or astate == "pei_thrust"
+			or astate == "pei_flurry"
+			or astate == "pei_whirl"
+			or astate == "pei_blaze_slash"
+			or astate == "pei_sky_pierce"
+			or astate == "pei_assist_slam"
+			or astate == "pei_seal_snap"
+			or astate == "pei_starfall_ult"
+			or astate == "rogue_ambush_strike"
 			or astate == "assist_slam"
 			or astate == "heavy_cleave"
 		)
@@ -1943,9 +2042,16 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 	total_assists_spawned += 1
 	if vfx_root_3d == null or _headless_mode:
 		return
-	var comp: ProceduralActor3D = ProceduralActor3D.new()
-	vfx_root_3d.add_child(comp)
-	comp.setup_character_3d(companion_id, 1.04)
+	var slot: Dictionary = _acquire_assist_slot(companion_id)
+	var comp: ProceduralActor3D = slot["node"] as ProceduralActor3D
+	var assist_trail: WeaponTrailMod = slot.get("trail", null) as WeaponTrailMod
+	# Re-triggering the same companion assist cleanly replaces any prior active entry for that slot
+	for ai_idx: int in range(active_assists.size() - 1, -1, -1):
+		if str(active_assists[ai_idx].get("companion_id", "")) == companion_id:
+			active_assists.remove_at(ai_idx)
+	comp.visible = true
+	if assist_trail != null and is_instance_valid(assist_trail):
+		assist_trail.clear_trail()
 	var dir: Vector2 = (impact_2d - start_2d).normalized()
 	if dir.length_squared() < 0.01:
 		dir = Vector2(1.0, 0.4).normalized()
@@ -1984,12 +2090,15 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 		spawn_element_spell_3d("metal_sword_fan", start_2d, impact_2d, "gold_assist", 1.05, 0.40)
 		trigger_skill_light_pulse(impact_2d, "gold_assist", 1.15, 5.2, 0.48)
 	else:
-		spawn_slash_arc_3d(impact_2d, dir, 2, "wood")
+		spawn_element_spell_3d("shockwave", impact_2d, impact_2d, "wood", 1.38, 0.56)
 		spawn_element_spell_3d("wood_lotus", impact_2d, impact_2d, "wood", 1.18, 0.66)
 		trigger_skill_light_pulse(impact_2d, "wood", 1.10, 5.4, 0.52)
 
 	active_assists.append({
+		"companion_id": companion_id,
+		"pooled": true,
 		"node": comp,
+		"trail": assist_trail,
 		"is_pei": is_pei,
 		"clip_st": clip_st,
 		"clip_offset": clip_offset,
@@ -2440,12 +2549,21 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 	while i >= 0:
 		var cd: Dictionary = active_assists[i]
 		var cnode: ProceduralActor3D = cd["node"] as ProceduralActor3D
+		var ctrail: WeaponTrailMod = cd.get("trail", null) as WeaponTrailMod
 		var age_c: float = float(cd["age"]) + combat_delta
 		var dur_c: float = float(cd["dur"])
 		cd["age"] = age_c
 		if not is_instance_valid(cnode) or age_c >= dur_c:
-			if is_instance_valid(cnode):
-				cnode.queue_free()
+			if bool(cd.get("pooled", false)):
+				if is_instance_valid(cnode):
+					cnode.visible = false
+				if ctrail != null and is_instance_valid(ctrail):
+					ctrail.clear_trail()
+			else:
+				if is_instance_valid(cnode):
+					cnode.queue_free()
+				if ctrail != null and is_instance_valid(ctrail):
+					ctrail.queue_free()
 			active_assists.remove_at(i)
 		else:
 			var t_norm: float = age_c / dur_c
@@ -2459,6 +2577,15 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 				cnode.position = Vector3(imp.x, lerpf(imp.y + 0.45, imp.y, clampf(age_c / 0.10, 0.0, 1.0)), imp.z)
 			var alpha_c: float = 1.0 - smoothstep(0.68, 1.0, t_norm)
 			cnode.step_pose_3d(cd["facing"] as Vector2, clip_st_a, clip_off + age_c, combat_delta, 2, maxf(0.0, 0.24 - age_c), alpha_c, 0.0)
+			if ctrail != null and is_instance_valid(ctrail):
+				var awpts: Dictionary = cnode.get_weapon_ribbon_points_3d()
+				ctrail.step_trail(
+					combat_delta,
+					age_c < 0.34 and bool(awpts.get("valid", false)),
+					awpts.get("grip", Vector3.ZERO) as Vector3,
+					awpts.get("tip", Vector3.ZERO) as Vector3,
+					"gold_assist"
+				)
 		i -= 1
 
 	i = active_rings.size() - 1

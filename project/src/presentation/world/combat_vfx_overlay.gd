@@ -1288,7 +1288,7 @@ func spawn_qi_ribbon(
 	scale_mult: float = 1.0,
 	duration: float = 0.55
 ) -> void:
-	if is_ground_layer:
+	if is_ground_layer or use_3d_stage_dedup:
 		return
 	_init_sky_pools()
 	var slot: Dictionary = _acquire_pool_slot(_ribbon_pool)
@@ -1315,25 +1315,26 @@ func spawn_heal_ribbons(target_actor: BattleActor, elem: String = "wood", intens
 	if is_ground_layer or target_actor == null:
 		return
 	var base_p: Vector2 = target_actor.get_vfx_origin_world("chest")
-	spawn_qi_ribbon(target_actor, base_p, elem, 0.88 * intensity, 0.62)
-	_init_sky_pools()
-	var slot2: Dictionary = _acquire_pool_slot(_ribbon_pool)
-	var r_spr2: Sprite2D = slot2["sprite"] as Sprite2D
-	var col2: Color = _ribbon_color_for_elem(elem)
-	r_spr2.position = base_p + Vector2(0.0, 10.0)
-	r_spr2.rotation = PI * 0.85
-	r_spr2.scale = Vector2(0.72 * intensity, 0.50 * intensity)
-	r_spr2.modulate = Color(col2.r, col2.g, col2.b, 0.80)
-	r_spr2.visible = true
-	slot2["active"] = true
-	slot2["anchor"] = target_actor
-	slot2["base_pos"] = base_p + Vector2(0.0, 10.0)
-	slot2["elapsed"] = 0.04
-	slot2["duration"] = 0.68
-	slot2["rot_speed"] = -2.8
-	slot2["rise_px"] = 36.0
-	slot2["base_scale"] = 0.72 * intensity
-	slot2["base_col"] = col2
+	if not use_3d_stage_dedup:
+		spawn_qi_ribbon(target_actor, base_p, elem, 0.88 * intensity, 0.62)
+		_init_sky_pools()
+		var slot2: Dictionary = _acquire_pool_slot(_ribbon_pool)
+		var r_spr2: Sprite2D = slot2["sprite"] as Sprite2D
+		var col2: Color = _ribbon_color_for_elem(elem)
+		r_spr2.position = base_p + Vector2(0.0, 10.0)
+		r_spr2.rotation = PI * 0.85
+		r_spr2.scale = Vector2(0.72 * intensity, 0.50 * intensity)
+		r_spr2.modulate = Color(col2.r, col2.g, col2.b, 0.80)
+		r_spr2.visible = true
+		slot2["active"] = true
+		slot2["anchor"] = target_actor
+		slot2["base_pos"] = base_p + Vector2(0.0, 10.0)
+		slot2["elapsed"] = 0.04
+		slot2["duration"] = 0.68
+		slot2["rot_speed"] = -2.8
+		slot2["rise_px"] = 36.0
+		slot2["base_scale"] = 0.72 * intensity
+		slot2["base_col"] = col2
 	spawn_particle_burst(base_p, "heal_motes", int(round(14.0 * intensity)))
 
 

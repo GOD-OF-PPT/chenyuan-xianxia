@@ -36,6 +36,7 @@ var _selected_equip_slot: String = "pendant"
 var _slot_manually_selected: bool = false
 var _selected_acupoint_id: String = "dantian"
 var _pending_formation_swap_slot: int = 0
+var _pending_marrow_reset_confirm: bool = false
 
 var _tab_buttons: Dictionary = {}
 var _content_root: MarginContainer
@@ -487,6 +488,7 @@ func open_tab(tab_id: String) -> void:
 	active_tab = tab_id
 	_slot_manually_selected = false
 	_pending_formation_swap_slot = 0
+	_pending_marrow_reset_confirm = false
 	if not CampaignState.recruited_order.has(selected_char_id):
 		selected_char_id = "gu_changqing"
 	if _breakthrough_modal != null:
@@ -497,6 +499,19 @@ func open_tab(tab_id: String) -> void:
 		audio_director.play_sfx("sfx_ui_page_turn", AudioDirector.TIER_B, true)
 	rebuild_current_tab()
 	_play_tome_transition(not was_open, tab_changed)
+
+
+func try_close_submodal() -> bool:
+	if _breakthrough_modal != null and _breakthrough_modal.visible:
+		_breakthrough_modal.visible = false
+		if audio_director != null:
+			audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
+		return true
+	if _pending_marrow_reset_confirm:
+		_pending_marrow_reset_confirm = false
+		rebuild_current_tab()
+		return true
+	return false
 
 
 func _play_tome_transition(is_unfold: bool, tab_changed: bool) -> void:
@@ -546,6 +561,7 @@ func _play_tome_transition(is_unfold: bool, tab_changed: bool) -> void:
 func close_casket() -> void:
 	if not visible:
 		return
+	_pending_marrow_reset_confirm = false
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 		_active_tween = null
@@ -1132,24 +1148,48 @@ func _build_tab_cultivation() -> void:
 		fhb.add_child(plus_b)
 
 		var minus_b: Button = _make_bronze_action_button("-", Vector2(36.0, 34.0))
-		minus_b.tooltip_text = "服用【洗髓灵露】洗髓归元（100% 无损退回全部潜能点）"
+		minus_b.tooltip_text = "服用【洗髓灵露】洗髓归元（需二次确认，100% 无损退回全部潜能点）"
 		minus_b.disabled = cur_alloc <= 0 or dew_cnt <= 0 or NotifyHub.combat_active
 		minus_b.pressed.connect(func() -> void:
-			if not NotifyHub.combat_active and CampaignState.reset_potential_points(selected_char_id):
+			if not NotifyHub.combat_active:
+				_pending_marrow_reset_confirm = true
 				rebuild_current_tab()
 		)
 		fhb.add_child(minus_b)
 
-	var reset_btn: Button = _make_bronze_action_button(
-		"服用【洗髓灵露】无损重置五维（存量：%d）" % dew_cnt,
-		Vector2(460.0, 38.0)
-	)
-	reset_btn.disabled = dew_cnt <= 0 or total_alloc <= 0 or NotifyHub.combat_active
-	reset_btn.pressed.connect(func() -> void:
-		if not NotifyHub.combat_active and CampaignState.reset_potential_points(selected_char_id):
+	if _pending_marrow_reset_confirm and dew_cnt > 0 and total_alloc > 0 and not NotifyHub.combat_active:
+		var mconf_hb: HBoxContainer = HBoxContainer.new()
+		mconf_hb.add_theme_constant_override("separation", 8)
+		pot_inner.add_child(mconf_hb)
+		var mconf_l: Label = _dark_label("消耗【洗髓灵露】×1 重置五维？", 16, UIThemeBuilder.COL_CINNABAR_RED)
+		mconf_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mconf_hb.add_child(mconf_l)
+		var mconf_ok: Button = _make_bronze_action_button("确认洗髓", Vector2(108.0, 36.0))
+		UIThemeBuilder.apply_jade_primary_button(mconf_ok, 12.0, 6.0)
+		mconf_ok.pressed.connect(func() -> void:
+			_pending_marrow_reset_confirm = false
+			if not NotifyHub.combat_active and CampaignState.reset_potential_points(selected_char_id):
+				rebuild_current_tab()
+		)
+		mconf_hb.add_child(mconf_ok)
+		var mconf_no: Button = _make_bronze_action_button("取消", Vector2(74.0, 36.0))
+		mconf_no.pressed.connect(func() -> void:
+			_pending_marrow_reset_confirm = false
 			rebuild_current_tab()
-	)
-	pot_inner.add_child(reset_btn)
+		)
+		mconf_hb.add_child(mconf_no)
+	else:
+		var reset_btn: Button = _make_bronze_action_button(
+			"服用【洗髓灵露】无损重置五维（存量：%d）" % dew_cnt,
+			Vector2(460.0, 38.0)
+		)
+		reset_btn.disabled = dew_cnt <= 0 or total_alloc <= 0 or NotifyHub.combat_active
+		reset_btn.pressed.connect(func() -> void:
+			if not NotifyHub.combat_active:
+				_pending_marrow_reset_confirm = true
+				rebuild_current_tab()
+		)
+		pot_inner.add_child(reset_btn)
 
 	var gutter_2: Control = Control.new()
 	gutter_2.custom_minimum_size = Vector2(28.0, 10.0)
@@ -1413,8 +1453,13 @@ func _build_side_by_side_comparison_card(char_id: String, eq_map: Dictionary, ca
 		for k_var: Variant in stat_labels.keys():
 			var k: String = str(k_var)
 			var v: float = float(eq_stats.get(k, 0.0))
-			if absf(v) > 0.01:
-				lvb.add_child(_dark_label("%s: +%.0f" % [str(stat_labels[k]), v], 16, UIThemeBuilder.COL_INK_DARK))
+			if absf(v) > 0.001:
+				var fmt_v: String = ("%.2fs" % v) if k == "attack_interval" else ("%s%.0f" % ["+" if v >= 0.0 else "", v])
+				lvb.add_child(_dark_label("%s: %s" % [str(stat_labels[k]), fmt_v], 16, UIThemeBuilder.COL_INK_DARK))
+		var eq_set_id: String = str(eq_def.get("set_id", ""))
+		if eq_set_id != "" and DataDB.equip_sets.has(eq_set_id):
+			var sdef_eq: Dictionary = DataDB.equip_sets[eq_set_id] as Dictionary
+			lvb.add_child(_dark_label("套装：%s" % DataDB.loc(str(sdef_eq.get("name_key", eq_set_id))), 16, Color("#245242")))
 		var eq_stunt: String = str(eq_def.get("blue_stunt_id", ""))
 		if eq_stunt != "":
 			var st_d: Dictionary = DataDB.get_skill(eq_stunt)
@@ -1441,9 +1486,19 @@ func _build_side_by_side_comparison_card(char_id: String, eq_map: Dictionary, ca
 			st_badge.add_child(st_l)
 		else:
 			var eq_desc_short: Label = _dark_label(DataDB.loc(str(eq_def.get("desc_key", ""))), 16, Color("#3F352B"))
-			eq_desc_short.max_lines_visible = 4
+			eq_desc_short.max_lines_visible = 3
 			eq_desc_short.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			lvb.add_child(eq_desc_short)
+		if cmp_slot != "treasure":
+			var unwear_b: Button = _make_bronze_action_button("卸下此器物", Vector2(180.0, 34.0))
+			unwear_b.disabled = NotifyHub.combat_active
+			unwear_b.pressed.connect(func() -> void:
+				if not NotifyHub.combat_active and CampaignState.unequip_item_on_member(char_id, cmp_slot):
+					if audio_director != null:
+						audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
+					rebuild_current_tab()
+			)
+			lvb.add_child(unwear_b)
 	else:
 		lvb.add_child(_dark_label("此部位尚未佩戴法器，可在【行囊·剑匣 (B)】或右侧备选中穿戴。", 16, Color("#4D4032")))
 
@@ -1488,20 +1543,24 @@ func _build_side_by_side_comparison_card(char_id: String, eq_map: Dictionary, ca
 			"hp": "气血", "mp": "真元", "phys_power": "兵刃", "spell_power": "仙术",
 			"heal_power": "治疗", "defense": "护甲", "crit_rating": "暴击",
 			"haste_rating": "急速", "mastery_rating": "破罡", "vers_rating": "御守",
+			"move_speed_px": "移速", "attack_interval": "攻间", "attack_range_px": "攻距",
 		}
 		var delta_entries: Array[Dictionary] = []
 		for k2_var: Variant in stat_labels.keys():
 			var k2: String = str(k2_var)
 			var nv: float = float(n_stats.get(k2, 0.0))
 			var cv: float = float(eq_stats.get(k2, 0.0))
-			if absf(nv) > 0.01 or absf(cv) > 0.01:
+			if absf(nv) > 0.001 or absf(cv) > 0.001:
 				var diff: float = nv - cv
-				var d_str: String = "%s%.0f" % ["+" if diff >= 0.0 else "", diff]
-				var line_col: Color = Color("#8AD6B0") if diff > 0.01 else (Color("#E28B7A") if diff < -0.01 else Color("#E4DFD3"))
+				var is_good: bool = (diff < -0.001) if k2 == "attack_interval" else (diff > 0.001)
+				var is_bad: bool = (diff > 0.001) if k2 == "attack_interval" else (diff < -0.001)
+				var d_str: String = ("%s%.2f" % ["+" if diff >= 0.0 else "", diff]) if k2 == "attack_interval" else ("%s%.0f" % ["+" if diff >= 0.0 else "", diff])
+				var line_col: Color = Color("#8AD6B0") if is_good else (Color("#E28B7A") if is_bad else Color("#E4DFD3"))
 				delta_entries.append({
 					"full_lbl": str(stat_labels[k2]),
 					"short_lbl": str(short_labels.get(k2, stat_labels[k2])),
 					"nv": nv,
+					"is_float": k2 == "attack_interval",
 					"d_str": d_str,
 					"col": line_col,
 				})
@@ -1513,14 +1572,16 @@ func _build_side_by_side_comparison_card(char_id: String, eq_map: Dictionary, ca
 			rvb.add_child(d_grid)
 			for de: Dictionary in delta_entries:
 				var sl_g: Label = Label.new()
-				sl_g.text = "%s+%.0f(%s)" % [str(de["short_lbl"]), float(de["nv"]), str(de["d_str"])]
+				var nv_s: String = ("%.2f" % float(de["nv"])) if bool(de["is_float"]) else ("+%.0f" % float(de["nv"]))
+				sl_g.text = "%s%s(%s)" % [str(de["short_lbl"]), nv_s, str(de["d_str"])]
 				sl_g.add_theme_font_size_override("font_size", 16)
 				sl_g.add_theme_color_override("font_color", de["col"] as Color)
 				d_grid.add_child(sl_g)
 		else:
 			for de2: Dictionary in delta_entries:
 				var sl: Label = Label.new()
-				sl.text = "%s: +%.0f (%s)" % [str(de2["full_lbl"]), float(de2["nv"]), str(de2["d_str"])]
+				var nv_s2: String = ("%.2fs" % float(de2["nv"])) if bool(de2["is_float"]) else ("+%.0f" % float(de2["nv"]))
+				sl.text = "%s: %s (%s)" % [str(de2["full_lbl"]), nv_s2, str(de2["d_str"])]
 				sl.add_theme_font_size_override("font_size", 16)
 				sl.add_theme_color_override("font_color", de2["col"] as Color)
 				rvb.add_child(sl)
@@ -1537,10 +1598,12 @@ func _build_side_by_side_comparison_card(char_id: String, eq_map: Dictionary, ca
 			cst_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_BLUE_STUNT)
 			rvb.add_child(cst_lbl)
 
+		var cand_allowed: Array = cand_def.get("allowed_characters", []) as Array
+		var can_char_wear: bool = cand_allowed.is_empty() or cand_allowed.has(char_id)
 		var wear_b: Button = Button.new()
-		wear_b.text = "穿戴此器物"
+		wear_b.text = "穿戴此器物" if can_char_wear else "当前同道不可佩带"
 		wear_b.focus_mode = Control.FOCUS_NONE
-		wear_b.disabled = NotifyHub.combat_active
+		wear_b.disabled = NotifyHub.combat_active or (not can_char_wear)
 		wear_b.pressed.connect(func() -> void:
 			if not NotifyHub.combat_active and CampaignState.equip_item_on_member(char_id, cand_id):
 				rebuild_current_tab()
@@ -1750,18 +1813,18 @@ func _build_tab_specialization() -> void:
 	rv.add_child(_dark_label(swap_hint_txt, 17, Color("#1F5240") if _pending_formation_swap_slot > 0 else Color("#4A2818")))
 
 	var compass_stage: _BaguaCompassCanvas = _BaguaCompassCanvas.new()
-	compass_stage.custom_minimum_size = Vector2(736.0, 464.0)
-	compass_stage.size = Vector2(736.0, 464.0)
+	compass_stage.custom_minimum_size = Vector2(736.0, 386.0)
+	compass_stage.size = Vector2(736.0, 386.0)
 	compass_stage.disc_tex = _get_cached_tex(TEX_BAGUA_DISC)
 	compass_stage.active_swap_idx = _pending_formation_swap_slot - 1
 	rv.add_child(compass_stage)
 
 	# 四个方位节点排布（左：1号青龙阵眼 | 上：2号玄武镇岳 | 下：3号朱雀灵枢 | 右：4号白虎破锐）
 	var slot_rects: Array[Rect2] = [
-		Rect2(10.0, 178.0, 224.0, 108.0),
-		Rect2(256.0, 6.0, 224.0, 104.0),
-		Rect2(256.0, 354.0, 224.0, 104.0),
-		Rect2(502.0, 178.0, 224.0, 108.0),
+		Rect2(10.0, 140.0, 224.0, 104.0),
+		Rect2(256.0, 4.0, 224.0, 100.0),
+		Rect2(256.0, 280.0, 224.0, 100.0),
+		Rect2(502.0, 140.0, 224.0, 104.0),
 	]
 	for sr: Rect2 in slot_rects:
 		compass_stage.node_centers.append(sr.get_center())
@@ -1839,8 +1902,21 @@ func _build_tab_specialization() -> void:
 		oname_l.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM if occ_id != "" else Color("#9C9386"))
 		nvb.add_child(oname_l)
 
+		var mod_parts: PackedStringArray = PackedStringArray([
+			"伤×%.2f" % float(smod.get("damage_mult", 1.0)),
+			"承×%.2f" % float(smod.get("damage_taken_mult", 1.0)),
+		])
+		var tm_f: float = float(smod.get("threat_mult", 1.0))
+		if absf(tm_f - 1.0) > 0.01:
+			mod_parts.append("仇×%.2f" % tm_f)
+		var hm_f: float = float(smod.get("heal_mult", 1.0))
+		if absf(hm_f - 1.0) > 0.01:
+			mod_parts.append("疗×%.2f" % hm_f)
+		var ms_f: float = float(smod.get("move_speed_mult", 1.0))
+		if absf(ms_f - 1.0) > 0.01:
+			mod_parts.append("速×%.2f" % ms_f)
 		var mod_l: Label = Label.new()
-		mod_l.text = "伤×%.2f · 承×%.2f" % [float(smod.get("damage_mult", 1.0)), float(smod.get("damage_taken_mult", 1.0))]
+		mod_l.text = " · ".join(mod_parts)
 		mod_l.add_theme_font_size_override("font_size", 16)
 		mod_l.add_theme_color_override("font_color", Color("#9EE0C4"))
 		nvb.add_child(mod_l)
@@ -1860,6 +1936,63 @@ func _build_tab_specialization() -> void:
 				rebuild_current_tab()
 		)
 		quick_swap_hb.add_child(swap_b)
+
+	# 同道战策预设（AI 切换）与灵宠脱战姿态切换栏
+	var tact_v: VBoxContainer = VBoxContainer.new()
+	tact_v.add_theme_constant_override("separation", 6)
+	rv.add_child(tact_v)
+
+	if selected_char_id != "gu_changqing" and CampaignState.party_members.has(selected_char_id):
+		var m_ai: Dictionary = CampaignState.party_members[selected_char_id] as Dictionary
+		var cur_preset: int = int(m_ai.get("ai_preset_index", 0))
+		var preset_names: Array[String] = ["稳健护脉(72%疗)", "均衡策应(52%疗)", "专注攻伐(不抢断)"]
+		if selected_char_id != "shen_qinghe":
+			preset_names = ["锋锐游走", "镇岳主坦(吸仇)", "稳守蓄势"]
+		var ai_hb: HBoxContainer = HBoxContainer.new()
+		ai_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		ai_hb.add_theme_constant_override("separation", 8)
+		tact_v.add_child(ai_hb)
+		var ai_lbl: Label = _dark_label("同道战策：", 16, Color("#4A2818"))
+		ai_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		ai_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ai_hb.add_child(ai_lbl)
+		for pi: int in range(preset_names.size()):
+			var p_btn: Button = _make_xuan_slip_button(
+				("★ " if cur_preset == pi else "") + preset_names[pi],
+				cur_preset == pi
+			)
+			p_btn.custom_minimum_size = Vector2(0.0, 34.0)
+			p_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			p_btn.pressed.connect(func() -> void:
+				m_ai["ai_preset_index"] = pi
+				CampaignState.party_updated.emit()
+				rebuild_current_tab()
+			)
+			ai_hb.add_child(p_btn)
+
+	if CampaignState.active_pet_id != "":
+		var pet_hb: HBoxContainer = HBoxContainer.new()
+		pet_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		pet_hb.add_theme_constant_override("separation", 8)
+		tact_v.add_child(pet_hb)
+		var pet_lbl: Label = _dark_label("灵宠姿态：", 16, Color("#245242"))
+		pet_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		pet_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pet_hb.add_child(pet_lbl)
+		for pet_pair: Array in [["assist", "协助"], ["follow", "跟随"], ["hold", "坚守"]]:
+			var st_k: String = str(pet_pair[0])
+			var st_b: Button = _make_xuan_slip_button(
+				("★ " if CampaignState.pet_stance == st_k else "") + str(pet_pair[1]),
+				CampaignState.pet_stance == st_k
+			)
+			st_b.custom_minimum_size = Vector2(104.0, 34.0)
+			st_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			st_b.pressed.connect(func() -> void:
+				CampaignState.pet_stance = st_k
+				CampaignState.party_updated.emit()
+				rebuild_current_tab()
+			)
+			pet_hb.add_child(st_b)
 
 
 ## ==================== Tab 3：【行囊 · 剑匣】（4列玄玉图标宝格 + 可视机关暗格【断玉剑匣】装置） ====================
@@ -2182,6 +2315,20 @@ func _build_tab_inventory_and_sword_box() -> void:
 
 		if is_sel_eq:
 			var slot_s: String = str(sel_def.get("slot", "weapon"))
+			if CampaignState.recruited_order.size() > 1:
+				var cmp_char_hb: HBoxContainer = HBoxContainer.new()
+				cmp_char_hb.add_theme_constant_override("separation", 6)
+				dv.add_child(cmp_char_hb)
+				cmp_char_hb.add_child(_dark_label("比对：", 16, Color("#5C4C3A")))
+				for cmp_cid: String in CampaignState.recruited_order:
+					var cmp_cn: String = DataDB.loc(str(DataDB.get_character(cmp_cid).get("name_key", cmp_cid)))
+					var cmp_btn: Button = _make_xuan_slip_button(cmp_cn, cmp_cid == selected_char_id)
+					cmp_btn.pressed.connect(func() -> void:
+						selected_char_id = cmp_cid
+						rebuild_current_tab()
+					)
+					cmp_char_hb.add_child(cmp_btn)
+
 			var cmp_card: PanelContainer = PanelContainer.new()
 			var cmp_sb: StyleBoxFlat = StyleBoxFlat.new()
 			cmp_sb.bg_color = Color(0.16, 0.22, 0.19, 0.94)
@@ -2219,15 +2366,17 @@ func _build_tab_inventory_and_sword_box() -> void:
 				st_lbl_inv.add_theme_color_override("font_color", UIThemeBuilder.COL_BLUE_STUNT)
 				cmp_vb.add_child(st_lbl_inv)
 
+			var allowed_inv: Array = sel_def.get("allowed_characters", []) as Array
 			for eq_idx: int in range(CampaignState.recruited_order.size()):
 				var target_cid: String = CampaignState.recruited_order[eq_idx]
 				var tname: String = DataDB.loc(str(DataDB.get_character(target_cid).get("name_key", target_cid)))
+				var can_wear_t: bool = allowed_inv.is_empty() or allowed_inv.has(target_cid)
 				var eq_b: Button = Button.new()
 				eq_b.custom_minimum_size = Vector2(0.0, 42.0)
-				eq_b.text = "由【%s】穿戴此器物" % tname
+				eq_b.text = ("由【%s】穿戴此器物" % tname) if can_wear_t else ("【%s】不可佩带（非适配器物）" % tname)
 				eq_b.focus_mode = Control.FOCUS_NONE
-				eq_b.disabled = NotifyHub.combat_active
-				if eq_idx == 0:
+				eq_b.disabled = NotifyHub.combat_active or (not can_wear_t)
+				if eq_idx == 0 and can_wear_t:
 					UIThemeBuilder.apply_jade_primary_button(eq_b, 18.0, 8.0)
 				eq_b.pressed.connect(func() -> void:
 					if not NotifyHub.combat_active and CampaignState.equip_item_on_member(target_cid, selected_item_id):
@@ -2247,9 +2396,12 @@ func _build_tab_inventory_and_sword_box() -> void:
 				UIThemeBuilder.apply_jade_primary_button(use_b, 18.0, 8.0)
 				use_b.pressed.connect(func() -> void:
 					if not NotifyHub.combat_active:
-						CampaignState.use_out_of_combat_item(selected_item_id)
-						if audio_director != null:
-							audio_director.play_sfx("sfx_ui_seal_stamp", AudioDirector.TIER_B, true)
+						var ures: Dictionary = CampaignState.use_out_of_combat_item(selected_item_id)
+						if bool(ures.get("ok", false)):
+							if audio_director != null:
+								audio_director.play_sfx("sfx_ui_seal_stamp", AudioDirector.TIER_B, true)
+						else:
+							NotifyHub.push_explore_slip("暂无需服用", str(ures.get("msg", "")), "info")
 						rebuild_current_tab()
 				)
 				dv.add_child(use_b)
@@ -2268,8 +2420,12 @@ func _build_tab_inventory_and_sword_box() -> void:
 					bind_b.pressed.connect(func() -> void:
 						if not NotifyHub.combat_active:
 							if qslot == "5":
+								if CampaignState.quick_pill_6_id == selected_item_id:
+									CampaignState.quick_pill_6_id = CampaignState.quick_pill_5_id
 								CampaignState.quick_pill_5_id = selected_item_id
 							else:
+								if CampaignState.quick_pill_5_id == selected_item_id:
+									CampaignState.quick_pill_5_id = CampaignState.quick_pill_6_id
 								CampaignState.quick_pill_6_id = selected_item_id
 							CampaignState.inventory_updated.emit()
 							rebuild_current_tab()
@@ -2636,6 +2792,9 @@ func _equip_stat_labels() -> Dictionary:
 		"haste_rating": "急速等级",
 		"mastery_rating": "破罡精通",
 		"vers_rating": "御守等级",
+		"move_speed_px": "移动速度",
+		"attack_interval": "攻击间隔",
+		"attack_range_px": "攻击距离",
 	}
 
 
@@ -2658,9 +2817,16 @@ func _format_equip_comparison(char_id: String, new_def: Dictionary, slot_s: Stri
 		var k: String = str(k_var)
 		var nv: float = float(n_st.get(k, 0.0))
 		var cv: float = float(c_st.get(k, 0.0))
-		if nv != 0.0 or cv != 0.0:
+		if absf(nv) > 0.001 or absf(cv) > 0.001:
 			var diff: float = nv - cv
-			lines.append("  · %s：%.0f (%s%.0f)" % [str(labels[k]), nv, "+" if diff >= 0.0 else "", diff])
+			if k == "attack_interval":
+				lines.append("  · %s：%.2fs (%s%.2fs)" % [str(labels[k]), nv, "+" if diff >= 0.0 else "", diff])
+			else:
+				lines.append("  · %s：%.0f (%s%.0f)" % [str(labels[k]), nv, "+" if diff >= 0.0 else "", diff])
+	var n_set: String = str(new_def.get("set_id", ""))
+	if n_set != "" and DataDB.equip_sets.has(n_set):
+		var sdef_n: Dictionary = DataDB.equip_sets[n_set] as Dictionary
+		lines.append("  ◆ 套装归属：【%s】" % DataDB.loc(str(sdef_n.get("name_key", n_set))))
 	return "\n".join(lines)
 
 

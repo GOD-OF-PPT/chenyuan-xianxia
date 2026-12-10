@@ -515,12 +515,15 @@ func _apply_materials(prof: Dictionary) -> void:
 	outline_mat.set_shader_parameter("ink_color", Color(0.06, 0.08, 0.10, 1.0))
 	outline_mat.set_shader_parameter("outline_width", float(prof["outline_w"]))
 	outline_mat.set_shader_parameter("max_screen_px", 0.95 if _is_boss else 0.78)
+	outline_mat.set_shader_parameter("painted_screen_px", 1.42 if _is_boss else 1.28)
 	outline_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
+	outline_mat.set_shader_parameter("is_humanoid_face_mask", false)
 
 	character_mat = ShaderMaterial.new()
 	character_mat.shader = _char_shader
 	character_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
 	character_mat.set_shader_parameter("has_open_eyesocket", false)
+	character_mat.set_shader_parameter("is_humanoid_mask", false)
 	character_mat.set_shader_parameter("ink_celadon_grade", float(prof["celadon_grade"]))
 	character_mat.set_shader_parameter("hair_sheen_strength", 0.12)
 	character_mat.set_shader_parameter("hit_flash_tint", hit_flash_tint)
@@ -826,8 +829,13 @@ func step_rig(
 			anim_player.seek(st, true)
 			anim_player.advance(0.0)
 
+	var quad_combat_on: bool = false
+	if is_inside_tree() and get_tree() != null and get_tree().root != null:
+		var q_nh: Node = get_tree().root.get_node_or_null("NotifyHub")
+		if q_nh != null:
+			quad_combat_on = bool(q_nh.get("combat_active"))
 	var idle_paws: Dictionary = {}
-	if base_clip_key == "idle" and anim_state != "idle":
+	if base_clip_key == "idle" and (anim_state != "idle" or (quad_combat_on and not _is_turtle)):
 		idle_paws = _capture_idle_paw_anchors()
 
 	# Determine true neck/skull bone so rotating head NEVER swings front legs when front limbs are children of Head_0!
@@ -859,15 +867,22 @@ func step_rig(
 
 		var swipe_pref: String = "0_Right" if (combo_idx % 2 == 1 and anim_state != "attack_2") else "0_Left"
 		var swipe_bone: String = swipe_pref + "_Limb_0"
-		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.04 * strike * _hip_height_m, (strike * 0.12 - coil * 0.06) * _hip_height_m))
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, strike * 0.10 - coil * 0.08, swipe_bone)
-		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, strike * 0.10 - coil * 0.07, swipe_bone)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -strike * 0.16 + coil * 0.12, swipe_bone)
-		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, strike * 0.28)
-		_rot_bone_char_axis("Tail_0", Vector3.UP, (strike - coil) * 0.36)
 		if _is_turtle:
-			_pin_grounded_paws(idle_paws)
+			# Purposeful shell-hunker + forward plastron ram surge for Spirit Turtle
+			_offset_bone_char_m(_root_bone_idx, Vector3(0.0, (-0.11 * coil + 0.04 * strike) * _hip_height_m, (strike * 0.24 - coil * 0.10) * _hip_height_m))
+			_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.16 * strike - 0.10 * coil)
+			_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, 0.14 * strike - 0.08 * coil)
+			_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.28 * coil - 0.24 * strike)
+			_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, 0.22 * strike)
+			_rot_bone_char_axis("Tail_0", Vector3.UP, (strike - coil) * 0.28)
+			_pin_grounded_paws(idle_paws, "", 0.85, Vector3(0.0, 0.0, strike * 0.10 * _hip_height_m))
 		else:
+			_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.04 * strike * _hip_height_m, (strike * 0.12 - coil * 0.06) * _hip_height_m))
+			_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, strike * 0.10 - coil * 0.08, swipe_bone)
+			_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, strike * 0.10 - coil * 0.07, swipe_bone)
+			_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -strike * 0.16 + coil * 0.12, swipe_bone)
+			_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, strike * 0.28)
+			_rot_bone_char_axis("Tail_0", Vector3.UP, (strike - coil) * 0.36)
 			# Keep 3 stance paws firmly planted on Y=0 while active foreleg raises & slashes forward!
 			_pin_grounded_paws(idle_paws, swipe_pref)
 			if idle_paws.has(swipe_pref) and _limb_chains.has(swipe_pref):
@@ -880,6 +895,15 @@ func step_rig(
 				var sweep_x: float = (0.07 * coil - 0.14 * strike) * sw_side * _hip_height_m
 				var sw_tgt: Vector3 = sw_base + Vector3(sweep_x, maxf(0.02, lift_y), reach_z)
 				_solve_quad_limb_ik(swipe_pref, sw_tgt, sw_anc["pole"] as Vector3, Basis.IDENTITY, false, clampf(coil + strike, 0.0, 1.0))
+	elif anim_state == "idle_combat" or (anim_state == "idle" and quad_combat_on and not _is_turtle):
+		var breath_c: float = sin(anim_clock * 3.4)
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, (-0.065 + 0.014 * breath_c) * _hip_height_m, 0.02 * _hip_height_m))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.05 + 0.02 * breath_c)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.10 - 0.03 * breath_c)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, sin(anim_clock * 1.9) * 0.06)
+		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 3.8) * 0.18)
+		if not idle_paws.is_empty():
+			_pin_grounded_paws(idle_paws)
 	elif anim_state == "wolf_pounce_windup":
 		# NEW #11 (AB-17 ③ / G-C11): Deep 4-paw planted predatory crouch, head lowered aimed forward at prey, tail stretched taut
 		var tense: float = sin(anim_clock * 6.5) * 0.020
@@ -1001,10 +1025,15 @@ func step_rig(
 		_rot_bone_char_axis("Tail_0", Vector3.UP, sin(anim_clock * 16.0) * 0.40)
 		_pin_grounded_paws(idle_paws)
 	elif anim_state == "turtle_guard":
-		var pulse_t: float = sin(anim_clock * 6.0)
-		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.10 * _hip_height_m, 0.0))
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.06 + 0.03 * pulse_t)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.24 + 0.05 * pulse_t)
+		var dur_tg: float = maxf(0.32, AnimClipTiming.get_visual_duration(actor_key, "turtle_guard"))
+		var cu_tg: float = clampf(AnimClipTiming.get_contact_u(actor_key, "turtle_guard"), 0.18, 0.45)
+		var utg: float = clampf(maxf(0.0, anim_clock) / dur_tg, 0.0, 1.0)
+		var hunker: float = _ease_out_cubic(utg / cu_tg) if utg < cu_tg else (1.0 if utg < cu_tg + 0.34 else (1.0 - _ease_out_cubic((utg - (cu_tg + 0.34)) / maxf(0.08, 1.0 - (cu_tg + 0.34)))))
+		var pulse_t: float = sin(anim_clock * 10.0) * hunker
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, (-0.16 * hunker + 0.02 * pulse_t) * _hip_height_m, -0.04 * hunker * _hip_height_m))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, 0.12 * hunker + 0.03 * pulse_t)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.36 * hunker + 0.05 * pulse_t)
+		_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, 0.22 * hunker)
 		_pin_grounded_paws(idle_paws)
 	elif anim_state == "stagger":
 		var sw: float = sin(anim_clock * 3.8)
@@ -1025,10 +1054,12 @@ func step_rig(
 		var flinch: float = (0.55 * prim + 0.45 * osc) * heavy_m
 		var lat_s: float = clampf(hit_dir_local.x, -1.0, 1.0)
 		var fwd_s: float = clampf(-hit_dir_local.z, -1.0, 1.0)
-		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.04 * prim * _hip_height_m, -0.06 * prim * _hip_height_m))
-		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, (-0.11 * flinch - 0.05 * exp(-ht * 2.2)) * maxf(0.45, absf(fwd_s)))
+		var pitch_sign: float = -1.0 if fwd_s >= -0.20 else 1.0
+		var z_push_sign: float = -1.0 if fwd_s >= -0.20 else 1.0
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.04 * prim * _hip_height_m, z_push_sign * 0.06 * prim * _hip_height_m))
+		_rot_bone_preserving_limbs("Spine_0", Vector3.RIGHT, pitch_sign * (0.11 * flinch + 0.05 * exp(-ht * 2.2)) * maxf(0.50, absf(fwd_s)))
 		_rot_bone_preserving_limbs("Spine_1", Vector3.UP, 0.22 * osc + lat_s * 0.20 * prim)
-		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, -0.34 * flinch)
+		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, pitch_sign * 0.34 * flinch)
 		_rot_bone_preserving_limbs(head_free_bone, Vector3.UP, 0.32 * osc + lat_s * 0.24 * prim + 0.12 * cos(ht * 11.0) * exp(-ht * 1.8))
 		_rot_bone_char_axis(head_tip_bone, Vector3.UP, -0.26 * osc)
 		_rot_bone_char_axis("Tail_0", Vector3.UP, 0.42 * tail_w)
@@ -1058,13 +1089,16 @@ func step_rig(
 				down_paws[pref_d] = anc_d
 			_pin_grounded_paws(down_paws)
 
-	# CB-12 ⑦ / AB-17 ④: Boss/Elite Super-Armor Additive Upper-Body Shudder (<= 0.20s, NEVER interrupts windup/attack!)
+	var is_non_loop_q: bool = not (anim_state == "idle" or anim_state == "idle_combat" or anim_state == "walk" or anim_state == "run" or anim_state == "dash" or anim_state == "cast_loop" or anim_state == "wolf_pounce_windup" or anim_state == "wolf_roar_windup" or anim_state == "stagger" or anim_state == "down")
+	var just_snapped: bool = _apply_crossfade(anim_state, combat_delta, anim_clock, is_non_loop_q)
+
+	# CB-12 ⑦ / AB-17 ④: Apply Boss/Elite Super-Armor Additive Upper-Body Shudder AFTER crossfade so state switches never erase it!
 	if _shudder_t >= 0.0 and _shudder_t < _shudder_dur and anim_state != "down":
 		var sh_u: float = clampf(_shudder_t / maxf(0.05, _shudder_dur), 0.0, 1.0)
 		var sh_env: float = sin(sh_u * PI) * exp(-sh_u * 1.4)
 		var sh_vib: float = sin(sh_u * TAU * 2.2) * (1.0 - sh_u)
 		var yaw_s: float = clampf(_shudder_dir.x, -1.0, 1.0) * 0.14 * sh_env + 0.08 * sh_vib
-		var pitch_s: float = -0.08 * sh_env
+		var pitch_s: float = (0.08 if _shudder_dir.z > 0.20 else -0.08) * sh_env
 		_rot_bone_preserving_limbs("Spine_1", Vector3.RIGHT, pitch_s * 0.6)
 		_rot_bone_preserving_limbs("Spine_1", Vector3.UP, yaw_s * 0.6)
 		_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, pitch_s)
@@ -1072,7 +1106,6 @@ func step_rig(
 		_rot_bone_char_axis(head_tip_bone, Vector3.UP, -yaw_s * 0.5)
 		_rot_bone_char_axis("Tail_0", Vector3.UP, 0.16 * sh_vib)
 
-	var just_snapped: bool = _apply_crossfade(anim_state, combat_delta)
 	_apply_quad_ground_hull_clamp(anim_state, airborne_w)
 	if just_snapped or combat_delta > 0.000001:
 		_record_quad_final_pose(just_snapped)
@@ -1140,7 +1173,10 @@ func _record_quad_final_pose(update_snaps: bool = false) -> void:
 			_snap_spine0_pos = _last_spine0_pos
 
 
-func _apply_crossfade(state_id: String, combat_delta: float) -> bool:
+var _prev_quad_anim_clock: float = -1.0
+
+
+func _apply_crossfade(state_id: String, combat_delta: float, anim_clock_in: float = -1.0, is_non_loop: bool = false) -> bool:
 	var bcnt: int = skeleton.get_bone_count()
 	var rpos: Vector3 = skeleton.get_bone_pose_position(_root_bone_idx) if _root_bone_idx >= 0 else Vector3.ZERO
 	var spos: Vector3 = skeleton.get_bone_pose_position(_spine0_bone_idx) if _spine0_bone_idx >= 0 else Vector3.ZERO
@@ -1148,11 +1184,21 @@ func _apply_crossfade(state_id: String, combat_delta: float) -> bool:
 	# Initialize pose OR apply static-prop state switch at combat_delta == 0 (e.g. injured fire fox `down` pose!)
 	if not _pose_init or (combat_delta <= 0.000001 and state_id != _prev_clip_key):
 		_prev_clip_key = state_id
+		_prev_quad_anim_clock = anim_clock_in
 		_xfade_t = CROSSFADE_SEC
 		_pose_init = true
 		return true
 
-	if state_id != _prev_clip_key:
+	var retriggered_same_nonloop: bool = (
+		state_id == _prev_clip_key
+		and is_non_loop
+		and anim_clock_in >= 0.0
+		and _prev_quad_anim_clock >= 0.0
+		and anim_clock_in < _prev_quad_anim_clock - 0.06
+	)
+	_prev_quad_anim_clock = anim_clock_in
+
+	if state_id != _prev_clip_key or retriggered_same_nonloop:
 		for bi: int in range(bcnt):
 			_snap_rots[bi] = _last_rots[bi]
 		_snap_root_pos = _last_root_pos

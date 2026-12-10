@@ -122,6 +122,8 @@ var use_3d_stage: bool = false
 var stage_3d_ref: Node2D = null
 var is_assist_standby: bool = false
 var combo_stage_visual: int = 1
+var base_scale_mult: float = 1.0
+var overhead_y_nudge_px: float = 0.0
 
 
 func _ready() -> void:
@@ -145,6 +147,8 @@ func setup_actor(
 	faction = p_faction
 	display_name = p_name
 	sprite_id = p_sprite_id
+	base_scale_mult = maxf(0.25, p_scale_mult)
+	overhead_y_nudge_px = 0.0
 	home_pos = position
 	_anim_state = "idle"
 	_anim_timer = 0.0
@@ -619,11 +623,16 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		if next_state != _anim_state:
 			var prev_is_loco: bool = (_anim_state == "idle" or _anim_state == "walk" or _anim_state == "run")
 			var next_is_loco: bool = (next_state == "idle" or next_state == "walk" or next_state == "run")
-			_anim_state = next_state
-			if not (prev_is_loco and next_is_loco):
+			if (_anim_state == "walk" and next_state == "run") or (_anim_state == "run" and next_state == "walk"):
+				# Normalize walk<->run stride phase by approximate cycle ratio (~1.05s walk vs ~0.68s run)
+				var old_cyc: float = 1.05 if _anim_state == "walk" else 0.68
+				var new_cyc: float = 1.05 if next_state == "walk" else 0.68
+				_anim_timer = (fposmod(_anim_timer, old_cyc) / old_cyc) * new_cyc + anim_dt
+			elif not (prev_is_loco and next_is_loco):
 				_anim_timer = 0.0
 			else:
 				_anim_timer += anim_dt
+			_anim_state = next_state
 		else:
 			_anim_timer += anim_dt
 
@@ -695,9 +704,9 @@ func _apply_current_frame(step_dt: float = 0.0) -> void:
 		if step_dt > 0.0:
 			_gait_lift = 0.0
 
-	var suppress_2d_lunge_3d: bool = use_3d_stage and (faction != "enemy" or is_boss or sprite_id == "enemy_wood_golem")
+	var suppress_2d_lunge_3d: bool = use_3d_stage
 	if SaveManager.reduced_motion or not alive or is_knocked_down() or suppress_2d_lunge_3d:
-		# AB-17 ②: In 3D stage mode, party heroes, Boss & heavy Golem carry true baked/procedural root motion; avoid fake 2D root-offset sliding!
+		# AB-17 ②: In 3D stage mode, all actors carry true baked/procedural root motion; avoid fake 2D root-offset sliding!
 		if is_run_key and use_3d_stage and step_dt > 0.0 and alive and not is_knocked_down():
 			var cyc_u3: float = fmod(_anim_timer * fps, float(frame_cnt)) / float(frame_cnt)
 			_gait_lift = absf(sin(cyc_u3 * TAU))
@@ -1003,7 +1012,7 @@ func _draw_compass_foot_ring(center: Vector2, rx: float, ry: float, col: Color, 
 
 
 func _draw_persistent_aura() -> void:
-	if _aura_canvas == null or not alive or faction == "npc" or is_assist_standby:
+	if _aura_canvas == null or not alive or faction == "npc" or is_assist_standby or use_3d_stage:
 		return
 	var sc_y: float = absf(_sprite.scale.y) if _sprite != null else 1.0
 	var used_xform: bool = false
@@ -1099,17 +1108,35 @@ func _draw_persistent_aura() -> void:
 		_aura_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+var _cached_top_px_3d: float = -1.0
+var _cached_top_scale_3d: float = -1.0
+
+
+func get_overhead_top_px_3d() -> float:
+	if use_3d_stage and _cached_top_px_3d > 24.0 and is_equal_approx(_cached_top_scale_3d, base_scale_mult):
+		return _cached_top_px_3d
+	if use_3d_stage and stage_3d_ref != null and is_instance_valid(stage_3d_ref) and stage_3d_ref.has_method("get_actor_standing_height_px_3d"):
+		var h_px: float = float(stage_3d_ref.call("get_actor_standing_height_px_3d", self))
+		if h_px > 24.0:
+			_cached_top_px_3d = h_px + 14.0
+			_cached_top_scale_3d = base_scale_mult
+			return _cached_top_px_3d
+	if is_boss or sprite_id == "boss_mist_wolf_king":
+		return 184.0
+	if sprite_id == "enemy_wood_golem":
+		return 162.0
+	if sprite_id.begins_with("pet_"):
+		return 68.0
+	if sprite_id == "enemy_rot_wolf" or sprite_id == "corrupt_wolf":
+		return 84.0 * clampf(base_scale_mult, 0.65, 1.35)
+	if sprite_id == "training_wooden_dummy":
+		return 118.0
+	return 124.0 * clampf(base_scale_mult, 0.70, 1.40)
+
+
 func _get_current_overhead_top_px() -> float:
 	if use_3d_stage:
-		if is_boss:
-			return 198.0
-		if sprite_id.begins_with("pet_") or sprite_id == "wolf_pup":
-			return 66.0
-		if sprite_id == "corrupt_wolf" or sprite_id == "enemy_rot_wolf":
-			return 80.0
-		if sprite_id == "training_wooden_dummy":
-			return 114.0
-		return 114.0
+		return get_overhead_top_px_3d()
 	var top_px: float = float(_head_top_px)
 	var state_anchors_raw: Variant = _sheet_meta.get("state_anchors", null)
 	if state_anchors_raw is Dictionary:
@@ -1149,9 +1176,9 @@ func _draw_overhead_ui() -> void:
 	if font == null:
 		font = ThemeDB.fallback_font
 
-	var sc_y: float = _sprite.scale.y if _sprite != null else 1.0
+	var sc_y: float = 1.0 if use_3d_stage else (_sprite.scale.y if _sprite != null else 1.0)
 	var top_px_cur: float = _get_current_overhead_top_px()
-	var head_y: float = -top_px_cur * sc_y - 10.0
+	var head_y: float = -top_px_cur * sc_y - 10.0 - overhead_y_nudge_px
 
 	# 1. NPC 简化名牌与气泡
 	if faction == "npc":
@@ -1160,6 +1187,7 @@ func _draw_overhead_ui() -> void:
 			var nrect: Rect2 = Rect2(-tw_npc * 0.5, head_y - 24.0, tw_npc, 24.0)
 			_overlay_canvas.draw_rect(nrect, Color(0.11, 0.10, 0.09, 0.88), true)
 			_overlay_canvas.draw_rect(nrect, UIThemeBuilder.COL_BRONZE_DIM, false, 1.5)
+			_overlay_canvas.draw_string_outline(font, Vector2(-tw_npc * 0.5 + 10.0, head_y - 6.0), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 3, Color(0.06, 0.05, 0.04, 0.95))
 			_overlay_canvas.draw_string(font, Vector2(-tw_npc * 0.5 + 10.0, head_y - 6.0), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_XUAN_WARM)
 		_draw_bark_bubble(font, head_y - 28.0)
 		return
@@ -1177,8 +1205,8 @@ func _draw_overhead_ui() -> void:
 
 	if faction == "enemy":
 		var has_cast_line: bool = (is_casting and cast_duration > 0.0) or lockout_timer > 0.0
-		var stack_below_by: float = bar_h + (11.0 if ward_max > 0.0 else 0.0) + (20.0 if has_cast_line else 0.0)
-		by = -top_px_cur * sc_y - stack_below_by - 8.0
+		var stack_below_by: float = bar_h + (16.0 if ward_max > 0.0 else 5.0) + (22.0 if has_cast_line else 0.0)
+		by = -top_px_cur * sc_y - stack_below_by - 8.0 - overhead_y_nudge_px
 		var seal_extra_w: float = 82.0 if (mother_seal_element != "" and mother_seal_timer > 0.0) else 8.0
 		var vp_sz: Vector2 = get_viewport_rect().size
 		if vp_sz.x > 200.0:
@@ -1221,11 +1249,12 @@ func _draw_overhead_ui() -> void:
 			border_col = Color(0.92, 0.26, 0.20, flash)
 			border_w = 3.0
 
-		# 名字乌木金边底衬 + >=16px 文字，始终随 bx 居中对齐
+		# 名字乌木金边底衬 + >=16px 描边文字，始终随 bx 居中对齐
 		var name_w: float = font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var name_x: float = bx + (bar_w - name_w) * 0.5
 		_overlay_canvas.draw_rect(Rect2(name_x - 7.0, by - 24.0, name_w + 14.0, 20.0), Color(0.08, 0.07, 0.06, 0.86), true)
 		_overlay_canvas.draw_rect(Rect2(name_x - 7.0, by - 24.0, name_w + 14.0, 20.0), Color(0.54, 0.44, 0.28, 0.52), false, 1.0)
+		_overlay_canvas.draw_string_outline(font, Vector2(name_x, by - 8.0), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 3, Color(0.06, 0.05, 0.04, 0.96))
 		_overlay_canvas.draw_string(font, Vector2(name_x, by - 8.0), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_XUAN_WARM)
 
 		# 气血条 + 泥金掉血缓降残影条 + 顶部矿物反光高光 + 杀意变色外框
@@ -1270,7 +1299,9 @@ func _draw_overhead_ui() -> void:
 			_overlay_canvas.draw_string_outline(font, Vector2(cast_x + 6.0, next_y + 14.0), full_cast_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0.08, 0.06, 0.05, 0.96))
 			_overlay_canvas.draw_string(font, Vector2(cast_x + 6.0, next_y + 14.0), full_cast_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 		elif lockout_timer > 0.0:
-			_overlay_canvas.draw_string(font, Vector2(bx, next_y + 13.0), "【破功封脉 %.1fs】" % lockout_timer, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_BRONZE_GOLD)
+			var lk_txt: String = "【破功封脉 %.1fs】" % lockout_timer
+			_overlay_canvas.draw_string_outline(font, Vector2(bx, next_y + 14.0), lk_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0.07, 0.05, 0.04, 0.96))
+			_overlay_canvas.draw_string(font, Vector2(bx, next_y + 14.0), lk_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_BRONZE_GOLD)
 
 		# 右侧挂载 6 秒【五行母印】古篆大徽章
 		if mother_seal_element != "" and mother_seal_timer > 0.0:
@@ -1280,7 +1311,9 @@ func _draw_overhead_ui() -> void:
 				_overlay_canvas.draw_texture_rect(tex, Rect2(seal_pos, Vector2(34.0, 34.0)), false)
 			else:
 				_overlay_canvas.draw_rect(Rect2(seal_pos, Vector2(34.0, 34.0)), UIThemeBuilder.get_element_color(mother_seal_element), true)
-			_overlay_canvas.draw_string(font, seal_pos + Vector2(36.0, 23.0), "%.1fs" % mother_seal_timer, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.get_element_color(mother_seal_element))
+			var seal_t_txt: String = "%.1fs" % mother_seal_timer
+			_overlay_canvas.draw_string_outline(font, seal_pos + Vector2(36.0, 23.0), seal_t_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0.06, 0.05, 0.04, 0.96))
+			_overlay_canvas.draw_string(font, seal_pos + Vector2(36.0, 23.0), seal_t_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.get_element_color(mother_seal_element))
 	else:
 		# 我方小队/灵宠头顶精简血条与护盾条（脱战满血零毒瘴时自动隐去，还古镇澄澈画面）
 		if NotifyHub.combat_active or hp < max_hp or miasma_stacks > 0 or shield > 0.5:
@@ -1297,7 +1330,9 @@ func _draw_overhead_ui() -> void:
 				var sh_ratio: float = clampf(shield / float(maxi(1, max_hp)), 0.0, 1.0)
 				_overlay_canvas.draw_rect(Rect2(a_x, by - 4.0, a_w * sh_ratio, 3.0), Color("#8CE0D4"), true)
 			if miasma_stacks > 0:
-				_overlay_canvas.draw_string(font, Vector2(a_x, by - 6.0), "瘴×%d" % miasma_stacks, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#C978DF"))
+				var mia_txt: String = "瘴×%d" % miasma_stacks
+				_overlay_canvas.draw_string_outline(font, Vector2(a_x, by - 6.0), mia_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0.07, 0.05, 0.06, 0.96))
+				_overlay_canvas.draw_string(font, Vector2(a_x, by - 6.0), mia_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#C978DF"))
 
 	_draw_bark_bubble(font, by - 28.0)
 

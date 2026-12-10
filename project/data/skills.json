@@ -543,7 +543,7 @@
       "power_coeff": 1.44,
       "ward_damage": 32.0,
       "icon": "res://assets/ui/icons/sk_fire_blade.png",
-      "anim_state": "pei_whirl",
+      "anim_state": "pei_blaze_slash",
       "vfx_style": "fire_pei_slash"
     },
     {

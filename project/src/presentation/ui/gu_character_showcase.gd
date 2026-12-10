@@ -191,7 +191,12 @@ func _parse_query_param(qs: String, key: String) -> String:
 	return (rest.substr(0, amp) if amp >= 0 else rest).uri_decode().strip_edges()
 
 
+var _prev_sandbox_mode: bool = false
+
+
 func _ready() -> void:
+	_prev_sandbox_mode = CampaignState.sandbox_mode
+	CampaignState.sandbox_mode = true
 	theme = UIThemeBuilder.get_global_theme()
 	if InputRouter != null:
 		_prev_input_mode = InputRouter.current_mode
@@ -228,6 +233,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	CampaignState.sandbox_mode = _prev_sandbox_mode
 	if _contact_shadow_mi != null and is_instance_valid(_contact_shadow_mi):
 		_contact_shadow_mi.material_override = null
 	if _router_bound and InputRouter != null:

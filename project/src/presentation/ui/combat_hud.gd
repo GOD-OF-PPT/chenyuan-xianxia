@@ -96,6 +96,14 @@ var _boss_hp_fill: ColorRect
 var _boss_hp_lbl: Label
 var _boss_ward_fill: ColorRect
 var _boss_ward_lbl: Label
+var _boss_status_row: HBoxContainer
+var _boss_seal_badge: PanelContainer
+var _boss_seal_sb: StyleBoxFlat
+var _boss_seal_lbl: Label
+var _boss_lockout_badge: PanelContainer
+var _boss_lockout_lbl: Label
+var _boss_debuff_badge: PanelContainer
+var _boss_debuff_lbl: Label
 var _boss_cast_box: PanelContainer
 var _boss_cast_sb: StyleBoxFlat
 var _boss_cast_fill: ColorRect
@@ -124,8 +132,15 @@ var _attunement_sb: StyleBoxFlat
 var _attunement_fill: ColorRect
 var _attunement_lbl: Label
 
+var _player_cast_box: PanelContainer
+var _player_cast_sb: StyleBoxFlat
+var _player_cast_fill: ColorRect
+var _player_cast_lbl: Label
+var _player_cast_max_w: float = 364.0
+
 var _top_right_zone_lbl: Label
 var _stones_lbl: Label
+var _top_right_hint_lbl: Label
 var _minimap_canvas: Control
 var _mm_roads: Array[PackedVector2Array] = []
 var _mm_buildings: Array[Rect2] = []
@@ -177,6 +192,7 @@ func _ready() -> void:
 	CampaignState.spirit_stones_changed.connect(func(_v: int) -> void: refresh_static_bindings())
 	CampaignState.formation_changed.connect(func(_f: String) -> void: refresh_static_bindings())
 	InputRouter.quick_drawer_toggled.connect(toggle_quick_drawer)
+	InputRouter.keybinds_updated.connect(refresh_static_bindings)
 
 
 func _build_ultimate_cutin_banner() -> void:
@@ -388,6 +404,82 @@ func _build_top_boss_bar() -> void:
 	_boss_ward_lbl = ward_info["label"] as Label
 	vb.add_child(ward_wrap)
 
+	# 五行母印（含倒计时）+ 破功封脉 + 异常状态徽章行（零新增常驻入口，按需显现）
+	_boss_status_row = HBoxContainer.new()
+	_boss_status_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_status_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_boss_status_row.add_theme_constant_override("separation", 10)
+	_boss_status_row.visible = false
+	vb.add_child(_boss_status_row)
+
+	_boss_seal_badge = PanelContainer.new()
+	_boss_seal_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_seal_sb = StyleBoxFlat.new()
+	_boss_seal_sb.bg_color = Color(0.11, 0.09, 0.08, 0.92)
+	_boss_seal_sb.border_color = UIThemeBuilder.COL_BRONZE_GOLD
+	_boss_seal_sb.set_border_width_all(2)
+	_boss_seal_sb.set_corner_radius_all(4)
+	_boss_seal_sb.content_margin_left = 10.0
+	_boss_seal_sb.content_margin_right = 10.0
+	_boss_seal_sb.content_margin_top = 2.0
+	_boss_seal_sb.content_margin_bottom = 2.0
+	_boss_seal_badge.add_theme_stylebox_override("panel", _boss_seal_sb)
+	_boss_seal_lbl = Label.new()
+	_boss_seal_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_seal_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_boss_seal_lbl.add_theme_font_size_override("font_size", 16)
+	_boss_seal_lbl.add_theme_constant_override("outline_size", 3)
+	_boss_seal_lbl.add_theme_color_override("font_outline_color", Color("#0E0B09"))
+	_boss_seal_badge.add_child(_boss_seal_lbl)
+	_boss_seal_badge.visible = false
+	_boss_status_row.add_child(_boss_seal_badge)
+
+	_boss_lockout_badge = PanelContainer.new()
+	_boss_lockout_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lk_sb: StyleBoxFlat = StyleBoxFlat.new()
+	lk_sb.bg_color = Color(0.16, 0.12, 0.06, 0.94)
+	lk_sb.border_color = UIThemeBuilder.COL_BRONZE_GOLD
+	lk_sb.set_border_width_all(2)
+	lk_sb.set_corner_radius_all(4)
+	lk_sb.content_margin_left = 10.0
+	lk_sb.content_margin_right = 10.0
+	lk_sb.content_margin_top = 2.0
+	lk_sb.content_margin_bottom = 2.0
+	_boss_lockout_badge.add_theme_stylebox_override("panel", lk_sb)
+	_boss_lockout_lbl = Label.new()
+	_boss_lockout_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_lockout_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_boss_lockout_lbl.add_theme_font_size_override("font_size", 16)
+	_boss_lockout_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_GILT_BRIGHT)
+	_boss_lockout_lbl.add_theme_constant_override("outline_size", 3)
+	_boss_lockout_lbl.add_theme_color_override("font_outline_color", Color("#0E0B09"))
+	_boss_lockout_badge.add_child(_boss_lockout_lbl)
+	_boss_lockout_badge.visible = false
+	_boss_status_row.add_child(_boss_lockout_badge)
+
+	_boss_debuff_badge = PanelContainer.new()
+	_boss_debuff_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var db_sb: StyleBoxFlat = StyleBoxFlat.new()
+	db_sb.bg_color = Color(0.14, 0.10, 0.14, 0.90)
+	db_sb.border_color = Color("#B580D8")
+	db_sb.set_border_width_all(1)
+	db_sb.set_corner_radius_all(4)
+	db_sb.content_margin_left = 9.0
+	db_sb.content_margin_right = 9.0
+	db_sb.content_margin_top = 2.0
+	db_sb.content_margin_bottom = 2.0
+	_boss_debuff_badge.add_theme_stylebox_override("panel", db_sb)
+	_boss_debuff_lbl = Label.new()
+	_boss_debuff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_debuff_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_boss_debuff_lbl.add_theme_font_size_override("font_size", 16)
+	_boss_debuff_lbl.add_theme_color_override("font_color", Color("#F0D9B5"))
+	_boss_debuff_lbl.add_theme_constant_override("outline_size", 2)
+	_boss_debuff_lbl.add_theme_color_override("font_outline_color", Color("#0E0B09"))
+	_boss_debuff_badge.add_child(_boss_debuff_lbl)
+	_boss_debuff_badge.visible = false
+	_boss_status_row.add_child(_boss_debuff_badge)
+
 	# 琥珀金 (#D6A244) 可打断 vs 暗红 (#8E2822) 锁链危招 30px 大读条
 	var cast_info: Dictionary = _make_framed_bar_row(580.0, 30.0, Color("#22190E"), Color("#F5D580"), 2, 18, true)
 	_boss_cast_box = cast_info["panel"] as PanelContainer
@@ -545,16 +637,16 @@ func _build_top_right_cluster() -> void:
 	_stones_lbl.add_theme_color_override("font_outline_color", Color("#080B0C"))
 	tr_vb.add_child(_stones_lbl)
 
-	var hint_lbl: Label = Label.new()
-	hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint_lbl.text = "C 修行 · N 道途 · B 剑匣 · J 手札 · M 舆图 · Esc"
-	hint_lbl.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
-	hint_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	hint_lbl.add_theme_color_override("font_color", Color("#DCE8E5"))
-	hint_lbl.add_theme_constant_override("outline_size", 3)
-	hint_lbl.add_theme_color_override("font_outline_color", Color("#06090A"))
-	tr_vb.add_child(hint_lbl)
+	_top_right_hint_lbl = Label.new()
+	_top_right_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_right_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_top_right_hint_lbl.text = "C 修行 · N 道途 · B 剑匣 · J 手札 · M 舆图 · Esc"
+	_top_right_hint_lbl.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
+	_top_right_hint_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
+	_top_right_hint_lbl.add_theme_color_override("font_color", Color("#DCE8E5"))
+	_top_right_hint_lbl.add_theme_constant_override("outline_size", 3)
+	_top_right_hint_lbl.add_theme_color_override("font_outline_color", Color("#06090A"))
+	tr_vb.add_child(_top_right_hint_lbl)
 
 
 func _make_compact_btn(label_txt: String) -> Button:
@@ -987,6 +1079,19 @@ func _build_bottom_action_bar() -> void:
 	_formation_plaque.pressed.connect(toggle_quick_drawer)
 	_bottom_cluster.add_child(_formation_plaque)
 
+	# 顶部正中玩家施法进度条（仅主控吟唱读条时浮现，乌木错金宣纸气韵，零常驻干扰）
+	var pcast_info: Dictionary = _make_framed_bar_row(368.0, 26.0, Color(0.08, 0.10, 0.11, 0.92), Color("#C99E52"), 2, 16, true)
+	_player_cast_box = pcast_info["panel"] as PanelContainer
+	_player_cast_sb = pcast_info["stylebox"] as StyleBoxFlat
+	_player_cast_fill = pcast_info["fill"] as ColorRect
+	_player_cast_fill.color = Color("#489E8A")
+	_player_cast_lbl = pcast_info["label"] as Label
+	_player_cast_max_w = float(pcast_info["max_fill_w"])
+	_player_cast_box.z_index = 3
+	_player_cast_box.position = Vector2(356.0, -24.0)
+	_player_cast_box.visible = false
+	_bottom_cluster.add_child(_player_cast_box)
+
 	# Z 键奇门变阵小抽屉
 	_quick_drawer = PanelContainer.new()
 	_quick_drawer.z_index = 4
@@ -1221,8 +1326,10 @@ func _show_slot_tooltip(slot_code: String) -> void:
 	var hud_sz: Vector2 = size if size.x >= 400.0 else Vector2(1920.0, 1080.0)
 	var tile_rect: Rect2 = tile.get_global_rect()
 	var cx: float = tile_rect.get_center().x
-	# 严格锚定于奇门常驻阵图匾额与灵宠迷你条正上方，与底部快捷栏全部槽位保持 >=16px 净距零叠压！
+	# 严格锚定于奇门常驻阵图匾额、玩家读条与灵宠迷你条正上方，与底部快捷栏全部槽位保持 >=16px 净距零叠压！
 	var safe_bottom_y: float = hud_sz.y - 174.0
+	if _player_cast_box != null and _player_cast_box.visible:
+		safe_bottom_y = minf(safe_bottom_y, hud_sz.y - 204.0)
 	if _pet_bar != null and _pet_bar.visible:
 		safe_bottom_y = minf(safe_bottom_y, hud_sz.y - 210.0)
 	if _quick_drawer != null and _quick_drawer.visible:
@@ -1318,17 +1425,69 @@ func _get_formation_plaque_text(fid: String, fname: String) -> String:
 	return "%s · %s" % [fname, motto]
 
 
+func _slot_code_to_keybind_label(code: String) -> String:
+	match code:
+		"1": return InputRouter.get_key_label("skill_1")
+		"2": return InputRouter.get_key_label("skill_2")
+		"3": return InputRouter.get_key_label("skill_3")
+		"4": return InputRouter.get_key_label("skill_4")
+		"Q": return InputRouter.get_key_label("skill_q")
+		"E": return InputRouter.get_key_label("skill_e")
+		"R": return InputRouter.get_key_label("skill_r")
+		"G": return InputRouter.get_key_label("skill_g")
+		"5": return InputRouter.get_key_label("pill_5")
+		"6": return InputRouter.get_key_label("pill_6")
+		"Z": return InputRouter.get_key_label("drawer_z")
+		_: return code
+
+
+func _format_skill_stats_line(sdef: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	var mp_c: int = int(sdef.get("mp_cost", 0))
+	var att_c: float = float(sdef.get("attunement_cost", 0.0))
+	if att_c > 0.0:
+		parts.append("气机 %d" % int(round(att_c)))
+	elif mp_c > 0:
+		parts.append("真元 %d" % mp_c)
+	else:
+		parts.append("无耗")
+	var cd_s: float = float(sdef.get("cooldown_sec", 0.0))
+	if cd_s > 0.05:
+		parts.append("调息 %.1fs" % cd_s)
+	var cast_s: float = float(sdef.get("cast_time_sec", 0.0))
+	parts.append(("吟唱 %.1fs" % cast_s) if cast_s > 0.05 else "瞬发")
+	if not bool(sdef.get("uses_gcd", true)):
+		parts.append("无共冷")
+	var rng_px: float = float(sdef.get("range_px", 0.0))
+	if rng_px > 1.0:
+		parts.append("射程 %.0f" % rng_px)
+	return " · ".join(parts)
+
+
 func refresh_static_bindings() -> void:
 	_top_right_zone_lbl.text = tr("ZONE_NAME_" + CampaignState.current_zone_id.to_upper())
 	var fid: String = CampaignState.active_formation_id
 	var fdef: Dictionary = DataDB.get_formation(fid)
 	var fname: String = DataDB.loc(str(fdef.get("name_key", fid)))
 	_stones_lbl.text = "◆ %s: %d  |  %s" % [tr("TERM_SPIRIT_STONE"), CampaignState.spirit_stones, fname]
+	if _top_right_hint_lbl != null:
+		_top_right_hint_lbl.text = "%s 修行 · %s 道途 · %s 剑匣 · %s 手札 · %s 舆图 · Esc" % [
+			InputRouter.get_key_label("casket_cultivation"),
+			InputRouter.get_key_label("casket_specialization"),
+			InputRouter.get_key_label("casket_inventory"),
+			InputRouter.get_key_label("casket_journal"),
+			InputRouter.get_key_label("world_map"),
+		]
 	if _formation_plaque != null:
 		_formation_plaque.text = _get_formation_plaque_text(fid, fname)
 
 	if combat_ctrl == null:
 		return
+
+	var key_q_lbl: String = _slot_code_to_keybind_label("Q")
+	var key_e_lbl: String = _slot_code_to_keybind_label("E")
+	var key_g_lbl: String = _slot_code_to_keybind_label("G")
+	var key_z_lbl: String = _slot_code_to_keybind_label("Z")
 
 	# 1. 更新左下 F1→F2→F3 无跳号连续小队框与工笔头像
 	var occupied_slots: Array[int] = combat_ctrl.get_occupied_formation_slots()
@@ -1362,9 +1521,9 @@ func refresh_static_bindings() -> void:
 		var assist_tag: String = ""
 		if combat_ctrl.assist_companion_mode and not is_ctrl:
 			if cid == "pei_zhao":
-				assist_tag = " [Q]"
+				assist_tag = " [%s]" % key_q_lbl
 			elif cid == "shen_qinghe":
-				assist_tag = " [E]"
+				assist_tag = " [%s]" % key_e_lbl
 		(cinfo["name_lbl"] as Label).text = "%sF%d %s · %s%s" % ["▶" if is_ctrl else "", display_f_num, cname, role_str, assist_tag]
 
 		var portrait_id: String = str(cdef.get("portrait_id", cid))
@@ -1393,22 +1552,22 @@ func refresh_static_bindings() -> void:
 		var tile: PanelContainer = w["tile"] as PanelContainer
 		var icon_r: TextureRect = w["icon"] as TextureRect
 		var key_l: Label = w["key_lbl"] as Label
+		var disp_key: String = _slot_code_to_keybind_label(code)
 		tile.tooltip_text = ""
-		w["assist_mode"] = ""
 
 		if code == "Z":
 			w["skill_id"] = "Z"
-			key_l.text = "Z"
+			key_l.text = key_z_lbl
 			icon_r.texture = _load_tex("res://assets/ui/icons/hud_formation_bagua.png")
-			w["tip_title"] = "【奇门常驻阵图 · Z】"
-			w["tip_body"] = "当前阵图：%s。点击或按 Z 展开奇门阵盘切换常驻战阵。" % fname
+			w["tip_title"] = "【奇门常驻阵图 · %s】" % key_z_lbl
+			w["tip_body"] = "当前阵图：%s。点击或按 %s 展开奇门阵盘切换常驻战阵。" % [fname, key_z_lbl]
 			continue
 		elif code == "5" or code == "6":
 			var pid: String = CampaignState.quick_pill_5_id if code == "5" else CampaignState.quick_pill_6_id
 			var idef: Dictionary = DataDB.get_any_item_or_equip(pid)
 			var cnt: int = CampaignState.get_item_count(pid)
 			w["skill_id"] = pid
-			key_l.text = "%s(%d)" % [code, cnt]
+			key_l.text = "%s(%d)" % [disp_key, cnt]
 			icon_r.texture = _load_tex(str(idef.get("icon", "res://assets/ui/icons/pill_huichun.png")))
 			w["tip_title"] = "【%s】（余 %d）" % [DataDB.loc(str(idef.get("name_key", pid))), cnt]
 			w["tip_body"] = DataDB.loc(str(idef.get("desc_key", "")))
@@ -1419,10 +1578,10 @@ func refresh_static_bindings() -> void:
 			if has_g:
 				var gsdef: Dictionary = DataDB.get_skill("ult_qinglian_sword")
 				w["skill_id"] = "ult_qinglian_sword"
-				key_l.text = "G"
+				key_l.text = key_g_lbl
 				icon_r.texture = _load_tex(str(gsdef.get("icon", "")))
-				w["tip_title"] = "【%s】（G）" % DataDB.loc(str(gsdef.get("name_key", "")))
-				w["tip_body"] = DataDB.loc(str(gsdef.get("desc_key", "")))
+				w["tip_title"] = "【%s】（%s）" % [DataDB.loc(str(gsdef.get("name_key", ""))), key_g_lbl]
+				w["tip_body"] = "%s\n%s" % [_format_skill_stats_line(gsdef), DataDB.loc(str(gsdef.get("desc_key", "")))]
 			else:
 				w["tip_title"] = ""
 				w["tip_body"] = ""
@@ -1438,7 +1597,7 @@ func refresh_static_bindings() -> void:
 				key_l.text = "特技"
 				icon_r.texture = _load_tex(str(st_def.get("icon", "")))
 				w["tip_title"] = "【器物特技 · %s】" % DataDB.loc(str(st_def.get("name_key", "")))
-				w["tip_body"] = DataDB.loc(str(st_def.get("desc_key", "")))
+				w["tip_body"] = "%s\n%s" % [_format_skill_stats_line(st_def), DataDB.loc(str(st_def.get("desc_key", "")))]
 			else:
 				w["skill_id"] = ""
 				w["stunt_owner_id"] = ""
@@ -1447,40 +1606,42 @@ func refresh_static_bindings() -> void:
 			continue
 		elif code == "Q" and combat_ctrl.assist_companion_mode and ctrl_id == "gu_changqing" and combat_ctrl.party_actors.has("pei_zhao"):
 			var q_sdef: Dictionary = DataDB.get_skill("sk_pei_sword_interrupt")
-			w["skill_id"] = str(bar.get("Q", "sk_gu_throat_seal"))
-			w["assist_mode"] = ""
-			key_l.text = "Q"
+			var q_gu_id: String = str(bar.get("Q", "sk_gu_throat_seal"))
+			var q_gu_def: Dictionary = DataDB.get_skill(q_gu_id)
+			w["skill_id"] = q_gu_id
+			key_l.text = key_q_lbl
 			icon_r.texture = _load_tex(str(q_sdef.get("icon", "")))
-			w["tip_title"] = "【裴照协战 · 断岳破招】（Q · 无共冷）"
-			w["tip_body"] = "唤裴照天降玄铁重剑震击目标，瞬断琥珀金吟唱并重削护体灵罡。"
+			w["tip_title"] = "【裴照协战 · 断岳破招】（%s · 无共冷）" % key_q_lbl
+			w["tip_body"] = "%s\n唤裴照天降玄铁重剑震击目标，瞬断琥珀金吟唱并重削护体灵罡。" % _format_skill_stats_line(q_gu_def)
 			continue
 		elif code == "E" and combat_ctrl.assist_companion_mode and ctrl_id == "gu_changqing" and combat_ctrl.party_actors.has("shen_qinghe"):
 			var e_sdef: Dictionary = DataDB.get_skill("sk_shen_rejuvenate")
-			w["skill_id"] = str(bar.get("E", "sk_gu_ward_guard"))
-			w["assist_mode"] = ""
-			key_l.text = "E"
+			var e_gu_id: String = str(bar.get("E", "sk_gu_ward_guard"))
+			var e_gu_def: Dictionary = DataDB.get_skill(e_gu_id)
+			w["skill_id"] = e_gu_id
+			key_l.text = key_e_lbl
 			icon_r.texture = _load_tex(str(e_sdef.get("icon", "")))
-			w["tip_title"] = "【清禾协战 · 青莲净脉】（E）"
-			w["tip_body"] = "唤沈清禾凝结碧玉青莲涤净腐瘴、恢复主控气血，并向周围妖物挂上 6 秒❖木灵母印。"
+			w["tip_title"] = "【清禾协战 · 青莲净脉】（%s）" % key_e_lbl
+			w["tip_body"] = "%s\n唤沈清禾凝结碧玉青莲涤净腐瘴、恢复主控气血，并向周围妖物挂上 6 秒❖木灵母印。" % _format_skill_stats_line(e_gu_def)
 			continue
 
 		var sk_id: String = str(bar.get(code, ""))
 		w["skill_id"] = sk_id
 		if sk_id == "":
 			icon_r.texture = null
-			key_l.text = code
+			key_l.text = disp_key
 			w["tip_title"] = ""
 			w["tip_body"] = ""
 		else:
 			var sdef: Dictionary = DataDB.get_skill(sk_id)
 			icon_r.texture = _load_tex(str(sdef.get("icon", "")))
-			key_l.text = code
+			key_l.text = disp_key
 			w["tip_title"] = "【%s】(%s · %s)" % [
 				DataDB.loc(str(sdef.get("name_key", sk_id))),
 				UIThemeBuilder.get_element_dual_badge(str(sdef.get("element", "none"))),
-				code,
+				disp_key,
 			]
-			w["tip_body"] = DataDB.loc(str(sdef.get("desc_key", "")))
+			w["tip_body"] = "%s\n%s" % [_format_skill_stats_line(sdef), DataDB.loc(str(sdef.get("desc_key", "")))]
 
 	if _hovered_slot_code != "" and _skill_tooltip_panel != null and _skill_tooltip_panel.visible:
 		_show_slot_tooltip(_hovered_slot_code)
@@ -1603,8 +1764,22 @@ func _process(delta: float) -> void:
 	_party_box.modulate.a = _fade_alpha
 	_bottom_cluster.modulate.a = _fade_alpha
 
-	# 4. 实时刷新快捷栏金色扇形 GCD/CD 转圈与【五行相生连携 / Q,E 协战】边框高亮
+	# 4. 实时刷新主控角色施法条与快捷栏金色扇形 GCD/CD 转圈 + 资源置灰 + 五行相生金框
 	var ctrl_id: String = combat_ctrl.get_controlled_char_id()
+	var ctrl_pa: BattleActor = combat_ctrl.get_controlled_actor()
+	if _player_cast_box != null:
+		if ctrl_pa != null and ctrl_pa.alive and ctrl_pa.is_casting and ctrl_pa.cast_duration > 0.01:
+			_player_cast_box.visible = true
+			var pc_ratio: float = clampf(ctrl_pa.cast_progress / ctrl_pa.cast_duration, 0.0, 1.0)
+			_player_cast_fill.size.x = _player_cast_max_w * pc_ratio
+			var pc_rem: float = maxf(0.0, ctrl_pa.cast_duration - ctrl_pa.cast_progress)
+			var c_sk_id: String = str((combat_ctrl.unit_states.get(ctrl_id, {}) as Dictionary).get("cast_skill_id", ""))
+			var c_elem: String = str(DataDB.get_skill(c_sk_id).get("element", "wood"))
+			_player_cast_fill.color = UIThemeBuilder.get_element_color(c_elem) if c_elem != "none" else Color("#489E8A")
+			_player_cast_lbl.text = "吟唱 · %s  %.1fs" % [ctrl_pa.cast_skill_name, pc_rem]
+		else:
+			_player_cast_box.visible = false
+
 	var cu: Dictionary = combat_ctrl.unit_states.get(ctrl_id, {}) as Dictionary
 	var gcd_rem: float = float(cu.get("gcd_timer", 0.0))
 	var gcd_tot: float = maxf(0.001, float(cu.get("gcd_total", StatLedger.BASE_GCD_SEC)))
@@ -1625,47 +1800,35 @@ func _process(delta: float) -> void:
 		var code: String = str(code_var)
 		var w: Dictionary = _slot_widgets[code] as Dictionary
 		var sk_id: String = str(w.get("skill_id", ""))
-		var assist_mode: String = str(w.get("assist_mode", ""))
 		var cd_rad: RadialCooldownOverlay = w["cd_radial"] as RadialCooldownOverlay
 		var cd_l: Label = w["cd_lbl"] as Label
 		var rim_sb: StyleBoxFlat = w["rim_sb"] as StyleBoxFlat
+		var icon_r: TextureRect = w["icon"] as TextureRect
 		cd_rad.step_gleam(delta)
-
-		if assist_mode == "Q" or assist_mode == "E":
-			var a_rem: float = combat_ctrl.assist_q_cd if assist_mode == "Q" else combat_ctrl.assist_e_cd
-			var a_tot: float = maxf(0.001, combat_ctrl.assist_q_cd_total if assist_mode == "Q" else combat_ctrl.assist_e_cd_total)
-			cd_rad.set_sweep((a_rem / a_tot) if a_rem > 0.05 else 0.0, false)
-			cd_l.text = ("%.1fs" % a_rem) if a_rem > 0.05 else ""
-			if assist_mode == "Q" and any_interruptible_cast and a_rem <= 0.05:
-				rim_sb.border_color = Color("#E2A84B")
-				rim_sb.set_border_width_all(3)
-			elif a_rem <= 0.05 and combat_ctrl.in_combat:
-				rim_sb.border_color = Color("#62B89C") if assist_mode == "E" else Color("#C8A464")
-				rim_sb.set_border_width_all(2)
-			else:
-				rim_sb.border_color = UIThemeBuilder.COL_BRONZE_DIM
-				rim_sb.set_border_width_all(1)
-			continue
 
 		if code == "5" or code == "6":
 			var p_idef: Dictionary = DataDB.get_any_item_or_equip(sk_id)
 			var is_talisman: bool = (str(p_idef.get("category", "")) == "talisman")
 			var p_rem: float = 0.0 if is_talisman else combat_ctrl.pill_cooldown_timer
 			var p_tot: float = maxf(0.001, combat_ctrl.pill_cooldown_total)
+			var p_cnt: int = CampaignState.get_item_count(sk_id)
 			cd_rad.set_sweep((p_rem / p_tot) if p_rem > 0.05 else 0.0, false)
 			cd_l.text = ("%.0fs" % p_rem) if p_rem > 0.05 else ""
+			icon_r.modulate = Color(0.45, 0.45, 0.45, 0.78) if p_cnt <= 0 else Color.WHITE
 			rim_sb.border_color = Color("#74E0B8") if (is_talisman and combat_ctrl.stealth_timer > 0.0) else UIThemeBuilder.COL_BRONZE_DIM
 			rim_sb.set_border_width_all(2 if (is_talisman and combat_ctrl.stealth_timer > 0.0) else 1)
 			continue
 		if sk_id == "" or code == "Z":
 			cd_rad.set_sweep(0.0, false)
 			cd_l.text = ""
+			icon_r.modulate = Color.WHITE
 			rim_sb.border_color = UIThemeBuilder.COL_BRONZE_DIM
 			rim_sb.set_border_width_all(1)
 			continue
 
 		var sdef: Dictionary = DataDB.get_skill(sk_id)
 		var slot_u: Dictionary = cu
+		var slot_pa: BattleActor = ctrl_pa
 		var slot_cds: Dictionary = cds
 		var slot_cd_tots: Dictionary = cd_tots
 		var slot_gcd_rem: float = gcd_rem
@@ -1675,6 +1838,7 @@ func _process(delta: float) -> void:
 			var st_owner: String = str(live_st.get("owner_id", str(w.get("stunt_owner_id", ctrl_id))))
 			if st_owner != "" and combat_ctrl.unit_states.has(st_owner):
 				slot_u = combat_ctrl.unit_states[st_owner] as Dictionary
+				slot_pa = combat_ctrl.party_actors.get(st_owner, ctrl_pa) as BattleActor
 				slot_cds = slot_u.get("cooldowns", {}) as Dictionary
 				slot_cd_tots = slot_u.get("cooldown_totals", {}) as Dictionary
 				slot_gcd_rem = float(slot_u.get("gcd_timer", 0.0))
@@ -1698,19 +1862,30 @@ func _process(delta: float) -> void:
 			cd_rad.set_sweep(0.0, false)
 			cd_l.text = ""
 
+		# 真元或同调气机不足时柔和置灰，提示不可立即施放
+		var mp_need: int = int(sdef.get("mp_cost", 0))
+		var att_need: float = float(sdef.get("attunement_cost", 0.0))
+		var affordable: bool = true
+		if slot_pa != null and mp_need > 0 and slot_pa.mp < mp_need:
+			affordable = false
+		if att_need > 0.0 and combat_ctrl.team_attunement < att_need:
+			affordable = false
+		icon_r.modulate = Color.WHITE if affordable else Color(0.46, 0.50, 0.56, 0.82)
+
 		var s_elem: String = str(sdef.get("element", "none"))
+		var is_enemy_dmg_skill: bool = (str(sdef.get("target_type", "enemy")) == "enemy" and float(sdef.get("power_coeff", 0.0)) > 0.0)
 		var syn_ready: bool = false
-		if seal_elem != "" and RtwpSimStep.ELEMENT_SYNERGY_MAP.has(seal_elem):
+		if is_enemy_dmg_skill and seal_elem != "" and RtwpSimStep.ELEMENT_SYNERGY_MAP.has(seal_elem):
 			var child_e: String = str((RtwpSimStep.ELEMENT_SYNERGY_MAP[seal_elem] as Dictionary).get("child", ""))
 			syn_ready = (child_e == s_elem)
 
-		if code == "Q" and any_interruptible_cast and eff_rem <= 0.05:
+		if code == "Q" and any_interruptible_cast and eff_rem <= 0.05 and affordable:
 			rim_sb.border_color = Color("#E2A84B")
 			rim_sb.set_border_width_all(3)
-		elif code == "G" and combat_ctrl.team_attunement >= 100.0:
+		elif code == "G" and combat_ctrl.team_attunement >= 100.0 and eff_rem <= 0.05:
 			rim_sb.border_color = Color("#74F0C2")
 			rim_sb.set_border_width_all(2)
-		elif syn_ready and eff_rem <= 0.05:
+		elif syn_ready and eff_rem <= 0.05 and affordable:
 			rim_sb.border_color = UIThemeBuilder.COL_GILT_BRIGHT
 			rim_sb.set_border_width_all(2)
 		elif code == "STUNT":
@@ -1729,7 +1904,7 @@ func _process(delta: float) -> void:
 		if combat_ctrl.team_attunement >= 100.0:
 			_attunement_sb.border_color = Color("#74F0C2")
 			if CampaignState.unlocked_bond_ultimates.has("ult_qinglian_sword"):
-				att_suffix = " 【按 G 合击】"
+				att_suffix = " 【按 %s 合击】" % _slot_code_to_keybind_label("G")
 			else:
 				att_suffix = " （夜话领悟）"
 		else:
@@ -1767,6 +1942,35 @@ func _process(delta: float) -> void:
 				int(round(_tracked_boss.ward_max))
 			]
 
+		var boss_u: Dictionary = combat_ctrl.unit_states.get(_tracked_boss.actor_id, {}) as Dictionary if combat_ctrl != null else {}
+		var has_seal_b: bool = _tracked_boss.mother_seal_element != "" and _tracked_boss.mother_seal_timer > 0.0
+		var has_lk_b: bool = _tracked_boss.lockout_timer > 0.0
+		var debuff_tags: Array[String] = []
+		if float(boss_u.get("slow_timer", 0.0)) > 0.0:
+			debuff_tags.append("缓速 %.1fs" % float(boss_u.get("slow_timer", 0.0)))
+		if float(boss_u.get("atk_slow_timer", 0.0)) > 0.0:
+			debuff_tags.append("滞攻 %.1fs" % float(boss_u.get("atk_slow_timer", 0.0)))
+		if float(boss_u.get("dot_timer", 0.0)) > 0.0:
+			debuff_tags.append("持续伤 %.1fs" % float(boss_u.get("dot_timer", 0.0)))
+		var has_db_b: bool = not debuff_tags.is_empty()
+		if _boss_status_row != null:
+			_boss_status_row.visible = has_seal_b or has_lk_b or has_db_b
+			if has_seal_b:
+				var seal_col: Color = UIThemeBuilder.get_element_color(_tracked_boss.mother_seal_element)
+				_boss_seal_sb.border_color = seal_col
+				_boss_seal_lbl.add_theme_color_override("font_color", seal_col)
+				_boss_seal_lbl.text = "【母印 · %s %.1fs】" % [
+					UIThemeBuilder.get_element_dual_badge(_tracked_boss.mother_seal_element),
+					_tracked_boss.mother_seal_timer
+				]
+			_boss_seal_badge.visible = has_seal_b
+			if has_lk_b:
+				_boss_lockout_lbl.text = "【破功封脉 %.1fs】" % _tracked_boss.lockout_timer
+			_boss_lockout_badge.visible = has_lk_b
+			if has_db_b:
+				_boss_debuff_lbl.text = " · ".join(debuff_tags)
+			_boss_debuff_badge.visible = has_db_b
+
 		if _tracked_boss.is_casting and _tracked_boss.cast_duration > 0.0:
 			_boss_cast_box.visible = true
 			var bc_r: float = clampf(_tracked_boss.cast_progress / _tracked_boss.cast_duration, 0.0, 1.0)
@@ -1775,11 +1979,14 @@ func _process(delta: float) -> void:
 			if _tracked_boss.cast_interruptible:
 				_boss_cast_fill.color = UIThemeBuilder.COL_CAST_AMBER
 				_boss_cast_sb.border_color = Color("#F5D580")
-				_boss_cast_lbl.text = "吟唱: %s（按 Q 可打断！ %.1fs）" % [_tracked_boss.cast_skill_name, rem_cast]
+				_boss_cast_lbl.text = "吟唱: %s（按 %s 可打断！ %.1fs）" % [_tracked_boss.cast_skill_name, _slot_code_to_keybind_label("Q"), rem_cast]
 			else:
 				_boss_cast_fill.color = UIThemeBuilder.COL_CAST_LOCKED
 				_boss_cast_sb.border_color = Color("#D45A52")
-				_boss_cast_lbl.text = "危招: %s（不可打断·速躲圈 %.1fs）" % [_tracked_boss.cast_skill_name, rem_cast]
+				if rem_cast <= 0.02:
+					_boss_cast_lbl.text = "危招落下: %s（速躲圈！）" % _tracked_boss.cast_skill_name
+				else:
+					_boss_cast_lbl.text = "危招: %s（不可打断·速躲圈 %.1fs）" % [_tracked_boss.cast_skill_name, rem_cast]
 		else:
 			_boss_cast_box.visible = false
 	else:

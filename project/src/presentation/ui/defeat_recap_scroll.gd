@@ -64,9 +64,17 @@ func _ready() -> void:
 	margin.add_theme_constant_override("margin_bottom", 10)
 	chain_card.add_child(margin)
 
+	var chain_scroll: ScrollContainer = ScrollContainer.new()
+	chain_scroll.custom_minimum_size = Vector2(710.0, 176.0)
+	chain_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chain_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	chain_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	margin.add_child(chain_scroll)
+
 	_chain_vbox = VBoxContainer.new()
+	_chain_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chain_vbox.add_theme_constant_override("separation", 8)
-	margin.add_child(_chain_vbox)
+	chain_scroll.add_child(_chain_vbox)
 
 	_tip_label = Label.new()
 	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -130,6 +138,7 @@ func show_recap(recap_data: Dictionary) -> void:
 				int(ev.get("damage", 0)),
 				elem_badge,
 			]
+			row_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			row_lbl.add_theme_font_size_override("font_size", 17)
 			row_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
 			_chain_vbox.add_child(row_lbl)

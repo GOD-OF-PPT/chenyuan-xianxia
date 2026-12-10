@@ -11,9 +11,20 @@ uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 uniform float alpha_mul : hint_range(0.0, 1.0) = 1.0;
 uniform float occlusion_tint : hint_range(0.0, 1.0) = 0.0;
 uniform bool painted_light_active = false;
+uniform vec3 painted_local_light = vec3(1.0, 1.0, 1.0);
 uniform float actor_root_z_m = 0.0;
 
 varying float v_ao;
+
+vec3 linear_to_srgb_e(vec3 c) {
+	c = max(c, vec3(0.0));
+	return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - vec3(0.055), step(vec3(0.0031308), c));
+}
+
+vec3 srgb_to_linear_e(vec3 c) {
+	c = max(c, vec3(0.0));
+	return mix(c / 12.92, pow((c + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
 
 void fragment() {
 	if (alpha_mul <= 0.001) {
@@ -37,10 +48,10 @@ void fragment() {
 		col = mix(col, vec3(0.34, 0.52, 0.54), occlusion_tint * 0.45);
 	}
 
-	ALBEDO = clamp(col, vec3(0.01), vec3(0.86));
+	ALBEDO = clamp(col, vec3(0.01), vec3(0.88));
 	ROUGHNESS = clamp(orm_s.g, 0.055, 0.35);
 	METALLIC = 0.0;
-	SPECULAR = 0.62;
+	SPECULAR = painted_light_active ? 0.28 : 0.62;
 	v_ao = clamp(orm_s.r * lid_ao, 0.30, 1.0);
 	AO = v_ao;
 	EMISSION = clamp(vec3(0.85, 0.79, 0.65) * hit_flash * 0.70, vec3(0.0), vec3(1.2));
@@ -56,22 +67,36 @@ void light() {
 	float ndoth = max(dot(N, H), 0.0);
 	vec3 phys_light = LIGHT_COLOR * (1.0 / PI);
 
-	if (LIGHT_IS_DIRECTIONAL) {
-		if (world_l.y > 0.0) {
-			float shd = mix(0.32, 1.0, ATTENUATION);
-			float wrap_nl = clamp((dot(N, L) + 0.22) / 1.22, 0.0, 1.0);
-			DIFFUSE_LIGHT += phys_light * wrap_nl * shd * v_ao;
-
-			float alpha_r = max(0.008, ROUGHNESS * ROUGHNESS);
-			float a2 = alpha_r * alpha_r;
-			float denom = (ndoth * ndoth * (a2 - 1.0) + 1.0);
-			float d_ggx = a2 / max(PI * denom * denom, 0.0001);
-			vec3 spec_c = min(vec3(d_ggx * 0.045), vec3(1.8)) * smoothstep(0.0, 0.25, wrap_nl) * shd;
-			SPECULAR_LIGHT += phys_light * spec_c;
-		} else {
-			DIFFUSE_LIGHT += phys_light * clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0) * v_ao * 0.45;
+	if (painted_light_active) {
+		if (LIGHT_IS_DIRECTIONAL && world_l.y > 0.0) {
+			vec3 alb_srgb = linear_to_srgb_e(ALBEDO);
+			float loc_s = clamp(mix(1.0, dot(painted_local_light, vec3(0.299, 0.587, 0.114)), 0.45), 0.86, 1.12);
+			float soft_band = mix(0.90, 1.06, smoothstep(-0.15, 0.35, dot(N, L)));
+			vec3 lit_srgb = clamp(alb_srgb * soft_band * loc_s * mix(0.82, 1.0, v_ao), vec3(0.0), vec3(0.94));
+			vec3 fin_lin = srgb_to_linear_e(lit_srgb);
+			DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, fin_lin / max(ALBEDO, vec3(0.001)));
+			// Crisp Gongbi wet corneal catchlight dot
+			float glint = smoothstep(0.965, 0.992, ndoth) * 0.24;
+			SPECULAR_LIGHT += vec3(0.96, 0.94, 0.88) * glint;
 		}
 	} else {
-		DIFFUSE_LIGHT += phys_light * ATTENUATION * ndotl * v_ao;
+		if (LIGHT_IS_DIRECTIONAL) {
+			if (world_l.y > 0.0) {
+				float shd = mix(0.32, 1.0, ATTENUATION);
+				float wrap_nl = clamp((dot(N, L) + 0.22) / 1.22, 0.0, 1.0);
+				DIFFUSE_LIGHT += phys_light * wrap_nl * shd * v_ao;
+
+				float alpha_r = max(0.008, ROUGHNESS * ROUGHNESS);
+				float a2 = alpha_r * alpha_r;
+				float denom = (ndoth * ndoth * (a2 - 1.0) + 1.0);
+				float d_ggx = a2 / max(PI * denom * denom, 0.0001);
+				vec3 spec_c = min(vec3(d_ggx * 0.045), vec3(1.8)) * smoothstep(0.0, 0.25, wrap_nl) * shd;
+				SPECULAR_LIGHT += phys_light * spec_c;
+			} else {
+				DIFFUSE_LIGHT += phys_light * clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0) * v_ao * 0.45;
+			}
+		} else {
+			DIFFUSE_LIGHT += phys_light * ATTENUATION * ndotl * v_ao;
+		}
 	}
 }
