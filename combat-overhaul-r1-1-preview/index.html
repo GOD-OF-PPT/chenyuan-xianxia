@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>尘缘问道 · 战斗与角色改造 R1.1 隔离预览 (2bc8a6e)</title>
+		<title>尘缘问道 · 战斗与角色改造 R1.1 隔离预览 (41da855)</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -96,7 +96,7 @@ body {
 
 		<div id="status">
 			<div id="status-title">《尘缘问道》</div>
-			<div id="status-sub">战斗与角色动作/特效改造 · R1.1 隔离预览（2bc8a6e · 纯内存试玩，不写入正式存档）</div>
+			<div id="status-sub">战斗与角色动作/特效改造 · R1.1 隔离预览（41da855 · 纯内存试玩，不写入正式存档）</div>
 			<div id="status-bar-bg"><div id="status-bar-fill"></div></div>
 			<div id="status-detail">正在连接云端画卷分片...</div>
 			<div id="status-notice"></div>
@@ -187,7 +187,7 @@ body {
 
 	async function fetchOneChunk(part, preferGz) {
 		const useGz = preferGz && typeof DecompressionStream !== 'undefined' && part.gz_size < part.size * 0.75;
-		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=2bc8a6e';
+		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=41da855';
 		for (let attempt = 1; attempt <= 4; attempt++) {
 			try {
 				const resp = await origFetch(url);
@@ -262,7 +262,7 @@ body {
 	};
 })();
 		</script>
-		<script src="index.js?b=2bc8a6e"></script>
+		<script src="index.js?b=41da855"></script>
 		<script>
 async function probeIndexedDBAvailable() {
 	if (!window.__IDB_GETTER_OK__) return false;
@@ -385,7 +385,7 @@ async function probeWasmCspAllowed() {
 		"ensureCrossOriginIsolationHeaders": false,
 		"executable": "index",
 		"experimentalVK": false,
-		"fileSizes": {"index.pck": 71092592, "index.wasm": 35376909},
+		"fileSizes": {"index.pck": 71592752, "index.wasm": 35376909},
 		"focusCanvas": true,
 		"gdextensionLibs": [],
 		"persistentPaths": []
@@ -410,6 +410,6 @@ async function probeWasmCspAllowed() {
 })();
 		</script>
 	
-		<a href="./combat-motion-review.html?b=2bc8a6e" style="position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(20,24,25,0.82);color:#d6b26e;border:1px solid #685638;border-radius:4px;padding:3px 10px;font-size:12px;text-decoration:none;backdrop-filter:blur(2px);">[R1.1 隔离预览 · 无本地存档写入] 返回对照评审台 ↗</a>
+		<a href="./combat-motion-review.html?b=41da855" style="position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(20,24,25,0.82);color:#d6b26e;border:1px solid #685638;border-radius:4px;padding:3px 10px;font-size:12px;text-decoration:none;backdrop-filter:blur(2px);">[R1.1 隔离预览 · 无本地存档写入] 返回对照评审台 ↗</a>
 	</body>
 </html>
