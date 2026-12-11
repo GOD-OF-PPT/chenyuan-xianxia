@@ -1,11 +1,13 @@
 {
-  "build_tag": "491299e1",
-  "commit_sha": "1af3345",
+  "build_tag": "c7b6e49",
+  "commit_sha": "c7b6e49d79a7a4409b76a246d020c6d1430e8d6f",
+  "pck_hash": "11b701a4",
+  "version": "0.9.2-slice",
   "active_painted_zones": [
     "tingyu_town",
     "qinglan_pass",
     "cangmu_cave"
   ],
-  "gate_sha": "1af3345",
-  "milestone": "PR #67 Route A 3D Presence Overhaul (1.35x-1.85x Zoom / Volumetric NPR / 3D Studio & Cut-ins / 91.07 MiB Web)"
+  "web_bundle_mib": 91.15,
+  "milestone": "Chapter 1 Full Craft Overhaul (PR #68: M1-M4 Characters, Anims, Skills/VFX & Interactions/UX)"
 }

@@ -187,7 +187,7 @@ body {
 
 	async function fetchOneChunk(part, preferGz) {
 		const useGz = preferGz && typeof DecompressionStream !== 'undefined' && part.gz_size < part.size * 0.75;
-		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=491299e1';
+		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=11b701a4';
 		for (let attempt = 1; attempt <= 4; attempt++) {
 			try {
 				const resp = await origFetch(url);
@@ -262,7 +262,7 @@ body {
 	};
 })();
 		</script>
-		<script src="index.js?b=491299e1"></script>
+		<script src="index.js?b=11b701a4"></script>
 		<script>
 async function probeIndexedDBAvailable() {
 	if (!window.__IDB_GETTER_OK__) return false;
@@ -385,7 +385,7 @@ async function probeWasmCspAllowed() {
 		"ensureCrossOriginIsolationHeaders": false,
 		"executable": "index",
 		"experimentalVK": false,
-		"fileSizes": {"index.pck": 60117248, "index.wasm": 35376909},
+		"fileSizes": {"index.pck": 60196640, "index.wasm": 35376909},
 		"focusCanvas": true,
 		"gdextensionLibs": [],
 		"persistentPaths": idbOk ? ["/userfs"] : []
