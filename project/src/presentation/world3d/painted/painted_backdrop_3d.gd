@@ -83,6 +83,7 @@ var _interact_index_by_id: Dictionary = {} # id_str -> int (1..8)
 
 var _anim_clock: float = 0.0
 var _flicker_gain: float = 1.0
+var _last_zoom_detail_w: float = -1.0
 
 
 func setup_for_stage(
@@ -1481,6 +1482,14 @@ func sync_camera_with_main(main_cam: Camera3D, main_vp_size: Vector2i) -> void:
 	if _cam_mask_vis != null:
 		_cam_mask_vis.global_transform = main_cam.global_transform
 		_cam_mask_vis.size = main_cam.size
+	var base_cam_sz: float = 1080.0 / 62.0
+	var cur_zoom_est: float = base_cam_sz / maxf(1.0, main_cam.size)
+	var zd_w: float = clampf((cur_zoom_est - 1.12) / 0.65, 0.0, 1.0)
+	if absf(zd_w - _last_zoom_detail_w) > 0.015:
+		_last_zoom_detail_w = zd_w
+		for pm_z: ShaderMaterial in _all_proj_mats:
+			if pm_z != null:
+				pm_z.set_shader_parameter("zoom_detail_w", zd_w)
 
 
 func sync_party_actor_silhouette(a3: Node3D, is_party: bool, actor_visible: bool) -> void:

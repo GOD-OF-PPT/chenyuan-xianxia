@@ -385,7 +385,7 @@ func case_t3_w3_04_r3_pause_lpf_and_unshaded_ripple() -> void:
 				assert_approx((eff as AudioEffectLowPassFilter).cutoff_hz, 900.0, 1.0, "900Hz LPF cutoff on '%s'" % bus_name)
 
 	world._camera.position_smoothing_enabled = false
-	world._camera.position = Vector2(960.0, 860.0)
+	world._camera.position = ppos
 	world._camera.force_update_scroll()
 	await step_frames(2)
 

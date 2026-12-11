@@ -355,10 +355,14 @@ func case_t3_w1_04_dual_shaded_actor_unshaded_vfx_lighting() -> void:
 	assert_true(_is_canvas_item_unshaded(world._sky_vfx), "sky_vfx is unshaded (immune to 0.15 _mood_modulate)")
 
 	var img: Image = await capture_1080p_frame(18)
-	# Screen coords: camera (1100, 620) -> Gu torso (720, 505), unlit_npc torso (1220, 505), Boss VFX impact (980, 520)
-	var roi_gu_lit: Dictionary = sample_image_roi_stats(img, Rect2i(696, 470, 48, 72))
-	var roi_unlit: Dictionary = sample_image_roi_stats(img, Rect2i(1196, 470, 48, 72))
-	var roi_vfx: Dictionary = sample_image_roi_stats(img, Rect2i(900, 440, 180, 180))
+	# Project world torso/VFX anchors via live canvas transform (zoom-agnostic, works at 1.00x..1.85x)
+	var xf: Transform2D = world.get_canvas_transform()
+	var gu_s: Vector2 = xf * (gu.position + Vector2(0.0, -55.0))
+	var unlit_s: Vector2 = xf * (unlit_npc.position + Vector2(0.0, -55.0))
+	var vfx_s: Vector2 = xf * (boss.position + Vector2(0.0, -40.0))
+	var roi_gu_lit: Dictionary = sample_image_roi_stats(img, Rect2i(int(round(gu_s.x)) - 24, int(round(gu_s.y)) - 36, 48, 72))
+	var roi_unlit: Dictionary = sample_image_roi_stats(img, Rect2i(int(round(unlit_s.x)) - 24, int(round(unlit_s.y)) - 36, 48, 72))
+	var roi_vfx: Dictionary = sample_image_roi_stats(img, Rect2i(int(round(vfx_s.x)) - 90, int(round(vfx_s.y)) - 90, 180, 180))
 
 	var luma_lit: float = float(roi_gu_lit.get("mean_luma", 0.0))
 	var luma_unlit: float = maxf(0.001, float(roi_unlit.get("mean_luma", 0.0)))

@@ -61,6 +61,8 @@ varying float v_cloth_mask;
 varying float v_strand_hash;
 varying float v_ao;
 varying float v_specular;
+varying float v_raw_metal;
+varying float v_raw_rough;
 
 vec3 linear_to_srgb_ch(vec3 c) {
 	c = max(c, vec3(0.0));
@@ -190,6 +192,8 @@ void fragment() {
 		rough = clamp(orm_s.g, 0.18, 0.98);
 		metal = clamp(orm_s.b, 0.0, 0.92);
 	}
+	v_raw_metal = metal;
+	v_raw_rough = rough;
 
 	if (painted_light_active) {
 		// TA-10 D1: Preserve 100% per-pixel raw_alb colors (face, hands, hair, white collar, belt, boots, garment)!
@@ -320,20 +324,42 @@ void light() {
 					: mix(0.88, k_exp, smoothstep(0.28, 0.74, m0));
 				vec3 base_srgb = alb_srgb * eff_gain;
 
-				// AB-18 Xuan-paper soft-edge toon band transition (zero flat-zone camo blotches, feather strictly along terminator)
+				// AB-18 & AB-19 Xuan-paper volumetric 3-band toon ramp + hue-preserving Fresnel rim & ORM metallic/jade/hair sheen
 				float paper_wave = 0.5 + 0.5 * sin(v_head_rest_m.x * 165.0 + cos(v_head_rest_m.y * 140.0) * 1.35);
-				float paper_jitter = (paper_wave - 0.5) * 0.042 * (1.0 - v_face_mask * 0.80);
+				float paper_jitter = (paper_wave - 0.5) * 0.040 * (1.0 - v_face_mask * 0.80);
 				float ndotl_paper = ndotl_raw + paper_jitter;
-				float band_mid = smoothstep(-0.19, -0.04, ndotl_paper);
-				float band_lit = smoothstep(0.23, 0.39, ndotl_paper);
-				float toon_scalar = mix(mix(0.85, 0.99, band_mid), 1.07, band_lit);
+				float band_mid = smoothstep(-0.22, -0.02, ndotl_paper);
+				float band_lit = smoothstep(0.20, 0.42, ndotl_paper);
+				float toon_scalar = mix(mix(0.82, 1.02, band_mid), 1.15, band_lit);
+				float ao_relief = mix(0.96, 1.04, v_ao);
 				float shadow_band_w = 1.0 - band_mid;
 
 				float raw_loc = dot(painted_local_light, vec3(0.299, 0.587, 0.114));
 				float loc_scalar = clamp(mix(1.0, raw_loc, 0.55), 0.84, 1.16);
 				// Bidirectional +-18% skill light pulse (negative values subtly ink-darken)
 				vec3 sk_neg = clamp(vec3(1.0) + min(clamp(painted_skill_light, vec3(-0.18), vec3(0.18)), vec3(0.0)), vec3(0.82), vec3(1.0));
-				vec3 lit_srgb = clamp(base_srgb * toon_scalar * loc_scalar * sk_neg, vec3(0.0), vec3(0.95));
+				vec3 lit_srgb = clamp(base_srgb * toon_scalar * ao_relief * loc_scalar * sk_neg, vec3(0.0), vec3(0.95));
+
+				// AB-19 Pure hue-preserving view-angle Fresnel rim light & ORM blade/jade/hair sheen (cloth stays 100% matte xuan-paper)
+				float rim_ndotv = clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0);
+				float rim_w = pow(rim_ndotv, 2.50) * (1.0 - v_face_mask * 0.75) * smoothstep(-0.35, 0.45, world_n.y + 0.25);
+				float rim_gain = (is_humanoid_mask ? 0.18 : 0.15) * loc_scalar;
+				vec3 rim_col = lit_srgb + vec3(0.06);
+				lit_srgb = clamp(lit_srgb + rim_col * rim_w * rim_gain, vec3(0.0), vec3(0.95));
+
+				float non_cloth = (1.0 - smoothstep(0.10, 0.35, v_cloth_mask)) * (1.0 - v_skin_any_mask);
+				float metal_jade_mask = clamp((v_raw_metal * 0.95 + smoothstep(0.55, 0.22, v_raw_rough) * 0.45) * non_cloth, 0.0, 1.0);
+				float spec_pow = mix(22.0, 46.0, v_raw_metal);
+				float blade_spec = pow(ndoth, spec_pow) * ndotl * metal_jade_mask * 0.24;
+				float hair_spec = 0.0;
+				if (v_hair_mask > 0.05 && hair_sheen_strength > 0.01) {
+					vec3 T_p = normalize(v_view_strand_t + N * ((v_strand_hash - 0.5) * 0.14));
+					float tdoth_p = clamp(dot(T_p, H), -1.0, 1.0);
+					float sin_p = sqrt(max(0.0, 1.0 - tdoth_p * tdoth_p));
+					hair_spec = pow(sin_p, 32.0) * smoothstep(-0.05, 0.30, ndotl_raw) * v_hair_mask * hair_sheen_strength * 0.14;
+				}
+				vec3 spec_tint = mix(vec3(0.92, 0.90, 0.86), lit_srgb * 1.15 + vec3(0.10), v_raw_metal * 0.55);
+				lit_srgb = clamp(lit_srgb + spec_tint * (blade_spec + hair_spec) * loc_scalar, vec3(0.0), vec3(0.95));
 
 				// Mix shadow_tint + subtle painted_ambient_color ONLY on shadow band (keeps warm ivory robes from complementary cool desaturation)
 				float lit_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
