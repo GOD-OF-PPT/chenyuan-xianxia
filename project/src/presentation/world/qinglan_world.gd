@@ -76,6 +76,7 @@ var _fg_cave_stalactite_tex: Texture2D = null
 var _alt_nameplate_overlay: Node2D = null
 var _xuan_nameplate_tex: Texture2D = null
 var _hovered_interactable_id: String = ""
+var _hover_fresh_clock: float = 0.0
 var _alt_key_down: bool = false
 var _tex_hit_images: Dictionary = {}
 var _fg_bamboo_leaves: Array[Dictionary] = []
@@ -379,6 +380,8 @@ func _connect_global_signals() -> void:
 		if _recap_return_on_modal_close:
 			_recap_return_on_modal_close = false
 			_recap_scroll.show_recap(_last_defeat_recap)
+		elif _narrative != null and _narrative.visible:
+			InputRouter.set_mode(InputRouter.MODE_DIALOGUE)
 	)
 	_modals.return_to_title_requested.connect(func() -> void:
 		_recap_return_on_modal_close = false
@@ -390,6 +393,9 @@ func _connect_global_signals() -> void:
 
 	_narrative.dialogue_action_triggered.connect(_execute_dialogue_action)
 	_narrative.dialogue_finished.connect(_on_dialogue_finished)
+	_narrative.open_settings_requested.connect(func() -> void:
+		_modals.open_settings_modal()
+	)
 
 	_combat_ctrl.encounter_cleared.connect(_on_encounter_cleared)
 	_combat_ctrl.cinematic_3d_cutin_requested.connect(func(aid: String, astate: String, t_txt: String, s_txt: String, acc_hex: String, z_str: float) -> void:
@@ -427,6 +433,9 @@ func _on_escape_key() -> void:
 	if _notify_overlay != null and _notify_overlay.is_crisis_modal_open():
 		_notify_overlay.dismiss_crisis_modal()
 		return
+	if _modals.visible:
+		_modals.handle_escape()
+		return
 	if _narrative.visible:
 		return
 	if _recap_scroll.visible:
@@ -435,9 +444,6 @@ func _on_escape_key() -> void:
 		if _casket.try_close_submodal():
 			return
 		_casket.close_casket()
-		return
-	if _modals.visible:
-		_modals.close_modal()
 		return
 	if not _hud.is_quick_drawer_open():
 		_modals.open_settings_modal()
@@ -783,10 +789,10 @@ func _assemble_tingyu_town() -> void:
 
 	var counter_obs: int = _combat_ctrl.obstacle_circles.size()
 	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1226.0, 604.0), "radius": 36.0})
-	_add_interactable("yaolu_shop", "shop", Vector2(1090.0, 624.0), 188.0, "药庐外院药肆 [F 购草寄售]", "res://assets/world/prop_yaolu_counter.png", counter_obs)
+	_add_interactable("yaolu_shop", "shop", Vector2(1229.0, 600.0), 178.0, "药庐外院药肆 [F 购草寄售]", "res://assets/world/prop_yaolu_counter.png", counter_obs)
 
 	if not CampaignState.opened_containers.has("yaolu_discarded_pill"):
-		_add_interactable("yaolu_discarded_pill", "burnt_pill_pickup", Vector2(1636.0, 588.0), 132.0, "丹炉旁弃置药篓 [F 翻检废丹]", "res://assets/world/prop_discarded_pill_basket.png")
+		_add_interactable("yaolu_discarded_pill", "burnt_pill_pickup", Vector2(1572.0, 550.0), 132.0, "丹炉旁弃置药篓 [F 翻检废丹]", "res://assets/world/prop_discarded_pill_basket.png")
 
 	if not bool(CampaignState.world_flags.get("yaolu_spy_resolved", false)):
 		var zhou_a: BattleActor = _spawn_npc("npc_zhou", "药庐周执事", "npc_steward_zhou", Vector2(1572.0, 604.0), "steward_zhou")
@@ -1208,13 +1214,28 @@ func _physics_process(delta: float) -> void:
 				var m_seed: float = float(cm.get("seed", 0.0))
 				csp.position = base_mp + Vector2(sin(_env_anim_clock * 0.24 + m_seed) * 42.0, cos(_env_anim_clock * 0.18 + m_seed) * 6.0)
 
-	# 镜头平滑跟随当前主控角色，并实时驱动 3D 正交镜头双射同步
+	# 镜头平滑跟随当前主控角色（Space 凝时允许 WASD 自由巡览战场），并以 force_update_scroll() 实现 2D/3D 0-帧绝对同步！
+	if _hover_fresh_clock > 0.0:
+		_hover_fresh_clock = maxf(0.0, _hover_fresh_clock - delta)
 	_step_camera_zoom(delta)
 	if _cutin_3d != null:
 		_cutin_3d.set_tactical_paused(_combat_ctrl.tactical_paused)
+	if _notify_overlay != null:
+		_notify_overlay.tactical_paused = _combat_ctrl.tactical_paused
 	var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
 	if not _combat_ctrl.tactical_paused:
 		_camera.position = ctrl_pos
+	elif InputRouter.current_mode == InputRouter.MODE_WORLD_COMBAT:
+		var pan_v: Vector2 = InputRouter.get_movement_vector()
+		if pan_v.length_squared() > 0.001:
+			var pan_spd: float = 540.0 / maxf(0.6, _camera.zoom.x)
+			var next_cam: Vector2 = _camera.position + pan_v * pan_spd * minf(delta, 0.05)
+			var half_v: Vector2 = (get_viewport_rect().size * 0.5) / maxf(0.5, _camera.zoom.x)
+			_camera.position = Vector2(
+				clampf(next_cam.x, ZONE_BOUNDS.position.x + half_v.x, maxf(ZONE_BOUNDS.position.x + half_v.x, ZONE_BOUNDS.end.x - half_v.x)),
+				clampf(next_cam.y, ZONE_BOUNDS.position.y + half_v.y, maxf(ZONE_BOUNDS.position.y + half_v.y, ZONE_BOUNDS.end.y - half_v.y))
+			)
+	_camera.force_update_scroll()
 	if _stage_3d != null:
 		_stage_3d.sync_camera_2d(_camera.get_screen_center_position(), _camera.zoom)
 	_parallax_bg.position = -_camera.get_screen_center_position() * 0.08 - Vector2(60.0, 40.0)
@@ -1284,9 +1305,28 @@ func _step_camera_zoom(delta: float) -> void:
 func _step_pending_auto_interact() -> void:
 	if _pending_auto_interact.is_empty():
 		return
-	if _combat_ctrl.in_combat or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D):
+	if _combat_ctrl.in_combat or InputRouter.get_movement_vector().length_squared() > 0.001:
 		_pending_auto_interact.clear()
 		return
+	var ctrl_a: BattleActor = _combat_ctrl.get_controlled_actor()
+	if ctrl_a != null and not ctrl_a.has_move_waypoint:
+		var check_pos: Vector2 = ctrl_a.position
+		var pkind_s: String = str(_pending_auto_interact.get("kind", ""))
+		var pid_s: String = str(_pending_auto_interact.get("id", ""))
+		var near_ok: bool = false
+		if pkind_s == "npc":
+			for n_c: BattleActor in _npc_actors:
+				if is_instance_valid(n_c) and n_c.actor_id == pid_s and n_c.position.distance_to(check_pos) <= 232.0:
+					near_ok = true
+					break
+		elif pkind_s == "inter":
+			for i_c: Dictionary in _interactables:
+				if str(i_c.get("id", "")) == pid_s and _interact_distance_to(check_pos, i_c.get("pos", Vector2.ZERO) as Vector2) <= maxf(212.0, float(i_c.get("radius", 120.0))):
+					near_ok = true
+					break
+		if not near_ok:
+			_pending_auto_interact.clear()
+			return
 	var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
 	var pkind: String = str(_pending_auto_interact.get("kind", ""))
 	var pid: String = str(_pending_auto_interact.get("id", ""))
@@ -1397,12 +1437,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		_update_interact_prompt_and_cursor(true, w_override)
 
 
+func _clear_box_selection() -> void:
+	if _combat_ctrl == null:
+		return
+	_combat_ctrl.box_selected_ids.clear()
+	for pa_v: Variant in _combat_ctrl.party_actors.values():
+		var pa: BattleActor = pa_v as BattleActor
+		if is_instance_valid(pa):
+			pa.is_box_selected = false
+	if _combat_ctrl.pet_actor != null and is_instance_valid(_combat_ctrl.pet_actor):
+		_combat_ctrl.pet_actor.is_box_selected = false
+
+
 func _handle_left_click_world(world_pt: Vector2) -> void:
 	# 1. 脱战状态下直点城镇 NPC 或可交互器物：保持就近交谈或自动趋近交互（EL-06）
 	if not _combat_ctrl.in_combat:
 		for npc_l: BattleActor in _npc_actors:
-			if is_instance_valid(npc_l) and _is_npc_hit_point(npc_l, world_pt):
+			if is_instance_valid(npc_l) and _is_npc_hit_point(npc_l, world_pt, false):
 				_lmb_down = false
+				_clear_box_selection()
 				if npc_l.position.distance_to(_combat_ctrl.get_controlled_actor_pos()) <= 240.0:
 					_pending_auto_interact.clear()
 					_trigger_npc_dialogue(npc_l.actor_id)
@@ -1410,9 +1463,11 @@ func _handle_left_click_world(world_pt: Vector2) -> void:
 					_pending_auto_interact = {"kind": "npc", "id": npc_l.actor_id}
 					_combat_ctrl.command_move_selected_to(npc_l.position)
 				return
+		var lut_hit_l: String = _stage_3d.sample_painted_interactable_id_at(world_pt) if _stage_3d != null else ""
 		for inter_l: Dictionary in _interactables:
-			if _is_interactable_hit_point(inter_l, world_pt):
+			if _is_interactable_hit_point(inter_l, world_pt, false, lut_hit_l):
 				_lmb_down = false
+				_clear_box_selection()
 				var ipos_l: Vector2 = inter_l.get("pos", Vector2.ZERO) as Vector2
 				if _interact_distance_to(_combat_ctrl.get_controlled_actor_pos(), ipos_l) <= maxf(220.0, float(inter_l.get("radius", 120.0))):
 					_pending_auto_interact.clear()
@@ -1422,12 +1477,24 @@ func _handle_left_click_world(world_pt: Vector2) -> void:
 					_combat_ctrl.command_move_selected_to(ipos_l)
 				return
 
-	# 2. 若点击到敌方目标则顺带锁定目标，并立即朝鼠标方位挥出三段式 3D 青莲剑诀普攻（按住可流畅连段）！
+	# 2. 检测是否点击到敌方目标（含演武木人桩）
 	_pending_auto_interact.clear()
+	var clicked_enemy: BattleActor = null
 	for ea: BattleActor in _combat_ctrl.enemy_actors:
 		if is_instance_valid(ea) and ea.alive and ea.contains_world_point(world_pt):
+			clicked_enemy = ea
 			_combat_ctrl.set_locked_enemy(ea.actor_id, false)
 			break
+
+	# UX-10 / A2: 城镇脱战安全区点击空地绝不抽剑砍空气（仅点击敌人/木人桩，或在演武空地/野外交战态才挥剑！）
+	if not _combat_ctrl.in_combat and clicked_enemy == null:
+		if not _combat_ctrl.tactical_paused:
+			_clear_box_selection()
+		var in_town_safe: bool = (CampaignState.current_zone_id == "tingyu_town" and not RtwpCombatController.TRAINING_GROUND_RECT.has_point(_combat_ctrl.get_controlled_actor_pos()))
+		if in_town_safe:
+			_lmb_down = false
+			return
+
 	_lmb_down = true
 	_lmb_combo_hold_timer = 0.26
 	_combat_ctrl.trigger_lmb_sword_combo(world_pt, ZONE_BOUNDS)
@@ -1438,11 +1505,11 @@ func _interact_distance_to(pt: Vector2, ipos: Vector2) -> float:
 	return minf(pt.distance_to(ipos), pt.distance_to(ipos + Vector2(0.0, -46.0)))
 
 
-func _is_npc_hit_point(npc: BattleActor, pt: Vector2, include_hovered: bool = true) -> bool:
+func _is_npc_hit_point(npc: BattleActor, pt: Vector2, _include_hovered: bool = false) -> bool:
 	if not is_instance_valid(npc):
 		return false
-	if include_hovered and npc.is_hovered:
-		return true
+	if npc.use_3d_stage:
+		return npc.contains_world_point(pt)
 	if npc._sprite != null and npc._sprite.texture != null:
 		var local_pt: Vector2 = npc._sprite.to_local(pt) - npc._sprite.offset
 		var reg: Rect2 = npc._sprite.region_rect
@@ -1476,11 +1543,14 @@ func _get_cached_tex_image(tex: Texture2D) -> Image:
 	return img
 
 
-func _is_interactable_hit_point(inter: Dictionary, pt: Vector2, include_hovered: bool = true) -> bool:
+func _is_interactable_hit_point(inter: Dictionary, pt: Vector2, _include_hovered: bool = false, pre_lut_id: String = "") -> bool:
 	if float(inter.get("radius", 0.0)) <= 0.0:
 		return false
-	if include_hovered and _hovered_interactable_id != "" and str(inter.get("id", "")) == _hovered_interactable_id:
-		return true
+	var iid: String = str(inter.get("id", ""))
+	if iid != "":
+		var lut_id: String = pre_lut_id if pre_lut_id != "" else (_stage_3d.sample_painted_interactable_id_at(pt) if _stage_3d != null else "")
+		if lut_id == iid:
+			return true
 	var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
 	var d_i: float = _interact_distance_to(pt, ipos)
 	var raw_sp: Variant = inter.get("sprite", null)
@@ -1511,7 +1581,7 @@ func _is_interactable_hit_point(inter: Dictionary, pt: Vector2, include_hovered:
 func _handle_right_click_world(world_pt: Vector2) -> void:
 	# 1. 右键敌人：锁定并开启自动平砍（若为演武木人桩则仅锁定/趋近并保持脱战，绝不误拉进真实战斗）！
 	for ea: BattleActor in _combat_ctrl.enemy_actors:
-		if is_instance_valid(ea) and ea.alive and (ea.contains_world_point(world_pt) or ea.is_hovered):
+		if is_instance_valid(ea) and ea.alive and (ea.contains_world_point(world_pt) or (_hover_fresh_clock > 0.0 and ea.is_hovered)):
 			_pending_auto_interact.clear()
 			_combat_ctrl.set_locked_enemy(ea.actor_id, true)
 			if not _combat_ctrl.in_combat:
@@ -1532,7 +1602,7 @@ func _handle_right_click_world(world_pt: Vector2) -> void:
 	# 2. 右键 NPC 或交互器物：近处直接交谈/开启，远处自动趋近并在抵达瞬间触发交互（绝不误生地面青玉水波）！
 	if not _combat_ctrl.in_combat:
 		for npc: BattleActor in _npc_actors:
-			if is_instance_valid(npc) and _is_npc_hit_point(npc, world_pt):
+			if is_instance_valid(npc) and (_is_npc_hit_point(npc, world_pt, false) or (_hover_fresh_clock > 0.0 and npc.is_hovered)):
 				if npc.position.distance_to(_combat_ctrl.get_controlled_actor_pos()) <= 240.0:
 					_pending_auto_interact.clear()
 					_trigger_npc_dialogue(npc.actor_id)
@@ -1540,8 +1610,9 @@ func _handle_right_click_world(world_pt: Vector2) -> void:
 					_pending_auto_interact = {"kind": "npc", "id": npc.actor_id}
 					_combat_ctrl.command_move_selected_to(npc.position)
 				return
+		var lut_hit_r: String = _stage_3d.sample_painted_interactable_id_at(world_pt) if _stage_3d != null else ""
 		for inter: Dictionary in _interactables:
-			if _is_interactable_hit_point(inter, world_pt):
+			if _is_interactable_hit_point(inter, world_pt, false, lut_hit_r):
 				var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
 				if _interact_distance_to(_combat_ctrl.get_controlled_actor_pos(), ipos) <= maxf(220.0, float(inter.get("radius", 120.0))):
 					_pending_auto_interact.clear()
@@ -1617,7 +1688,40 @@ func _clear_all_hover_outlines() -> void:
 	_set_cursor_mode(0)
 
 
+func _find_best_nearby_interact_target(ctrl_pos: Vector2) -> Dictionary:
+	if _combat_ctrl.in_combat:
+		return {}
+	var best_npc: BattleActor = null
+	var best_nd: float = 175.0
+	for npc: BattleActor in _npc_actors:
+		if is_instance_valid(npc):
+			var dn: float = ctrl_pos.distance_to(npc.position)
+			if dn <= best_nd:
+				best_nd = dn
+				best_npc = npc
+
+	var best_inter: Dictionary = {}
+	var best_idist: float = 9999.0
+	for inter: Dictionary in _interactables:
+		var irad: float = float(inter.get("radius", 120.0))
+		if irad <= 0.0:
+			continue
+		var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
+		var di: float = _interact_distance_to(ctrl_pos, ipos)
+		if di <= irad and di < best_idist:
+			best_idist = di
+			best_inter = inter
+
+	if not best_inter.is_empty() and (best_npc == null or best_idist <= best_nd + 18.0):
+		return {"kind": "inter", "inter": best_inter}
+	if best_npc != null:
+		return {"kind": "npc", "npc": best_npc}
+	return {}
+
+
 func _update_interact_prompt_and_cursor(has_world_override: bool = false, world_override: Vector2 = Vector2.ZERO) -> void:
+	if has_world_override:
+		_hover_fresh_clock = 0.08
 	var wmouse: Vector2 = world_override if has_world_override else get_global_mouse_position()
 	_combat_ctrl.hovered_world_actor_id = ""
 	var over_enemy: bool = false
@@ -1659,14 +1763,18 @@ func _update_interact_prompt_and_cursor(has_world_override: bool = false, world_
 				var npc_sm: ShaderMaterial = npc._sprite.material as ShaderMaterial
 				npc_sm.set_shader_parameter("outline_intensity", 1.0 if npc.is_hovered else (0.38 if alt_active else 0.0))
 
-	# 器物悬停精细碰撞与描边强度更新（离开悬停且未按 Alt 时立即归零至 0.0）
+	# 器物悬停像素级精准拾取（优先采样手绘底图 LUT，再退化至贴图透明像素与坐标半径）
 	var best_hover_inter_idx: int = -1
 	var best_hover_dist: float = 99999.0
 	if not _combat_ctrl.in_combat:
+		var lut_hit_h: String = _stage_3d.sample_painted_interactable_id_at(wmouse) if _stage_3d != null else ""
 		for idx_i: int in range(_interactables.size()):
 			var inter_h: Dictionary = _interactables[idx_i]
-			if not _is_interactable_hit_point(inter_h, wmouse, false):
+			if not _is_interactable_hit_point(inter_h, wmouse, false, lut_hit_h):
 				continue
+			if lut_hit_h != "" and str(inter_h.get("id", "")) == lut_hit_h:
+				best_hover_inter_idx = idx_i
+				break
 			var ipos_h: Vector2 = inter_h.get("pos", Vector2.ZERO) as Vector2
 			var d_h: float = _interact_distance_to(wmouse, ipos_h)
 			if d_h < best_hover_dist:
@@ -1692,7 +1800,6 @@ func _update_interact_prompt_and_cursor(has_world_override: bool = false, world_
 
 	var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
 	var best_prompt: String = ""
-	var best_d: float = 175.0
 	var best_world_anchor: Vector2 = Vector2(-1.0, -1.0)
 	var best_target_pos: Vector2 = Vector2(-1.0, -1.0)
 	var nearby_inter_id: String = ""
@@ -1701,29 +1808,24 @@ func _update_interact_prompt_and_cursor(has_world_override: bool = false, world_
 		if float(inter_v.get("radius", 0.0)) > 0.0:
 			valid_inter_ids[str(inter_v.get("id", ""))] = true
 
-	if not _combat_ctrl.in_combat:
-		for npc2: BattleActor in _npc_actors:
-			if is_instance_valid(npc2):
-				var dn: float = ctrl_pos.distance_to(npc2.position)
-				if dn < best_d:
-					best_d = dn
-					best_prompt = "[F / 右键] 与 %s 交谈" % npc2.display_name
-					best_target_pos = npc2.position
-					best_world_anchor = npc2.position + Vector2(0.0, -168.0)
-
-		for inter: Dictionary in _interactables:
-			var rad: float = float(inter.get("radius", 120.0))
-			if rad <= 0.0:
-				continue
-			var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
-			var di: float = _interact_distance_to(ctrl_pos, ipos)
-			if di <= rad and di < best_d + 25.0:
-				best_d = di
-				nearby_inter_id = str(inter.get("id", ""))
-				best_prompt = str(inter.get("title", "[F] 交互"))
-				best_target_pos = ipos
-				var anchor_y: float = minf(ipos.y - 148.0, ctrl_pos.y - 182.0)
-				best_world_anchor = Vector2(ipos.x, anchor_y)
+	var key_f_lbl: String = InputRouter.get_key_label("interact")
+	var best_near: Dictionary = _find_best_nearby_interact_target(ctrl_pos)
+	var near_kind: String = str(best_near.get("kind", ""))
+	if near_kind == "npc":
+		var npc2: BattleActor = best_near.get("npc", null) as BattleActor
+		if npc2 != null and is_instance_valid(npc2):
+			best_prompt = "[%s / 右键] 与 %s 交谈" % [key_f_lbl, npc2.display_name]
+			best_target_pos = npc2.position
+			best_world_anchor = npc2.position + Vector2(0.0, -168.0)
+	elif near_kind == "inter":
+		var inter_b: Dictionary = best_near.get("inter", {}) as Dictionary
+		nearby_inter_id = str(inter_b.get("id", ""))
+		var raw_title_b: String = str(inter_b.get("title", "[F] 交互"))
+		best_prompt = raw_title_b.replace("[F ", "[%s " % key_f_lbl).replace("[F]", "[%s]" % key_f_lbl)
+		var ipos_b: Vector2 = inter_b.get("pos", Vector2.ZERO) as Vector2
+		best_target_pos = ipos_b
+		var anchor_y: float = minf(ipos_b.y - 148.0, ctrl_pos.y - 182.0)
+		best_world_anchor = Vector2(ipos_b.x, anchor_y)
 
 	if _stage_3d != null:
 		_stage_3d.sync_painted_interactable_highlights(
@@ -1778,33 +1880,14 @@ func _try_interact_nearest() -> void:
 	if _combat_ctrl.in_combat:
 		return
 	var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
-
-	var best_npc: BattleActor = null
-	var best_nd: float = 175.0
-	for npc: BattleActor in _npc_actors:
-		if is_instance_valid(npc):
-			var dn: float = ctrl_pos.distance_to(npc.position)
-			if dn <= best_nd:
-				best_nd = dn
-				best_npc = npc
-
-	var best_inter: Dictionary = {}
-	var best_idist: float = 9999.0
-	for inter: Dictionary in _interactables:
-		var irad: float = float(inter.get("radius", 120.0))
-		if irad <= 0.0:
-			continue
-		var ipos: Vector2 = inter.get("pos", Vector2.ZERO) as Vector2
-		var di: float = _interact_distance_to(ctrl_pos, ipos)
-		if di <= irad and di < best_idist:
-			best_idist = di
-			best_inter = inter
-
-	if not best_inter.is_empty() and (best_npc == null or best_idist <= best_nd + 18.0):
-		_activate_interactable(best_inter)
-		return
-	if best_npc != null:
-		_trigger_npc_dialogue(best_npc.actor_id)
+	var best_near: Dictionary = _find_best_nearby_interact_target(ctrl_pos)
+	var kind_n: String = str(best_near.get("kind", ""))
+	if kind_n == "inter":
+		_activate_interactable(best_near.get("inter", {}) as Dictionary)
+	elif kind_n == "npc":
+		var npc_t: BattleActor = best_near.get("npc", null) as BattleActor
+		if npc_t != null and is_instance_valid(npc_t):
+			_trigger_npc_dialogue(npc_t.actor_id)
 
 
 func _trigger_npc_dialogue(npc_id: String) -> void:
@@ -3014,9 +3097,9 @@ func _add_zone_portal(rect: Rect2, target_zone: String, target_spawn: String, la
 	marker.draw.connect(func() -> void:
 		var cpos: Vector2 = marker.position
 		var dist: float = _combat_ctrl.get_controlled_actor_pos().distance_to(cpos)
-		if dist > 760.0:
+		if dist > 240.0:
 			return
-		var fade_a: float = clampf((760.0 - dist) / 170.0, 0.0, 1.0)
+		var fade_a: float = clampf((240.0 - dist) / 72.0, 0.0, 1.0)
 		var font: Font = UIThemeBuilder.get_bold_font()
 		var w: float = font.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 18).x + 38.0
 		var vp_sz: Vector2 = get_viewport_rect().size / _camera.zoom
@@ -3024,10 +3107,10 @@ func _add_zone_portal(rect: Rect2, target_zone: String, target_spawn: String, la
 		var cam_rect: Rect2 = Rect2(cam_c - vp_sz * 0.5, vp_sz)
 		var world_x: float = clampf(cpos.x - w * 0.5, maxf(24.0, cam_rect.position.x + 24.0), minf(ZONE_BOUNDS.size.x - w - 24.0, cam_rect.end.x - w - 24.0))
 		var world_y: float = clampf(cpos.y - 22.0, maxf(24.0, cam_rect.position.y + 24.0), minf(ZONE_BOUNDS.size.y - 60.0, cam_rect.end.y - 60.0))
-		if world_x + w > cam_rect.end.x - 368.0 and world_y < cam_rect.position.y + 266.0:
-			world_y = cam_rect.position.y + 268.0
-		if world_x < cam_rect.position.x + 340.0 and world_y + 38.0 > cam_rect.end.y - 428.0:
-			world_y = cam_rect.end.y - 468.0
+		if world_x + w > cam_rect.end.x - 462.0 / _camera.zoom.x and world_y < cam_rect.position.y + 116.0 / _camera.zoom.y:
+			world_y = cam_rect.position.y + 118.0 / _camera.zoom.y
+		if world_x < cam_rect.position.x + 356.0 / _camera.zoom.x and world_y + 38.0 > cam_rect.end.y - 340.0 / _camera.zoom.y:
+			world_y = cam_rect.end.y - 380.0 / _camera.zoom.y
 		var box: Rect2 = Rect2(world_x - cpos.x, world_y - cpos.y, w, 38.0)
 		var ch: float = 6.0
 		var oct: PackedVector2Array = PackedVector2Array([

@@ -140,8 +140,8 @@ func _input(event: InputEvent) -> void:
 
 	var code: Key = kev.physical_keycode if kev.physical_keycode != KEY_NONE else kev.keycode
 
-	# 铁律：在对话、确认弹窗、道匣菜单与 CG 期间，100% 吞掉 Space 键，杜绝 Godot 默认 ui_accept 串键！
-	if code == KEY_SPACE and current_mode != MODE_WORLD_COMBAT:
+	# 铁律：在对话、确认弹窗、道匣菜单与 CG 期间，100% 吞掉 Space 及战术凝时绑定键，杜绝串键！
+	if (code == KEY_SPACE or int(code) == int(keybinds.get("tactical_pause", KEY_SPACE))) and current_mode != MODE_WORLD_COMBAT:
 		get_viewport().set_input_as_handled()
 		return
 

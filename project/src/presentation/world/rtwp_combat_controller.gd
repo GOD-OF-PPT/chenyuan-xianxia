@@ -78,6 +78,8 @@ var _actor_slides: Dictionary = {} # actor_id -> {actor, total_delta, dur, elaps
 var _lmb_buffer_timer: float = 0.0
 var _lmb_buffer_aim: Vector2 = Vector2.ZERO
 var _wasd_smooth_vel: Vector2 = Vector2.ZERO
+var _astar_grid: AStarGrid2D = null
+var _astar_obs_sig: int = -1
 
 
 func _play_ssot_anim(actor: BattleActor, anim_state: String, combo_idx: int = 1) -> void:
@@ -742,11 +744,14 @@ func command_move_selected_to(world_dest: Vector2) -> void:
 		var act: BattleActor = targets[i]
 		if not act.alive:
 			continue
-		act.move_waypoint = _clamp_to_walkable(world_dest + spread_offsets[mini(i, spread_offsets.size() - 1)])
+		var final_dest: Vector2 = _clamp_to_walkable(world_dest + spread_offsets[mini(i, spread_offsets.size() - 1)])
+		act.move_waypoint = final_dest
 		act.has_move_waypoint = true
 		# 移动立即打断该角色未完成的读条并清空超射程待发队列（CB-13 ②/③：零延迟走位躲圈且退还已扣蓝）
 		if unit_states.has(act.actor_id):
 			var st: Dictionary = unit_states[act.actor_id] as Dictionary
+			st["move_path"] = _compute_astar_path(act.position, final_dest)
+			st["wp_stuck_timer"] = 0.0
 			_clear_unit_skill_queue(st)
 			_cancel_unit_cast_with_refund(act.actor_id, act, st)
 
@@ -1900,17 +1905,37 @@ func _step_party_units(dt: float, _ctrl_moving_wasd: bool, zone_bounds: Rect2) -
 
 		actor.shield = float(u.get("shield", 0.0))
 
-		# 处理右键指定走位点或脱战跟随队形
+		# 处理右键指定走位点（沿 32px A* 路径避障行进 + 0.5s 卡墙防死锁）或脱战跟随队形
 		if actor.has_move_waypoint:
-			var to_wp: Vector2 = actor.move_waypoint - actor.position
-			if to_wp.length() <= 14.0:
+			var m_path: Array = u.get("move_path", []) as Array
+			var cur_goal: Vector2 = actor.move_waypoint
+			while not m_path.is_empty():
+				var head_pt: Vector2 = m_path[0] as Vector2
+				if head_pt.distance_to(actor.position) <= (14.0 if m_path.size() == 1 else 26.0):
+					m_path.remove_at(0)
+				else:
+					cur_goal = head_pt
+					break
+			var to_wp: Vector2 = cur_goal - actor.position
+			if to_wp.length() <= 14.0 and m_path.is_empty():
 				actor.has_move_waypoint = false
+				u["wp_stuck_timer"] = 0.0
 			else:
 				var mdir: Vector2 = to_wp.normalized()
 				if not (in_combat and actor.has_active_attack_or_cast()):
 					actor.set_facing(mdir)
+				var prev_wp_pos: Vector2 = actor.position
 				var step_wp: Vector2 = GroundMetric.step_toward_2d(to_wp, float(sheet.get("move_speed_px", 215.0)), dt)
 				actor.position = _resolve_move_collision(actor.position, actor.position + step_wp, zone_bounds)
+				if actor.position.distance_to(prev_wp_pos) < 0.85 * maxf(0.15, step_wp.length() * 0.12):
+					var stk_t: float = float(u.get("wp_stuck_timer", 0.0)) + dt
+					u["wp_stuck_timer"] = stk_t
+					if stk_t >= 0.50:
+						actor.has_move_waypoint = false
+						m_path.clear()
+						u["wp_stuck_timer"] = 0.0
+				else:
+					u["wp_stuck_timer"] = 0.0
 		elif cid != ctrl_id and not in_combat and ctrl_actor != null:
 			var raw_back: Vector2 = -ctrl_actor.facing_dir.normalized() if ctrl_actor.facing_dir.length_squared() > 0.001 else Vector2(-0.89, -0.45)
 			var prev_back: Vector2 = u.get("follow_back_dir", Vector2(-1.0, 0.0)) as Vector2
@@ -3482,8 +3507,8 @@ func _get_skill_barrage_spec(skill_id: String, caster_pos: Vector2, target_pos: 
 			}
 		"ult_qinglian_sword":
 			return {
-				"flight_sec": 0.03,
-				"offsets": [0.0, 0.028, 0.056, 0.084, 0.112],
+				"flight_sec": 0.02,
+				"offsets": [0.0, 0.022, 0.044, 0.066, 0.088],
 				"splits": [0.16, 0.17, 0.18, 0.21, 0.28],
 			}
 		"sk_gu_qingming_qi":
@@ -4842,7 +4867,11 @@ func _use_instant_combat_pill(cid: String, pill_id: String) -> void:
 		return
 	if str(idef.get("category", "")) != "instant_pill":
 		return
-	var target_id: String = hovered_ally_id if hovered_ally_id != "" else cid
+	var target_id: String = cid
+	if hovered_ally_id != "" and party_actors.has(hovered_ally_id):
+		var ha_p: BattleActor = party_actors[hovered_ally_id] as BattleActor
+		if ha_p != null and ha_p.alive and not ha_p.is_assist_standby:
+			target_id = hovered_ally_id
 	var target_actor: BattleActor = party_actors.get(target_id, party_actors.get(cid, null)) as BattleActor
 	if target_actor == null or not target_actor.alive:
 		return
@@ -5100,13 +5129,13 @@ func _resolve_skill_target_id(caster_id: String, sdef: Dictionary) -> String:
 			var hwa: BattleActor = party_actors[hovered_world_actor_id] as BattleActor
 			if hwa.alive:
 				return hovered_world_actor_id
-		# 否则智能选中气血比例最低的存活队友
+		# 否则智能选中在场气血比例最低的存活队友（不误把奶交给离场待命协战同伴）
 		var best_id: String = caster_id
 		var best_r: float = 2.0
 		for cid_var: Variant in party_actors.keys():
 			var cid: String = str(cid_var)
 			var pa: BattleActor = party_actors[cid] as BattleActor
-			if pa.alive:
+			if pa.alive and not pa.is_assist_standby:
 				var r: float = float(pa.hp) / float(maxi(1, pa.max_hp))
 				if r < best_r:
 					best_r = r
@@ -5319,6 +5348,92 @@ func _find_any_actor(uid: String) -> BattleActor:
 	if a != null:
 		return a
 	return _find_enemy_actor(uid)
+
+
+func _compute_obstacle_sig() -> int:
+	var h: int = obstacle_circles.size() * 1315423911
+	for obs: Dictionary in obstacle_circles:
+		var c: Vector2 = obs.get("pos", Vector2.ZERO) as Vector2
+		var r: float = float(obs.get("radius", 40.0))
+		h = hash([h, int(round(c.x)), int(round(c.y)), int(round(r))])
+	return h
+
+
+func _ensure_astar_grid() -> void:
+	var sig: int = _compute_obstacle_sig()
+	if _astar_grid != null and _astar_obs_sig == sig:
+		return
+	_astar_obs_sig = sig
+	var g := AStarGrid2D.new()
+	g.region = Rect2i(0, 0, 75, 44)
+	g.cell_size = Vector2(32.0, 32.0)
+	g.offset = Vector2(16.0, 16.0)
+	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	g.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	g.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	g.update()
+	for gx: int in range(75):
+		g.set_point_solid(Vector2i(gx, 0), true)
+		g.set_point_solid(Vector2i(gx, 43), true)
+	for gy: int in range(44):
+		g.set_point_solid(Vector2i(0, gy), true)
+		g.set_point_solid(Vector2i(74, gy), true)
+	for obs: Dictionary in obstacle_circles:
+		var c: Vector2 = obs.get("pos", Vector2.ZERO) as Vector2
+		var r: float = float(obs.get("radius", 40.0))
+		if r <= 1.0:
+			continue
+		var eff_r: float = maxf(6.0, r - 8.0)
+		var min_gx: int = clampi(int(floor((c.x - eff_r) / 32.0)), 1, 73)
+		var max_gx: int = clampi(int(ceil((c.x + eff_r) / 32.0)), 1, 73)
+		var min_gy: int = clampi(int(floor((c.y - eff_r) / 32.0)), 1, 42)
+		var max_gy: int = clampi(int(ceil((c.y + eff_r) / 32.0)), 1, 42)
+		var r2: float = eff_r * eff_r
+		for gy_o: int in range(min_gy, max_gy + 1):
+			var cy_o: float = float(gy_o) * 32.0 + 16.0
+			for gx_o: int in range(min_gx, max_gx + 1):
+				var cx_o: float = float(gx_o) * 32.0 + 16.0
+				var dx_o: float = cx_o - c.x
+				var dy_o: float = cy_o - c.y
+				if dx_o * dx_o + dy_o * dy_o <= r2:
+					g.set_point_solid(Vector2i(gx_o, gy_o), true)
+	_astar_grid = g
+
+
+func _find_nearest_free_grid_cell(cell: Vector2i) -> Vector2i:
+	var c0 := Vector2i(clampi(cell.x, 1, 73), clampi(cell.y, 1, 42))
+	if not _astar_grid.is_point_solid(c0):
+		return c0
+	for rad: int in range(1, 6):
+		for dy: int in range(-rad, rad + 1):
+			for dx: int in range(-rad, rad + 1):
+				if abs(dx) != rad and abs(dy) != rad:
+					continue
+				var cand := Vector2i(clampi(c0.x + dx, 1, 73), clampi(c0.y + dy, 1, 42))
+				if not _astar_grid.is_point_solid(cand):
+					return cand
+	return c0
+
+
+func _compute_astar_path(from_pt: Vector2, to_pt: Vector2) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if from_pt.distance_to(to_pt) <= 56.0:
+		out.append(to_pt)
+		return out
+	_ensure_astar_grid()
+	var s_cell: Vector2i = _find_nearest_free_grid_cell(Vector2i(int(floor(from_pt.x / 32.0)), int(floor(from_pt.y / 32.0))))
+	var e_cell: Vector2i = _find_nearest_free_grid_cell(Vector2i(int(floor(to_pt.x / 32.0)), int(floor(to_pt.y / 32.0))))
+	if s_cell == e_cell:
+		out.append(to_pt)
+		return out
+	var raw_pts: PackedVector2Array = _astar_grid.get_point_path(s_cell, e_cell)
+	if raw_pts.size() <= 1:
+		out.append(to_pt)
+		return out
+	for i: int in range(1, raw_pts.size() - 1):
+		out.append(raw_pts[i])
+	out.append(to_pt)
+	return out
 
 
 func _clamp_to_walkable(pt: Vector2) -> Vector2:

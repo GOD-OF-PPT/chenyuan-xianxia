@@ -45,6 +45,7 @@ var _tab1_studio_stage: StudioCharacterStage3D = null
 var _pending_equip_flourish: bool = false
 
 var _tab_buttons: Dictionary = {}
+var _top_bar: HBoxContainer = null
 var _content_root: MarginContainer
 var _tome_rig: Control = null
 var _crease_overlay: _TomeCreaseOverlay = null
@@ -53,6 +54,7 @@ var _page_flip_leaf: TextureRect = null
 var _active_tween: Tween = null
 var _prev_focus_owner: Control = null
 var _breakthrough_modal: CenterContainer = null
+var _saved_scroll_offsets: Dictionary = {}
 var _tex_cache: Dictionary = {}
 
 
@@ -404,6 +406,7 @@ func _ready() -> void:
 	add_child(outer_frame)
 
 	var top_bar: HBoxContainer = HBoxContainer.new()
+	_top_bar = top_bar
 	top_bar.name = "TopHeaderBar"
 	top_bar.anchor_left = 0.5
 	top_bar.anchor_right = 0.5
@@ -607,10 +610,48 @@ func _play_tome_transition(is_unfold: bool, tab_changed: bool) -> void:
 		)
 
 
+func _gui_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			if _breakthrough_modal != null and _breakthrough_modal.visible:
+				return
+			var gpos: Vector2 = get_global_mouse_position()
+			var inside_tome: bool = (_tome_rig != null and _tome_rig.get_global_rect().has_point(gpos))
+			var inside_top: bool = (_top_bar != null and _top_bar.get_global_rect().has_point(gpos))
+			if not inside_tome and not inside_top:
+				close_casket()
+				accept_event()
+
+
+func _collect_scroll_containers(node: Node, out_list: Array[ScrollContainer]) -> void:
+	if node == null:
+		return
+	if node is ScrollContainer:
+		out_list.append(node as ScrollContainer)
+	for ch: Node in node.get_children():
+		if not ch.is_queued_for_deletion():
+			_collect_scroll_containers(ch, out_list)
+
+
+func _restore_saved_scroll_offsets(tab_key: String) -> void:
+	if not visible or active_tab != tab_key or _content_root == null:
+		return
+	var scrolls: Array[ScrollContainer] = []
+	_collect_scroll_containers(_content_root, scrolls)
+	for i: int in range(scrolls.size()):
+		var skey: String = "%s:%d" % [tab_key, i]
+		if _saved_scroll_offsets.has(skey):
+			scrolls[i].scroll_vertical = int(_saved_scroll_offsets[skey])
+
+
 func close_casket() -> void:
 	if not visible:
 		return
 	_pending_marrow_reset_confirm = false
+	_saved_scroll_offsets.clear()
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 		_active_tween = null
@@ -644,6 +685,11 @@ func rebuild_current_tab() -> void:
 	if not visible:
 		return
 	CampaignState.recalculate_all_party_stats(false)
+
+	var prev_scrolls: Array[ScrollContainer] = []
+	_collect_scroll_containers(_content_root, prev_scrolls)
+	for si: int in range(prev_scrolls.size()):
+		_saved_scroll_offsets["%s:%d" % [active_tab, si]] = prev_scrolls[si].scroll_vertical
 
 	var sb_act: StyleBox = _make_tex_stylebox(
 		TEX_TAB_ACTIVE, 44, 10, 44, 16, 26.0, 6.0, 26.0, 11.0,
@@ -697,6 +743,8 @@ func rebuild_current_tab() -> void:
 			_build_tab_inventory_and_sword_box()
 		"journal":
 			_build_tab_journal()
+
+	call_deferred("_restore_saved_scroll_offsets", active_tab)
 
 
 ## ==================== 三槽器物化【破境叩关祭坛】与无丹【裂脉强渡】二次确认 ====================

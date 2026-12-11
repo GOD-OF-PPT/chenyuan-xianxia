@@ -49,7 +49,7 @@ var roof_occluders: Array[Dictionary] = [] # [{rect_2d: Rect2, mat: ShaderMateri
 var synced_omni_lights: Array[Dictionary] = [] # [{pl2d: PointLight2D, omni: OmniLight3D, base_energy: float}]
 
 ## 瞬态 3D 战斗特效池（刀光弧带 / 飞剑 / 预分配对象池残影 / Q,E 同伴天降协战 / 五行 3D 法术 / 宋明手绘 3D 卡 / 3D 护盾穹顶 / 池化 3D 战斗粒子 / 武器实采样拖尾 / 地面贴花池）
-const GROUND_DECAL_POOL_SIZE: int = 38
+const GROUND_DECAL_POOL_SIZE: int = 52
 const AFTERIMAGE_POOL_SIZE: int = 12
 const COMBAT_PARTICLE_POOL_SIZE: int = 14
 var _bound_ground_vfx: Node = null
@@ -1630,6 +1630,12 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 		painted_backdrop.register_static_interactable_node(root_n)
 
 
+func sample_painted_interactable_id_at(world_pt: Vector2) -> String:
+	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded and painted_backdrop.is_active:
+		return painted_backdrop.sample_painted_interactable_id_at(world_pt)
+	return ""
+
+
 func sync_painted_interactable_highlights(
 	hovered_id: String,
 	nearby_id: String,
@@ -1638,6 +1644,33 @@ func sync_painted_interactable_highlights(
 ) -> void:
 	if painted_backdrop != null and is_instance_valid(painted_backdrop) and painted_backdrop.is_loaded:
 		painted_backdrop.set_interactable_highlights(hovered_id, nearby_id, alt_active, valid_ids)
+	# Zones 2-3 实景 3D 可交互器物悬停/Alt 玉金边缘灵韵
+	for iid_v: Variant in interactable_3d_map.keys():
+		var iid: String = str(iid_v)
+		var root_p: Node3D = interactable_3d_map[iid] as Node3D
+		if root_p == null or not is_instance_valid(root_p):
+			continue
+		var w_p: float = 0.0
+		if valid_ids.has(iid):
+			if iid == hovered_id:
+				w_p = 0.52
+			elif iid == nearby_id:
+				w_p = 0.24
+			elif alt_active:
+				w_p = 0.20
+		var stack_p: Array[Node] = [root_p]
+		while not stack_p.is_empty():
+			var cur_p: Node = stack_p.pop_back() as Node
+			for ch_p: Node in cur_p.get_children():
+				stack_p.append(ch_p)
+			if cur_p is MeshInstance3D:
+				var mi_p: MeshInstance3D = cur_p as MeshInstance3D
+				var sm_p: ShaderMaterial = mi_p.material_override as ShaderMaterial
+				if sm_p == null and mi_p.mesh != null and mi_p.get_surface_override_material_count() > 0:
+					sm_p = mi_p.get_surface_override_material(0) as ShaderMaterial
+				if sm_p != null and sm_p.shader != null and sm_p.shader.resource_path.ends_with("npr_tripo_world_prop.gdshader"):
+					sm_p.set_shader_parameter("spirit_tint", Vector3(0.74, 0.86, 0.62) if iid == hovered_id else Vector3(0.46, 0.78, 0.66))
+					sm_p.set_shader_parameter("spirit_tint_w", w_p)
 
 
 func remove_interactable_prop_3d(id_str: String) -> void:
@@ -1789,6 +1822,8 @@ func sync_actor_state_3d(
 	var seal_elem: String = str(actor_2d.get("mother_seal_element")) if actor_2d.get("mother_seal_element") != null else ""
 	var seal_t: float = float(actor_2d.get("mother_seal_timer")) if actor_2d.get("mother_seal_timer") != null else 0.0
 	var sh_v: float = float(actor_2d.get("shield")) if actor_2d.get("shield") != null else 0.0
+	var is_hov_3d: bool = bool(actor_2d.get("is_hovered")) if actor_2d.get("is_hovered") != null else false
+	var fac_3d: String = str(actor_2d.get("faction")) if actor_2d.get("faction") != null else ""
 	if stag_t > 0.01:
 		a3.set_status_aura(Color(0.84, 0.62, 0.34, 1.0), 0.34)
 	elif seal_elem != "" and seal_t > 0.01:
@@ -1796,6 +1831,11 @@ func sync_actor_state_3d(
 		a3.set_status_aura(spal["edge"] as Color, 0.28)
 	elif sh_v > 0.5:
 		a3.set_status_aura(Color(0.36, 0.68, 0.58, 1.0), 0.24)
+	elif is_hov_3d:
+		if fac_3d == "enemy":
+			a3.set_status_aura(Color(0.86, 0.38, 0.28, 1.0), 0.32)
+		else:
+			a3.set_status_aura(Color(0.88, 0.78, 0.48, 1.0), 0.38)
 	else:
 		a3.set_status_aura(Color(0.35, 0.65, 0.58, 1.0), 0.0)
 
@@ -2107,6 +2147,71 @@ func _sync_ground_decals_3d() -> void:
 			var ms_rad_m: float = clampf(a3_ms._standing_height_m * 0.72, 0.95, 2.25)
 			var ms_y: float = sample_ground_height(n2_ms.position) + 0.036
 			_config_ground_decal_slot(cursor, 2, n2_ms.position, ms_y, ms_rad_m, _anim_clock * 1.15, seal_bagua_tex, Color(ms_col.r, ms_col.g, ms_col.b, 0.90), ms_pal["core"] as Color, ms_pal["ink"] as Color, 0.0, 0.83, 0.0, ms_pulse * ms_fade)
+			cursor += 1
+
+	# 5) UX-10 / TA-15: 角色 3D 脚底选定/框选/锁定/悬停阵环（严格贴地 y + 0.026m，位于靴底之下零压小腿！）
+	var combat_live: bool = (NotifyHub != null and bool(NotifyHub.combat_active))
+	for iid_r: Variant in actor_3d_map.keys():
+		if cursor >= max_slots:
+			break
+		var a3_r: ProceduralActor3D = actor_3d_map[iid_r] as ProceduralActor3D
+		if not is_instance_valid(a3_r) or not a3_r.visible:
+			continue
+		var obj_r: Object = instance_from_id(int(iid_r))
+		if not is_instance_valid(obj_r) or not (obj_r is Node2D):
+			continue
+		var n2_r: Node2D = obj_r as Node2D
+		if bool(n2_r.get("is_assist_standby")):
+			continue
+		var fac_r: String = str(n2_r.get("faction"))
+		var alive_r: bool = true if n2_r.get("alive") == null else bool(n2_r.get("alive"))
+		if not alive_r and fac_r == "enemy":
+			continue
+		var is_ctrl_r: bool = bool(n2_r.get("is_controlled"))
+		var is_box_r: bool = bool(n2_r.get("is_box_selected"))
+		var is_tgt_r: bool = bool(n2_r.get("is_targeted"))
+		var is_hov_r: bool = bool(n2_r.get("is_hovered"))
+		var has_wp_r: bool = bool(n2_r.get("has_move_waypoint"))
+		var is_boss_r: bool = bool(n2_r.get("is_boss"))
+
+		var show_ring: bool = false
+		var r_pri: Color = Color(0.36, 0.78, 0.66, 0.90)
+		var r_acc: Color = Color(0.84, 0.92, 0.86, 0.92)
+		var r_ink: Color = Color(0.08, 0.14, 0.12, 0.85)
+		var r_nibs: float = 0.0
+		var r_op: float = 0.72
+		var r_scale: float = 1.0
+
+		if is_ctrl_r and (combat_live or has_wp_r):
+			show_ring = true
+			r_pri = Color(0.34, 0.76, 0.65, 0.92)
+			r_acc = Color(0.86, 0.76, 0.44, 0.94)
+			r_nibs = 1.0
+			r_op = 0.74
+		elif is_box_r:
+			show_ring = true
+			r_pri = Color(0.46, 0.84, 0.74, 0.92)
+			r_acc = Color(0.88, 0.94, 0.90, 0.94)
+			r_nibs = 1.0
+			r_op = 0.78
+		elif is_tgt_r and fac_r == "enemy":
+			show_ring = true
+			r_pri = Color(0.82, 0.28, 0.22, 0.94)
+			r_acc = Color(0.92, 0.74, 0.40, 0.94)
+			r_ink = Color(0.16, 0.06, 0.05, 0.88)
+			r_nibs = 1.0
+			r_op = 0.76 + 0.14 * sin(_anim_clock * 5.8)
+			r_scale = 1.08
+		elif is_hov_r:
+			show_ring = true
+			r_pri = Color(0.84, 0.72, 0.42, 0.90)
+			r_acc = Color(0.94, 0.88, 0.70, 0.90)
+			r_op = 0.64
+
+		if show_ring:
+			var rad_r_m: float = (1.92 if is_boss_r else clampf(a3_r._standing_height_m * 0.34, 0.50, 0.86)) * r_scale
+			var gy_r: float = sample_ground_height(n2_r.position) + 0.026
+			_config_ground_decal_slot(cursor, 4, n2_r.position, gy_r, rad_r_m, 0.0, null, r_pri, r_acc, r_ink, 0.0, 0.83, r_nibs, r_op)
 			cursor += 1
 
 	while cursor < max_slots:
