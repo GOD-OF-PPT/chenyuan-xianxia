@@ -9,6 +9,7 @@ extends Control
 signal backup_recovery_chosen(slot_id: String)
 
 var world_camera: Camera2D = null
+var tactical_paused: bool = false
 
 var _banner_box: PanelContainer
 var _banner_label: Label
@@ -72,17 +73,17 @@ func _ready() -> void:
 	_banner_label.add_theme_color_override("font_outline_color", Color("#0E0B09"))
 	_banner_box.add_child(_banner_label)
 
-	# 右侧偏下檀木轴头绫裱宣纸收获轻签容器（P3，最多同屏 2 条）
+	# 右侧偏下檀木轴头绫裱宣纸收获轻签容器（P3，最多同屏 2 条，420px 宽支持 2 行折行不截断）
 	_slip_vbox = VBoxContainer.new()
 	_slip_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slip_vbox.anchor_left = 1.0
 	_slip_vbox.anchor_right = 1.0
 	_slip_vbox.anchor_top = 1.0
 	_slip_vbox.anchor_bottom = 1.0
-	_slip_vbox.offset_left = -384.0
+	_slip_vbox.offset_left = -438.0
 	_slip_vbox.offset_right = -16.0
-	_slip_vbox.offset_top = -312.0
-	_slip_vbox.offset_bottom = -180.0
+	_slip_vbox.offset_top = -336.0
+	_slip_vbox.offset_bottom = -176.0
 	_slip_vbox.add_theme_constant_override("separation", 8)
 	add_child(_slip_vbox)
 
@@ -164,15 +165,16 @@ func _build_crisis_modal() -> void:
 
 
 func _process(delta: float) -> void:
-	if _banner_timer > 0.0:
-		_banner_timer = maxf(0.0, _banner_timer - delta)
+	var sim_dt: float = 0.0 if tactical_paused else minf(delta, 0.05)
+	if _banner_timer > 0.0 and sim_dt > 0.0:
+		_banner_timer = maxf(0.0, _banner_timer - sim_dt)
 		_banner_box.modulate.a = clampf(_banner_timer / 0.35, 0.0, 1.0)
 		if _banner_timer <= 0.0:
 			_banner_box.visible = false
 
 	for i: int in range(_floaters.size() - 1, -1, -1):
 		var fl: Dictionary = _floaters[i]
-		var rem: float = float(fl.get("timer", 0.0)) - delta
+		var rem: float = float(fl.get("timer", 0.0)) - sim_dt
 		var node_c: Control = fl.get("label", null) as Control
 		if rem <= 0.0 or node_c == null or not is_instance_valid(node_c):
 			if node_c != null and is_instance_valid(node_c):
@@ -330,7 +332,7 @@ func _on_clear_combat_floaters() -> void:
 func _on_explore_slip(payload: Dictionary) -> void:
 	var slip: PanelContainer = PanelContainer.new()
 	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slip.custom_minimum_size = Vector2(364.0, 58.0)
+	slip.custom_minimum_size = Vector2(420.0, 58.0)
 	slip.add_theme_stylebox_override("panel", UIThemeBuilder.make_xuan_loot_slip_box())
 
 	var title_s: String = str(payload.get("title", "")).strip_edges()
@@ -341,6 +343,8 @@ func _on_explore_slip(payload: Dictionary) -> void:
 	line_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line_lbl.text = full_txt
 	line_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line_lbl.max_lines_visible = 2
 	line_lbl.clip_text = true
 	line_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	line_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())

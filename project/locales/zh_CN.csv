@@ -323,7 +323,7 @@ SK_GU_BOX_ULT_DESC,【本命古宝绝技】暗启断玉剑匣一线剑魄，对�
 SK_SHEN_REJUV_NAME,青木回春
 SK_SHEN_REJUV_DESC,【支持悬停施法】瞬发渡入温润木气恢复友方气血，并附加6秒持续回春。
 SK_SHEN_RAIN_NAME,悬壶甘霖
-SK_SHEN_RAIN_DESC,【支持悬停施法】吟唱1.35秒降下甘霖大额恢复单人生命，并驱散1层毒瘴负面状态。
+SK_SHEN_RAIN_DESC,【支持悬停施法】吟唱1.35秒降下甘霖大额恢复单人生命，并净化目标毒瘴负面状态。
 SK_SHEN_WAVE_NAME,玄泉润脉
 SK_SHEN_WAVE_DESC,吟唱1.5秒引清泉涤荡全队，恢复全体队友气血并净化腐瘴。
 SK_SHEN_VINE_NAME,青藤缠缚
@@ -341,7 +341,7 @@ SK_SHEN_AEGIS_DESC,为全队张开青莲药气护盾、恢复生命并净化全�
 SK_SHEN_BLOOM_NAME,枯木逢春
 SK_SHEN_BLOOM_DESC,引动生灭气机瞬发抬升全队血线并驱散异常。
 SK_SHEN_ULT_NAME,药灵百草阵
-SK_SHEN_ULT_DESC,【古宝绝技】祭出青囊银针匣化作百草生机域，全队大额回血、持续回春并+15同调气机！
+SK_SHEN_ULT_DESC,【古宝绝技】祭出青囊银针匣化作百草生机域，全队大额回血、净化毒瘴、持续回春并+15同调气机！
 SK_PEI_THRUST_NAME,惊鸿一剑
 SK_PEI_THRUST_DESC,青云剑阁起手快剑，造成凌厉金系伤害（2.5倍克制木罡！）并挂【金锋母印】。
 SK_PEI_FLURRY_NAME,流光追影

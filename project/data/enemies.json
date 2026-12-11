@@ -131,6 +131,7 @@
       "portrait_id": "mist_wolf_king",
       "is_boss": true,
       "is_elite": true,
+      "scale_mult": 1.05,
       "element": "wood",
       "formation_id": "fengyang",
       "max_hp": 4200,

@@ -19,6 +19,7 @@ uniform bool has_open_eyesocket = true;
 uniform bool is_humanoid_mask = true;
 uniform float normal_strength : hint_range(0.0, 1.5) = 0.90;
 uniform float mesh_to_meter : hint_range(0.1, 10.0) = 1.8147;
+uniform float actor_height_m : hint_range(0.5, 4.0) = 1.78;
 
 uniform vec3 head_center_world = vec3(0.0, 1.59, 0.04);
 uniform vec3 head_forward_world = vec3(0.0, 0.0, 1.0);
@@ -95,7 +96,8 @@ vec3 apply_cotangent_normal(vec3 n_view, vec3 p_view, vec2 uv, vec2 ts_xy, float
 }
 
 void vertex() {
-	vec3 hm = (head_inv_skin_mat * vec4(VERTEX, 1.0)).xyz * mesh_to_meter;
+	float h_inv = 1.78 / max(0.55, actor_height_m);
+	vec3 hm = (head_inv_skin_mat * vec4(VERTEX, 1.0)).xyz * mesh_to_meter * h_inv;
 	v_head_rest_m = hm;
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 

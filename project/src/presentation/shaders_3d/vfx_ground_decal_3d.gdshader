@@ -167,7 +167,7 @@ void fragment() {
 			out_col = mix(ink_col.rgb, primary_col.rgb, ring);
 			out_a = (ring * 0.82 + (1.0 - aa_step(0.82, r)) * 0.18) * opacity * radial_feather;
 		}
-	} else {
+	} else if (decal_mode == 3) {
 		// decal_mode == 3: 右键青玉灵泉三重同心水波
 		if (r > 1.02) {
 			discard;
@@ -219,6 +219,35 @@ void fragment() {
 			}
 		}
 
+		out_col = col_acc;
+		out_a = a_acc * opacity;
+	} else {
+		// decal_mode == 4: 角色 3D 贴地脚环（主控青玉罗盘环 / 锁定敌方朱砂环 / 悬停鎏金环，严守靴底零压小腿！）
+		if (r > 1.02) {
+			discard;
+		}
+		float ink_ring = aa_band(0.86, 0.052, r);
+		float main_ring = aa_band(0.86, 0.028, r);
+		float inner_ring = aa_band(0.71, 0.014, r);
+		float soft_fill = (1.0 - aa_step(0.84, r)) * 0.11;
+		vec3 col_acc = primary_col.rgb * 0.82;
+		float a_acc = soft_fill;
+		col_acc = mix(col_acc, ink_col.rgb, ink_ring * 0.76);
+		a_acc = max(a_acc, ink_ring * 0.68);
+		col_acc = mix(col_acc, primary_col.rgb, main_ring * 0.96);
+		a_acc = max(a_acc, main_ring * 0.90);
+		col_acc = mix(col_acc, accent_col.rgb, inner_ring * 0.82);
+		a_acc = max(a_acc, inner_ring * 0.52);
+
+		// interruptible > 0.5 绘制四方位罗盘针尖刻度（主控角色/锁定目标专属）
+		if (interruptible > 0.5) {
+			float ang4 = atan(p.y, p.x);
+			float sec4 = fract((ang4 / 6.2831853 + 1.0) * 4.0);
+			float td4 = min(sec4, 1.0 - sec4) * 6.2831853 / 4.0;
+			float nib4 = (1.0 - aa_step(0.055, td4)) * aa_step(0.83, r) * (1.0 - aa_step(0.99, r));
+			col_acc = mix(col_acc, accent_col.rgb, nib4 * 0.95);
+			a_acc = max(a_acc, nib4 * 0.90);
+		}
 		out_col = col_acc;
 		out_a = a_acc * opacity;
 	}

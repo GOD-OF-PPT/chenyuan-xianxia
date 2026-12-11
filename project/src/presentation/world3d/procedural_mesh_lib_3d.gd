@@ -28,6 +28,7 @@ static var _arch_mat: ShaderMaterial = null
 static var _contact_skirt_mat: ShaderMaterial = null
 static var _contact_disc_mat: ShaderMaterial = null
 static var _arch_materials: Array[ShaderMaterial] = []
+static var _arch_painted_light_active: bool = false
 static var _slash_shader: Shader = null
 static var _mesh_cache: Dictionary = {}
 
@@ -78,7 +79,18 @@ static func _configure_arch_mat(mat: ShaderMaterial) -> void:
 				mat.set_shader_parameter(param_k, load(rpath) as Texture2D)
 		mat.set_shader_parameter("use_gobo", true)
 		mat.set_shader_parameter("use_baked_atlas", true)
+	mat.set_shader_parameter("painted_light_active", _arch_painted_light_active)
 	_arch_materials.append(mat)
+
+
+static func set_arch_painted_lighting(active: bool) -> void:
+	_arch_painted_light_active = active
+	for i: int in range(_arch_materials.size() - 1, -1, -1):
+		var m: ShaderMaterial = _arch_materials[i]
+		if m == null or not is_instance_valid(m):
+			_arch_materials.remove_at(i)
+		else:
+			m.set_shader_parameter("painted_light_active", active)
 
 
 static func step_arch_time(anim_clock: float) -> void:

@@ -189,7 +189,7 @@ func case_t1_f01_03_gcd_and_haste() -> void:
 
 	ctrl.trigger_hotkey_slot("1") # sk_gu_qingming_qi (instant, uses_gcd: true, cd: 2.5s)
 	var base_gcd: float = float(u_gu.get("gcd_timer", 0.0))
-	assert_approx(base_gcd, 1.50, 0.01, "0% haste instant skill starts exact 1.50s base GCD")
+	assert_approx(base_gcd, 0.75, 0.01, "0% haste instant skill starts exact 0.75s base GCD (CB-15)")
 	assert_approx(float((u_gu["cooldowns"] as Dictionary).get("sk_gu_qingming_qi", 0.0)), 2.50, 0.01, "Skill cooldown set to 2.50s")
 
 	# Apply fox haste (+14%) + preemptive buff (+15% -> +29% total haste)
@@ -202,9 +202,9 @@ func case_t1_f01_03_gcd_and_haste() -> void:
 
 	ctrl.trigger_hotkey_slot("1")
 	var hasted_gcd: float = float(u_gu.get("gcd_timer", 0.0))
-	assert_approx(hasted_gcd, 1.50 / 1.29, 0.02, "+29% effective haste compresses GCD to 1.50 / 1.29 ~= 1.163s")
-	assert_lt(hasted_gcd, base_gcd - 0.25, "Hasted GCD is strictly faster than 1.50s base GCD")
-	assert_ge(hasted_gcd, 1.00, "Hasted GCD respects 1.00s GCD floor")
+	assert_approx(hasted_gcd, 0.75 / 1.29, 0.02, "+29% effective haste compresses GCD to 0.75 / 1.29 ~= 0.581s")
+	assert_lt(hasted_gcd, base_gcd - 0.12, "Hasted GCD is strictly faster than 0.75s base GCD")
+	assert_ge(hasted_gcd, 0.50, "Hasted GCD respects 0.50s GCD floor")
 	record_metric("base_gcd_sec", base_gcd)
 	record_metric("hasted_gcd_sec", hasted_gcd)
 

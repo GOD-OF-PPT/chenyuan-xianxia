@@ -78,6 +78,7 @@ var _cell_h: int = 224
 var _foot_y: int = 202
 var _head_top_px: int = 156
 var _anim_state: String = "idle"
+var resting_pose_override: String = ""
 var _anim_timer: float = 0.0
 var _one_shot_state: String = ""
 var _one_shot_remaining: float = 0.0
@@ -92,6 +93,8 @@ var _has_prev_anim_pos: bool = false
 var _one_shot_cancel_remaining: float = 0.0
 var _smooth_world_spd_mps: float = 0.0
 var wet_ground_reflection: bool = false
+var active_trail_element: String = ""
+var shield_element: String = "wood"
 
 ## Tier 1 头顶轻量宣纸气泡
 var _bark_text: String = ""
@@ -375,6 +378,15 @@ func has_active_attack_or_cast() -> bool:
 	)
 
 
+func is_in_attack_commitment() -> bool:
+	return _one_shot_cancel_remaining > 0.0 and (
+		_one_shot_state != ""
+		and _one_shot_state != "hit"
+		and _one_shot_state != "hit_heavy"
+		and _one_shot_state != "dash"
+	)
+
+
 func play_action_anim(anim_name: String, duration_sec: float = 0.42, cancel_sec: float = -1.0) -> void:
 	if is_knocked_down():
 		return
@@ -499,7 +511,7 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("hit_flash", _compute_hit_flash_value())
 
-	# 敌方战败倾倒与 1.15s 化瘴归墟消散（即使已脱离战斗亦以 ui_delta 走完消散，彻底清除站街死怪！）
+	# 敌方战败倒地与化瘴消散（BattleActor 保持 'down' 状态契约与 1.15s 消散计时，3D 舞台层自动映射至动态 death 倒地动画）
 	if not alive and faction == "enemy":
 		is_targeted = false
 		is_hovered = false
@@ -510,22 +522,22 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		if _occlusion_silhouette != null:
 			_occlusion_silhouette.visible = false
 		_anim_state = "down"
-		_anim_timer = 0.35
 		_death_dissolve += ui_delta
+		_anim_timer = _death_dissolve
 		if _death_dissolve >= 1.15:
 			if visible:
 				visible = false
 			return
 		if _sprite != null:
 			var rem_a: float = clampf(1.0 - (_death_dissolve / 1.15), 0.0, 1.0)
-			_sprite.modulate = Color(0.54, 0.44, 0.62, rem_a)
+			_sprite.modulate = Color(0.68, 0.58, 0.74, rem_a)
 			if _rig_display_sprite != null:
 				_rig_display_sprite.modulate = _sprite.modulate
 			if _rig_shadow_sprite != null:
 				_rig_shadow_sprite.modulate = Color(1.0, 1.0, 1.0, rem_a)
 			if _rig_reflect_sprite != null:
 				_rig_reflect_sprite.visible = false
-			_apply_current_frame()
+			_apply_current_frame(ui_delta)
 		queue_redraw()
 		if _overlay_canvas != null:
 			_overlay_canvas.queue_redraw()
@@ -584,6 +596,10 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 			next_state = "down"
 			_one_shot_remaining = 0.0
 			_one_shot_cancel_remaining = 0.0
+		elif resting_pose_override != "":
+			next_state = resting_pose_override
+			_one_shot_remaining = 0.0
+			_one_shot_cancel_remaining = 0.0
 		elif _one_shot_remaining > 0.0:
 			_one_shot_remaining = maxf(0.0, _one_shot_remaining - combat_delta)
 			_one_shot_cancel_remaining = maxf(0.0, _one_shot_cancel_remaining - combat_delta)
@@ -621,17 +637,17 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		_has_prev_anim_pos = true
 
 		if next_state != _anim_state:
-			var prev_is_loco: bool = (_anim_state == "idle" or _anim_state == "walk" or _anim_state == "run")
-			var next_is_loco: bool = (next_state == "idle" or next_state == "walk" or next_state == "run")
+			var is_quad_sp: bool = (sprite_id.contains("wolf") or sprite_id.contains("fox") or sprite_id.contains("turtle"))
 			if (_anim_state == "walk" and next_state == "run") or (_anim_state == "run" and next_state == "walk"):
-				# Normalize walk<->run stride phase by approximate cycle ratio (~1.05s walk vs ~0.68s run)
-				var old_cyc: float = 1.05 if _anim_state == "walk" else 0.68
-				var new_cyc: float = 1.05 if next_state == "walk" else 0.68
+				# Normalize walk<->run stride phase by actual GLB clip cycle lengths (2.333s/1.250s humanoid, 0.867s/0.800s quadruped)
+				var walk_cyc: float = 0.867 if is_quad_sp else 2.333
+				var run_cyc: float = 0.800 if is_quad_sp else 1.250
+				var old_cyc: float = walk_cyc if _anim_state == "walk" else run_cyc
+				var new_cyc: float = walk_cyc if next_state == "walk" else run_cyc
 				_anim_timer = (fposmod(_anim_timer, old_cyc) / old_cyc) * new_cyc + anim_dt
-			elif not (prev_is_loco and next_is_loco):
-				_anim_timer = 0.0
 			else:
-				_anim_timer += anim_dt
+				# Always reset phase cleanly on idle->walk/run or action start so first step starts from planted contact!
+				_anim_timer = 0.0
 			_anim_state = next_state
 		else:
 			_anim_timer += anim_dt
@@ -811,9 +827,10 @@ func get_visual_root_offset_2d() -> Vector2:
 
 func get_hit_rect_local() -> Rect2:
 	if use_3d_stage:
-		var w3: float = 290.0 if is_boss else 74.0
-		var h3: float = 195.0 if is_boss else 98.0
-		return Rect2(-w3 * 0.5, -h3, w3, h3 + 14.0)
+		var top3: float = maxf(76.0, get_overhead_top_px_3d())
+		var w3: float = 285.0 if is_boss else clampf(top3 * 0.72, 62.0, 126.0)
+		var h3: float = 195.0 if is_boss else clampf(top3 + 12.0, 84.0, 152.0)
+		return Rect2(-w3 * 0.5, -h3, w3, h3 + 16.0)
 	var sc_x: float = absf(_sprite.scale.x) if _sprite != null else 1.0
 	var sc_y: float = absf(_sprite.scale.y) if _sprite != null else 1.0
 	var base_w: float = 524.0 if is_boss else maxf(104.0, float(_cell_w) * 0.58)
@@ -908,17 +925,7 @@ func _draw() -> void:
 	if is_assist_standby:
 		return
 	if use_3d_stage:
-		if not alive and faction == "enemy":
-			return
-		var rx3: float = 24.0 if not is_boss else 118.0
-		var ry3: float = 11.0 if not is_boss else 52.0
-		if is_controlled and (NotifyHub.combat_active or has_move_waypoint):
-			_draw_compass_foot_ring(Vector2.ZERO, rx3, ry3, Color(0.35, 0.78, 0.68, 0.54), 1.7, true)
-		elif is_targeted and faction == "enemy":
-			var p3: float = 0.72 + 0.22 * sin(_pulse_clock * 6.0)
-			_draw_compass_foot_ring(Vector2.ZERO, rx3 + 3.0, ry3 + 1.5, Color(0.84, 0.28, 0.22, p3), 2.2, false)
-		elif is_hovered:
-			_draw_compass_foot_ring(Vector2.ZERO, rx3, ry3, Color(0.82, 0.70, 0.42, 0.48), 1.5, false)
+		# UX-10 / TA-15: 3D 模式下选定/锁定/悬停脚环全部由 QinglanStage3D.ground_decals_root_3d 贴地渲染于靴底之下，严禁 2D 覆涂压过小腿！
 		return
 
 	var sh_alpha_mult: float = stealth_alpha
@@ -1210,34 +1217,37 @@ func _draw_overhead_ui() -> void:
 		var seal_extra_w: float = 82.0 if (mother_seal_element != "" and mother_seal_timer > 0.0) else 8.0
 		var vp_sz: Vector2 = get_viewport_rect().size
 		if vp_sz.x > 200.0:
-			var scr_o: Vector2 = get_global_transform_with_canvas().origin
-			# 脱战态下若远端未交战敌人处于视口边缘或正被右上角小地图遮蔽（且未被悬停），直接隐去远端浮空名牌，彻底根除血条脱离本体数百像素悬在岩壁上！
+			var xform_c: Transform2D = get_global_transform_with_canvas()
+			var scr_o: Vector2 = xform_c.origin
+			var z_x: float = maxf(0.1, xform_c.get_scale().x)
+			var z_y: float = maxf(0.1, xform_c.get_scale().y)
+			# 脱战态下若远端未交战敌人处于视口边缘或正被右上角题名区遮蔽（且未被悬停），直接隐去远端浮空名牌
 			if not NotifyHub.combat_active and not is_hovered:
 				if scr_o.x < 68.0 or scr_o.x > vp_sz.x - 68.0 or scr_o.y < 52.0 or scr_o.y > vp_sz.y - 42.0:
 					return
-				if scr_o.y + by - 26.0 < 268.0 and scr_o.x + bx + bar_w + seal_extra_w > vp_sz.x - 356.0:
+				if scr_o.y + (by - 26.0) * z_y < 114.0 and scr_o.x + (bx + bar_w + seal_extra_w) * z_x > vp_sz.x - 462.0:
 					return
-			if scr_o.y + by - 25.0 < 16.0:
-				by = 16.0 + 25.0 - scr_o.y
-			# 避让右上角小地图与菜单簇（横向微调上限 92px，超出则顺滑下沉至小地图底沿下方，绝不横向飞离模型！）
-			if scr_o.y + by - 25.0 < 268.0 and scr_o.x + bx + bar_w + seal_extra_w > vp_sz.x - 356.0:
-				var cand_bx: float = (vp_sz.x - 356.0) - scr_o.x - bar_w - seal_extra_w
+			if scr_o.y + (by - 25.0) * z_y < 16.0:
+				by = (16.0 - scr_o.y) / z_y + 25.0
+			# 避让右上角极简题名与灵石角标（456x112，淘汰已删除的 368x268 小地图幽灵区！）
+			if scr_o.y + (by - 25.0) * z_y < 116.0 and scr_o.x + (bx + bar_w + seal_extra_w) * z_x > vp_sz.x - 462.0:
+				var cand_bx: float = ((vp_sz.x - 462.0) - scr_o.x) / z_x - bar_w - seal_extra_w
 				if cand_bx >= -bar_w * 0.5 - 92.0:
 					bx = cand_bx
 				else:
-					by = 268.0 + 25.0 - scr_o.y
-					bx = clampf(bx, 16.0 - scr_o.x, vp_sz.x - 16.0 - bar_w - seal_extra_w - scr_o.x)
-			# 避让顶中首领铭牌（Rect2(vp_sz.x*0.5 - 322, 0, 644, 198)，木人桩演武非首领战不驱离名牌）
-			var plaque_l: float = vp_sz.x * 0.5 - 322.0
-			var plaque_r: float = vp_sz.x * 0.5 + 322.0
-			if NotifyHub.combat_active and sprite_id != "training_wooden_dummy" and scr_o.y + by - 25.0 < 198.0:
-				if scr_o.x + bx + bar_w + seal_extra_w > plaque_l and scr_o.x + bx - 6.0 < plaque_r:
-					if scr_o.x >= vp_sz.x * 0.5 and (plaque_r + 8.0 + bar_w + seal_extra_w) <= vp_sz.x - 356.0:
-						bx = plaque_r + 8.0 - scr_o.x
-					elif scr_o.x < vp_sz.x * 0.5 and (plaque_l - 8.0 - bar_w - seal_extra_w) >= 16.0:
-						bx = plaque_l - 8.0 - bar_w - seal_extra_w - scr_o.x
+					by = (116.0 - scr_o.y) / z_y + 25.0
+					bx = clampf(bx, (16.0 - scr_o.x) / z_x, (vp_sz.x - 16.0 - scr_o.x) / z_x - bar_w - seal_extra_w)
+			# 避让顶中首领铭牌（Rect2(vp_sz.x*0.5 - 326, 0, 652, 196)，木人桩演武非首领战不驱离名牌）
+			var plaque_l: float = vp_sz.x * 0.5 - 326.0
+			var plaque_r: float = vp_sz.x * 0.5 + 326.0
+			if NotifyHub.combat_active and sprite_id != "training_wooden_dummy" and scr_o.y + (by - 25.0) * z_y < 196.0:
+				if scr_o.x + (bx + bar_w + seal_extra_w) * z_x > plaque_l and scr_o.x + (bx - 6.0) * z_x < plaque_r:
+					if scr_o.x >= vp_sz.x * 0.5 and (plaque_r + 8.0 + (bar_w + seal_extra_w) * z_x) <= vp_sz.x - 462.0:
+						bx = (plaque_r + 8.0 - scr_o.x) / z_x
+					elif scr_o.x < vp_sz.x * 0.5 and (plaque_l - 8.0 - (bar_w + seal_extra_w) * z_x) >= 16.0:
+						bx = (plaque_l - 8.0 - scr_o.x) / z_x - bar_w - seal_extra_w
 					else:
-						by = 198.0 + 25.0 - scr_o.y
+						by = (196.0 - scr_o.y) / z_y + 25.0
 
 		var border_col: Color = UIThemeBuilder.COL_JADE_GREEN
 		var border_w: float = 2.0
@@ -1351,18 +1361,21 @@ func _draw_bark_bubble(font: Font, anchor_y: float) -> void:
 	var box_h: float = maxf(36.0, msize.y + 18.0)
 	var rect: Rect2 = Rect2(-box_w * 0.5, anchor_y - box_h - 8.0, box_w, box_h)
 
-	# 视口左右、顶部与右上舆图 HUD 安全边界内推（防止边缘 NPC 气泡切边或撞上右上小地图！）
+	# 视口左右、顶部与右上极简题名簇安全边界内推（按真实镜头缩放换算，1.35x 绝不跑偏！）
 	var vp_size: Vector2 = get_viewport_rect().size
 	if vp_size.x > 200.0:
-		var scr_origin: Vector2 = get_global_transform_with_canvas().origin
-		if scr_origin.x + rect.position.x < 18.0:
-			rect.position.x = 18.0 - scr_origin.x
-		elif scr_origin.x + rect.end.x > vp_size.x - 18.0:
-			rect.position.x = (vp_size.x - 18.0) - scr_origin.x - box_w
-		if scr_origin.y + rect.position.y < 16.0:
-			rect.position.y = 16.0 - scr_origin.y
-		if scr_origin.y + rect.position.y < 268.0 and scr_origin.x + rect.end.x > vp_size.x - 368.0:
-			rect.position.x = (vp_size.x - 368.0) - scr_origin.x - box_w
+		var xf_b: Transform2D = get_global_transform_with_canvas()
+		var scr_origin: Vector2 = xf_b.origin
+		var bz_x: float = maxf(0.1, xf_b.get_scale().x)
+		var bz_y: float = maxf(0.1, xf_b.get_scale().y)
+		if scr_origin.x + rect.position.x * bz_x < 18.0:
+			rect.position.x = (18.0 - scr_origin.x) / bz_x
+		elif scr_origin.x + rect.end.x * bz_x > vp_size.x - 18.0:
+			rect.position.x = (vp_size.x - 18.0 - scr_origin.x) / bz_x - box_w
+		if scr_origin.y + rect.position.y * bz_y < 16.0:
+			rect.position.y = (16.0 - scr_origin.y) / bz_y
+		if scr_origin.y + rect.position.y * bz_y < 116.0 and scr_origin.x + rect.end.x * bz_x > vp_size.x - 462.0:
+			rect.position.x = (vp_size.x - 462.0 - scr_origin.x) / bz_x - box_w
 
 	var tail_x: float = clampf(0.0, rect.position.x + 14.0, rect.end.x - 14.0)
 

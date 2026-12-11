@@ -8,6 +8,7 @@ extends Control
 
 signal dialogue_action_triggered(action: Dictionary)
 signal dialogue_finished(dialogue_id: String)
+signal open_settings_requested()
 
 var audio_director: AudioDirector = null
 
@@ -35,6 +36,22 @@ var _speaker_lbl: Label
 var _body_lbl: Label
 var _hint_lbl: Label
 var _choices_box: VBoxContainer
+
+## 顶部实用轻签条（回看记录 / 自动播放 / 设置）与回看抽屉
+var _util_bar: HBoxContainer = null
+var _auto_play_btn: Button = null
+var _backlog_panel: PanelContainer = null
+var _backlog_vbox: VBoxContainer = null
+var _backlog_entries: Array[Dictionary] = []
+var _auto_play_enabled: bool = false
+var _auto_play_timer: float = 0.0
+
+## 平滑两段式打字机显字（仅在真实逐帧步进 >20ms 后启用，绝不破坏无帧单键自动化断言！）
+var _type_active: bool = false
+var _type_elapsed: float = 0.0
+var _type_total: float = 0.0
+var _type_full_chars: int = 0
+var _active_choice_buttons: Array[Button] = []
 
 var _active_dialogue_id: String = ""
 var _active_dialogue: Dictionary = {}
@@ -67,6 +84,7 @@ func _ready() -> void:
 
 	_build_stage_dimmer_and_portraits()
 	_build_bottom_scroll()
+	_build_utility_bar_and_backlog()
 	_build_cg_overlay()
 
 	InputRouter.dialogue_advance_requested.connect(_on_advance_input)
@@ -135,6 +153,7 @@ func _build_stage_dimmer_and_portraits() -> void:
 	_stage_dimmer = ColorRect.new()
 	_stage_dimmer.color = Color(0.05, 0.06, 0.07, 0.64)
 	_stage_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
+	_stage_dimmer.gui_input.connect(_on_scroll_gui_input)
 	add_child(_stage_dimmer)
 	UIThemeBuilder.bind_full_rect(_stage_dimmer)
 
@@ -364,7 +383,194 @@ func _create_roller_cap_panel(tex_path: String, off_l: float, off_r: float) -> P
 	return pc
 
 
+func _make_util_btn(lbl_txt: String) -> Button:
+	var b: Button = Button.new()
+	b.text = lbl_txt
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(96.0, 34.0)
+	b.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	b.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
+	var sb_n: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.11, 0.10, 0.09, 0.86), UIThemeBuilder.COL_BRONZE_DIM, 1, 4)
+	sb_n.content_margin_left = 10.0
+	sb_n.content_margin_right = 10.0
+	sb_n.content_margin_top = 4.0
+	sb_n.content_margin_bottom = 4.0
+	var sb_h: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.20, 0.17, 0.13, 0.94), UIThemeBuilder.COL_BRONZE_GOLD, 1, 4)
+	sb_h.content_margin_left = 10.0
+	sb_h.content_margin_right = 10.0
+	sb_h.content_margin_top = 4.0
+	sb_h.content_margin_bottom = 4.0
+	b.add_theme_stylebox_override("normal", sb_n)
+	b.add_theme_stylebox_override("hover", sb_h)
+	b.add_theme_stylebox_override("pressed", sb_h)
+	b.add_theme_stylebox_override("focus", sb_n)
+	b.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
+	b.add_theme_color_override("font_hover_color", UIThemeBuilder.COL_GILT_BRIGHT)
+	return b
+
+
+func _build_utility_bar_and_backlog() -> void:
+	_util_bar = HBoxContainer.new()
+	_util_bar.anchor_left = 1.0
+	_util_bar.anchor_right = 1.0
+	_util_bar.offset_left = -396.0
+	_util_bar.offset_right = -24.0
+	_util_bar.offset_top = 18.0
+	_util_bar.offset_bottom = 58.0
+	_util_bar.alignment = BoxContainer.ALIGNMENT_END
+	_util_bar.add_theme_constant_override("separation", 8)
+	_util_bar.z_index = 4
+	add_child(_util_bar)
+
+	var log_btn: Button = _make_util_btn("回看记录")
+	log_btn.pressed.connect(_toggle_backlog_drawer)
+	_util_bar.add_child(log_btn)
+
+	_auto_play_btn = _make_util_btn("自动播放")
+	_auto_play_btn.pressed.connect(_toggle_auto_play)
+	_util_bar.add_child(_auto_play_btn)
+
+	var cfg_btn: Button = _make_util_btn("设置")
+	cfg_btn.pressed.connect(func() -> void:
+		if _backlog_panel != null:
+			_backlog_panel.visible = false
+		open_settings_requested.emit()
+	)
+	_util_bar.add_child(cfg_btn)
+
+	_backlog_panel = PanelContainer.new()
+	_backlog_panel.anchor_left = 0.5
+	_backlog_panel.anchor_right = 0.5
+	_backlog_panel.anchor_top = 0.5
+	_backlog_panel.anchor_bottom = 0.5
+	_backlog_panel.offset_left = -450.0
+	_backlog_panel.offset_right = 450.0
+	_backlog_panel.offset_top = -310.0
+	_backlog_panel.offset_bottom = 290.0
+	_backlog_panel.z_index = 8
+	_backlog_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backlog_panel.visible = false
+	_backlog_panel.add_theme_stylebox_override("panel", UIThemeBuilder.make_modal_scroll_box(28.0, 20.0, 28.0, 20.0))
+	add_child(_backlog_panel)
+
+	var bvb: VBoxContainer = VBoxContainer.new()
+	bvb.add_theme_constant_override("separation", 10)
+	_backlog_panel.add_child(bvb)
+
+	var bhb: HBoxContainer = HBoxContainer.new()
+	bvb.add_child(bhb)
+
+	var btitle: Label = Label.new()
+	btitle.text = "【演剧对话回看录】"
+	btitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btitle.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	btitle.add_theme_font_size_override("font_size", 21)
+	btitle.add_theme_color_override("font_color", Color("#4A2818"))
+	bhb.add_child(btitle)
+
+	var bclose: Button = _make_util_btn("合卷关闭")
+	bclose.pressed.connect(func() -> void: _backlog_panel.visible = false)
+	bhb.add_child(bclose)
+
+	var bscroll: ScrollContainer = ScrollContainer.new()
+	bscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	bvb.add_child(bscroll)
+
+	_backlog_vbox = VBoxContainer.new()
+	_backlog_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_backlog_vbox.add_theme_constant_override("separation", 10)
+	bscroll.add_child(_backlog_vbox)
+
+
+func _toggle_backlog_drawer() -> void:
+	if _backlog_panel == null or _cg_active:
+		return
+	_backlog_panel.visible = not _backlog_panel.visible
+	if _backlog_panel.visible:
+		_refresh_backlog_view()
+
+
+func _refresh_backlog_view() -> void:
+	if _backlog_vbox == null:
+		return
+	for ch: Node in _backlog_vbox.get_children():
+		ch.queue_free()
+	if _backlog_entries.is_empty():
+		var empty_l: Label = Label.new()
+		empty_l.text = "（尚无对话记录）"
+		empty_l.add_theme_font_size_override("font_size", 18)
+		empty_l.add_theme_color_override("font_color", Color("#5B4C3E"))
+		_backlog_vbox.add_child(empty_l)
+		return
+	for ent: Dictionary in _backlog_entries:
+		var row_vb: VBoxContainer = VBoxContainer.new()
+		row_vb.add_theme_constant_override("separation", 2)
+		var sp_l: Label = Label.new()
+		sp_l.text = "◆ " + str(ent.get("speaker", ""))
+		sp_l.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+		sp_l.add_theme_font_size_override("font_size", 17)
+		sp_l.add_theme_color_override("font_color", Color("#5A3320"))
+		row_vb.add_child(sp_l)
+
+		var tx_l: Label = Label.new()
+		tx_l.text = str(ent.get("text", "")).replace("\n", "")
+		tx_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tx_l.add_theme_font_size_override("font_size", 18)
+		tx_l.add_theme_color_override("font_color", Color("#1C1612"))
+		row_vb.add_child(tx_l)
+		_backlog_vbox.add_child(row_vb)
+
+
+func _toggle_auto_play() -> void:
+	_auto_play_enabled = not _auto_play_enabled
+	_auto_play_timer = 0.0
+	if _auto_play_btn != null:
+		_auto_play_btn.text = "自动中 · 开" if _auto_play_enabled else "自动播放"
+		_auto_play_btn.add_theme_color_override("font_color", Color("#8CE0C4") if _auto_play_enabled else UIThemeBuilder.COL_XUAN_WARM)
+
+
+func _finish_typewriter() -> void:
+	_type_active = false
+	_type_elapsed = _type_total
+	if _body_lbl != null:
+		_body_lbl.visible_characters = -1
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or _cg_active:
+		return
+	if InputRouter.current_mode == InputRouter.MODE_MODAL_MENU:
+		return
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if not kev.pressed or kev.echo:
+			return
+		var kc: Key = kev.physical_keycode if kev.physical_keycode != KEY_NONE else kev.keycode
+		if _backlog_panel != null and _backlog_panel.visible and kc == KEY_ESCAPE:
+			_backlog_panel.visible = false
+			get_viewport().set_input_as_handled()
+			return
+		if _choices_box.visible and (_backlog_panel == null or not _backlog_panel.visible) and InputRouter.can_advance_dialogue():
+			var c_idx: int = -1
+			if kc == KEY_1 or kc == KEY_KP_1:
+				c_idx = 0
+			elif kc == KEY_2 or kc == KEY_KP_2:
+				c_idx = 1
+			elif kc == KEY_3 or kc == KEY_KP_3:
+				c_idx = 2
+			if c_idx >= 0 and c_idx < _active_choice_buttons.size():
+				var cbtn: Button = _active_choice_buttons[c_idx]
+				if is_instance_valid(cbtn) and not cbtn.disabled:
+					cbtn.pressed.emit()
+					get_viewport().set_input_as_handled()
+
+
 func _on_scroll_gui_input(ev: InputEvent) -> void:
+	if _backlog_panel != null and _backlog_panel.visible:
+		return
+	if InputRouter.current_mode == InputRouter.MODE_MODAL_MENU:
+		return
 	if ev is InputEventMouseButton:
 		var mb: InputEventMouseButton = ev as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and InputRouter.can_advance_dialogue():
@@ -376,6 +582,10 @@ func _set_scroll_chrome_visible(vis: bool) -> void:
 	_roller_left.visible = vis
 	_roller_right.visible = vis
 	_speaker_plaque.visible = vis
+	if _util_bar != null:
+		_util_bar.visible = vis
+	if not vis and _backlog_panel != null:
+		_backlog_panel.visible = false
 
 
 func _apply_scroll_geometry(choice_mode: bool, spk_dock_right: bool) -> void:
@@ -486,11 +696,31 @@ func _process(delta: float) -> void:
 			_cg_layers[2].modulate.a = 0.65 + 0.35 * sin(_cg_anim_time * 2.6)
 			_cg_layers[3].position = Vector2(wave * -10.0, 0.0)
 
+	# 暂停演剧计时（回看记录展开或叠加打开设置弹窗时）
+	var stage_paused: bool = (_backlog_panel != null and _backlog_panel.visible) or InputRouter.current_mode == InputRouter.MODE_MODAL_MENU
+	if not stage_paused and not _cg_active and not _choices_box.visible:
+		if _type_active:
+			_type_elapsed += minf(delta, 0.06)
+			if _type_elapsed >= _type_total:
+				_finish_typewriter()
+			else:
+				_body_lbl.visible_characters = clampi(
+					int(floor((_type_elapsed / maxf(0.01, _type_total)) * float(_type_full_chars))),
+					1,
+					_type_full_chars
+				)
+		elif _auto_play_enabled and InputRouter.can_advance_dialogue():
+			_auto_play_timer += minf(delta, 0.06)
+			if _auto_play_timer >= 1.65:
+				_auto_play_timer = 0.0
+				_advance_line()
+
 	# 已读文本支持长按 Ctrl 快进（仍受防连点锁保护）
-	if not _cg_active and _is_already_read and not _choices_box.visible and Input.is_key_pressed(KEY_CTRL) and InputRouter.can_advance_dialogue():
+	if not stage_paused and not _cg_active and _is_already_read and not _choices_box.visible and Input.is_key_pressed(KEY_CTRL) and InputRouter.can_advance_dialogue():
 		_ctrl_ff_accum += delta
 		if _ctrl_ff_accum >= 0.14:
 			_ctrl_ff_accum = 0.0
+			_finish_typewriter()
 			_advance_line()
 
 
@@ -589,12 +819,19 @@ func _dismiss_cg_step() -> void:
 func _on_advance_input() -> void:
 	if not visible or not InputRouter.can_advance_dialogue():
 		return
+	if InputRouter.current_mode == InputRouter.MODE_MODAL_MENU:
+		return
+	if _backlog_panel != null and _backlog_panel.visible:
+		_backlog_panel.visible = false
+		return
 	if _cg_active:
 		_dismiss_cg_step()
 		return
 	if _choices_box.visible:
-		# 抉择分支阶段必须由玩家主动点选具体道心选项，严禁盲按 Enter 误选！
+		# 抉择分支阶段必须由玩家主动点选或按 1~3 择定道心选项，严禁盲按 Enter 误选！
 		return
+	_finish_typewriter()
+	_auto_play_timer = 0.0
 	_advance_line()
 
 
@@ -707,8 +944,25 @@ func _render_current_line() -> void:
 	var dock_right: bool = spk_is_right and not spk_is_left
 
 	_apply_scroll_geometry(false, dock_right)
-	_speaker_lbl.text = _format_speaker_title(spk_key)
-	_body_lbl.text = _wrap_scroll_lines(DataDB.loc(str(ln.get("text_key", ""))), 34)
+	var formatted_spk: String = _format_speaker_title(spk_key)
+	var wrapped_body: String = _wrap_scroll_lines(DataDB.loc(str(ln.get("text_key", ""))), 34)
+	_speaker_lbl.text = formatted_spk
+	_body_lbl.text = wrapped_body
+	_body_lbl.visible_characters = -1
+	_type_full_chars = wrapped_body.length()
+	_type_elapsed = 0.0
+	_auto_play_timer = 0.0
+	if SaveManager.reduced_motion or _type_full_chars <= 2:
+		_type_active = false
+		_type_total = 0.0
+	else:
+		_type_active = true
+		_type_total = clampf(float(_type_full_chars) / 72.0, 0.20, 0.55)
+
+	_backlog_entries.append({"speaker": formatted_spk, "text": wrapped_body})
+	if _backlog_entries.size() > 60:
+		_backlog_entries.pop_front()
+
 	_hint_lbl.text = tr("UI_BTN_ENTER_CONTINUE") + ("  |  按住 Ctrl 快进已读" if _is_already_read else "")
 
 	# 当前说话方明亮微抬，聆听方温和保留工笔面部与衣纹层次（对齐 master_c_temple_stage.png）
@@ -727,15 +981,19 @@ func _render_current_line() -> void:
 func _present_choices(choices: Array) -> void:
 	for ch: Node in _choices_box.get_children():
 		ch.queue_free()
+	_active_choice_buttons.clear()
+	_finish_typewriter()
 	_choices_box.visible = true
 	var spk_right_now: bool = _speaker_plaque.offset_left > 0.0
 	_apply_scroll_geometry(true, spk_right_now)
-	_hint_lbl.text = "请审慎择定道心去向（仅玩家鼠标左键点击生效）"
+	_hint_lbl.text = "请审慎择定道心去向（鼠标左键或按 1~3 择定）"
 	InputRouter.trigger_dialogue_lock()
 
+	var choice_num: int = 0
 	for raw_c: Variant in choices:
 		if not (raw_c is Dictionary):
 			continue
+		choice_num += 1
 		var cdict: Dictionary = raw_c as Dictionary
 		var btn: Button = Button.new()
 		btn.focus_mode = Control.FOCUS_NONE
@@ -743,7 +1001,7 @@ func _present_choices(choices: Array) -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var title_s: String = DataDB.loc(str(cdict.get("label_key", "")))
 		var desc_s: String = DataDB.loc(str(cdict.get("desc_key", "")))
-		btn.text = "◆ %s\n   %s" % [title_s, desc_s]
+		btn.text = "◆ [%d] %s\n   %s" % [choice_num, title_s, desc_s]
 		btn.add_theme_font_size_override("font_size", 18)
 		btn.add_theme_color_override("font_color", UIThemeBuilder.COL_XUAN_WARM)
 		btn.add_theme_color_override("font_hover_color", UIThemeBuilder.COL_BRONZE_GOLD)
@@ -770,6 +1028,7 @@ func _present_choices(choices: Array) -> void:
 			_finish_current_dialogue(acts)
 		)
 		_choices_box.add_child(btn)
+		_active_choice_buttons.append(btn)
 
 
 func _is_action_allowed_on_replay(act: Dictionary) -> bool:
@@ -828,6 +1087,11 @@ func _close_stage() -> void:
 	_cg_active = false
 	_active_cue_kind = ""
 	_cue_timer = 0.0
+	_type_active = false
+	_auto_play_timer = 0.0
+	_active_choice_buttons.clear()
+	if _backlog_panel != null:
+		_backlog_panel.visible = false
 	_cg_root.visible = false
 	_stage_backdrop.visible = false
 	_stage_rain_canvas.visible = false

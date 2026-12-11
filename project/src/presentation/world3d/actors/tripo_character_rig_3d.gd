@@ -234,10 +234,6 @@ var _additive_shudder_dur: float = 0.18
 var _additive_shudder_dir: Vector3 = Vector3(0.0, 0.0, -1.0)
 var _combat_stance_active: bool = false
 var hit_flash_tint: Vector3 = Vector3(0.42, 0.68, 0.70)
-var _eq_weapon_accent_node: Node3D = null
-var _eq_treasure_relic_node: Node3D = null
-var _eq_pendant_jade_node: Node3D = null
-var _eq_visual_clock: float = 0.0
 var _eq_signature: String = ""
 
 
@@ -836,18 +832,20 @@ func _apply_npr_wuxia_materials() -> void:
 	if _eye_sh_cached == null:
 		_eye_sh_cached = load("res://src/presentation/shaders_3d/npr_wuxia_eyeball.gdshader") as Shader
 
-	var use_humanoid_masks: bool = (actor_id != "enemy_wood_golem")
+	var use_humanoid_masks: bool = (AnimClipTiming.canonical_role_id(actor_id) != "enemy_wood_golem")
 	outline_mat = ShaderMaterial.new()
 	outline_mat.shader = _out_sh_cached
 	outline_mat.set_shader_parameter("ink_color", Color(0.07, 0.09, 0.11, 1.0))
 	outline_mat.set_shader_parameter("outline_width", float(_profile.get("outline_w", 0.0024)))
 	outline_mat.set_shader_parameter("max_screen_px", 0.78)
 	outline_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
+	outline_mat.set_shader_parameter("actor_height_m", standing_height_m)
 	outline_mat.set_shader_parameter("is_humanoid_face_mask", use_humanoid_masks)
 
 	character_mat = ShaderMaterial.new()
 	character_mat.shader = _char_sh_cached
 	character_mat.set_shader_parameter("mesh_to_meter", _mesh_to_meter)
+	character_mat.set_shader_parameter("actor_height_m", standing_height_m)
 	character_mat.set_shader_parameter("has_open_eyesocket", is_gu_hero)
 	character_mat.set_shader_parameter("is_humanoid_mask", use_humanoid_masks)
 	character_mat.set_shader_parameter("ink_celadon_grade", float(_profile.get("celadon_grade", 0.16)))
@@ -948,10 +946,11 @@ func _setup_bone_mounts_and_single_sword() -> void:
 				if scabbard_mesh_node != null:
 					scabbard_pivot.add_child(scabbard_mesh_node)
 			elif actor_id == "pei_zhao":
-				# Mount frost-iron scabbard scaled to Pei Zhao's 1.15m Frost Blade so blade is properly sheathed on back
+				# Mount frost-iron scabbard widened to Pei Zhao's wider 0.137m Frost Blade with frost-silver sheen
 				scabbard_mesh_node = _spawn_static_prop_wrapper("wpn_gu_scabbard", "PeiFrostScabbard")
 				if scabbard_mesh_node != null:
-					scabbard_mesh_node.scale = Vector3(1.12, 1.15, 1.12)
+					scabbard_mesh_node.scale = Vector3(1.22, 1.48, 1.18)
+					scabbard_mesh_node.set_spirit_tint(Color(0.68, 0.80, 0.90), 0.38)
 					scabbard_pivot.add_child(scabbard_mesh_node)
 
 		if back_key == "prop_shen_herb_basket":
@@ -1047,6 +1046,7 @@ func step_rig(
 		and anim_state != "walk"
 		and anim_state != "run"
 		and anim_state != "down"
+		and anim_state != "death"
 	)
 	if is_attack_req:
 		_recent_action_hold_sec = 2.4
@@ -1066,10 +1066,13 @@ func step_rig(
 	else:
 		var want_unsheathed: bool = _combat_stance_active
 		var target_u: float = 1.0 if want_unsheathed else 0.0
-		if force_instant_pose and absf(draw_progress_u - target_u) > 0.95:
+		if is_attack_req and target_u > 0.9:
+			# Snap sword straight into hand on offensive/skill strike so 0.56s back-draw IK never hijacks attack_1!
+			draw_progress_u = 1.0
+		elif force_instant_pose and absf(draw_progress_u - target_u) > 0.95:
 			draw_progress_u = target_u
 		elif combat_delta > 0.0:
-			var draw_speed: float = (1.0 / 0.56) if is_attack_req else (1.0 / 0.72)
+			var draw_speed: float = (1.0 / 0.24) if want_unsheathed else (1.0 / 0.55)
 			draw_progress_u = move_toward(draw_progress_u, target_u, combat_delta * draw_speed)
 
 	var combo_tag: int = combo_idx if anim_state.begins_with("attack") else 0
@@ -1179,8 +1182,6 @@ func step_rig(
 		var hd: Vector3 = hit_dir_local.normalized() if hit_dir_local.length_squared() > 0.001 else Vector3(0.0, 0.0, -1.0)
 		var dir_env: float = sin(clampf(ht / (0.36 if is_hvy else 0.26), 0.0, 1.0) * PI)
 		if has_baked_role_clip and (active_clip_id.contains("hit_recoil") or active_clip_id.contains("hit_heavy")):
-			# Directional front/back/left/right recoil lean + damped secondary shudder (AB-17 ④)
-			# Rear blows (hd.z > 0.25) overcome baked backward pitch so torso genuinely pitches FORWARD!
 			var reb: float = sin(ht * 17.0) * exp(-ht * 2.4)
 			var amp_dir: float = 12.0 if is_hvy else 7.5
 			if hd.z > 0.25:
@@ -1215,10 +1216,17 @@ func step_rig(
 			_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(28.0 + 14.0 * stride_w))
 			_rot_bone_char_axis("LeftForeArm", Vector3.UP, deg_to_rad(18.0 + 10.0 * stride_c))
 			_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(16.0 + 10.0 * stride_c))
+	elif anim_state == "death":
+		_apply_animated_death_collapse(anim_clock)
+		left_foot_locked = false
+		right_foot_locked = false
 	elif anim_state == "down":
 		_apply_anatomical_down_pose()
 		left_foot_locked = true
 		right_foot_locked = true
+	elif (anim_state == "walk" or anim_state == "run") and weapon_mesh_node != null and not is_peaceful_now and not _has_wuxia_lib:
+		# Armed right-arm carry mask for Pei Zhao, Rogue Cultivator & Miasma Shaman so weapon stays angled clear of thighs while running!
+		_apply_armed_loco_right_arm_carry(anim_state, anim_clock)
 
 	# Subtle locomotion start/stop inertia lean + gentle turn banking (smoothly decays on idle without 2.4 deg snap!)
 	if combat_delta > 0.0:
@@ -1243,8 +1251,8 @@ func step_rig(
 		_rot_bone_char_axis("Spine2", Vector3.UP, sin(_life_clock * 2.1) * deg_to_rad(2.8))
 		_rot_bone_char_axis("Head", Vector3.RIGHT, talk_nod)
 
-	# 4. Restrained head/neck orientation + true 3D Eyeball (`Eye_L`, `Eye_R`) bone gaze (`Audit #2`)
-	if is_gu_hero or has_gaze_target:
+	# 4. Restrained head/neck orientation + true 3D Eyeball gaze for ALL humanoids (Gu, Pei, Shen, NPCs)
+	if (is_gu_hero or has_gaze_target) and anim_state != "death":
 		_apply_head_and_eyeball_gaze(anim_state, combat_delta)
 
 	# 5. Unified Composite-Key Crossfade Window (`active_clip_id + "|" + anim_state`)
@@ -1254,7 +1262,7 @@ func step_rig(
 		var a_chk_lp: Animation = anim_player.get_animation(active_clip_id)
 		if a_chk_lp != null and a_chk_lp.loop_mode != Animation.LOOP_NONE:
 			clip_is_loop_now = true
-	_apply_decoupled_crossfade(composite_key, combat_delta, anim_clock, clip_is_loop_now)
+	_apply_decoupled_crossfade(composite_key, combat_delta, anim_clock, clip_is_loop_now, anim_state)
 	if anim_state == "idle" or anim_state == "idle_combat":
 		if force_instant_pose or not _pose_initialized or _crossfade_elapsed >= _crossfade_duration:
 			_idle_lock_w = 1.0
@@ -1262,7 +1270,7 @@ func step_rig(
 			var xf_u: float = clampf(_crossfade_elapsed / maxf(0.001, _crossfade_duration), 0.0, 1.0)
 			var xf_smooth: float = xf_u * xf_u * (3.0 - 2.0 * xf_u)
 			_idle_lock_w = minf(1.0, xf_smooth)
-	elif force_instant_pose or anim_state == "down":
+	elif force_instant_pose or anim_state == "down" or anim_state == "death":
 		_idle_lock_w = 0.0
 	else:
 		_idle_lock_w = move_toward(_idle_lock_w, 0.0, maxf(0.016, combat_delta) * 10.0)
@@ -1270,7 +1278,7 @@ func step_rig(
 		_apply_idle_hips_stabilization_and_breathing(_idle_lock_w)
 
 	# 5b. Elite Super-Armor Additive Upper-Body Shudder applied AFTER crossfade so state switches never erase it (CB-12 ⑦ / AB-17 ④)
-	if _additive_shudder_t >= 0.0 and anim_state != "down":
+	if _additive_shudder_t >= 0.0 and anim_state != "down" and anim_state != "death":
 		if combat_delta > 0.0:
 			_additive_shudder_t += combat_delta
 		if _additive_shudder_t >= _additive_shudder_dur:
@@ -1297,9 +1305,9 @@ func step_rig(
 	elif weapon_mesh_node != null:
 		_apply_grip_quats(1.0)
 
-	# 6b. Enforce post-crossfade anatomical RightHand limits & rate-proportional slew continuity
-	if not handled_wrist_in_draw and (is_gu_hero or weapon_mesh_node != null):
-		_enforce_post_pose_right_wrist_limits_and_slew(combat_delta)
+	# 6b. Enforce post-crossfade anatomical RightHand limits (disable 18 deg/frame slew cap during active strikes!)
+	if not handled_wrist_in_draw and anim_state != "death" and (is_gu_hero or weapon_mesh_node != null):
+		_enforce_post_pose_right_wrist_limits_and_slew(combat_delta, anim_state)
 		if weapon_mesh_node != null and (not peaceful_back or draw_progress_u >= DRAW_CONTACT_U):
 			_apply_grip_quats(1.0)
 	_last_solved_draw_u = draw_progress_u
@@ -1435,10 +1443,14 @@ func _apply_idle_hips_stabilization_and_breathing(lock_w: float) -> void:
 			var cur_hq: Quaternion = _char_basis_ortho(b_hips).get_rotation_quaternion()
 			var out_hq: Quaternion = cur_hq.slerp(ref_hq, lock_w).normalized()
 			skeleton.set_bone_pose_rotation(b_hips, (hp_parent_ortho_b.inverse() * Basis(out_hq)).orthonormalized().get_rotation_quaternion())
-	var br1: float = deg_to_rad(0.42 * sin(_life_clock * 1.85) * lock_w)
-	var br2: float = deg_to_rad(0.62 * sin(_life_clock * 1.85 - 0.35) * lock_w)
+	var br1: float = deg_to_rad(1.45 * sin(_life_clock * 1.85) * lock_w)
+	var br2: float = deg_to_rad(2.15 * sin(_life_clock * 1.85 - 0.35) * lock_w)
+	var sway_y: float = deg_to_rad(1.10 * sin(_life_clock * 0.92) * lock_w)
 	_rot_bone_char_axis("Spine1", Vector3.RIGHT, br1)
 	_rot_bone_char_axis("Spine2", Vector3.RIGHT, br2)
+	_rot_bone_char_axis("Spine2", Vector3.UP, sway_y)
+	_rot_bone_char_axis("LeftShoulder", Vector3.FORWARD, deg_to_rad(0.95 * sin(_life_clock * 1.85 - 0.25) * lock_w))
+	_rot_bone_char_axis("RightShoulder", Vector3.FORWARD, deg_to_rad(-0.95 * sin(_life_clock * 1.85 - 0.25) * lock_w))
 
 
 func _resolve_role_clip_if_exists(cand: String) -> String:
@@ -1507,6 +1519,13 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 		or target_anim.begins_with("pei/")
 		or target_anim.begins_with("enemy/")
 	)
+	var cadence_scale: float = 1.0
+	if state == "walk" or state == "run":
+		var canon_id: String = AnimClipTiming.canonical_role_id(actor_id)
+		if canon_id == "enemy_wood_golem":
+			cadence_scale = 0.74
+		elif actor_id == "npc_elder":
+			cadence_scale = 0.82
 	if is_role_baked:
 		var eff_state: String = "idle_combat" if (state == "idle" and (target_anim.ends_with("_idle_combat") or target_anim == "wuxia/sword_idle")) else state
 		var p_rate: float = 1.0
@@ -1514,6 +1533,7 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 			p_rate = AnimClipTiming.get_play_rate(actor_id, eff_state, combo_idx)
 		elif state == "dash":
 			p_rate = 1.45
+		p_rate *= cadence_scale
 		var is_looping_clip: bool = (
 			n_anim.loop_mode != Animation.LOOP_NONE
 			or state == "walk"
@@ -1535,7 +1555,7 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 		elif is_native_idle:
 			sample_t = fposmod(maxf(0.0, t) + 3.6, n_anim.length)
 		else:
-			sample_t = fposmod(maxf(0.0, t), n_anim.length)
+			sample_t = fposmod(maxf(0.0, t * cadence_scale), n_anim.length)
 
 	if anim_player.current_animation != target_anim:
 		anim_player.play(target_anim)
@@ -1555,6 +1575,61 @@ func _sample_clean_animation(state: String, t: float, combo_idx: int, peaceful_l
 			right_foot_locked = float(cur_a.value_track_interpolate(tr, sample_t)) >= 0.5
 
 	return target_anim
+
+
+func _apply_armed_loco_right_arm_carry(anim_state: String, anim_clock: float) -> void:
+	# Guarded outward-low armed carry for Pei/Rogue/Shaman during run/walk so weapons never stab into thighs!
+	var b_ra: int = _bidx("RightArm")
+	var b_rfa: int = _bidx("RightForeArm")
+	var b_rh: int = _bidx("RightHand")
+	if b_ra < 0 or b_rfa < 0 or b_rh < 0:
+		return
+	var hs: float = clampf(standing_height_m / 1.78, 0.72, 1.40)
+	var sh_p: Vector3 = _char_pos(b_ra)
+	var bob: float = sin(anim_clock * (9.5 if anim_state == "run" else 5.2)) * 0.018 * hs
+	var is_staff: bool = actor_id.contains("shaman")
+	var tgt_w: Vector3 = sh_p + Vector3(-0.24 * hs, (-0.30 + bob) * hs, (0.18 if is_staff else 0.14) * hs)
+	var pole_r: Vector3 = Vector3(-0.68, -0.45, -0.58).normalized()
+	_solve_two_bone_limb_ik_char(b_ra, b_rfa, b_rh, tgt_w, pole_r, 64.0)
+	if is_staff:
+		_rot_bone_char_axis("RightForeArm", Vector3.UP, deg_to_rad(-16.0))
+	else:
+		_rot_bone_char_axis("RightHand", Vector3.RIGHT, deg_to_rad(-10.0))
+
+
+func _apply_animated_death_collapse(anim_clock: float) -> void:
+	# Real animated stagger-and-collapse over 0.55s onto the floor (distinct from heroic ally one-knee down!)
+	var hs: float = clampf(standing_height_m / 1.78, 0.72, 1.40)
+	var u: float = clampf(maxf(0.0, anim_clock) / 0.55, 0.0, 1.0)
+	var buckle: float = sin(minf(u / 0.35, 1.0) * PI)
+	var fall: float = clampf((u - 0.14) / 0.86, 0.0, 1.0)
+	fall = fall * fall * (3.0 - 2.0 * fall)
+
+	var b_hips: int = _bidx("Hips")
+	if b_hips >= 0:
+		var cur_hc: Vector3 = _char_pos(b_hips)
+		var tgt_y: float = lerpf(cur_hc.y, 0.17 * hs, fall) - 0.06 * buckle * hs
+		var tgt_z: float = cur_hc.z - 0.28 * fall * hs - 0.08 * buckle * hs
+		var tgt_hc: Vector3 = Vector3(cur_hc.x + 0.08 * fall * hs, tgt_y, tgt_z)
+		var p_hp: int = skeleton.get_bone_parent(b_hips)
+		var hp_parent_b: Basis = (_skel_to_char.basis * _fk_skel_pose(p_hp).basis) if p_hp >= 0 else _skel_to_char.basis
+		skeleton.set_bone_pose_position(b_hips, skeleton.get_bone_pose_position(b_hips) + hp_parent_b.inverse() * (tgt_hc - cur_hc))
+
+	# Backward stagger then collapse onto side/back
+	_rot_bone_char_axis("Hips", Vector3.RIGHT, deg_to_rad(-16.0 * buckle - 72.0 * fall))
+	_rot_bone_char_axis("Hips", Vector3.FORWARD, deg_to_rad(24.0 * fall))
+	_rot_bone_char_axis("Spine1", Vector3.RIGHT, deg_to_rad(-10.0 * buckle + 12.0 * fall))
+	_rot_bone_char_axis("Spine2", Vector3.RIGHT, deg_to_rad(-8.0 * buckle + 10.0 * fall))
+	_rot_bone_char_axis("Neck", Vector3.RIGHT, deg_to_rad(14.0 * fall))
+	_rot_bone_char_axis("Head", Vector3.UP, deg_to_rad(22.0 * fall))
+	_rot_bone_char_axis("LeftUpLeg", Vector3.RIGHT, deg_to_rad(-18.0 * fall))
+	_rot_bone_char_axis("LeftLeg", Vector3.RIGHT, deg_to_rad(28.0 * fall))
+	_rot_bone_char_axis("RightUpLeg", Vector3.RIGHT, deg_to_rad(-8.0 * fall))
+	_rot_bone_char_axis("RightLeg", Vector3.RIGHT, deg_to_rad(14.0 * fall))
+	_rot_bone_char_axis("LeftArm", Vector3.FORWARD, deg_to_rad(-36.0 * fall))
+	_rot_bone_char_axis("LeftArm", Vector3.RIGHT, deg_to_rad(-18.0 * fall))
+	_rot_bone_char_axis("RightArm", Vector3.FORWARD, deg_to_rad(32.0 * fall))
+	_rot_bone_char_axis("RightArm", Vector3.RIGHT, deg_to_rad(-12.0 * fall))
 
 
 func _apply_anatomical_down_pose() -> void:
@@ -1663,8 +1738,7 @@ func _apply_idle_dual_foot_lock_ik(lock_w: float) -> void:
 	if skeleton == null or not _idle_ref_cache.has(_active_idle_ref_key):
 		return
 	var ref: Dictionary = _idle_ref_cache[_active_idle_ref_key] as Dictionary
-	var solved_rots: Dictionary = ref.get("solved_leg_rots", {}) as Dictionary
-	var sq_w: float = lock_w * lock_w
+	# Keep ankles planted via 2-bone IK WITHOUT overwriting thighs/knees with static t=0 concrete rotations!
 	for side: int in range(2):
 		var tag: String = "l" if side == 0 else "r"
 		var b_up: int = _bidx("LeftUpLeg" if side == 0 else "RightUpLeg")
@@ -1687,11 +1761,6 @@ func _apply_idle_dual_foot_lock_ik(lock_w: float) -> void:
 			var ref_toe_q: Quaternion = ref[tag + "_toe_q"] as Quaternion
 			var cur_toe_q: Quaternion = skeleton.get_bone_pose_rotation(b_toe)
 			skeleton.set_bone_pose_rotation(b_toe, cur_toe_q.slerp(ref_toe_q, lock_w).normalized())
-		if sq_w > 0.001 and not solved_rots.is_empty():
-			for bi_leg: int in [b_up, b_lo, b_ft, b_toe]:
-				if bi_leg >= 0 and solved_rots.has(bi_leg):
-					var cq_l: Quaternion = skeleton.get_bone_pose_rotation(bi_leg)
-					skeleton.set_bone_pose_rotation(bi_leg, cq_l.slerp(solved_rots[bi_leg] as Quaternion, sq_w).normalized())
 
 
 func _apply_world_stance_foot_lock_ik(anim_state: String, combat_delta: float) -> void:
@@ -1933,7 +2002,7 @@ func _record_final_output_pose() -> void:
 		_has_prev_hand_char_q = true
 
 
-func _apply_decoupled_crossfade(state_key: String, combat_delta: float, anim_clock_in: float = -1.0, clip_is_loop: bool = false) -> void:
+func _apply_decoupled_crossfade(state_key: String, combat_delta: float, anim_clock_in: float = -1.0, clip_is_loop: bool = false, anim_state_in: String = "") -> void:
 	var bcount: int = skeleton.get_bone_count()
 	var b_hips: int = _bidx("Hips")
 	var raw_hips: Vector3 = skeleton.get_bone_pose_position(b_hips) if b_hips >= 0 else Vector3.ZERO
@@ -1966,19 +2035,25 @@ func _apply_decoupled_crossfade(state_key: String, combat_delta: float, anim_clo
 	)
 	if state_key != _prev_clip_id or wrapped_non_loop:
 		_hips_spin_accum_rad = 0.0
-		var tgt_rh_q: Quaternion = Quaternion.IDENTITY
-		var b_rh: int = _bidx("RightHand")
-		if b_rh >= 0:
-			tgt_rh_q = _char_basis_ortho(b_rh).get_rotation_quaternion()
-		var max_bone_ang: float = 0.0
 		for bi: int in range(bcount):
 			_from_snapshot_rots[bi] = _last_output_rots[bi]
-			var ang_b: float = _last_output_rots[bi].angle_to(skeleton.get_bone_pose_rotation(bi))
-			if ang_b > max_bone_ang:
-				max_bone_ang = ang_b
-		var hand_ang: float = _prev_hand_char_q.angle_to(tgt_rh_q) if _has_prev_hand_char_q else 0.0
-		var req_dur: float = maxf(max_bone_ang, hand_ang) * 1.55 / deg_to_rad(17.5 * 60.0)
-		_crossfade_duration = clampf(maxf(CROSSFADE_WINDOW_SEC, req_dur), CROSSFADE_WINDOW_SEC, 0.34)
+		var st_low: String = anim_state_in
+		var is_snappy_combat: bool = (
+			st_low != ""
+			and st_low != "idle"
+			and st_low != "idle_combat"
+			and st_low != "walk"
+			and st_low != "run"
+			and st_low != "cast_loop"
+			and st_low != "down"
+			and st_low != "death"
+		)
+		if is_snappy_combat:
+			_crossfade_duration = 0.048
+		elif st_low == "walk" or st_low == "run" or st_low == "cast_loop":
+			_crossfade_duration = 0.11
+		else:
+			_crossfade_duration = 0.16
 		_from_snapshot_hips = _last_output_hips
 		_crossfade_elapsed = 0.0
 		_prev_clip_id = state_key
@@ -2224,13 +2299,25 @@ func _clamp_right_wrist_cone_and_twist(max_cone_deg: float, max_twist_deg: float
 		skeleton.set_bone_pose_rotation(b_rh, (rf_char_b.inverse() * new_rh_char_b).get_rotation_quaternion())
 
 
-func _enforce_post_pose_right_wrist_limits_and_slew(combat_delta: float) -> void:
+func _enforce_post_pose_right_wrist_limits_and_slew(combat_delta: float, anim_state_in: String = "") -> void:
 	var b_ra: int = _bidx("RightArm")
 	var b_rf: int = _bidx("RightForeArm")
 	var b_rh: int = _bidx("RightHand")
 	if b_ra < 0 or b_rf < 0 or b_rh < 0:
 		return
-	_clamp_right_wrist_cone_and_twist(30.0, 18.0)
+	_clamp_right_wrist_cone_and_twist(32.0, 20.0)
+
+	# Never throttle active weapon swings/skills/snaps/hits down to 18 deg/frame paddling!
+	var is_active_combat_action: bool = (
+		anim_state_in != ""
+		and anim_state_in != "idle"
+		and anim_state_in != "idle_combat"
+		and anim_state_in != "walk"
+		and anim_state_in != "run"
+		and anim_state_in != "cast_loop"
+	)
+	if is_active_combat_action:
+		return
 
 	if not force_instant_pose and _has_prev_hand_char_q and combat_delta > 0.00001 and b_ra < _last_output_rots.size() and b_rf < _last_output_rots.size() and b_rh < _last_output_rots.size():
 		var rate_mul: float = clampf(combat_delta * 60.0, 0.25, 4.5)
@@ -2317,7 +2404,7 @@ func _enforce_post_pose_right_wrist_limits_and_slew(combat_delta: float) -> void
 				skeleton.set_bone_pose_rotation(b_ra, (par_ra_b.inverse() * new_ra_b).orthonormalized().get_rotation_quaternion())
 				_clamp_bone_twist_local(b_ra, b_rf, deg_to_rad(80.0))
 
-			_clamp_right_wrist_cone_and_twist(30.5, 18.0)
+			_clamp_right_wrist_cone_and_twist(32.0, 20.0)
 
 
 func _sync_bone_attachments_immediate() -> void:
@@ -2472,7 +2559,7 @@ func _solve_draw_sheathe_ik_and_handover(combat_delta: float) -> bool:
 	skeleton.set_bone_pose_rotation(b_rarm, base_q_ra.slerp(ik_q_ra, w_ik).normalized())
 	skeleton.set_bone_pose_rotation(b_rfarm, base_q_rf.slerp(ik_q_rf, w_ik).normalized())
 	skeleton.set_bone_pose_rotation(b_rhand, base_q_rh.slerp(ik_q_rh, w_ik).normalized())
-	_enforce_post_pose_right_wrist_limits_and_slew(combat_delta)
+	_enforce_post_pose_right_wrist_limits_and_slew(combat_delta, "idle")
 
 	var w_left: float = w_ik * 0.85
 	skeleton.set_bone_pose_rotation(b_larm, base_q_la.slerp(ik_q_la, w_left).normalized())
@@ -2481,19 +2568,8 @@ func _solve_draw_sheathe_ik_and_handover(combat_delta: float) -> bool:
 	var w_grip: float = 1.0 if u >= DRAW_CONTACT_U else clampf((u - 0.10) / (DRAW_CONTACT_U - 0.10), 0.0, 1.0)
 	_apply_grip_quats(w_grip)
 
-	# C1-continuous residual socket compensation across u=0.34..0.78..1.00 (0.00mm jump at u=0.34 AND u=0.78!)
-	if _sword_in_hand_parent:
-		var live_hand_char: Transform3D = Transform3D(_char_basis_ortho(b_rhand), _char_pos(b_rhand))
-		var live_sock_char: Transform3D = live_hand_char * sock_xf
-		var err_xf: Transform3D = live_sock_char.affine_inverse() * desired_sword_char
-		if u <= DRAW_CLEAR_MOUTH_U:
-			weapon_mesh_node.transform = err_xf
-		else:
-			var q_err: Quaternion = err_xf.basis.orthonormalized().get_rotation_quaternion()
-			var q_blend: Quaternion = Quaternion.IDENTITY.slerp(q_err, w_exit).normalized()
-			weapon_mesh_node.transform = Transform3D(Basis(q_blend), err_xf.origin * w_exit)
-	else:
-		weapon_mesh_node.transform = Transform3D.IDENTITY
+	# Keep weapon strictly locked to hand_grip_socket / scabbard_pivot (zero floating err_xf detachment!)
+	weapon_mesh_node.transform = Transform3D.IDENTITY
 	return true
 
 
@@ -3023,6 +3099,7 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 		outline_mat.set_shader_parameter("actor_root_z_m", root_z_w)
 		outline_mat.set_shader_parameter("head_center_world", head_pos_w)
 		outline_mat.set_shader_parameter("head_forward_world", head_fwd_w)
+		outline_mat.set_shader_parameter("head_inv_skin_mat", Projection(head_inv_skin_xf))
 		outline_mat.set_shader_parameter("alpha_mul", al_c)
 
 	if eyeball_mat != null:
@@ -3034,14 +3111,6 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 	for prop_n: Node3D in [weapon_mesh_node, scabbard_mesh_node, dorsal_prop_node]:
 		if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n):
 			(prop_n as TripoWorldAssetLoader3D).set_actor_tint(hit_flash_val, al_c, hit_flash_tint)
-
-	var eq_vis: bool = (al_c > 0.001)
-	if _eq_treasure_relic_node != null and is_instance_valid(_eq_treasure_relic_node):
-		_eq_treasure_relic_node.visible = eq_vis
-	if _eq_pendant_jade_node != null and is_instance_valid(_eq_pendant_jade_node):
-		_eq_pendant_jade_node.visible = eq_vis
-	if _eq_weapon_accent_node != null and is_instance_valid(_eq_weapon_accent_node):
-		_eq_weapon_accent_node.visible = eq_vis and (weapon_mesh_node != null and is_instance_valid(weapon_mesh_node) and weapon_mesh_node.visible)
 
 
 func apply_equipment_visuals(eq_map: Dictionary) -> void:
@@ -3056,123 +3125,36 @@ func apply_equipment_visuals(eq_map: Dictionary) -> void:
 		return
 	_eq_signature = sig
 
-	# 1. 武器挂点与刃脊灵纹（不同兵刃呈现对应宋明矿物色阶，卸装时收起兵刃）
-	if _eq_weapon_accent_node != null and is_instance_valid(_eq_weapon_accent_node):
-		_eq_weapon_accent_node.queue_free()
-		_eq_weapon_accent_node = null
+	# 1. 武器灵纹着色（AB-20：严禁 BoxMesh/TorusMesh/PrismMesh 贴片，改由锻刃着色器 spirit_tint 呈现宋明青玉/玄霜灵韵）
 	if weapon_mesh_node != null and is_instance_valid(weapon_mesh_node):
 		var has_wpn_eq: bool = (wpn_id != "" or not eq_map.has("weapon"))
 		weapon_mesh_node.visible = has_wpn_eq
-		if has_wpn_eq and (wpn_id == "eq_ancient_wood_blade" or wpn_id == "eq_qingyun_frost_blade" or wpn_id == "eq_yaolu_silver_needle"):
-			var accent_col: Color = Color(0.46, 0.72, 0.56)
-			if wpn_id == "eq_qingyun_frost_blade":
-				accent_col = Color(0.54, 0.74, 0.84)
+		if weapon_mesh_node is TripoWorldAssetLoader3D:
+			var tw_wpn: TripoWorldAssetLoader3D = weapon_mesh_node as TripoWorldAssetLoader3D
+			if not has_wpn_eq:
+				tw_wpn.set_spirit_tint(Color.WHITE, 0.0)
+			elif wpn_id == "eq_ancient_wood_blade":
+				tw_wpn.set_spirit_tint(Color(0.38, 0.74, 0.56), 0.34)
+			elif wpn_id == "eq_qingyun_frost_blade":
+				tw_wpn.set_spirit_tint(Color(0.56, 0.78, 0.90), 0.36)
 			elif wpn_id == "eq_yaolu_silver_needle":
-				accent_col = Color(0.76, 0.82, 0.74)
-			var w_acc: MeshInstance3D = MeshInstance3D.new()
-			w_acc.name = "EquipWeaponSpiritSpine"
-			var spine_box: BoxMesh = BoxMesh.new()
-			spine_box.size = Vector3(0.012, 0.016, 0.52)
-			w_acc.mesh = spine_box
-			var wmat: StandardMaterial3D = StandardMaterial3D.new()
-			wmat.albedo_color = accent_col
-			wmat.metallic = 0.68
-			wmat.roughness = 0.28
-			wmat.emission_enabled = true
-			wmat.emission = accent_col * 0.42
-			wmat.emission_energy_multiplier = 0.55
-			w_acc.material_override = wmat
-			w_acc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			w_acc.position = Vector3(0.0, 0.0, -0.44)
-			weapon_mesh_node.add_child(w_acc)
-			_eq_weapon_accent_node = w_acc
+				tw_wpn.set_spirit_tint(Color(0.76, 0.84, 0.78), 0.28)
+			else:
+				tw_wpn.set_spirit_tint(Color.WHITE, 0.0)
 
-	# 2. 法宝本命灵器悬肩微粒（断玉剑匣 / 青囊玉匣 / 惊鸿剑穗 — 克制宋明古玉古金）
-	if _eq_treasure_relic_node != null and is_instance_valid(_eq_treasure_relic_node):
-		_eq_treasure_relic_node.queue_free()
-		_eq_treasure_relic_node = null
-	if tr_id != "":
-		var relic_root: Node3D = Node3D.new()
-		relic_root.name = "EquipTreasureRelic3D"
-		var r_col: Color = Color(0.46, 0.74, 0.62) # 青玉
-		if tr_id == "tr_jinghong_tassel":
-			r_col = Color(0.84, 0.68, 0.36) # 古金
-		elif tr_id == "tr_broken_jade_box_1":
-			r_col = Color(0.56, 0.78, 0.66) # 断玉青金
-		var ring_mi: MeshInstance3D = MeshInstance3D.new()
-		var torus: TorusMesh = TorusMesh.new()
-		torus.inner_radius = 0.068
-		torus.outer_radius = 0.088
-		torus.rings = 24
-		torus.ring_segments = 12
-		ring_mi.mesh = torus
-		var rmat: StandardMaterial3D = StandardMaterial3D.new()
-		rmat.albedo_color = r_col
-		rmat.metallic = 0.55
-		rmat.roughness = 0.32
-		rmat.emission_enabled = true
-		rmat.emission = r_col * 0.38
-		rmat.emission_energy_multiplier = 0.48
-		ring_mi.material_override = rmat
-		ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		relic_root.add_child(ring_mi)
-
-		var core_mi: MeshInstance3D = MeshInstance3D.new()
-		var core_mesh: PrismMesh = PrismMesh.new()
-		core_mesh.size = Vector3(0.055, 0.11, 0.025)
-		core_mi.mesh = core_mesh
-		var cmat: StandardMaterial3D = StandardMaterial3D.new()
-		cmat.albedo_color = Color(0.86, 0.74, 0.44)
-		cmat.metallic = 0.72
-		cmat.roughness = 0.24
-		cmat.emission_enabled = true
-		cmat.emission = Color(0.72, 0.60, 0.34)
-		cmat.emission_energy_multiplier = 0.36
-		core_mi.material_override = cmat
-		core_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		relic_root.add_child(core_mi)
-
-		relic_root.position = Vector3(-0.34, standing_height_m * 0.78, -0.24)
-		add_child(relic_root)
-		_eq_treasure_relic_node = relic_root
-
-	# 3. 蓝字特技玉佩（腰际青玉/霜玉环）
-	if _eq_pendant_jade_node != null and is_instance_valid(_eq_pendant_jade_node):
-		_eq_pendant_jade_node.queue_free()
-		_eq_pendant_jade_node = null
-	if pend_id != "":
-		var p_col: Color = Color(0.52, 0.76, 0.84) if pend_id == "eq_pendant_poxue" else Color(0.44, 0.76, 0.64)
-		var pend_mi: MeshInstance3D = MeshInstance3D.new()
-		pend_mi.name = "EquipWaistJadePendant3D"
-		var p_torus: TorusMesh = TorusMesh.new()
-		p_torus.inner_radius = 0.018
-		p_torus.outer_radius = 0.044
-		p_torus.rings = 20
-		p_torus.ring_segments = 10
-		pend_mi.mesh = p_torus
-		var pmat: StandardMaterial3D = StandardMaterial3D.new()
-		pmat.albedo_color = p_col
-		pmat.metallic = 0.32
-		pmat.roughness = 0.26
-		pmat.emission_enabled = true
-		pmat.emission = p_col * 0.30
-		pmat.emission_energy_multiplier = 0.40
-		pend_mi.material_override = pmat
-		pend_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pend_mi.position = Vector3(0.20, standing_height_m * 0.52, 0.14)
-		pend_mi.rotation_degrees = Vector3(78.0, 22.0, 0.0)
-		add_child(pend_mi)
-		_eq_pendant_jade_node = pend_mi
+	# 2. 本命法宝挂点（顾长青装备断玉剑匣等法宝时显现真实精雕 prop_gu_broken_jade_box.glb，绝不叠加浮空几何环）
+	if is_gu_hero and dorsal_prop_node != null and is_instance_valid(dorsal_prop_node):
+		dorsal_prop_node.visible = (tr_id != "")
+		if dorsal_prop_node is TripoWorldAssetLoader3D:
+			var tw_box: TripoWorldAssetLoader3D = dorsal_prop_node as TripoWorldAssetLoader3D
+			if tr_id == "tr_jinghong_tassel":
+				tw_box.set_spirit_tint(Color(0.84, 0.68, 0.36), 0.22)
+			elif tr_id == "tr_broken_jade_box_1":
+				tw_box.set_spirit_tint(Color(0.46, 0.76, 0.62), 0.24)
+			else:
+				tw_box.set_spirit_tint(Color.WHITE, 0.0)
 
 
-func _step_equipment_visuals(combat_delta: float) -> void:
-	if combat_delta <= 0.0:
-		return
-	_eq_visual_clock += combat_delta
-	if _eq_treasure_relic_node != null and is_instance_valid(_eq_treasure_relic_node):
-		_eq_treasure_relic_node.position.y = standing_height_m * 0.78 + sin(_eq_visual_clock * 2.4) * 0.045
-		_eq_treasure_relic_node.rotation.y = _eq_visual_clock * 0.85
-		_eq_treasure_relic_node.rotation.x = sin(_eq_visual_clock * 1.5) * 0.18
-	if _eq_pendant_jade_node != null and is_instance_valid(_eq_pendant_jade_node):
-		_eq_pendant_jade_node.rotation.z = sin(_eq_visual_clock * 2.1) * 0.10
+func _step_equipment_visuals(_combat_delta: float) -> void:
+	pass
 

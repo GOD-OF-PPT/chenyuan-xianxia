@@ -79,7 +79,9 @@ var _kept_proj_meshes: Dictionary = {}
 
 # P0-2a Painted static interactable LUT & highlight state
 var _interact_lut_tex: Texture2D = null
+var _interact_lut_img: Image = null
 var _interact_index_by_id: Dictionary = {} # id_str -> int (1..8)
+var _interact_id_by_index: Dictionary = {} # int (1..8) -> id_str
 
 var _anim_clock: float = 0.0
 var _flicker_gain: float = 1.0
@@ -229,10 +231,18 @@ func _resolve_tex(path_or_rel: String, base_dir: String, overrides: Dictionary, 
 
 func _parse_painted_interactables(cfg: Dictionary, base_dir: String, overrides: Dictionary) -> void:
 	_interact_lut_tex = null
+	_interact_lut_img = null
 	_interact_index_by_id.clear()
+	_interact_id_by_index.clear()
 	var lut_p: String = str(cfg.get("interact_lut", ""))
 	if lut_p != "":
 		_interact_lut_tex = _resolve_tex(lut_p, base_dir, overrides, false)
+		if _interact_lut_tex != null:
+			var raw_im: Image = _interact_lut_tex.get_image()
+			if raw_im != null and not raw_im.is_empty():
+				if raw_im.is_compressed():
+					raw_im.decompress()
+				_interact_lut_img = raw_im
 	var raw_i: Variant = cfg.get("interactables", [])
 	if raw_i is Array:
 		for item_v: Variant in (raw_i as Array):
@@ -242,6 +252,7 @@ func _parse_painted_interactables(cfg: Dictionary, base_dir: String, overrides: 
 				var idx: int = int(d.get("index", 0))
 				if iid != "" and idx >= 1 and idx <= 8:
 					_interact_index_by_id[iid] = idx
+					_interact_id_by_index[idx] = iid
 	elif raw_i is Dictionary:
 		var dm := raw_i as Dictionary
 		for k_v: Variant in dm.keys():
@@ -250,6 +261,29 @@ func _parse_painted_interactables(cfg: Dictionary, base_dir: String, overrides: 
 			var idx2: int = int((val as Dictionary).get("index", 0)) if (val is Dictionary) else int(val)
 			if iid2 != "" and idx2 >= 1 and idx2 <= 8:
 				_interact_index_by_id[iid2] = idx2
+				_interact_id_by_index[idx2] = iid2
+
+
+func sample_painted_interactable_id_at(world_pt: Vector2) -> String:
+	if not is_loaded or not is_active or _interact_lut_img == null or _interact_id_by_index.is_empty():
+		return ""
+	var u: float = (world_pt.x - _origin_px.x) / maxf(1.0, _size_px.x)
+	var v: float = (world_pt.y - _origin_px.y) / maxf(1.0, _size_px.y)
+	if u < 0.0 or u > 1.0 or v < 0.0 or v > 1.0:
+		return ""
+	var iw: int = _interact_lut_img.get_width()
+	var ih: int = _interact_lut_img.get_height()
+	if iw <= 0 or ih <= 0:
+		return ""
+	var px: int = clampi(int(floor(u * float(iw))), 0, iw - 1)
+	var py: int = clampi(int(floor(v * float(ih))), 0, ih - 1)
+	for off: Vector2i in [Vector2i(0, 0), Vector2i(-3, 0), Vector2i(3, 0), Vector2i(0, -3), Vector2i(0, 3)]:
+		var sx: int = clampi(px + off.x, 0, iw - 1)
+		var sy: int = clampi(py + off.y, 0, ih - 1)
+		var r_idx: int = int(round((_interact_lut_img.get_pixel(sx, sy).r * 255.0) / 32.0))
+		if r_idx >= 1 and r_idx <= 8 and _interact_id_by_index.has(r_idx):
+			return str(_interact_id_by_index[r_idx])
+	return ""
 
 
 func _ensure_shaders() -> void:
@@ -1310,6 +1344,7 @@ func set_active_mode(enable: bool) -> void:
 	if not is_loaded:
 		return
 	is_active = enable
+	ProceduralMeshLib3D.set_arch_painted_lighting(enable)
 	var sun_l: DirectionalLight3D = _stage.get("sun_light_3d") as DirectionalLight3D
 	var wenv: WorldEnvironment = _stage.get("world_env_node") as WorldEnvironment
 	var disp: Sprite2D = _stage.get("display_sprite") as Sprite2D
@@ -1596,6 +1631,8 @@ func set_botany_sil_visible(enable: bool, botany_ids: Dictionary) -> void:
 func cleanup_painted_backdrop() -> void:
 	if is_loaded and is_active:
 		set_active_mode(false)
+	else:
+		ProceduralMeshLib3D.set_arch_painted_lighting(false)
 	for iid_v: Variant in _actor_sil_meshes.keys():
 		var sm_v: Variant = _actor_sil_meshes[iid_v]
 		if is_instance_valid(sm_v):
@@ -1615,7 +1652,9 @@ func cleanup_painted_backdrop() -> void:
 	_snapshotted_mesh_ids.clear()
 	_kept_proj_meshes.clear()
 	_interact_lut_tex = null
+	_interact_lut_img = null
 	_interact_index_by_id.clear()
+	_interact_id_by_index.clear()
 	_all_proj_mats.clear()
 	if is_instance_valid(_vp_mask_full):
 		_vp_mask_full.queue_free()

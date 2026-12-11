@@ -44,7 +44,12 @@ var _last_brew_summary: Dictionary = {}
 var _cauldron_stage: AlchemyCauldronStage = null
 var _brew_phase_badges: Array[PanelContainer] = []
 var _brew_phase_labels: Array[Label] = []
+var _brew_stage_heat_sum: float = 0.0
+var _brew_stage_heat_dt: float = 0.0
+var _brew_cancel_confirm_pending: bool = false
+var _brew_cancel_confirm_bar: PanelContainer = null
 var _modal_tween: Tween = null
+var _saved_modal_scrolls: Dictionary = {}
 
 ## 商肆/地摊与道卷分签状态
 var _shop_mode: String = "buy"
@@ -60,6 +65,7 @@ var _settings_save_debounce: float = 0.0
 var _rebinding_action: String = ""
 var _rebind_status_lbl: Label = null
 var _rebind_btns: Dictionary = {}
+var _rebind_action_cn: Dictionary = {}
 
 
 class _CauldronForeOverlay extends Control:
@@ -351,8 +357,20 @@ func _ready() -> void:
 	var center: CenterContainer = CenterContainer.new()
 	add_child(center)
 	UIThemeBuilder.bind_full_rect(center)
+	center.gui_input.connect(func(ev: InputEvent) -> void:
+		if not visible:
+			return
+		if ev is InputEventMouseButton:
+			var mb: InputEventMouseButton = ev as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				if _active_kind == "alchemy_active" or _rebinding_action != "":
+					return
+				if _card != null and not _card.get_global_rect().has_point(get_global_mouse_position()):
+					close_modal()
+	)
 
 	_card = PanelContainer.new()
+	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_card.custom_minimum_size = Vector2(1220.0, 680.0)
 	_card.add_theme_stylebox_override("panel", UIThemeBuilder.make_modal_scroll_box(34.0, 24.0, 34.0, 24.0))
 	center.add_child(_card)
@@ -364,6 +382,43 @@ func _ready() -> void:
 
 func get_active_kind() -> String:
 	return _active_kind
+
+
+func handle_escape() -> void:
+	if not visible:
+		return
+	if _rebinding_action != "":
+		_rebinding_action = ""
+		InputRouter.rebinding_active = false
+		open_settings_modal()
+		return
+	if _active_kind == "alchemy_active" and _brew_running:
+		if not _brew_cancel_confirm_pending:
+			_brew_cancel_confirm_pending = true
+			if _brew_cancel_confirm_bar != null and is_instance_valid(_brew_cancel_confirm_bar):
+				_brew_cancel_confirm_bar.visible = true
+			return
+	close_modal()
+
+
+func _collect_modal_scrolls(node: Node, out_list: Array[ScrollContainer]) -> void:
+	if node == null:
+		return
+	if node is ScrollContainer:
+		out_list.append(node as ScrollContainer)
+	for ch: Node in node.get_children():
+		if not ch.is_queued_for_deletion():
+			_collect_modal_scrolls(ch, out_list)
+
+
+func _restore_modal_scrolls(kind: String) -> void:
+	if not visible or _active_kind != kind or _card_vbox == null:
+		return
+	var scrolls: Array[ScrollContainer] = []
+	_collect_modal_scrolls(_card_vbox, scrolls)
+	var saved_arr: Array = _saved_modal_scrolls.get(kind, []) as Array
+	for i: int in range(mini(scrolls.size(), saved_arr.size())):
+		scrolls[i].scroll_vertical = int(saved_arr[i])
 
 
 func _schedule_settings_save() -> void:
@@ -386,6 +441,10 @@ func _teardown_alchemy_runtime() -> void:
 		_brew_consumed_ings.clear()
 		NotifyHub.push_explore_slip("收火退鼎", "炼丹中途收火，已完整退回本炉所投药材。", "loot")
 	_brew_running = false
+	_brew_stage_heat_sum = 0.0
+	_brew_stage_heat_dt = 0.0
+	_brew_cancel_confirm_pending = false
+	_brew_cancel_confirm_bar = null
 	_rebinding_action = ""
 	InputRouter.rebinding_active = false
 	_rebind_btns.clear()
@@ -422,6 +481,7 @@ func close_modal() -> void:
 	_active_kind = ""
 	_pending_overwrite_slot = -1
 	_pending_sell_confirm_id = ""
+	_saved_modal_scrolls.clear()
 	if not is_standalone_on_title:
 		InputRouter.set_mode(InputRouter.MODE_WORLD_COMBAT)
 	if audio_director != null:
@@ -430,6 +490,16 @@ func close_modal() -> void:
 
 
 func _open_base(kind: String, min_size: Vector2 = Vector2(1180.0, 720.0)) -> void:
+	var preserve_scroll: bool = visible and _active_kind == kind and kind in ["shop", "save_load", "settings"]
+	if preserve_scroll:
+		var prev_scrolls: Array[ScrollContainer] = []
+		_collect_modal_scrolls(_card_vbox, prev_scrolls)
+		var vals: Array[int] = []
+		for sc: ScrollContainer in prev_scrolls:
+			vals.append(sc.scroll_vertical)
+		_saved_modal_scrolls[kind] = vals
+	else:
+		_saved_modal_scrolls.erase(kind)
 	_teardown_alchemy_runtime()
 	_active_kind = kind
 	_card.custom_minimum_size = min_size
@@ -437,6 +507,8 @@ func _open_base(kind: String, min_size: Vector2 = Vector2(1180.0, 720.0)) -> voi
 		ch.queue_free()
 	visible = true
 	InputRouter.set_mode(InputRouter.MODE_BREW_MINIGAME if kind == "alchemy_active" else InputRouter.MODE_MODAL_MENU)
+	if preserve_scroll:
+		call_deferred("_restore_modal_scrolls", kind)
 
 
 func _add_header(title_txt: String) -> void:
@@ -474,7 +546,7 @@ func _add_header(title_txt: String) -> void:
 	var cb: Button = Button.new()
 	cb.text = tr("UI_BTN_CLOSE")
 	cb.focus_mode = Control.FOCUS_NONE
-	cb.pressed.connect(close_modal)
+	cb.pressed.connect(handle_escape if _active_kind == "alchemy_active" else close_modal)
 	hb.add_child(cb)
 
 	var rule_line: ColorRect = ColorRect.new()
@@ -838,9 +910,44 @@ func _start_15s_fire_minigame(recipe_id: String) -> void:
 	_brew_recorded.clear()
 	_brew_mudra_used_stage.clear()
 	_brew_mudra_calm_timer = 0.0
+	_brew_stage_heat_sum = 0.0
+	_brew_stage_heat_dt = 0.0
+	_brew_cancel_confirm_pending = false
 	_brew_elapsed = 0.0
 	_brew_heat = 0.50
 	_brew_running = true
+
+	# 0.5 中途收火二次确认提示条（首次按 Esc 或点关闭时浮现，防误操作断炉）
+	_brew_cancel_confirm_bar = PanelContainer.new()
+	_brew_cancel_confirm_bar.visible = false
+	var ccb_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.24, 0.11, 0.09, 0.96), UIThemeBuilder.COL_CINNABAR_RED, 2, 5)
+	ccb_sb.content_margin_left = 14.0
+	ccb_sb.content_margin_right = 14.0
+	ccb_sb.content_margin_top = 6.0
+	ccb_sb.content_margin_bottom = 6.0
+	_brew_cancel_confirm_bar.add_theme_stylebox_override("panel", ccb_sb)
+	_card_vbox.add_child(_brew_cancel_confirm_bar)
+
+	var ccb_hb: HBoxContainer = HBoxContainer.new()
+	ccb_hb.add_theme_constant_override("separation", 12)
+	_brew_cancel_confirm_bar.add_child(ccb_hb)
+	var ccb_lbl: Label = _ink_lbl("◆ 炉火未毕：再按一次 Esc 或点击【确认收火】退鼎并全额退还药材", 16, UIThemeBuilder.COL_XUAN_WARM)
+	ccb_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ccb_hb.add_child(ccb_lbl)
+	var ccb_yes: Button = Button.new()
+	ccb_yes.text = "确认收火"
+	ccb_yes.focus_mode = Control.FOCUS_NONE
+	ccb_yes.pressed.connect(close_modal)
+	ccb_hb.add_child(ccb_yes)
+	var ccb_no: Button = Button.new()
+	ccb_no.text = "继续炼丹"
+	ccb_no.focus_mode = Control.FOCUS_NONE
+	ccb_no.pressed.connect(func() -> void:
+		_brew_cancel_confirm_pending = false
+		if _brew_cancel_confirm_bar != null:
+			_brew_cancel_confirm_bar.visible = false
+	)
+	ccb_hb.add_child(ccb_no)
 
 	# 1. 三候朱砂印鉴火候牌（高度 46px < 110px，不干扰 find_alchemy_cauldron_rect）
 	var phase_hb: HBoxContainer = HBoxContainer.new()
@@ -906,12 +1013,12 @@ func _start_15s_fire_minigame(recipe_id: String) -> void:
 	_brew_target_lbl = Label.new()
 	_brew_target_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_brew_target_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_brew_target_lbl.text = "当前炉温 50%  ·  理想翠玉丹心区 32%（点击刻度尺可直接引火）"
+	_brew_target_lbl.text = "当前炉温 50%  ·  理想翠玉丹心区 32%（点击火尺左右鼓风/敛火）"
 	_brew_target_lbl.add_theme_font_size_override("font_size", 17)
 	_brew_target_lbl.add_theme_color_override("font_color", Color("#23483E"))
 	_card_vbox.add_child(_brew_target_lbl)
 
-	# 4. 雕花乌木鎏金风箱控温尺（860x54 < 110px，支持鼠标直接点选/拖拽引火！）
+	# 4. 雕花乌木鎏金风箱控温尺（860x54 < 110px，支持点击火标左右风箱推力与平稳滑调，杜绝瞬移作弊！）
 	var gauge_wrap: Control = Control.new()
 	gauge_wrap.custom_minimum_size = Vector2(860.0, 54.0)
 	gauge_wrap.size = Vector2(860.0, 54.0)
@@ -922,12 +1029,16 @@ func _start_15s_fire_minigame(recipe_id: String) -> void:
 		if ev is InputEventMouseButton:
 			var mb: InputEventMouseButton = ev as InputEventMouseButton
 			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				_brew_heat = clampf(mb.position.x / 860.0, 0.0, 1.0)
-				_adjust_brew_heat(0.0)
+				var click_ratio: float = clampf(mb.position.x / 860.0, 0.0, 1.0)
+				if click_ratio < _brew_heat - 0.015:
+					_adjust_brew_heat(-0.07)
+				elif click_ratio > _brew_heat + 0.015:
+					_adjust_brew_heat(0.07)
 		elif ev is InputEventMouseMotion:
 			var mm: InputEventMouseMotion = ev as InputEventMouseMotion
 			if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-				_brew_heat = clampf(mm.position.x / 860.0, 0.0, 1.0)
+				var drag_ratio: float = clampf(mm.position.x / 860.0, 0.0, 1.0)
+				_brew_heat = move_toward(_brew_heat, drag_ratio, 0.025)
 	)
 	_card_vbox.add_child(gauge_wrap)
 
@@ -1072,19 +1183,27 @@ func _process(delta: float) -> void:
 	# 炉内灵火呼吸涌动（施展凝丹手印后平抑波动）
 	var drift_amp: float = 0.03 if _brew_mudra_calm_timer > 0.0 else 0.12
 	_brew_heat = clampf(_brew_heat + sin(_brew_elapsed * 2.8) * delta * drift_amp, 0.0, 1.0)
+	_brew_stage_heat_sum += _brew_heat * delta
+	_brew_stage_heat_dt += delta
 
 	var prev_stage: int = int(floor(_brew_elapsed / 5.0))
 	_brew_elapsed += delta
 	var cur_stage: int = mini(2, int(floor(_brew_elapsed / 5.0)))
 
 	if cur_stage > prev_stage and _brew_recorded.size() < 3:
-		_brew_recorded.append(_brew_heat)
+		var avg_stage_h: float = (_brew_stage_heat_sum / _brew_stage_heat_dt) if _brew_stage_heat_dt > 0.001 else _brew_heat
+		_brew_recorded.append(avg_stage_h)
+		_brew_stage_heat_sum = 0.0
+		_brew_stage_heat_dt = 0.0
 		if audio_director != null:
 			audio_director.play_sfx("sfx_alchemy_fire", AudioDirector.TIER_A, true)
 
 	if _brew_elapsed >= 15.0:
+		var avg_final_h: float = (_brew_stage_heat_sum / _brew_stage_heat_dt) if _brew_stage_heat_dt > 0.001 else _brew_heat
 		while _brew_recorded.size() < 3:
-			_brew_recorded.append(_brew_heat)
+			_brew_recorded.append(avg_final_h)
+		_brew_stage_heat_sum = 0.0
+		_brew_stage_heat_dt = 0.0
 		_brew_running = false
 		_finish_15s_fire_minigame()
 		return
@@ -1333,6 +1452,7 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 	sense_box.add_child(sense_lbl)
 
 	var current_target_ref: Array[String] = [""]
+	var locked_target_ref: Array[String] = [""]
 	var last_hum_ref: Array[String] = [""]
 
 	var apply_appraisal_step: Callable = func(target_id: String, step_mode: int) -> void:
@@ -1348,7 +1468,8 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 		appraisal_canvas.queue_redraw()
 
 		var have_n: int = CampaignState.get_item_count(target_id)
-		stage_hdr_lbl.text = "【%s】  ·  行囊现存：%d" % [DataDB.loc(str(tdef.get("name_key", target_id))), have_n]
+		var lock_tag: String = "  【已置台锁定】" if (locked_target_ref[0] == target_id and target_id != "") else ""
+		stage_hdr_lbl.text = "【%s】  ·  行囊现存：%d%s" % [DataDB.loc(str(tdef.get("name_key", target_id))), have_n, lock_tag]
 		stage_desc_lbl.text = DataDB.loc(str(tdef.get("desc_key", "")))
 
 		if is_peddler and str(tdef.get("category", "")) == "curio":
@@ -1380,16 +1501,16 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 					sense_lbl.text = "·【鉴宝定论 · 凡俗旧物】神识探入如泥牛入海，器表灵气涣散，怀中剑匣毫无动静。"
 					sense_lbl.add_theme_color_override("font_color", Color("#9E9589"))
 			else:
-				# step_mode == 0（初置托盘微感，兼容悬停直觉并引导点击三法深鉴）
+				# step_mode == 0（初置托盘微感，兼容悬停直觉并引导点击锁定后三法深鉴）
 				if is_res:
-					sense_lbl.text = "初置托盘：靠近时背上【断玉剑匣】似有一丝极淡温热异样（可点上方【观纹 / 叩音 / 剑匣共鸣】细验真赝）。"
+					sense_lbl.text = "初置托盘：靠近时背上【断玉剑匣】似有一丝极淡温热异样（左键点选此物锁定托盘后，可细验【观纹 / 叩音 / 剑匣共鸣】）。"
 					sense_lbl.add_theme_color_override("font_color", Color("#C9D8CC"))
 					if audio_director != null and last_hum_ref[0] != target_id:
 						last_hum_ref[0] = target_id
 						audio_director.play_sfx("sfx_sword_box_hum", AudioDirector.TIER_B, true)
 				else:
 					last_hum_ref[0] = target_id
-					sense_lbl.text = "初置托盘：器表古旧斑驳，怀中器物似毫无动静（可点上方【观纹 / 叩音 / 剑匣共鸣】细验）。"
+					sense_lbl.text = "初置托盘：器表古旧斑驳，怀中器物似毫无动静（左键点选此物锁定托盘后，可细验三法）。"
 					sense_lbl.add_theme_color_override("font_color", Color("#A69D90"))
 		else:
 			var is_eq_t: bool = DataDB.equipment.has(target_id)
@@ -1419,8 +1540,10 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 		abtn.focus_mode = Control.FOCUS_NONE
 		abtn.custom_minimum_size = Vector2(152.0, 38.0)
 		abtn.pressed.connect(func() -> void:
-			if current_target_ref[0] != "":
-				apply_appraisal_step.call(current_target_ref[0], sm)
+			var tgt_eval: String = locked_target_ref[0] if locked_target_ref[0] != "" else current_target_ref[0]
+			if tgt_eval != "":
+				locked_target_ref[0] = tgt_eval
+				apply_appraisal_step.call(tgt_eval, sm)
 		)
 		act_row.add_child(abtn)
 
@@ -1445,12 +1568,15 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 			row_sb.content_margin_bottom = 7.0
 			row_p.add_theme_stylebox_override("panel", row_sb)
 			row_p.mouse_entered.connect(func() -> void:
-				if current_target_ref[0] != sid or appraisal_canvas.active_step <= 0:
+				if locked_target_ref[0] == "" and (current_target_ref[0] != sid or appraisal_canvas.active_step <= 0):
 					apply_appraisal_step.call(sid, 0)
 			)
 			row_p.gui_input.connect(func(ev: InputEvent) -> void:
-				if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
-					apply_appraisal_step.call(sid, 1 if is_peddler else 0)
+				if ev is InputEventMouseButton:
+					var rmb: InputEventMouseButton = ev as InputEventMouseButton
+					if rmb.pressed and rmb.button_index == MOUSE_BUTTON_LEFT:
+						locked_target_ref[0] = sid
+						apply_appraisal_step.call(sid, 1 if is_peddler else 0)
 			)
 			list_v.add_child(row_p)
 
@@ -1481,7 +1607,7 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 			UIThemeBuilder.apply_jade_primary_button(buy_b, 14.0, 7.0)
 			buy_b.disabled = CampaignState.spirit_stones < price
 			buy_b.mouse_entered.connect(func() -> void:
-				if current_target_ref[0] != sid or appraisal_canvas.active_step <= 0:
+				if locked_target_ref[0] == "" and (current_target_ref[0] != sid or appraisal_canvas.active_step <= 0):
 					apply_appraisal_step.call(sid, 0)
 			)
 			buy_b.pressed.connect(func() -> void:
@@ -1494,7 +1620,7 @@ func _render_shop_modal_internal(shop_id: String, confirm_item_id: String, mode_
 	else:
 		if _pending_sell_confirm_id != "":
 			var c_idef: Dictionary = DataDB.get_any_item_or_equip(_pending_sell_confirm_id)
-			var c_price: int = EconomyRules.compute_sell_price(int(c_idef.get("sell_price", 10)))
+			var c_price: int = EconomyRules.compute_sell_price(int(c_idef.get("buy_price", 20)), int(c_idef.get("sell_price", -1)))
 			var sc_bar: PanelContainer = PanelContainer.new()
 			sc_bar.add_theme_stylebox_override("panel", UIThemeBuilder.make_ebony_box(Color(0.24, 0.12, 0.10, 0.96), UIThemeBuilder.COL_CINNABAR_RED, 2, 5))
 			list_v.add_child(sc_bar)
@@ -1750,16 +1876,16 @@ func open_stele_modal(stele_id: String, stele_title: String) -> void:
 
 ## ==================== 4. 青岚境《千里江山》手绘青绿长卷舆图（M 键，朱砂淡墨线索范围圈，零自动寻路） ====================
 func open_world_map_modal() -> void:
-	_open_base("map", Vector2(1112.0, 668.0))
-	_add_header("【青岚境 · 山水风物舆图】淡墨圆圈为《问道手札》线索大致范围（无自动寻路）")
+	_open_base("map", Vector2(1112.0, 710.0))
+	_add_header("【青岚境 · 山水风物舆图】点击下方已点亮石碑可直接缩地瞬行（脱战可用 · 无自动寻路）")
 
 	var map_center: CenterContainer = CenterContainer.new()
 	map_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_card_vbox.add_child(map_center)
 
 	var map_stage: Control = Control.new()
-	map_stage.custom_minimum_size = Vector2(1024.0, 544.0)
-	map_stage.size = Vector2(1024.0, 544.0)
+	map_stage.custom_minimum_size = Vector2(1024.0, 520.0)
+	map_stage.size = Vector2(1024.0, 520.0)
 	map_center.add_child(map_stage)
 
 	var map_tex: TextureRect = TextureRect.new()
@@ -1794,22 +1920,22 @@ func open_world_map_modal() -> void:
 		var zones: Array[Dictionary] = [
 			{
 				"id": "tingyu_town",
-				"pin": Vector2(276.0, 378.0),
-				"plaque": Rect2(28.0, 148.0, 272.0, 62.0),
+				"pin": Vector2(276.0, 366.0),
+				"plaque": Rect2(28.0, 144.0, 272.0, 62.0),
 				"title": "壹 · 听雨镇与济世药庐",
 				"sub": "茶寮听风 · 药肆丹炉 · 散修地摊",
 			},
 			{
 				"id": "qinglan_pass",
-				"pin": Vector2(588.0, 224.0),
-				"plaque": Rect2(374.0, 444.0, 308.0, 62.0),
+				"pin": Vector2(588.0, 214.0),
+				"plaque": Rect2(374.0, 426.0, 308.0, 62.0),
 				"title": "贰 · 风雨山道与青岚破庙",
 				"sub": "救兽契宠 · 竹林劫修 · 悬崖石匣",
 			},
 			{
 				"id": "cangmu_cave",
-				"pin": Vector2(892.0, 132.0),
-				"plaque": Rect2(698.0, 444.0, 298.0, 62.0),
+				"pin": Vector2(892.0, 128.0),
+				"plaque": Rect2(698.0, 426.0, 298.0, 62.0),
 				"title": "叁 · 苍木灵枢古窟",
 				"sub": "焚棘净池 · 敛息采药 · 雾隐狼王",
 			},
@@ -1862,6 +1988,53 @@ func open_world_map_modal() -> void:
 				overlay.draw_string(font, badge_r.position + Vector2(6.0, 18.0), "【当前所在】", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIThemeBuilder.COL_GILT_BRIGHT)
 	)
 	map_stage.add_child(overlay)
+
+	# 底部地脉石碑直达瞬行条（玩家点击任意已点亮石碑即可跨区直达，脱战可用）
+	var ft_bar: PanelContainer = PanelContainer.new()
+	var ft_sb: StyleBoxFlat = UIThemeBuilder.make_ebony_box(Color(0.13, 0.12, 0.11, 0.94), UIThemeBuilder.COL_BRONZE_DIM, 1, 5)
+	ft_sb.content_margin_left = 14.0
+	ft_sb.content_margin_right = 14.0
+	ft_sb.content_margin_top = 6.0
+	ft_sb.content_margin_bottom = 6.0
+	ft_bar.add_theme_stylebox_override("panel", ft_sb)
+	_card_vbox.add_child(ft_bar)
+
+	var ft_hb: HBoxContainer = HBoxContainer.new()
+	ft_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	ft_hb.add_theme_constant_override("separation", 10)
+	ft_bar.add_child(ft_hb)
+	ft_hb.add_child(_inline_lbl("◆ 地脉石碑瞬行：", 16, UIThemeBuilder.COL_BRONZE_GOLD))
+
+	var map_steles: Array[Array] = [
+		["stele_tingyu_gate", "tingyu_town", "stele_tingyu_gate", "听雨镇·北驿口"],
+		["stele_temple_courtyard", "qinglan_pass", "stele_temple_courtyard", "青岚山道·破庙"],
+		["stele_cave_mid", "cangmu_cave", "stele_cave_mid", "苍木古窟·中枢"],
+		["stele_wolf_altar", "cangmu_cave", "stele_wolf_altar", "苍木古窟·灵枢坛"],
+	]
+	var unlocked_any: bool = false
+	for sm: Array in map_steles:
+		var sid: String = str(sm[0])
+		var szone: String = str(sm[1])
+		var sspawn: String = str(sm[2])
+		var sname: String = str(sm[3])
+		if not CampaignState.unlocked_steles.has(sid):
+			continue
+		unlocked_any = true
+		var ft_btn: Button = Button.new()
+		ft_btn.focus_mode = Control.FOCUS_NONE
+		ft_btn.custom_minimum_size = Vector2(188.0, 38.0)
+		ft_btn.text = "▶ " + sname
+		UIThemeBuilder.apply_jade_primary_button(ft_btn, 12.0, 6.0)
+		ft_btn.pressed.connect(func() -> void:
+			if NotifyHub.combat_active:
+				NotifyHub.push_explore_slip("交战受阻", "当前正处交战之中，暂不可借地脉石碑瞬行。", "combat")
+				return
+			close_modal()
+			stele_teleport_selected.emit(szone, sspawn, sid)
+		)
+		ft_hb.add_child(ft_btn)
+	if not unlocked_any:
+		ft_hb.add_child(_inline_lbl("（尚未点亮任何引灵石碑，前往镇北驿口即可感应激活）", 16, Color("#B8B0A2")))
 
 
 ## ==================== 5. 云笈道卷存取 & 4 总线器物设置（剔除工程术语 · 卡片分签减负） ====================
@@ -2225,9 +2398,14 @@ func open_settings_modal() -> void:
 		["casket_journal", "问道手札 (J)"],
 	]
 	_rebind_btns.clear()
+	_rebind_action_cn = {
+		"dialogue_confirm": "推进对话 (Enter)",
+		"RESERVED_SYSTEM_KEY": "系统保留键（Esc/F1-F4/修饰键）",
+	}
 	for rpair: Array in rebind_rows:
 		var act_id: String = str(rpair[0])
 		var act_label: String = str(rpair[1])
+		_rebind_action_cn[act_id] = act_label
 		var khb: HBoxContainer = HBoxContainer.new()
 		kb_list.add_child(khb)
 		var klbl: Label = _ink_lbl(act_label, 16, UIThemeBuilder.COL_XUAN_WARM)
@@ -2345,7 +2523,7 @@ func _input(event: InputEvent) -> void:
 					open_settings_modal()
 				else:
 					var conf_code: String = str(res.get("conflict", ""))
-					var conf_txt: String = "系统保留键（Esc/F1-F4/修饰键）" if conf_code == "RESERVED_SYSTEM_KEY" else conf_code
+					var conf_txt: String = str(_rebind_action_cn.get(conf_code, conf_code))
 					_rebind_status_lbl.text = "【键位冲突】该键已被【%s】占用，请换用其他键！（按 Esc 取消）" % conf_txt
 					_rebind_status_lbl.add_theme_color_override("font_color", UIThemeBuilder.COL_CINNABAR_RED)
 			get_viewport().set_input_as_handled()

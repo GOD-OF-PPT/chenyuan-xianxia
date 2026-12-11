@@ -154,10 +154,28 @@ void fragment() {
 		if (i_idx >= 1 && i_idx <= 8) {
 			float w_hl = lookup_interact_weight(i_idx);
 			if (w_hl > 0.01) {
+				vec2 px_step = 1.0 / max(bg_size_px, vec2(1.0));
+				float diff_inner = 0.0;
+				float diff_outer = 0.0;
+				vec2 offs1[8] = vec2[8](
+					vec2(1.5, 0.0), vec2(-1.5, 0.0), vec2(0.0, 1.5), vec2(0.0, -1.5),
+					vec2(1.2, 1.2), vec2(-1.2, 1.2), vec2(1.2, -1.2), vec2(-1.2, -1.2)
+				);
+				for (int k = 0; k < 8; k++) {
+					int n_id = int(round((texture(interact_lut_tex, clamp(base_uv + offs1[k] * px_step, vec2(0.0), vec2(1.0))).r * 255.0) / 32.0));
+					if (n_id != i_idx) {
+						diff_inner += 1.0;
+					}
+					int n_id2 = int(round((texture(interact_lut_tex, clamp(base_uv + offs1[k] * 1.9 * px_step, vec2(0.0), vec2(1.0))).r * 255.0) / 32.0));
+					if (n_id2 != i_idx) {
+						diff_outer += 1.0;
+					}
+				}
+				float rim_aa = clamp(smoothstep(0.0, 2.2, diff_inner) * 0.92 + smoothstep(0.0, 4.0, diff_outer) * 0.36, 0.0, 1.0);
 				float pulse = enable_overlays ? (0.90 + 0.10 * sin(anim_time * 3.4)) : 1.0;
-				vec3 rim_gold = vec3(0.92, 0.78, 0.44);
-				col = mix(col, rim_gold, clamp(ilut.g * w_hl * pulse * 0.76, 0.0, 0.82));
-				col += rim_gold * (ilut.b * w_hl * pulse * 0.08);
+				vec3 rim_jade_gold = mix(vec3(0.42, 0.78, 0.66), vec3(0.92, 0.80, 0.48), clamp(w_hl, 0.0, 1.0));
+				col = mix(col, rim_jade_gold, clamp(rim_aa * w_hl * pulse * 0.78, 0.0, 0.84));
+				col += vec3(0.025, 0.026, 0.020) * w_hl * pulse;
 			}
 		}
 	}

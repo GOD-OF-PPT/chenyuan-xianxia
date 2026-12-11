@@ -5,8 +5,8 @@ extends RefCounted
 
 const BASE_CRIT_PCT: float = 0.05
 const BASE_CRIT_MULT: float = 1.60
-const BASE_GCD_SEC: float = 1.50
-const MIN_GCD_SEC: float = 1.00
+const BASE_GCD_SEC: float = 0.75
+const MIN_GCD_SEC: float = 0.50
 const MAX_HASTE_PCT: float = 0.35
 const MAX_MOVE_SPEED_BONUS_PCT: float = 0.25
 const MIN_DAMAGE_TAKEN_MULT: float = 0.30

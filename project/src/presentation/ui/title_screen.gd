@@ -92,41 +92,6 @@ func _build_visual_backdrop() -> void:
 	left_shade.texture = grad_tex
 	add_child(left_shade)
 
-	# 右侧 3D 实时透视青岚剑修实景（AB-19 / UX-09：透明叠加山水画卷，自动同步最新存档装备，零阻挡菜单点击）
-	var studio_mod: Script = load("res://src/presentation/world3d/studio_character_stage_3d.gd") as Script
-	if studio_mod != null:
-		var hero_stage: StudioCharacterStage3D = studio_mod.new() as StudioCharacterStage3D
-		hero_stage.name = "TitleHeroStage3D"
-		hero_stage.transparent_stage = true
-		hero_stage.interactive_orbit = false
-		hero_stage.show_pedestal = false
-		hero_stage.enable_mouse_parallax = true
-		hero_stage.viewport_resolution = Vector2i(860, 940)
-		hero_stage.position = Vector2(900.0, 64.0)
-		hero_stage.size = Vector2(960.0, 1016.0)
-		hero_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(hero_stage)
-		var title_eq: Dictionary = _resolve_title_hero_equipment()
-		hero_stage.set_unsheathed_mode(1, true)
-		hero_stage.set_actor("gu_changqing", title_eq)
-		hero_stage.set_camera_framing("title", true)
-
-
-func _resolve_title_hero_equipment() -> Dictionary:
-	var latest_id: String = SaveManager.get_latest_valid_slot_id()
-	if latest_id != "":
-		var loaded: Dictionary = SaveManager.peek_slot_payload_readonly(latest_id) if SaveManager.has_method("peek_slot_payload_readonly") else {}
-		var pm: Dictionary = loaded.get("party_members", {}) as Dictionary
-		if pm.has("gu_changqing"):
-			var eq_d: Variant = (pm["gu_changqing"] as Dictionary).get("equipped", null)
-			if eq_d is Dictionary:
-				return (eq_d as Dictionary).duplicate(true)
-	if CampaignState.party_members.has("gu_changqing"):
-		var cur_eq: Variant = (CampaignState.party_members["gu_changqing"] as Dictionary).get("equipped", null)
-		if cur_eq is Dictionary:
-			return (cur_eq as Dictionary).duplicate(true)
-	return {"weapon": "eq_qinglan_iron_sword", "treasure": "tr_broken_jade_box_1"}
-
 
 func _build_left_calligraphy_menu() -> void:
 	var panel: PanelContainer = PanelContainer.new()
@@ -233,7 +198,7 @@ func _build_left_calligraphy_menu() -> void:
 	set_btn.pressed.connect(func() -> void: _modals.open_settings_modal())
 	vb.add_child(set_btn)
 
-	var gal_btn: Button = _make_main_btn("宋明青绿视觉母版鉴赏（闸门3）")
+	var gal_btn: Button = _make_main_btn("青绿山水画卷鉴赏")
 	gal_btn.pressed.connect(func() -> void: _open_gallery(0))
 	vb.add_child(gal_btn)
 
@@ -243,7 +208,7 @@ func _build_left_calligraphy_menu() -> void:
 		vb.add_child(quit_btn)
 
 	var footer: Label = Label.new()
-	footer.text = "纯正 PC 键鼠原生设计 · WASD 走位 / 右键平砍走位 / Space 战术凝时 / Q 秒断读条"
+	footer.text = "PC 键鼠原生操作 · WASD 走位 / 左键剑招 / Shift 瞬身 / 右键移动交互 / Space 战术凝时 / Q 破招"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)

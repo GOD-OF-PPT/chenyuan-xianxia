@@ -45,6 +45,7 @@ var _tab1_studio_stage: StudioCharacterStage3D = null
 var _pending_equip_flourish: bool = false
 
 var _tab_buttons: Dictionary = {}
+var _top_bar: HBoxContainer = null
 var _content_root: MarginContainer
 var _tome_rig: Control = null
 var _crease_overlay: _TomeCreaseOverlay = null
@@ -53,6 +54,7 @@ var _page_flip_leaf: TextureRect = null
 var _active_tween: Tween = null
 var _prev_focus_owner: Control = null
 var _breakthrough_modal: CenterContainer = null
+var _saved_scroll_offsets: Dictionary = {}
 var _tex_cache: Dictionary = {}
 
 
@@ -112,6 +114,7 @@ class _MeridianAcupointCanvas extends Control:
 	var fig_offset: Vector2 = Vector2(42.0, 2.0)
 	var pulse_clock: float = 0.0
 	var draw_3d_halo_only: bool = false
+	var hide_foot_ring: bool = false
 
 	func get_acupoint_defs() -> Array[Dictionary]:
 		var ox: float = fig_offset.x
@@ -161,26 +164,27 @@ class _MeridianAcupointCanvas extends Control:
 			queue_redraw()
 
 	func _draw_3d_spiritual_halo(pulse: float) -> void:
-		var foot_c: Vector2 = Vector2(278.0, 444.0)
-		var rx: float = 160.0
-		var ry: float = 34.0
-		var outer_pts: PackedVector2Array = PackedVector2Array()
-		var inner_pts: PackedVector2Array = PackedVector2Array()
-		for i: int in range(65):
-			var a: float = (float(i) / 64.0) * TAU
-			outer_pts.append(foot_c + Vector2(cos(a) * rx, sin(a) * ry))
-			inner_pts.append(foot_c + Vector2(cos(a) * (rx * 0.78), sin(a) * (ry * 0.74)))
-		draw_colored_polygon(outer_pts, Color(0.22, 0.58, 0.45, 0.16 + 0.05 * pulse))
-		draw_polyline(outer_pts, Color(0.18, 0.58, 0.44, 0.88), 3.2, true)
-		draw_polyline(inner_pts, Color(0.32, 0.70, 0.55, 0.72), 1.8, true)
+		if not hide_foot_ring:
+			var foot_c: Vector2 = Vector2(278.0, 444.0)
+			var rx: float = 160.0
+			var ry: float = 34.0
+			var outer_pts: PackedVector2Array = PackedVector2Array()
+			var inner_pts: PackedVector2Array = PackedVector2Array()
+			for i: int in range(65):
+				var a: float = (float(i) / 64.0) * TAU
+				outer_pts.append(foot_c + Vector2(cos(a) * rx, sin(a) * ry))
+				inner_pts.append(foot_c + Vector2(cos(a) * (rx * 0.78), sin(a) * (ry * 0.74)))
+			draw_colored_polygon(outer_pts, Color(0.22, 0.58, 0.45, 0.16 + 0.05 * pulse))
+			draw_polyline(outer_pts, Color(0.18, 0.58, 0.44, 0.88), 3.2, true)
+			draw_polyline(inner_pts, Color(0.32, 0.70, 0.55, 0.72), 1.8, true)
 
-		# 足下阵台六处温润青玉符珠（避开人物五官与躯干，仅映衬真身足畔）
-		for k: int in range(6):
-			var ka: float = deg_to_rad(20.0 + float(k) * 60.0)
-			var kp: Vector2 = foot_c + Vector2(cos(ka) * rx, sin(ka) * ry)
-			draw_circle(kp, 9.5 + pulse * 1.8, Color(0.24, 0.64, 0.48, 0.34))
-			draw_circle(kp, 5.2, Color(0.18, 0.62, 0.46, 0.92))
-			draw_arc(kp, 6.4, 0.0, TAU, 20, Color(0.80, 0.65, 0.36, 0.78), 1.4, true)
+			# 足下阵台六处温润青玉符珠（避开人物五官与躯干，仅映衬真身足畔）
+			for k: int in range(6):
+				var ka: float = deg_to_rad(20.0 + float(k) * 60.0)
+				var kp: Vector2 = foot_c + Vector2(cos(ka) * rx, sin(ka) * ry)
+				draw_circle(kp, 9.5 + pulse * 1.8, Color(0.24, 0.64, 0.48, 0.34))
+				draw_circle(kp, 5.2, Color(0.18, 0.62, 0.46, 0.92))
+				draw_arc(kp, 6.4, 0.0, TAU, 20, Color(0.80, 0.65, 0.36, 0.78), 1.4, true)
 
 		# 人物背后左右两翼宋明背光青玉细弧（避开左上暖宣留白与人物面部）
 		var halo_c: Vector2 = Vector2(278.0, 294.0)
@@ -402,6 +406,7 @@ func _ready() -> void:
 	add_child(outer_frame)
 
 	var top_bar: HBoxContainer = HBoxContainer.new()
+	_top_bar = top_bar
 	top_bar.name = "TopHeaderBar"
 	top_bar.anchor_left = 0.5
 	top_bar.anchor_right = 0.5
@@ -605,10 +610,48 @@ func _play_tome_transition(is_unfold: bool, tab_changed: bool) -> void:
 		)
 
 
+func _gui_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			if _breakthrough_modal != null and _breakthrough_modal.visible:
+				return
+			var gpos: Vector2 = get_global_mouse_position()
+			var inside_tome: bool = (_tome_rig != null and _tome_rig.get_global_rect().has_point(gpos))
+			var inside_top: bool = (_top_bar != null and _top_bar.get_global_rect().has_point(gpos))
+			if not inside_tome and not inside_top:
+				close_casket()
+				accept_event()
+
+
+func _collect_scroll_containers(node: Node, out_list: Array[ScrollContainer]) -> void:
+	if node == null:
+		return
+	if node is ScrollContainer:
+		out_list.append(node as ScrollContainer)
+	for ch: Node in node.get_children():
+		if not ch.is_queued_for_deletion():
+			_collect_scroll_containers(ch, out_list)
+
+
+func _restore_saved_scroll_offsets(tab_key: String) -> void:
+	if not visible or active_tab != tab_key or _content_root == null:
+		return
+	var scrolls: Array[ScrollContainer] = []
+	_collect_scroll_containers(_content_root, scrolls)
+	for i: int in range(scrolls.size()):
+		var skey: String = "%s:%d" % [tab_key, i]
+		if _saved_scroll_offsets.has(skey):
+			scrolls[i].scroll_vertical = int(_saved_scroll_offsets[skey])
+
+
 func close_casket() -> void:
 	if not visible:
 		return
 	_pending_marrow_reset_confirm = false
+	_saved_scroll_offsets.clear()
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 		_active_tween = null
@@ -642,6 +685,11 @@ func rebuild_current_tab() -> void:
 	if not visible:
 		return
 	CampaignState.recalculate_all_party_stats(false)
+
+	var prev_scrolls: Array[ScrollContainer] = []
+	_collect_scroll_containers(_content_root, prev_scrolls)
+	for si: int in range(prev_scrolls.size()):
+		_saved_scroll_offsets["%s:%d" % [active_tab, si]] = prev_scrolls[si].scroll_vertical
 
 	var sb_act: StyleBox = _make_tex_stylebox(
 		TEX_TAB_ACTIVE, 44, 10, 44, 16, 26.0, 6.0, 26.0, 11.0,
@@ -695,6 +743,8 @@ func rebuild_current_tab() -> void:
 			_build_tab_inventory_and_sword_box()
 		"journal":
 			_build_tab_journal()
+
+	call_deferred("_restore_saved_scroll_offsets", active_tab)
 
 
 ## ==================== 三槽器物化【破境叩关祭坛】与无丹【裂脉强渡】二次确认 ====================
@@ -995,7 +1045,7 @@ func _build_tab_cultivation() -> void:
 			_tab1_studio_stage.transparent_stage = true
 			_tab1_studio_stage.interactive_orbit = true
 			_tab1_studio_stage.show_pedestal = false
-			_tab1_studio_stage.viewport_resolution = Vector2i(520, 520)
+			_tab1_studio_stage.viewport_resolution = Vector2i(768, 768)
 		if _tab1_studio_stage.get_parent() != null:
 			_tab1_studio_stage.get_parent().remove_child(_tab1_studio_stage)
 		_tab1_studio_stage.position = Vector2(22.0, 0.0)
@@ -1065,13 +1115,26 @@ func _build_tab_cultivation() -> void:
 		ctrl_bar.add_child(btn_act)
 
 		var is_bust_now: bool = (_tab1_studio_stage.current_framing == "bust")
+		acu_canvas.hide_foot_ring = is_bust_now
+		acu_canvas.queue_redraw()
 		var btn_frame: Button = _make_xuan_slip_button("全身总览" if is_bust_now else "半身特写", is_bust_now)
 		btn_frame.custom_minimum_size = Vector2(96.0, 34.0)
 		btn_frame.pressed.connect(func() -> void:
 			if _tab1_studio_stage != null and is_instance_valid(_tab1_studio_stage):
 				var nxt_f: String = "full" if _tab1_studio_stage.current_framing == "bust" else "bust"
 				_tab1_studio_stage.set_camera_framing(nxt_f, false)
-				btn_frame.text = "全身总览" if nxt_f == "bust" else "半身特写"
+		)
+		for conn_d: Dictionary in _tab1_studio_stage.framing_changed.get_connections():
+			var old_cb: Callable = conn_d.get("callable", Callable()) as Callable
+			if old_cb.is_valid():
+				_tab1_studio_stage.framing_changed.disconnect(old_cb)
+		_tab1_studio_stage.framing_changed.connect(func(mode_s: String) -> void:
+			var bust_on: bool = (mode_s == "bust")
+			if is_instance_valid(btn_frame):
+				btn_frame.text = "全身总览" if bust_on else "半身特写"
+			if is_instance_valid(acu_canvas):
+				acu_canvas.hide_foot_ring = bust_on
+				acu_canvas.queue_redraw()
 		)
 		ctrl_bar.add_child(btn_frame)
 

@@ -130,7 +130,8 @@ func push_combat_number(
 			b["amount"] = int(b.get("amount", 0)) + amount
 			b["hit_count"] = int(b.get("hit_count", 1)) + 1
 			b["is_crit"] = bool(b.get("is_crit", false)) or is_crit
-			b["world_pos"] = (b.get("world_pos", world_pos) as Vector2).lerp(world_pos, 0.35)
+			if prefix_label != "" and str(b.get("prefix_label", "")) == "":
+				b["prefix_label"] = prefix_label
 			return
 		_aoe_buckets[merge_skill_id] = {
 			"timer": AOE_MERGE_WINDOW_SEC,

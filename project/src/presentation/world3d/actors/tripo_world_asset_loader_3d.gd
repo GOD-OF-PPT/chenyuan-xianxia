@@ -238,6 +238,12 @@ func set_debug_raw_albedo_unshaded(enabled: bool, painted_active: bool) -> void:
 		outline_mat.set_shader_parameter("painted_light_active", painted_active and not enabled)
 
 
+func set_spirit_tint(tint: Color, weight: float) -> void:
+	if primary_mat != null:
+		primary_mat.set_shader_parameter("spirit_tint", Vector3(tint.r, tint.g, tint.b))
+		primary_mat.set_shader_parameter("spirit_tint_w", clampf(weight, 0.0, 0.85))
+
+
 func set_actor_tint(hit_flash_val: float, alpha_val: float, hit_tint: Vector3 = Vector3(0.42, 0.68, 0.70)) -> void:
 	var al_c: float = clampf(alpha_val, 0.0, 1.0)
 	if primary_mat != null:

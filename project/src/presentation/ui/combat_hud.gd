@@ -110,6 +110,19 @@ var _boss_cast_fill: ColorRect
 var _boss_cast_lbl: Label
 var _tracked_boss: BattleActor = null
 
+## 顶部居中普通锁定敌方精简目标框（非首领战且锁定活体敌人时显现）
+var _target_panel: PanelContainer = null
+var _target_title_lbl: Label = null
+var _target_hp_fill: ColorRect = null
+var _target_hp_lbl: Label = null
+var _target_ward_wrap: PanelContainer = null
+var _target_ward_fill: ColorRect = null
+var _target_ward_lbl: Label = null
+var _target_seal_lbl: Label = null
+var _target_cast_box: PanelContainer = null
+var _target_cast_fill: ColorRect = null
+var _target_cast_lbl: Label = null
+
 var _pause_banner: PanelContainer
 var _status_buff_lbl: Label
 
@@ -118,6 +131,8 @@ var _party_cards: Array[Dictionary] = []
 
 var _bottom_cluster: Control
 var _formation_plaque: Button
+var _dash_cd_pill: PanelContainer = null
+var _dash_cd_lbl: Label = null
 var _pet_bar: PanelContainer
 var _pet_stance_btn: Button
 var _pet_sk1_btn: Button
@@ -141,6 +156,7 @@ var _player_cast_max_w: float = 364.0
 var _top_right_zone_lbl: Label
 var _stones_lbl: Label
 var _top_right_hint_lbl: Label
+var _top_right_menu_btns: Dictionary = {}
 var _minimap_canvas: Control
 var _mm_roads: Array[PackedVector2Array] = []
 var _mm_buildings: Array[Rect2] = []
@@ -155,6 +171,9 @@ var _skill_tooltip_panel: PanelContainer
 var _skill_tooltip_title_lbl: Label
 var _skill_tooltip_desc_lbl: Label
 var _hovered_slot_code: String = ""
+var _pending_tooltip_slot: String = ""
+var _tooltip_delay_timer: float = 0.0
+var _slot_press_timers: Dictionary = {}
 
 var _box_select_rect: Rect2 = Rect2()
 var _is_box_selecting: bool = false
@@ -179,6 +198,7 @@ func _ready() -> void:
 	theme = UIThemeBuilder.get_global_theme()
 
 	_build_top_boss_bar()
+	_build_top_target_frame()
 	_build_top_right_cluster()
 	_build_tactical_pause_watermark()
 	_build_ultimate_cutin_banner()
@@ -275,6 +295,14 @@ func play_ultimate_cutin(banner_key: String, title_text: String, subtitle_text: 
 	_cutin_root.visible = true
 
 
+var _slot_reject_timers: Dictionary = {}
+
+
+func _on_skill_slot_rejected(slot_code: String, _reason: String) -> void:
+	if _slot_widgets.has(slot_code):
+		_slot_reject_timers[slot_code] = 0.24
+
+
 func bind_combat_controller(ctrl: RtwpCombatController) -> void:
 	if combat_ctrl != ctrl:
 		combat_ctrl = ctrl
@@ -285,6 +313,8 @@ func bind_combat_controller(ctrl: RtwpCombatController) -> void:
 		combat_ctrl.combat_hud_dirty.connect(refresh_static_bindings)
 		if combat_ctrl.has_signal("ultimate_cutin_triggered"):
 			combat_ctrl.connect("ultimate_cutin_triggered", play_ultimate_cutin)
+		if combat_ctrl.has_signal("skill_slot_rejected"):
+			combat_ctrl.connect("skill_slot_rejected", _on_skill_slot_rejected)
 	refresh_static_bindings()
 
 
@@ -579,7 +609,118 @@ func _make_framed_bar_row(
 	}
 
 
-## ==================== 2. 右上极简无框宣纸水墨题名与灵石角标（UX-07：废除程序员小地图方框与7钮矩阵） ====================
+## ==================== 1.5 顶部居中普通锁定敌方精简目标框（非首领战显现） ====================
+func _build_top_target_frame() -> void:
+	_target_panel = PanelContainer.new()
+	_target_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_target_panel.anchor_left = 0.5
+	_target_panel.anchor_right = 0.5
+	_target_panel.offset_left = -210.0
+	_target_panel.offset_right = 210.0
+	_target_panel.offset_top = 14.0
+	_target_panel.offset_bottom = 114.0
+	var tgt_sb: StyleBoxFlat = StyleBoxFlat.new()
+	tgt_sb.bg_color = Color(0.08, 0.08, 0.08, 0.88)
+	tgt_sb.border_color = Color("#B89250")
+	tgt_sb.set_border_width_all(2)
+	tgt_sb.set_corner_radius_all(5)
+	tgt_sb.content_margin_left = 14.0
+	tgt_sb.content_margin_right = 14.0
+	tgt_sb.content_margin_top = 6.0
+	tgt_sb.content_margin_bottom = 8.0
+	_target_panel.add_theme_stylebox_override("panel", tgt_sb)
+	_target_panel.visible = false
+	add_child(_target_panel)
+
+	var tvb: VBoxContainer = VBoxContainer.new()
+	tvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tvb.add_theme_constant_override("separation", 4)
+	_target_panel.add_child(tvb)
+
+	var hdr_hb: HBoxContainer = HBoxContainer.new()
+	hdr_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr_hb.add_theme_constant_override("separation", 8)
+	tvb.add_child(hdr_hb)
+
+	_target_title_lbl = Label.new()
+	_target_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_target_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_target_title_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_target_title_lbl.add_theme_font_size_override("font_size", 18)
+	_target_title_lbl.add_theme_color_override("font_color", Color("#F2E6D0"))
+	_target_title_lbl.add_theme_constant_override("outline_size", 2)
+	_target_title_lbl.add_theme_color_override("font_outline_color", Color("#0C0908"))
+	hdr_hb.add_child(_target_title_lbl)
+
+	_target_seal_lbl = Label.new()
+	_target_seal_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_target_seal_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_target_seal_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
+	_target_seal_lbl.add_theme_color_override("font_color", Color("#74E0B8"))
+	_target_seal_lbl.add_theme_constant_override("outline_size", 2)
+	_target_seal_lbl.add_theme_color_override("font_outline_color", Color("#0C0908"))
+	_target_seal_lbl.visible = false
+	hdr_hb.add_child(_target_seal_lbl)
+
+	var thp: Dictionary = _make_framed_bar_row(388.0, 22.0, Color("#24100E"), Color("#8A6842"), 1, 16, true)
+	_target_hp_fill = thp["fill"] as ColorRect
+	_target_hp_fill.color = UIThemeBuilder.COL_HP_VERMILION
+	_target_hp_lbl = thp["label"] as Label
+	tvb.add_child(thp["panel"] as PanelContainer)
+
+	var tward: Dictionary = _make_framed_bar_row(388.0, 19.0, Color("#101E19"), Color("#5A7A6B"), 1, 16, true)
+	_target_ward_wrap = tward["panel"] as PanelContainer
+	_target_ward_fill = tward["fill"] as ColorRect
+	_target_ward_fill.color = UIThemeBuilder.COL_JADE_GREEN
+	_target_ward_lbl = tward["label"] as Label
+	_target_ward_wrap.visible = false
+	tvb.add_child(_target_ward_wrap)
+
+	var tcast: Dictionary = _make_framed_bar_row(388.0, 22.0, Color("#22190E"), Color("#F5D580"), 1, 16, true)
+	_target_cast_box = tcast["panel"] as PanelContainer
+	_target_cast_fill = tcast["fill"] as ColorRect
+	_target_cast_fill.color = UIThemeBuilder.COL_CAST_AMBER
+	_target_cast_lbl = tcast["label"] as Label
+	_target_cast_box.visible = false
+	tvb.add_child(_target_cast_box)
+
+
+## ==================== 2. 右上极简宣纸水墨题名与可点击轻签菜单（UX-10：保留极简轻盈并100%支持鼠标点击！） ====================
+func _make_ink_nav_btn(label_txt: String) -> Button:
+	var b: Button = Button.new()
+	b.text = label_txt
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
+	b.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
+	var sb_n: StyleBoxFlat = StyleBoxFlat.new()
+	sb_n.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	sb_n.content_margin_left = 5.0
+	sb_n.content_margin_right = 5.0
+	sb_n.content_margin_top = 1.0
+	sb_n.content_margin_bottom = 1.0
+	var sb_h: StyleBoxFlat = StyleBoxFlat.new()
+	sb_h.bg_color = Color(0.24, 0.20, 0.14, 0.82)
+	sb_h.border_color = UIThemeBuilder.COL_BRONZE_GOLD
+	sb_h.set_border_width_all(1)
+	sb_h.set_corner_radius_all(3)
+	sb_h.content_margin_left = 5.0
+	sb_h.content_margin_right = 5.0
+	sb_h.content_margin_top = 1.0
+	sb_h.content_margin_bottom = 1.0
+	b.add_theme_stylebox_override("normal", sb_n)
+	b.add_theme_stylebox_override("hover", sb_h)
+	b.add_theme_stylebox_override("pressed", sb_h)
+	b.add_theme_stylebox_override("focus", sb_n)
+	b.add_theme_color_override("font_color", Color("#DCE8E5"))
+	b.add_theme_color_override("font_hover_color", UIThemeBuilder.COL_GILT_BRIGHT)
+	b.add_theme_color_override("font_pressed_color", UIThemeBuilder.COL_GILT_BRIGHT)
+	b.add_theme_constant_override("outline_size", 3)
+	b.add_theme_color_override("font_outline_color", Color("#06090A"))
+	b.mouse_entered.connect(func() -> void: _hud_hovered = true)
+	b.mouse_exited.connect(func() -> void: _hud_hovered = false)
+	return b
+
+
 func _build_top_right_cluster() -> void:
 	_minimap_canvas = null
 	var tr_vb: VBoxContainer = VBoxContainer.new()
@@ -588,22 +729,22 @@ func _build_top_right_cluster() -> void:
 	ink_wash_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ink_wash_bg.anchor_left = 1.0
 	ink_wash_bg.anchor_right = 1.0
-	ink_wash_bg.offset_left = -456.0
+	ink_wash_bg.offset_left = -466.0
 	ink_wash_bg.offset_right = -14.0
 	ink_wash_bg.offset_top = 10.0
-	ink_wash_bg.offset_bottom = 106.0
+	ink_wash_bg.offset_bottom = 112.0
 	var tr_sb: StyleBoxFlat = StyleBoxFlat.new()
-	tr_sb.bg_color = Color(0.04, 0.07, 0.08, 0.64)
+	tr_sb.bg_color = Color(0.04, 0.07, 0.08, 0.66)
 	tr_sb.set_corner_radius_all(6)
 	ink_wash_bg.add_theme_stylebox_override("panel", tr_sb)
 	add_child(ink_wash_bg)
 
 	tr_vb.anchor_left = 1.0
 	tr_vb.anchor_right = 1.0
-	tr_vb.offset_left = -468.0
-	tr_vb.offset_right = -24.0
-	tr_vb.offset_top = 16.0
-	tr_vb.offset_bottom = 108.0
+	tr_vb.offset_left = -462.0
+	tr_vb.offset_right = -22.0
+	tr_vb.offset_top = 14.0
+	tr_vb.offset_bottom = 110.0
 	tr_vb.add_theme_constant_override("separation", 3)
 	add_child(tr_vb)
 
@@ -621,7 +762,7 @@ func _build_top_right_cluster() -> void:
 	rule_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule_hb.alignment = BoxContainer.ALIGNMENT_END
 	var ink_rule: ColorRect = ColorRect.new()
-	ink_rule.custom_minimum_size = Vector2(248.0, 1.0)
+	ink_rule.custom_minimum_size = Vector2(264.0, 1.0)
 	ink_rule.color = Color(0.84, 0.70, 0.44, 0.56)
 	ink_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule_hb.add_child(ink_rule)
@@ -637,16 +778,32 @@ func _build_top_right_cluster() -> void:
 	_stones_lbl.add_theme_color_override("font_outline_color", Color("#080B0C"))
 	tr_vb.add_child(_stones_lbl)
 
-	_top_right_hint_lbl = Label.new()
-	_top_right_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_top_right_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_top_right_hint_lbl.text = "C 修行 · N 道途 · B 剑匣 · J 手札 · M 舆图 · Esc"
-	_top_right_hint_lbl.add_theme_font_override("font", UIThemeBuilder.get_regular_font())
-	_top_right_hint_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
-	_top_right_hint_lbl.add_theme_color_override("font_color", Color("#DCE8E5"))
-	_top_right_hint_lbl.add_theme_constant_override("outline_size", 3)
-	_top_right_hint_lbl.add_theme_color_override("font_outline_color", Color("#06090A"))
-	tr_vb.add_child(_top_right_hint_lbl)
+	var nav_hb: HBoxContainer = HBoxContainer.new()
+	nav_hb.alignment = BoxContainer.ALIGNMENT_END
+	nav_hb.add_theme_constant_override("separation", 3)
+	tr_vb.add_child(nav_hb)
+
+	_top_right_menu_btns.clear()
+	var nav_defs: Array[Array] = [
+		["cultivation", "C 修行"],
+		["specialization", "N 道途"],
+		["inventory", "B 剑匣"],
+		["journal", "J 手札"],
+		["map", "M 舆图"],
+		["settings", "Esc 设置"],
+	]
+	for nd: Array in nav_defs:
+		var nid: String = str(nd[0])
+		var nb: Button = _make_ink_nav_btn(str(nd[1]))
+		if nid == "map":
+			nb.pressed.connect(func() -> void: open_map_requested.emit())
+		elif nid == "settings":
+			nb.pressed.connect(func() -> void: open_settings_requested.emit())
+		else:
+			nb.pressed.connect(func() -> void: open_casket_requested.emit(nid))
+		nav_hb.add_child(nb)
+		_top_right_menu_btns[nid] = nb
+	_top_right_hint_lbl = null
 
 
 func _make_compact_btn(label_txt: String) -> Button:
@@ -704,10 +861,10 @@ func _build_tactical_pause_watermark() -> void:
 	_status_buff_lbl.anchor_right = 0.5
 	_status_buff_lbl.anchor_top = 1.0
 	_status_buff_lbl.anchor_bottom = 1.0
-	_status_buff_lbl.offset_left = -476.0
-	_status_buff_lbl.offset_right = -176.0
-	_status_buff_lbl.offset_top = -158.0
-	_status_buff_lbl.offset_bottom = -130.0
+	_status_buff_lbl.offset_left = 176.0
+	_status_buff_lbl.offset_right = 486.0
+	_status_buff_lbl.offset_top = -188.0
+	_status_buff_lbl.offset_bottom = -160.0
 	_status_buff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status_buff_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
 	_status_buff_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
@@ -717,15 +874,15 @@ func _build_tactical_pause_watermark() -> void:
 	add_child(_status_buff_lbl)
 
 
-## ==================== 3. 左下无框水墨剑主佩印与 Q/E 协战友方简条（UX-07：废除厚重棕框与冗杂 AI 钮） ====================
+## ==================== 3. 左下无框水墨剑主佩印与 Q/E 协战友方简条（UX-10：加高 22/19px 血蓝槽绝不切字！） ====================
 func _build_party_frames() -> void:
 	_party_box = VBoxContainer.new()
 	_party_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_party_box.anchor_top = 1.0
 	_party_box.anchor_bottom = 1.0
 	_party_box.offset_left = 18.0
-	_party_box.offset_right = 342.0
-	_party_box.offset_top = -326.0
+	_party_box.offset_right = 354.0
+	_party_box.offset_top = -352.0
 	_party_box.offset_bottom = -16.0
 	_party_box.alignment = BoxContainer.ALIGNMENT_END
 	_party_box.add_theme_constant_override("separation", 6)
@@ -736,9 +893,9 @@ func _build_party_frames() -> void:
 	for i: int in range(4):
 		var slot_num: int = i + 1
 		var card: PanelContainer = PanelContainer.new()
-		card.custom_minimum_size = Vector2(322.0, 72.0)
+		card.custom_minimum_size = Vector2(334.0, 78.0)
 		var card_sb: StyleBoxFlat = StyleBoxFlat.new()
-		card_sb.bg_color = Color(0.05, 0.08, 0.09, 0.48 if i == 0 else 0.36)
+		card_sb.bg_color = Color(0.05, 0.08, 0.09, 0.56 if i == 0 else 0.42)
 		card_sb.border_color = Color("#C8A464") if i == 0 else Color("#4C726A")
 		card_sb.border_width_left = 2
 		card_sb.border_width_bottom = 1
@@ -785,16 +942,16 @@ func _build_party_frames() -> void:
 		av_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		av_wrap.add_child(av_frame)
 
-		# 右侧极简无框题名行 + 纤薄朱砂气血 / 天青真元细槽
+		# 右侧极简无框题名行 + 清晰 22px 朱砂气血 / 19px 天青真元细槽
 		var rvb: VBoxContainer = VBoxContainer.new()
-		rvb.custom_minimum_size = Vector2(232.0, 64.0)
+		rvb.custom_minimum_size = Vector2(244.0, 68.0)
 		rvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rvb.alignment = BoxContainer.ALIGNMENT_CENTER
-		rvb.add_theme_constant_override("separation", 2)
+		rvb.add_theme_constant_override("separation", 3)
 		row_hb.add_child(rvb)
 
 		var banner_pnl: PanelContainer = PanelContainer.new()
-		banner_pnl.custom_minimum_size = Vector2(232.0, 22.0)
+		banner_pnl.custom_minimum_size = Vector2(244.0, 22.0)
 		banner_pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var banner_sb: StyleBoxFlat = StyleBoxFlat.new()
 		banner_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
@@ -857,13 +1014,13 @@ func _build_party_frames() -> void:
 		ai_btn.visible = false
 		top_hb.add_child(ai_btn)
 
-		var hp_info_p: Dictionary = _make_framed_bar_row(232.0, 19.0, Color(0.14, 0.06, 0.06, 0.84), Color(0.52, 0.36, 0.24, 0.65), 1, 16, true)
+		var hp_info_p: Dictionary = _make_framed_bar_row(244.0, 22.0, Color(0.14, 0.06, 0.06, 0.86), Color(0.52, 0.36, 0.24, 0.68), 1, 16, true)
 		var hp_fill: ColorRect = hp_info_p["fill"] as ColorRect
 		hp_fill.color = Color("#9F352A")
 		var hp_l: Label = hp_info_p["label"] as Label
 		rvb.add_child(hp_info_p["panel"] as PanelContainer)
 
-		var mp_info_p: Dictionary = _make_framed_bar_row(232.0, 17.0, Color(0.06, 0.11, 0.15, 0.84), Color(0.28, 0.44, 0.52, 0.65), 1, 16, true)
+		var mp_info_p: Dictionary = _make_framed_bar_row(244.0, 19.0, Color(0.06, 0.11, 0.15, 0.86), Color(0.28, 0.44, 0.52, 0.68), 1, 16, true)
 		var mp_fill: ColorRect = mp_info_p["fill"] as ColorRect
 		mp_fill.color = Color("#2E667E")
 		var mp_l: Label = mp_info_p["label"] as Label
@@ -1079,6 +1236,36 @@ func _build_bottom_action_bar() -> void:
 	_formation_plaque.pressed.connect(toggle_quick_drawer)
 	_bottom_cluster.add_child(_formation_plaque)
 
+	# 左肩瞬身冷却微签（仅交战或冷却中浮现，对称映衬右肩同调气机槽）
+	_dash_cd_pill = PanelContainer.new()
+	_dash_cd_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dash_cd_pill.z_index = 2
+	_dash_cd_pill.position = Vector2(200.0, 12.0)
+	_dash_cd_pill.custom_minimum_size = Vector2(180.0, 28.0)
+	var dp_sb: StyleBoxFlat = StyleBoxFlat.new()
+	dp_sb.bg_color = Color(0.06, 0.10, 0.11, 0.86)
+	dp_sb.border_color = Color("#74B89E")
+	dp_sb.set_border_width_all(1)
+	dp_sb.set_corner_radius_all(4)
+	dp_sb.content_margin_left = 10.0
+	dp_sb.content_margin_right = 10.0
+	dp_sb.content_margin_top = 2.0
+	dp_sb.content_margin_bottom = 2.0
+	_dash_cd_pill.add_theme_stylebox_override("panel", dp_sb)
+	_dash_cd_pill.visible = false
+	_bottom_cluster.add_child(_dash_cd_pill)
+
+	_dash_cd_lbl = Label.new()
+	_dash_cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dash_cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dash_cd_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_dash_cd_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	_dash_cd_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
+	_dash_cd_lbl.add_theme_color_override("font_color", Color("#9CE6CA"))
+	_dash_cd_lbl.add_theme_constant_override("outline_size", 2)
+	_dash_cd_lbl.add_theme_color_override("font_outline_color", Color("#0A0D0C"))
+	_dash_cd_pill.add_child(_dash_cd_lbl)
+
 	# 顶部正中玩家施法进度条（仅主控吟唱读条时浮现，乌木错金宣纸气韵，零常驻干扰）
 	var pcast_info: Dictionary = _make_framed_bar_row(368.0, 26.0, Color(0.08, 0.10, 0.11, 0.92), Color("#C99E52"), 2, 16, true)
 	_player_cast_box = pcast_info["panel"] as PanelContainer
@@ -1197,6 +1384,20 @@ func _create_action_tile(slot_code: String) -> PanelContainer:
 	glow_rim.add_theme_stylebox_override("panel", rim_sb)
 	icon_wrap.add_child(glow_rim)
 
+	var mp_lbl: Label = Label.new()
+	mp_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mp_lbl.offset_top = -1.0
+	mp_lbl.offset_right = -3.0
+	mp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	mp_lbl.add_theme_font_override("font", UIThemeBuilder.get_bold_font())
+	mp_lbl.add_theme_font_size_override("font_size", UIThemeBuilder.FS_MIN)
+	mp_lbl.add_theme_color_override("font_color", Color("#9CE0F4"))
+	mp_lbl.add_theme_constant_override("outline_size", 3)
+	mp_lbl.add_theme_color_override("font_outline_color", Color("#090C0E"))
+	mp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_wrap.add_child(mp_lbl)
+
 	var cd_lbl: Label = Label.new()
 	cd_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1224,10 +1425,18 @@ func _create_action_tile(slot_code: String) -> PanelContainer:
 	tile.tooltip_text = ""
 	tile.mouse_entered.connect(func() -> void:
 		_hud_hovered = true
-		_show_slot_tooltip(slot_code)
+		if _slot_widgets.has(slot_code):
+			(_slot_widgets[slot_code] as Dictionary)["hovered"] = true
+		_pending_tooltip_slot = slot_code
+		_tooltip_delay_timer = 0.18
 	)
 	tile.mouse_exited.connect(func() -> void:
 		_hud_hovered = false
+		if _slot_widgets.has(slot_code):
+			(_slot_widgets[slot_code] as Dictionary)["hovered"] = false
+		if _pending_tooltip_slot == slot_code:
+			_pending_tooltip_slot = ""
+			_tooltip_delay_timer = 0.0
 		_hide_slot_tooltip(slot_code)
 	)
 
@@ -1235,6 +1444,7 @@ func _create_action_tile(slot_code: String) -> PanelContainer:
 		if ev is InputEventMouseButton:
 			var mb: InputEventMouseButton = ev as InputEventMouseButton
 			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				_slot_press_timers[slot_code] = 0.14
 				if slot_code == "Z":
 					toggle_quick_drawer()
 				elif combat_ctrl != null:
@@ -1247,7 +1457,9 @@ func _create_action_tile(slot_code: String) -> PanelContainer:
 		"icon": icon_rect,
 		"cd_radial": cd_radial,
 		"cd_lbl": cd_lbl,
+		"mp_lbl": mp_lbl,
 		"key_lbl": key_lbl,
+		"hovered": false,
 		"skill_id": "",
 		"tip_title": "",
 		"tip_body": "",
@@ -1470,6 +1682,20 @@ func refresh_static_bindings() -> void:
 	var fdef: Dictionary = DataDB.get_formation(fid)
 	var fname: String = DataDB.loc(str(fdef.get("name_key", fid)))
 	_stones_lbl.text = "◆ %s: %d  |  %s" % [tr("TERM_SPIRIT_STONE"), CampaignState.spirit_stones, fname]
+	if not _top_right_menu_btns.is_empty():
+		var nav_labels: Dictionary = {
+			"cultivation": "%s 修行" % InputRouter.get_key_label("casket_cultivation"),
+			"specialization": "%s 道途" % InputRouter.get_key_label("casket_specialization"),
+			"inventory": "%s 剑匣" % InputRouter.get_key_label("casket_inventory"),
+			"journal": "%s 手札" % InputRouter.get_key_label("casket_journal"),
+			"map": "%s 舆图" % InputRouter.get_key_label("world_map"),
+			"settings": "Esc 设置",
+		}
+		for nk: String in nav_labels.keys():
+			if _top_right_menu_btns.has(nk):
+				var nb_ref: Button = _top_right_menu_btns[nk] as Button
+				if nb_ref != null and is_instance_valid(nb_ref):
+					nb_ref.text = str(nav_labels[nk])
 	if _top_right_hint_lbl != null:
 		_top_right_hint_lbl.text = "%s 修行 · %s 道途 · %s 剑匣 · %s 手札 · %s 舆图 · Esc" % [
 			InputRouter.get_key_label("casket_cultivation"),
@@ -1651,11 +1877,12 @@ func _process(delta: float) -> void:
 	if combat_ctrl == null:
 		return
 
+	var ui_dt: float = minf(delta, 0.05)
 	if not SaveManager.reduced_motion:
-		_ui_pulse_clock += delta
+		_ui_pulse_clock += ui_dt
 
 	if _cutin_root != null and _cutin_root.visible:
-		_cutin_timer = maxf(0.0, _cutin_timer - delta)
+		_cutin_timer = maxf(0.0, _cutin_timer - ui_dt)
 		if _cutin_timer <= 0.0:
 			_cutin_root.visible = false
 		else:
@@ -1780,6 +2007,27 @@ func _process(delta: float) -> void:
 		else:
 			_player_cast_box.visible = false
 
+	# 0.5 延迟 180ms 技能悬停提示与左肩瞬身冷却微签
+	if _pending_tooltip_slot != "":
+		_tooltip_delay_timer -= ui_dt
+		if _tooltip_delay_timer <= 0.0:
+			var show_code: String = _pending_tooltip_slot
+			_pending_tooltip_slot = ""
+			_tooltip_delay_timer = 0.0
+			_show_slot_tooltip(show_code)
+
+	if _dash_cd_pill != null and _dash_cd_lbl != null:
+		var show_dash: bool = combat_ctrl.in_combat or combat_ctrl.dash_cd_timer > 0.05
+		_dash_cd_pill.visible = show_dash
+		if show_dash:
+			var d_key: String = InputRouter.get_key_label("dash_evade")
+			if combat_ctrl.dash_cd_timer > 0.05:
+				_dash_cd_lbl.text = "%s 瞬身 · %.1fs" % [d_key, combat_ctrl.dash_cd_timer]
+				_dash_cd_lbl.add_theme_color_override("font_color", Color("#E8C478"))
+			else:
+				_dash_cd_lbl.text = "%s 瞬身 · 就绪" % d_key
+				_dash_cd_lbl.add_theme_color_override("font_color", Color("#9CE6CA"))
+
 	var cu: Dictionary = combat_ctrl.unit_states.get(ctrl_id, {}) as Dictionary
 	var gcd_rem: float = float(cu.get("gcd_timer", 0.0))
 	var gcd_tot: float = maxf(0.001, float(cu.get("gcd_total", StatLedger.BASE_GCD_SEC)))
@@ -1802,8 +2050,20 @@ func _process(delta: float) -> void:
 		var sk_id: String = str(w.get("skill_id", ""))
 		var cd_rad: RadialCooldownOverlay = w["cd_radial"] as RadialCooldownOverlay
 		var cd_l: Label = w["cd_lbl"] as Label
+		var mp_l: Label = w.get("mp_lbl", null) as Label
+		var key_l: Label = w["key_lbl"] as Label
 		var rim_sb: StyleBoxFlat = w["rim_sb"] as StyleBoxFlat
 		var icon_r: TextureRect = w["icon"] as TextureRect
+		var tile_n: PanelContainer = w["tile"] as PanelContainer
+		var is_hovered_slot: bool = bool(w.get("hovered", false))
+		var press_t: float = float(_slot_press_timers.get(code, 0.0))
+		if press_t > 0.0:
+			press_t = maxf(0.0, press_t - ui_dt)
+			if press_t <= 0.0:
+				_slot_press_timers.erase(code)
+			else:
+				_slot_press_timers[code] = press_t
+		tile_n.modulate = Color(1.16, 1.12, 1.02, 1.0) if press_t > 0.0 else (Color(1.07, 1.05, 1.01, 1.0) if is_hovered_slot else Color.WHITE)
 		cd_rad.step_gleam(delta)
 
 		if code == "5" or code == "6":
@@ -1814,16 +2074,22 @@ func _process(delta: float) -> void:
 			var p_cnt: int = CampaignState.get_item_count(sk_id)
 			cd_rad.set_sweep((p_rem / p_tot) if p_rem > 0.05 else 0.0, false)
 			cd_l.text = ("%.0fs" % p_rem) if p_rem > 0.05 else ""
+			if mp_l != null:
+				mp_l.text = ""
+			key_l.add_theme_color_override("font_color", Color("#EADBC2"))
 			icon_r.modulate = Color(0.45, 0.45, 0.45, 0.78) if p_cnt <= 0 else Color.WHITE
-			rim_sb.border_color = Color("#74E0B8") if (is_talisman and combat_ctrl.stealth_timer > 0.0) else UIThemeBuilder.COL_BRONZE_DIM
-			rim_sb.set_border_width_all(2 if (is_talisman and combat_ctrl.stealth_timer > 0.0) else 1)
+			rim_sb.border_color = Color("#74E0B8") if (is_talisman and combat_ctrl.stealth_timer > 0.0) else (UIThemeBuilder.COL_GILT_BRIGHT if is_hovered_slot else UIThemeBuilder.COL_BRONZE_DIM)
+			rim_sb.set_border_width_all(2 if ((is_talisman and combat_ctrl.stealth_timer > 0.0) or is_hovered_slot) else 1)
 			continue
 		if sk_id == "" or code == "Z":
 			cd_rad.set_sweep(0.0, false)
 			cd_l.text = ""
+			if mp_l != null:
+				mp_l.text = ""
+			key_l.add_theme_color_override("font_color", Color("#EADBC2"))
 			icon_r.modulate = Color.WHITE
-			rim_sb.border_color = UIThemeBuilder.COL_BRONZE_DIM
-			rim_sb.set_border_width_all(1)
+			rim_sb.border_color = UIThemeBuilder.COL_GILT_BRIGHT if is_hovered_slot else UIThemeBuilder.COL_BRONZE_DIM
+			rim_sb.set_border_width_all(2 if is_hovered_slot else 1)
 			continue
 
 		var sdef: Dictionary = DataDB.get_skill(sk_id)
@@ -1862,7 +2128,7 @@ func _process(delta: float) -> void:
 			cd_rad.set_sweep(0.0, false)
 			cd_l.text = ""
 
-		# 真元或同调气机不足时柔和置灰，提示不可立即施放
+		# 真元或同调气机不足时柔和置灰，并展示右上角 16px 真元消耗微标
 		var mp_need: int = int(sdef.get("mp_cost", 0))
 		var att_need: float = float(sdef.get("attunement_cost", 0.0))
 		var affordable: bool = true
@@ -1870,16 +2136,51 @@ func _process(delta: float) -> void:
 			affordable = false
 		if att_need > 0.0 and combat_ctrl.team_attunement < att_need:
 			affordable = false
+		if mp_l != null:
+			if mp_need > 0 and cd_l.text == "":
+				mp_l.text = str(mp_need)
+				mp_l.add_theme_color_override("font_color", Color("#9CE0F4") if affordable else Color("#F28878"))
+			else:
+				mp_l.text = ""
 		icon_r.modulate = Color.WHITE if affordable else Color(0.46, 0.50, 0.56, 0.82)
 
+		var tgt_type: String = str(sdef.get("target_type", "enemy"))
+		var out_of_range: bool = false
+		if tgt_type == "enemy" and locked_ea != null and locked_ea.alive and slot_pa != null and slot_pa.alive:
+			var rng_px: float = float(sdef.get("range_px", 240.0))
+			if rng_px > 1.0 and GroundMetric.ground_dist_px(slot_pa.position, locked_ea.position) > rng_px + 42.0:
+				out_of_range = true
+		key_l.add_theme_color_override("font_color", Color("#F08A78") if out_of_range else Color("#EADBC2"))
+
 		var s_elem: String = str(sdef.get("element", "none"))
-		var is_enemy_dmg_skill: bool = (str(sdef.get("target_type", "enemy")) == "enemy" and float(sdef.get("power_coeff", 0.0)) > 0.0)
+		var is_enemy_dmg_skill: bool = (tgt_type == "enemy" and float(sdef.get("power_coeff", 0.0)) > 0.0)
 		var syn_ready: bool = false
 		if is_enemy_dmg_skill and seal_elem != "" and RtwpSimStep.ELEMENT_SYNERGY_MAP.has(seal_elem):
 			var child_e: String = str((RtwpSimStep.ELEMENT_SYNERGY_MAP[seal_elem] as Dictionary).get("child", ""))
 			syn_ready = (child_e == s_elem)
 
-		if code == "Q" and any_interruptible_cast and eff_rem <= 0.05 and affordable:
+		var rej_t: float = float(_slot_reject_timers.get(code, 0.0))
+		if rej_t > 0.0:
+			rej_t = maxf(0.0, rej_t - delta)
+			if rej_t <= 0.0:
+				_slot_reject_timers.erase(code)
+				icon_r.position.x = 0.0
+			else:
+				_slot_reject_timers[code] = rej_t
+				var shake_amp: float = 0.0 if SaveManager.reduced_motion else (3.5 * (rej_t / 0.24))
+				icon_r.position.x = sin(rej_t * 58.0) * shake_amp
+				icon_r.modulate = icon_r.modulate.lerp(Color(1.0, 0.42, 0.36, 1.0), 0.55)
+		else:
+			if absf(icon_r.position.x) > 0.01:
+				icon_r.position.x = 0.0
+
+		if rej_t > 0.0:
+			rim_sb.border_color = Color("#E45646")
+			rim_sb.set_border_width_all(3)
+		elif press_t > 0.0:
+			rim_sb.border_color = UIThemeBuilder.COL_GILT_BRIGHT
+			rim_sb.set_border_width_all(3)
+		elif code == "Q" and any_interruptible_cast and eff_rem <= 0.05 and affordable:
 			rim_sb.border_color = Color("#E2A84B")
 			rim_sb.set_border_width_all(3)
 		elif code == "G" and combat_ctrl.team_attunement >= 100.0 and eff_rem <= 0.05:
@@ -1890,6 +2191,9 @@ func _process(delta: float) -> void:
 			rim_sb.set_border_width_all(2)
 		elif code == "STUNT":
 			rim_sb.border_color = Color("#8FD4E8")
+			rim_sb.set_border_width_all(2)
+		elif is_hovered_slot:
+			rim_sb.border_color = UIThemeBuilder.COL_BRONZE_GOLD
 			rim_sb.set_border_width_all(2)
 		else:
 			rim_sb.border_color = UIThemeBuilder.COL_BRONZE_DIM
@@ -1991,6 +2295,45 @@ func _process(delta: float) -> void:
 			_boss_cast_box.visible = false
 	else:
 		_boss_panel.visible = false
+
+	# 6.5 非首领战锁定普通敌方时，顶部居中精简目标框实时刷新
+	if _target_panel != null:
+		if not _boss_panel.visible and locked_ea != null and is_instance_valid(locked_ea) and locked_ea.alive:
+			_target_panel.visible = true
+			_target_title_lbl.text = locked_ea.display_name
+			var thp_r: float = clampf(float(locked_ea.hp) / float(maxi(1, locked_ea.max_hp)), 0.0, 1.0)
+			_target_hp_fill.size.x = 386.0 * thp_r
+			_target_hp_lbl.text = "%s %d / %d" % [tr("TERM_HP"), locked_ea.hp, locked_ea.max_hp]
+
+			var has_tseal: bool = locked_ea.mother_seal_element != "" and locked_ea.mother_seal_timer > 0.0
+			_target_seal_lbl.visible = has_tseal
+			if has_tseal:
+				_target_seal_lbl.text = "【%s %.1fs】" % [UIThemeBuilder.get_element_dual_badge(locked_ea.mother_seal_element), locked_ea.mother_seal_timer]
+				_target_seal_lbl.add_theme_color_override("font_color", UIThemeBuilder.get_element_color(locked_ea.mother_seal_element))
+
+			var has_tward: bool = locked_ea.ward_max > 0.0
+			_target_ward_wrap.visible = has_tward
+			if has_tward:
+				if locked_ea.stagger_timer > 0.0:
+					_target_ward_fill.size.x = 386.0
+					_target_ward_fill.color = Color("#B5802C")
+					_target_ward_lbl.text = "气机破绽 %.1fs" % locked_ea.stagger_timer
+				else:
+					var tw_r: float = clampf(locked_ea.ward_current / maxf(1.0, locked_ea.ward_max), 0.0, 1.0)
+					_target_ward_fill.size.x = 386.0 * tw_r
+					_target_ward_fill.color = UIThemeBuilder.get_element_color(locked_ea.ward_element)
+					_target_ward_lbl.text = "%s %d/%d" % [UIThemeBuilder.get_element_dual_badge(locked_ea.ward_element), int(round(locked_ea.ward_current)), int(round(locked_ea.ward_max))]
+
+			var is_tcast: bool = locked_ea.is_casting and locked_ea.cast_duration > 0.0
+			_target_cast_box.visible = is_tcast
+			if is_tcast:
+				var tc_r: float = clampf(locked_ea.cast_progress / locked_ea.cast_duration, 0.0, 1.0)
+				_target_cast_fill.size.x = 386.0 * tc_r
+				var tc_rem: float = maxf(0.0, locked_ea.cast_duration - locked_ea.cast_progress)
+				_target_cast_fill.color = UIThemeBuilder.COL_CAST_AMBER if locked_ea.cast_interruptible else UIThemeBuilder.COL_CAST_LOCKED
+				_target_cast_lbl.text = "%s（%s %.1fs）" % [locked_ea.cast_skill_name, ("按 %s 打断" % _slot_code_to_keybind_label("Q")) if locked_ea.cast_interruptible else "不可打断", tc_rem]
+		else:
+			_target_panel.visible = false
 
 	if _minimap_canvas != null:
 		_minimap_canvas.queue_redraw()

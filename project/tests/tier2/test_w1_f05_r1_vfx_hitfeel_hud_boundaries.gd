@@ -359,36 +359,36 @@ func case_t2_f05_05_radial_gcd_vs_off_gcd_timeline() -> void:
 	(u_gu["cooldowns"] as Dictionary).clear()
 	gu.mp = gu.max_mp
 
-	# Cast sk_gu_flame_sword (slot "2", uses_gcd=true -> 1.50s GCD, cd=5.00s)
+	# Cast sk_gu_flame_sword (slot "2", uses_gcd=true -> 0.75s GCD under CB-15, cd=5.00s)
 	ctrl.trigger_hotkey_slot("2")
 
-	# Sample at t = 0.75s (halfway through 1.50s GCD, 4.25/5.00 = 0.85 of slot 2 CD)
-	ctrl.step_world_and_combat(0.75, QinglanWorld.ZONE_BOUNDS)
+	# Sample at t = 0.375s (halfway through 0.75s GCD, 4.625/5.00 = 0.925 of slot 2 CD)
+	ctrl.step_world_and_combat(0.375, QinglanWorld.ZONE_BOUNDS)
 	hud._process(0.016)
-	var r1_075: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["1"] as Dictionary)
-	var r2_075: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["2"] as Dictionary)
-	var rq_075: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["Q"] as Dictionary)
+	var r1_mid: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["1"] as Dictionary)
+	var r2_mid: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["2"] as Dictionary)
+	var rq_mid: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["Q"] as Dictionary)
 
-	assert_true(bool(r1_075.get("is_radial", false)), "Slot '1' uses golden fan-sweep radial GCD widget")
-	assert_approx(float(r1_075.get("ratio", -1.0)), 0.50, 0.08, "At t=0.75s, GCD slot '1' radial sweep is ~0.50")
-	assert_approx(float(r2_075.get("ratio", -1.0)), 0.85, 0.08, "At t=0.75s, 5.0s CD slot '2' radial sweep is ~0.85")
-	assert_le(float(rq_075.get("ratio", 1.0)), 0.01, "At t=0.75s, off-GCD slot 'Q' radial sweep stays 0.0 / hidden")
+	assert_true(bool(r1_mid.get("is_radial", false)), "Slot '1' uses golden fan-sweep radial GCD widget")
+	assert_approx(float(r1_mid.get("ratio", -1.0)), 0.50, 0.08, "At t=0.375s, GCD slot '1' radial sweep is ~0.50")
+	assert_approx(float(r2_mid.get("ratio", -1.0)), 0.925, 0.08, "At t=0.375s, 5.0s CD slot '2' radial sweep is ~0.925")
+	assert_le(float(rq_mid.get("ratio", 1.0)), 0.01, "At t=0.375s, off-GCD slot 'Q' radial sweep stays 0.0 / hidden")
 
-	# Sample at t = 1.55s (+0.80s): GCD finished on slot "1" (0.0), slot "2" at ~3.45/5.00 = 0.69
-	ctrl.step_world_and_combat(0.80, QinglanWorld.ZONE_BOUNDS)
+	# Sample at t = 0.825s (+0.45s): GCD finished on slot "1" (0.0), slot "2" at ~4.175/5.00 = 0.835
+	ctrl.step_world_and_combat(0.45, QinglanWorld.ZONE_BOUNDS)
 	hud._process(0.016)
-	var r1_155: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["1"] as Dictionary)
-	var r2_155: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["2"] as Dictionary)
-	assert_le(float(r1_155.get("ratio", 1.0)), 0.01, "At t=1.55s, GCD slot '1' radial sweep clears to 0.0")
-	assert_approx(float(r2_155.get("ratio", -1.0)), 0.69, 0.08, "At t=1.55s, 5.0s CD slot '2' radial sweep continues at ~0.69")
+	var r1_done: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["1"] as Dictionary)
+	var r2_done: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["2"] as Dictionary)
+	assert_le(float(r1_done.get("ratio", 1.0)), 0.01, "At t=0.825s, GCD slot '1' radial sweep clears to 0.0")
+	assert_approx(float(r2_done.get("ratio", -1.0)), 0.835, 0.08, "At t=0.825s, 5.0s CD slot '2' radial sweep continues at ~0.835")
 
-	# Sample at t = 5.05s (+3.50s): slot "2" 5.0s CD completed -> clears to 0.0
-	for _i: int in range(7):
+	# Sample at t = 5.325s (+4.50s): slot "2" 5.0s CD completed -> clears to 0.0
+	for _i: int in range(9):
 		gu.hp = gu.max_hp
 		ctrl.step_world_and_combat(0.50, QinglanWorld.ZONE_BOUNDS)
 	hud._process(0.016)
 	var r2_505: Dictionary = _inspect_slot_radial_widget(hud._slot_widgets["2"] as Dictionary)
-	assert_le(float(r2_505.get("ratio", 1.0)), 0.01, "At t=5.05s, 5.0s CD slot '2' radial sweep clears to 0.0")
+	assert_le(float(r2_505.get("ratio", 1.0)), 0.01, "At t=5.325s, 5.0s CD slot '2' radial sweep clears to 0.0")
 
 
 func case_t2_f05_06_vfx_origin_mirror_and_f4_avatar_hygiene() -> void:

@@ -572,8 +572,8 @@ func _solve_exact_right_hand_grip_and_left_jue() -> void:
 	if n_palm.z < 0.0:
 		n_palm = -n_palm
 
-	# Align handle evenly across all 4 MCP knuckles (~6 deg oblique tilt) so Index1..Pinky1 share uniform radial distance!
-	var e_blade: Vector3 = (v_knuckle_line * cos(deg_to_rad(6.0)) + v_distal * sin(deg_to_rad(6.0))).normalized()
+	# Authentic Wuxia Jian oblique palm grip (~42 deg toward distal palm) so blade flows naturally along forearm without sticking sideways like a broomstick!
+	var e_blade: Vector3 = (v_knuckle_line * cos(deg_to_rad(42.0)) + v_distal * sin(deg_to_rad(42.0))).normalized()
 	var z_sword: Vector3 = -e_blade
 	var x_sword: Vector3 = n_palm
 	var y_sword: Vector3 = z_sword.cross(x_sword).normalized()
@@ -1163,24 +1163,25 @@ func _bake_locomotion_sword_clip(src_anim_name: String, duration: float, fps: fl
 		var blade_dir: Vector3
 		var edge_dir: Vector3
 		if mode == "run":
-			# Unified forward-low-right Wuxia sword carry during sprint (eliminates 160-deg blade reversal vs walk/idle!)
-			wrist_tgt = sh_r + Vector3(-0.14, -0.35 + 0.015 * breathe, +0.13)
-			blade_dir = Vector3(-0.14, -0.36, +0.92).normalized()
-			edge_dir = Vector3(-0.10, -0.90, -0.42).normalized()
+			# Sleek low-diagonal forward-right Wuxia sword carry during sprint (blade angles down-forward-right naturally along forearm)
+			wrist_tgt = sh_r + Vector3(-0.15, -0.34 + 0.014 * breathe, +0.11)
+			blade_dir = Vector3(-0.26, -0.64, +0.72).normalized()
+			edge_dir = Vector3(-0.18, -0.78, +0.60).normalized()
 			_apply_left_sword_jue(0.65)
 		elif mode == "walk":
-			wrist_tgt = sh_r + Vector3(-0.13, -0.37 + 0.012 * breathe, +0.12)
-			blade_dir = Vector3(-0.14, -0.40, +0.90).normalized()
-			edge_dir = Vector3(-0.08, -0.89, -0.44).normalized()
+			wrist_tgt = sh_r + Vector3(-0.14, -0.36 + 0.010 * breathe, +0.10)
+			blade_dir = Vector3(-0.24, -0.70, +0.67).normalized()
+			edge_dir = Vector3(-0.16, -0.82, +0.55).normalized()
 			_apply_left_sword_jue(0.50)
 		else:
+			# Heroic Wuxia low-diagonal guard: sword angles gracefully downward-forward-right with natural straight wrist (< 14 deg)
 			_apply_char_delta_rot(_bi("Spine1"), Basis(Vector3.UP, deg_to_rad(-6.5)))
 			_apply_char_delta_rot(_bi("Neck"), Basis(Vector3.UP, deg_to_rad(+5.5)))
 			sh_r = _char_pos(_bi("RightArm"))
-			wrist_tgt = chest_p + Vector3(-0.31, -0.30 + 0.008 * breathe, +0.22)
-			blade_dir = Vector3(-0.06, -0.34 + 0.018 * breathe, +0.94).normalized()
-			edge_dir = Vector3(-0.05, -0.92, -0.38).normalized()
-			_apply_left_sword_jue(0.85)
+			wrist_tgt = chest_p + Vector3(-0.26, -0.28 + 0.008 * breathe, +0.16)
+			blade_dir = Vector3(-0.22, -0.68 + 0.016 * breathe, +0.70).normalized()
+			edge_dir = Vector3(-0.14, -0.80, +0.58).normalized()
+			_apply_left_sword_jue(0.75)
 
 		var sw_b: Basis = _make_sword_basis_from_blade_edge(blade_dir, edge_dir)
 		_aim_right_sword_hand_basis(wrist_tgt, sw_b, Vector3(-0.72, -0.32, -0.62).normalized())
@@ -1201,6 +1202,19 @@ func _sstep(a: float, b: float, x: float) -> float:
 	return u * u * (3.0 - 2.0 * u)
 
 
+func _strike_ease(a: float, b: float, x: float) -> float:
+	var u: float = clampf((x - a) / maxf(0.0001, b - a), 0.0, 1.0)
+	# Accelerate INTO strike impact peaks (Form 1: 0.21..0.31, Form 2: 0.98..1.06, Form 3: 1.80..1.92) so blade speed peaks at contact_u instead of braking to 0!
+	var is_strike_seg: bool = (
+		(a >= 0.20 and b <= 0.34)
+		or (a >= 0.97 and b <= 1.10)
+		or (a >= 1.77 and b <= 1.93)
+	)
+	if is_strike_seg:
+		return clampf(u * u * (2.20 - 1.20 * u), 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
+
+
 func _eval_piecewise_vec3(t: float, keys: Array) -> Vector3:
 	if t <= float(keys[0][0]):
 		return keys[0][1] as Vector3
@@ -1208,7 +1222,7 @@ func _eval_piecewise_vec3(t: float, keys: Array) -> Vector3:
 		var t0: float = float(keys[i][0])
 		var t1: float = float(keys[i + 1][0])
 		if t <= t1:
-			var w: float = _sstep(t0, t1, t)
+			var w: float = _strike_ease(t0, t1, t)
 			return (keys[i][1] as Vector3).lerp(keys[i + 1][1] as Vector3, w)
 	return keys[keys.size() - 1][1] as Vector3
 
@@ -1220,7 +1234,7 @@ func _eval_piecewise_quat(t: float, q_keys: Array) -> Quaternion:
 		var t0: float = float(q_keys[i][0])
 		var t1: float = float(q_keys[i + 1][0])
 		if t <= t1:
-			var w: float = _sstep(t0, t1, t)
+			var w: float = _strike_ease(t0, t1, t)
 			var qa: Quaternion = q_keys[i][1] as Quaternion
 			var qb: Quaternion = q_keys[i + 1][1] as Quaternion
 			if qa.dot(qb) < 0.0:
@@ -1236,7 +1250,7 @@ func _eval_piecewise_float(t: float, keys: Array) -> float:
 		var t0: float = float(keys[i][0])
 		var t1: float = float(keys[i + 1][0])
 		if t <= t1:
-			var w: float = _sstep(t0, t1, t)
+			var w: float = _strike_ease(t0, t1, t)
 			return lerpf(float(keys[i][1]), float(keys[i + 1][1]), w)
 	return float(keys[keys.size() - 1][1])
 
@@ -1713,6 +1727,13 @@ func _write_calibration_script() -> void:
 	lines.append("\t}")
 	lines.append("")
 
+	var tail_preserved: String = ""
+	if FileAccess.file_exists(OUT_CALIB_GDS):
+		var prev_txt: String = FileAccess.get_file_as_string(OUT_CALIB_GDS)
+		var marker_idx: int = prev_txt.find("static func _find_bone_idx")
+		if marker_idx >= 0:
+			tail_preserved = "\n" + prev_txt.substr(marker_idx)
+
 	var f: FileAccess = FileAccess.open(OUT_CALIB_GDS, FileAccess.WRITE)
-	f.store_string("\n".join(lines))
+	f.store_string("\n".join(lines) + tail_preserved)
 	f.close()

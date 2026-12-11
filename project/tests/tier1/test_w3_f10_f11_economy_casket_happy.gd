@@ -532,9 +532,14 @@ func case_t1_f11_05_r3_hover_outline_and_alt_plates() -> void:
 	InputRouter.alt_highlight_changed.emit(true)
 	var img_alt: Image = await _capture_settled_1080p(18)
 
-	# Above yaolu_shop (Vector2(1085, 632)) where player is NOT standing and cursor is NOT hovering
-	var shop_overhead_scr: Vector2 = world.get_canvas_transform() * Vector2(1085.0, 505.0)
-	var shop_plate_roi: Rect2i = Rect2i(int(shop_overhead_scr.x) - 90, int(shop_overhead_scr.y) - 36, 180, 64)
+	# Above yaolu_shop where player is NOT standing and cursor is NOT hovering
+	var shop_pos_live: Vector2 = Vector2(1229.0, 600.0)
+	for inter_s: Dictionary in world._interactables:
+		if str(inter_s.get("id", "")) == "yaolu_shop":
+			shop_pos_live = inter_s.get("pos", shop_pos_live) as Vector2
+			break
+	var shop_overhead_scr: Vector2 = world.get_canvas_transform() * (shop_pos_live + Vector2(0.0, -118.0))
+	var shop_plate_roi: Rect2i = Rect2i(int(shop_overhead_scr.x) - 96, int(shop_overhead_scr.y) - 42, 192, 76)
 	var interactable_alt_diff: float = _mean_abs_diff_in_rect(img_no_alt, img_alt, shop_plate_roi)
 
 	record_metric("hover_shader_exists", shader_exists)

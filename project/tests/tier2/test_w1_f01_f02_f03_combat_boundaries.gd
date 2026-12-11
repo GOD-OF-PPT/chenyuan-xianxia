@@ -320,8 +320,8 @@ func case_t2_f01_05_shared_pill_cd_and_combat_stealth_block() -> void:
 
 
 func case_t2_f01_06_gcd_floor_and_smart_tab() -> void:
-	assert_approx(StatLedger.MIN_GCD_SEC, 1.00, 0.0001, "GDD 1.00s MIN_GCD_SEC constant")
-	assert_approx(StatLedger.BASE_GCD_SEC, 1.50, 0.0001, "GDD 1.50s BASE_GCD_SEC constant")
+	assert_approx(StatLedger.MIN_GCD_SEC, 0.50, 0.0001, "CB-15 0.50s MIN_GCD_SEC constant")
+	assert_approx(StatLedger.BASE_GCD_SEC, 0.75, 0.0001, "CB-15 0.75s BASE_GCD_SEC constant")
 	assert_approx(StatLedger.MAX_HASTE_PCT, 0.35, 0.0001, "GDD 0.35 MAX_HASTE_PCT constant")
 	var capped_haste: float = StatLedger.convert_haste_rating(9999.0, 1.0)
 	assert_le(capped_haste, 0.3501, "Hyperbolic haste rating caps at 35% (0.35)")
@@ -336,7 +336,7 @@ func case_t2_f01_06_gcd_floor_and_smart_tab() -> void:
 	var eu_sh: Dictionary = ctrl.unit_states[shaman_far.actor_id] as Dictionary
 	ctrl.engage_enemy_group("enc_tab", "gu_changqing", false)
 
-	# Stack extreme haste (sheet 0.35 + fox 0.25 + preemptive 0.15) -> verify GCD >= 1.00s MIN_GCD_SEC
+	# Stack extreme haste (sheet 0.35 + fox 0.25 + preemptive 0.15) -> verify GCD >= 0.50s MIN_GCD_SEC
 	var u_gu: Dictionary = ctrl.unit_states["gu_changqing"] as Dictionary
 	(u_gu["sheet"] as Dictionary)["haste_pct"] = 0.35
 	ctrl.party_haste_buff_val = 0.25
@@ -346,7 +346,7 @@ func case_t2_f01_06_gcd_floor_and_smart_tab() -> void:
 	(u_gu["cooldowns"] as Dictionary).clear()
 	ctrl.set_locked_enemy(wolf_close.actor_id, false)
 	ctrl.trigger_hotkey_slot("1")
-	assert_ge(float(u_gu["gcd_timer"]), 0.9999, "Stacked extreme haste never pushes GCD below 1.00s floor")
+	assert_ge(float(u_gu["gcd_timer"]), 0.4999, "Stacked extreme haste never pushes GCD below 0.50s floor")
 
 	# Smart Tab target cycling: prioritizes Amber-Gold interruptible caster at 450px over idle wolf at 120px
 	ctrl._start_enemy_cast(eu_sh, shaman_far, "sk_enemy_miasma_bolt", DataDB.get_skill("sk_enemy_miasma_bolt"), gu)
