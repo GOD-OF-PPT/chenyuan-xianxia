@@ -142,6 +142,34 @@ func _refresh_all_actors_painted_lighting() -> void:
 			a3.set_painted_zone_lighting(pb_on, amb_c, shd_t, s_dir, r_sat)
 			if not pb_on:
 				a3.set_painted_local_light(Vector3.ONE)
+	for root_v: Variant in interactable_3d_map.values():
+		if is_instance_valid(root_v) and root_v is Node3D:
+			_apply_painted_lighting_to_interactable_root(root_v as Node3D, pb_on, amb_c, shd_t, s_dir, r_sat)
+
+
+func _apply_painted_lighting_to_interactable_root(
+	root_n: Node3D,
+	pb_on: bool,
+	amb_c: Color,
+	shd_t: Color,
+	s_dir: Vector3,
+	r_sat: float
+) -> void:
+	var p2_est: Vector2 = Vector2(
+		root_n.position.x / METERS_PER_PX,
+		(root_n.position.z * SIN_PITCH) / METERS_PER_PX
+	)
+	var local_l: Vector3 = painted_backdrop.sample_local_light_mult(p2_est) if (pb_on and painted_backdrop != null and is_instance_valid(painted_backdrop)) else Vector3.ONE
+	var local_sat: float = painted_backdrop.sample_local_chromatic_sat(p2_est) if (pb_on and painted_backdrop != null and is_instance_valid(painted_backdrop)) else r_sat
+	for ch: Node in root_n.get_children():
+		if ch is ProceduralActor3D and is_instance_valid(ch):
+			var pa: ProceduralActor3D = ch as ProceduralActor3D
+			pa.set_painted_zone_lighting(pb_on, amb_c, shd_t, s_dir, local_sat)
+			pa.set_painted_local_light(local_l)
+		elif ch is TripoWorldAssetLoader3D and is_instance_valid(ch):
+			var tw: TripoWorldAssetLoader3D = ch as TripoWorldAssetLoader3D
+			tw.set_painted_lighting(pb_on, shd_t, 1.08 if pb_on else 1.0)
+			tw.set_painted_local_light(local_l)
 
 
 func bind_ground_vfx_overlay(gvfx: Node) -> void:
@@ -1484,6 +1512,15 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 		root_n.add_child(beast_a)
 		beast_a.setup_character_3d("pet_fire_fox", 0.96)
 		beast_a.step_pose_3d(Vector2(0.8, 0.6), "down", 0.5, 0.0, 1, 0.0, 1.0, 0.0)
+		if is_painted_backdrop_active():
+			_apply_painted_lighting_to_interactable_root(
+				root_n,
+				true,
+				painted_backdrop.get_zone_ambient_color(),
+				painted_backdrop.get_zone_shadow_tint(),
+				painted_backdrop.get_zone_sun_dir(),
+				painted_backdrop.get_ref_chromatic_sat()
+			)
 		return
 
 	if INTERACTABLE_TRIPO_SLUGS.has(kind):
@@ -1502,6 +1539,15 @@ func spawn_interactable_prop_3d(id_str: String, kind: String, pos_2d: Vector2) -
 				world_landmarks.append(tr_d["root"] as TripoWorldAssetLoader3D)
 				if painted_backdrop != null and is_instance_valid(painted_backdrop):
 					painted_backdrop.register_static_interactable_node(root_n)
+					if painted_backdrop.is_active:
+						_apply_painted_lighting_to_interactable_root(
+							root_n,
+							true,
+							painted_backdrop.get_zone_ambient_color(),
+							painted_backdrop.get_zone_shadow_tint(),
+							painted_backdrop.get_zone_sun_dir(),
+							painted_backdrop.get_ref_chromatic_sat()
+						)
 				return
 
 	SongCavernBuilder3D.populate_interactable_prop_3d(root_n, kind)

@@ -122,8 +122,7 @@ func case_t2_3dp_03_title_3d_and_readonly_save_peek() -> void:
 	mount_node(title_inst)
 	await step_frames(2)
 	var title_hero: Control = title_inst.find_child("TitleHeroStage3D", true, false) as Control
-	assert_true(title_hero != null, "TitleHeroStage3D mounted on TitleScreen")
-	assert_eq(title_hero.mouse_filter, Control.MOUSE_FILTER_IGNORE, "TitleHeroStage3D never blocks menu mouse clicks")
+	assert_true(title_hero == null, "TitleScreen preserves clean Song-Ming Qianli Jiangshan painting without overlapping 3D cutout (AB-20)")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_path))
 
 

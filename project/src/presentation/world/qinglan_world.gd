@@ -766,6 +766,7 @@ func _assemble_tingyu_town() -> void:
 			_sick_villager_actor = BattleActor.new()
 			_sick_villager_actor.position = Vector2(1136.0, 834.0)
 			_sick_villager_actor.setup_actor("ambient_sick_woodcutter", "npc", "染瘴樵夫", "npc_elder", 0.90)
+			_sick_villager_actor.resting_pose_override = "down"
 			_sick_villager_actor.set_facing(Vector2(0.76, -0.64))
 			_sick_villager_actor.modulate = Color(0.84, 0.80, 0.88, 0.96)
 			_ysort_root.add_child(_sick_villager_actor)

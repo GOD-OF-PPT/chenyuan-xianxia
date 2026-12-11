@@ -78,6 +78,7 @@ var _cell_h: int = 224
 var _foot_y: int = 202
 var _head_top_px: int = 156
 var _anim_state: String = "idle"
+var resting_pose_override: String = ""
 var _anim_timer: float = 0.0
 var _one_shot_state: String = ""
 var _one_shot_remaining: float = 0.0
@@ -582,6 +583,10 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		var next_state: String = "idle"
 		if is_knocked_down():
 			next_state = "down"
+			_one_shot_remaining = 0.0
+			_one_shot_cancel_remaining = 0.0
+		elif resting_pose_override != "":
+			next_state = resting_pose_override
 			_one_shot_remaining = 0.0
 			_one_shot_cancel_remaining = 0.0
 		elif _one_shot_remaining > 0.0:

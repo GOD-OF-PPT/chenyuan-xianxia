@@ -28,6 +28,7 @@ uniform sampler2D bronze_alb_rel : source_color, filter_linear_mipmap, repeat_en
 uniform bool use_gobo = false;
 uniform sampler2D gobo_tex : filter_linear_mipmap, repeat_enable;
 uniform float anim_time = 0.0;
+uniform bool painted_light_active = false;
 
 varying vec3 v_world_pos;
 varying vec3 v_view_pos;
@@ -310,7 +311,18 @@ void light() {
 	vec3 world_l = (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz;
 	float ndotl = dot(NORMAL, LIGHT);
 	float ao_shield = mix(0.35, 1.0, v_local_ao);
-	if (LIGHT_IS_DIRECTIONAL) {
+	if (painted_light_active) {
+		if (LIGHT_IS_DIRECTIONAL && world_l.y > 0.0) {
+			float b_mid = smoothstep(-0.22, 0.05, ndotl);
+			float b_lit = smoothstep(0.28, 0.55, ndotl);
+			float toon = mix(mix(0.76, 1.02, b_mid), 1.16, b_lit);
+			vec3 warm_mineral = mix(vec3(0.42, 0.46, 0.44), vec3(1.0), 0.72);
+			DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, warm_mineral * toon * mix(0.74, 1.04, v_local_ao));
+		} else if (!LIGHT_IS_DIRECTIONAL) {
+			float falloff_p = ATTENUATION * (0.30 + 0.70 * max(0.0, ndotl));
+			DIFFUSE_LIGHT += LIGHT_COLOR * 0.08 * falloff_p;
+		}
+	} else if (LIGHT_IS_DIRECTIONAL) {
 		if (world_l.y > 0.0) {
 			float gobo = 1.0;
 			if (use_gobo) {

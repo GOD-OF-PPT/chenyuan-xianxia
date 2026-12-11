@@ -1310,6 +1310,7 @@ func set_active_mode(enable: bool) -> void:
 	if not is_loaded:
 		return
 	is_active = enable
+	ProceduralMeshLib3D.set_arch_painted_lighting(enable)
 	var sun_l: DirectionalLight3D = _stage.get("sun_light_3d") as DirectionalLight3D
 	var wenv: WorldEnvironment = _stage.get("world_env_node") as WorldEnvironment
 	var disp: Sprite2D = _stage.get("display_sprite") as Sprite2D
@@ -1596,6 +1597,8 @@ func set_botany_sil_visible(enable: bool, botany_ids: Dictionary) -> void:
 func cleanup_painted_backdrop() -> void:
 	if is_loaded and is_active:
 		set_active_mode(false)
+	else:
+		ProceduralMeshLib3D.set_arch_painted_lighting(false)
 	for iid_v: Variant in _actor_sil_meshes.keys():
 		var sm_v: Variant = _actor_sil_meshes[iid_v]
 		if is_instance_valid(sm_v):

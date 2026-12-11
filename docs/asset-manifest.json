@@ -867,154 +867,168 @@
       "source_path": "assets_src/tripo-batch-20261203-01/17-npc_elder/npc_elder.glb",
       "category": "models_3d_tripo_characters",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (85816 triangles; 65 bones; animations=idle,walk; embedded4096x4096 PBR)",
-      "sha256": "261858a1d7b0533935d86344ecbb0b0f4a28946229ff189cbbe61cc048ce7e63",
+      "sha256": "1eb0ec855a5aefc2fc900eb104d330f453da2d81d59ae9c98bd85d69e2f1844f",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/17-npc_elder/npc_elder.glb | Tripo Studio H3.5 Preview Ultra, 90000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/17-npc_elder/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 768x768 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/17-npc_elder/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/17-npc_elder/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/17-npc_elder/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/characters/npc_peddler.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/18-npc_peddler/npc_peddler.glb",
       "category": "models_3d_tripo_characters",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (84906 triangles; 65 bones; animations=walk,idle; embedded4096x4096 PBR)",
-      "sha256": "25cf8e9d93383b1b299918bf2b4f54bfd0b862e22e446c1a414c69a0e8569f3c",
+      "sha256": "d3c2d9afbef62cc3681094629cafa8fed8373e69a6d3dfad90b0b1a2e541a9c6",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/18-npc_peddler/npc_peddler.glb | Tripo Studio H3.5 Preview Ultra, 90000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/18-npc_peddler/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 768x768 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/18-npc_peddler/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/18-npc_peddler/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/18-npc_peddler/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/characters/npc_steward_zhou.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/19-npc_steward_zhou/npc_steward_zhou.glb",
       "category": "models_3d_tripo_characters",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (89330 triangles; 65 bones; animations=idle,walk; embedded4096x4096 PBR)",
-      "sha256": "f3d25d3c8e0cc31ee950675f0e97bf8ad653302d27641e16dbfc798fc9777b4e",
+      "sha256": "020ff9ec42259e22cc043979c846ccffe39db2937ffd7392882419b7a15e8bb8",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/19-npc_steward_zhou/npc_steward_zhou.glb | Tripo Studio H3.5 Preview Ultra, 90000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/19-npc_steward_zhou/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 768x768 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/19-npc_steward_zhou/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/19-npc_steward_zhou/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/19-npc_steward_zhou/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/characters/pei_zhao.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/06-pei_zhao/pei_zhao.glb",
       "category": "models_3d_tripo_characters",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (96482 triangles; 65 bones; animations=slash,idle,walk,run; embedded4096x4096 PBR)",
-      "sha256": "2ba0d16b42e7be3ee13afc7da878c3467b4f35d38662dc6c8841c78c5a6b0aa8",
+      "sha256": "f4b94e53a9a5b33edff6668f4b8831fe6e2dd32a2a62e781342a6303c67d9084",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/06-pei_zhao/pei_zhao.glb | Tripo Studio H3.5 Preview Ultra, 100000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/06-pei_zhao/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 1024x1024 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/06-pei_zhao/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/06-pei_zhao/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/06-pei_zhao/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/characters/shen_qinghe.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/04-shen_qinghe/shen_qinghe.glb",
       "category": "models_3d_tripo_characters",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (97466 triangles; 65 bones; animations=idle,walk,slash,run; embedded4096x4096 PBR)",
-      "sha256": "1066d8c6faaa60c98661f73f98787a4de7f2dcce74903b1582e82084d92bbf6e",
+      "sha256": "8712703c4dd76ceb10637c9cbe49ca19d059c416c18ea6c3953c782dce8d4f2e",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/04-shen_qinghe/shen_qinghe.glb | Tripo Studio H3.5 Preview Ultra, 100000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/04-shen_qinghe/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 1024x1024 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/04-shen_qinghe/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/04-shen_qinghe/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/04-shen_qinghe/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/enemies/boss_mist_wolf_king.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/08-boss_mist_wolf_king/boss_mist_wolf_king.glb",
       "category": "models_3d_tripo_enemies",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (94032 triangles; 41 bones; animations=idle,walk,run; embedded4096x4096 PBR)",
-      "sha256": "95a38ae8a909df51021c18a4671f7b83c5ff69498af11523cc0aba9e87ba8eea",
+      "sha256": "81c6cf2308ddb3b6489b6293fb04a2faeb3928e42490c73c4e752699aefc5c9b",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/08-boss_mist_wolf_king/boss_mist_wolf_king.glb | Tripo Studio H3.5 Preview Ultra, 100000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/08-boss_mist_wolf_king/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 1024x1024 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/08-boss_mist_wolf_king/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/08-boss_mist_wolf_king/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/08-boss_mist_wolf_king/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/enemies/enemy_miasma_shaman.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/12-enemy_miasma_shaman/enemy_miasma_shaman.glb",
       "category": "models_3d_tripo_enemies",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (94710 triangles; 65 bones; animations=run,slash,idle,walk; embedded4096x4096 PBR)",
-      "sha256": "38ae6a34421637d2230c260427fa9430540d17b19182f75b0761a989b25dd455",
+      "sha256": "b2c277980eca3d11c0ed8b7bf1a0aa2ed6c395fdda1a004521fb2a45865bd8f9",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/12-enemy_miasma_shaman/enemy_miasma_shaman.glb | Tripo Studio H3.5 Preview Ultra, 100000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/12-enemy_miasma_shaman/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 768x768 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/12-enemy_miasma_shaman/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/12-enemy_miasma_shaman/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/12-enemy_miasma_shaman/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/enemies/enemy_rogue_cultivator.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/10-enemy_rogue_cultivator/enemy_rogue_cultivator.glb",
       "category": "models_3d_tripo_enemies",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (97796 triangles; 65 bones; animations=idle,slash,walk,run; embedded4096x4096 PBR)",
-      "sha256": "6212766def801c1b86df780c9282e9cdb3e46e0ff01d97f2c36c7ba7c44a90d6",
+      "sha256": "e88e78aa013bec658812c639eccbb306bc70331d727f0c6de86a2c8f66ffd936",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/10-enemy_rogue_cultivator/enemy_rogue_cultivator.glb | Tripo Studio H3.5 Preview Ultra, 100000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/10-enemy_rogue_cultivator/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 768x768 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/10-enemy_rogue_cultivator/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/10-enemy_rogue_cultivator/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/10-enemy_rogue_cultivator/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/enemies/enemy_rot_wolf.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/09-enemy_rot_wolf/enemy_rot_wolf.glb",
       "category": "models_3d_tripo_enemies",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (73590 triangles; 43 bones; animations=idle,walk,run; embedded4096x4096 PBR)",
-      "sha256": "ca39009aec3e017ba51a8878a36423d9987d5d96c81ee6e0491d97abbd1766d2",
+      "sha256": "08d089e7cbacc0391c7e07f834b912be8f852dc6850e1d02ebae35a50df142a5",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/09-enemy_rot_wolf/enemy_rot_wolf.glb | Tripo Studio H3.5 Preview Ultra, 80000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/09-enemy_rot_wolf/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 768x768 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/09-enemy_rot_wolf/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/09-enemy_rot_wolf/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/09-enemy_rot_wolf/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/enemies/enemy_wood_golem.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/14-enemy_wood_golem/enemy_wood_golem.glb",
       "category": "models_3d_tripo_enemies",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (95822 triangles; 65 bones; animations=run,walk,slash,idle; embedded4096x4096 PBR)",
-      "sha256": "07c99ed53423800a467a276c184e4e1fb30a7d496ed19550416ae0646708baa3",
+      "sha256": "4edea0735e4978511a62eb86a96b5a487fc7215ef1a96a1ed29dfe55cb9642a3",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/14-enemy_wood_golem/enemy_wood_golem.glb | Tripo Studio H3.5 Preview Ultra, 100000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/14-enemy_wood_golem/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 768x768 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/14-enemy_wood_golem/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/14-enemy_wood_golem/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/14-enemy_wood_golem/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/pets/pet_fire_fox.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/15-pet_fire_fox/pet_fire_fox.glb",
       "category": "models_3d_tripo_pets",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (70718 triangles; 39 bones; animations=idle,walk,run; embedded4096x4096 PBR)",
-      "sha256": "1b2f401c7601cbe7d283ce4a8da2bcec95b72d2f4b31dbf2bf44f44a10dc57d6",
+      "sha256": "4d14ec1665387d8a09069d9d6415cb5658e5505c89982b05f09ca101efaeeea5",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/15-pet_fire_fox/pet_fire_fox.glb | Tripo Studio H3.5 Preview Ultra, 80000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/15-pet_fire_fox/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 768x768 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/15-pet_fire_fox/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/15-pet_fire_fox/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/15-pet_fire_fox/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/pets/pet_spirit_turtle.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/16-pet_spirit_turtle/pet_spirit_turtle.glb",
       "category": "models_3d_tripo_pets",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (77156 triangles; 33 bones; animations=idle,walk,run; embedded4096x4096 PBR)",
-      "sha256": "7d842669ece72b4d2419c01f1fc527942c14e2e54812a24328d98b5605dec556",
+      "sha256": "1781c03cd8424b09c9a325279f4ecde4a004b8563c4b478bba146e68f72733a9",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/16-pet_spirit_turtle/pet_spirit_turtle.glb | Tripo Studio H3.5 Preview Ultra, 80000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/16-pet_spirit_turtle/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 768x768 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/16-pet_spirit_turtle/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/16-pet_spirit_turtle/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/16-pet_spirit_turtle/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/props/prop_gu_broken_jade_box.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/03-prop_gu_broken_jade_box/prop_gu_broken_jade_box.glb",
       "category": "models_3d_tripo_props",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (56194 triangles; 0 bones; animations=none; embedded4096x4096 PBR)",
-      "sha256": "1ccabe81db5893b8e33ede4da562b05e0948862d2f6678c61fa6415b94b4cff6",
+      "sha256": "d4d01a48adca273faf5ef366eaf33735b249effc33a3890ca40720b62b58ddc0",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/03-prop_gu_broken_jade_box/prop_gu_broken_jade_box.glb | Tripo Studio H3.5 Preview Ultra, 60000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/03-prop_gu_broken_jade_box/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 512x512 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/03-prop_gu_broken_jade_box/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/03-prop_gu_broken_jade_box/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/03-prop_gu_broken_jade_box/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/props/prop_shen_herb_basket.glb",
       "source_path": "assets_src/tripo-batch-20261203-01/05-prop_shen_herb_basket/prop_shen_herb_basket.glb",
       "category": "models_3d_tripo_props",
       "dimensions": "Runtime LOD0+LOD1 calibrated meters (+Z forward, Y=0 ground) from (56222 triangles; 0 bones; animations=none; embedded4096x4096 PBR)",
-      "sha256": "d2a452d86fc4990e823814a4cdfe5cfac5599e14cf8d5fe35a7e16e076b7e167",
+      "sha256": "598608a9a632c5cf56b19fdb65fa3b25e5d5632a697e4adec97beec9587602f6",
       "creation_method": "tools/build_ch01_tripo_runtime_glbs.py + tools/blender_ch01_tripo_worker.py (Blender 4.2 headless LOD0/LOD1 decimation, physical meter calibration & glTF AIGC metadata preservation) from assets_src/tripo-batch-20261203-01/05-prop_shen_herb_basket/prop_shen_herb_basket.glb | Tripo Studio H3.5 Preview Ultra, 60000 face cap, 4K PBR+Delight. Exact original/actual prompts, task IDs and local adjustments in assets_src/tripo-batch-20261203-01/05-prop_shen_herb_basket/provenance.json and prompts.json. + PR-4 (O7/AB-18) Gongbi texture stylization via tools/stylize_ch01_character_textures.py (read-only 4K master -> edge-preserving Gongbi flat-wash, skin-protected AO ink-wash, Song-Ming mineral palette, 512x512 WebP in-place GLB repack).",
       "generated_date": "2026-12-03",
       "license": "Tripo platform User Assets terms (2026-11-13), section5.2; assets_src/tripo-batch-20261203-01/05-prop_shen_herb_basket/LICENSE.md; https://www.tripo3d.ai/terms",
-      "provenance_path": "assets_src/tripo-batch-20261203-01/05-prop_shen_herb_basket/provenance.json"
+      "provenance_path": "assets_src/tripo-batch-20261203-01/05-prop_shen_herb_basket/provenance.json",
+      "notes": "AB-20/TA-15 split-vertex normals smoothed (<=64 deg crease)"
     },
     {
       "path": "project/assets/models/weapons/wpn_gu_qingfeng_sword.glb",

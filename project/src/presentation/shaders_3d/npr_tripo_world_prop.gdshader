@@ -21,6 +21,8 @@ uniform float ground_ao_strength : hint_range(0.0, 0.6) = 0.24;
 
 uniform vec3 emissive_tint = vec3(0.0);
 uniform float emissive_strength : hint_range(0.0, 2.0) = 0.0;
+uniform vec3 spirit_tint = vec3(0.0);
+uniform float spirit_tint_w : hint_range(0.0, 1.0) = 0.0;
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 hit_flash_tint = vec3(0.42, 0.68, 0.70);
 uniform float alpha_mul : hint_range(0.0, 1.0) = 1.0;
@@ -33,6 +35,8 @@ uniform float painted_exposure_gain : hint_range(0.5, 2.5) = 1.04;
 varying vec3 v_local_pos;
 varying float v_ao;
 varying float v_spec;
+varying float v_raw_metal;
+varying float v_raw_rough;
 
 vec3 linear_to_srgb_p(vec3 c) {
 	c = max(c, vec3(0.0));
@@ -109,6 +113,12 @@ void fragment() {
 		rough = clamp(orm_s.g, 0.20, 0.98);
 		metal = clamp(orm_s.b, 0.0, 0.90);
 	}
+	v_raw_metal = metal;
+	v_raw_rough = rough;
+
+	if (spirit_tint_w > 0.01) {
+		col = mix(col, mix(col, spirit_tint, 0.42), spirit_tint_w);
+	}
 
 	if (painted_light_active) {
 		if (debug_raw_albedo_unshaded) {
@@ -124,9 +134,10 @@ void fragment() {
 	}
 
 	vec3 n_out = normalize(NORMAL);
-	if (!painted_light_active && has_normal_tex && normal_strength > 0.01) {
+	if (has_normal_tex && normal_strength > 0.01) {
 		vec2 ts_xy = texture(normal_tex, UV).rg * 2.0 - 1.0;
-		n_out = apply_cotangent_normal(n_out, VERTEX, UV, ts_xy, normal_strength);
+		float eff_n_str = painted_light_active ? (normal_strength * 0.45) : normal_strength;
+		n_out = apply_cotangent_normal(n_out, VERTEX, UV, ts_xy, eff_n_str);
 	}
 
 	NORMAL = n_out;
@@ -148,8 +159,9 @@ void fragment() {
 	}
 	vec3 v_hit = (PROJECTION_MATRIX[3][3] > 0.5) ? vec3(0.0, 0.0, 1.0) : normalize(-VERTEX);
 	float h_rim = pow(clamp(1.0 - max(dot(n_out, v_hit), 0.0), 0.0, 1.0), 1.65);
+	vec3 spirit_rim = spirit_tint * spirit_tint_w * h_rim * 0.24;
 	vec3 flash_col = hit_flash_tint * hit_flash * mix(0.20, 0.85, h_rim) * 0.68;
-	EMISSION = clamp(emit_col + flash_col, vec3(0.0), vec3(0.66));
+	EMISSION = clamp(emit_col + spirit_rim + flash_col, vec3(0.0), vec3(0.66));
 }
 
 void light() {
@@ -171,14 +183,21 @@ void light() {
 		} else if (LIGHT_IS_DIRECTIONAL && world_l.y > 0.0) {
 			vec3 alb_srgb = linear_to_srgb_p(ALBEDO);
 			vec3 base_srgb = alb_srgb * painted_exposure_gain;
-			float band_mid = smoothstep(-0.18, -0.04, ndotl_raw);
-			float band_lit = smoothstep(0.24, 0.38, ndotl_raw);
-			float toon_scalar = mix(mix(0.84, 0.99, band_mid), 1.08, band_lit);
+			float band_mid = smoothstep(-0.18, -0.02, ndotl_raw);
+			float band_lit = smoothstep(0.22, 0.40, ndotl_raw);
+			float toon_scalar = mix(mix(0.80, 1.00, band_mid), 1.12, band_lit);
 			float shadow_band_w = 1.0 - band_mid;
 
 			float raw_loc = dot(painted_local_light, vec3(0.299, 0.587, 0.114));
 			float loc_scalar = clamp(mix(1.0, raw_loc, 0.55), 0.84, 1.16);
 			vec3 lit_srgb = clamp(base_srgb * toon_scalar * loc_scalar, vec3(0.0), vec3(0.95));
+
+			// Forged blade/bronze specular glint & subtle rim in painted mode
+			float metal_w = clamp(v_raw_metal * 0.95 + smoothstep(0.55, 0.22, v_raw_rough) * 0.40, 0.0, 1.0);
+			float blade_spec = pow(ndoth, mix(20.0, 48.0, v_raw_metal)) * ndotl * metal_w * 0.34;
+			float rim_w = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0), 2.4) * (0.12 + 0.14 * metal_w);
+			vec3 glint_col = mix(vec3(0.92, 0.90, 0.85), mix(lit_srgb + vec3(0.18), spirit_tint + vec3(0.16), spirit_tint_w * 0.65), 0.55);
+			lit_srgb = clamp(lit_srgb + glint_col * (blade_spec + rim_w) * loc_scalar, vec3(0.0), vec3(0.95));
 
 			float lit_luma = dot(lit_srgb, vec3(0.299, 0.587, 0.114));
 			float st_luma = max(0.05, dot(painted_shadow_tint, vec3(0.299, 0.587, 0.114)));

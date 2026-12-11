@@ -1,10 +1,10 @@
 class_name StudioCharacterStage3D
 extends Control
-## 可复用 3D 高模近景透视影棚舞台组件（AB-19 / TA-14）
-## - 封装独立 own_world_3d SubViewport + FOV=28° 透视 Camera3D + 宋明三点影棚布光
-## - 支持 transparent_bg 透明叠加于万象道匣暖宣页、标题山水画卷与 R 绝学/首领 3D 墨卷 Cut-in
-## - 支持全部人形同道/敌怪（TripoCharacterRig3D）与雾狼王/灵宠（TripoQuadrupedRig3D）
-## - 不可见时自动置 UPDATE_DISABLED，杜绝大世界战斗帧耗时额外开销
+## 可复用 3D 高模近景透视影棚舞台组件（AB-19 / AB-20 / TA-14 / TA-15）
+## - 封装独立 own_world_3d SubViewport + FOV=28° 透视 Camera3D + 单主光投射阴影 + 柔和上行反光（杜绝三灯叠加死白）
+## - 实时开启眼神注视相机（has_gaze_target）与满配 LOD0，不可见自动置 UPDATE_DISABLED 零战斗开销
+
+signal framing_changed(mode: String)
 
 const TripoCharacterRigMod = preload("res://src/presentation/world3d/actors/tripo_character_rig_3d.gd")
 const TripoQuadrupedRigMod = preload("res://src/presentation/world3d/actors/tripo_quadruped_rig_3d.gd")
@@ -13,7 +13,7 @@ const TripoQuadrupedRigMod = preload("res://src/presentation/world3d/actors/trip
 @export var interactive_orbit: bool = false
 @export var show_pedestal: bool = false
 @export var enable_mouse_parallax: bool = false
-@export var viewport_resolution: Vector2i = Vector2i(640, 720)
+@export var viewport_resolution: Vector2i = Vector2i(768, 768)
 
 var _svc: SubViewportContainer = null
 var _svp: SubViewport = null
@@ -95,39 +95,34 @@ func _build_stage() -> void:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color(0.14, 0.13, 0.12, 1.0)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.08
-	env.tonemap_white = 4.2
+	env.tonemap_exposure = 0.88
+	env.tonemap_white = 2.8
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.56, 0.62, 0.66)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.54, 0.58, 0.62)
+	env.ambient_light_energy = 0.06
 	var wenv: WorldEnvironment = WorldEnvironment.new()
 	wenv.environment = env
 	_world_3d.add_child(wenv)
 
-	# 宋明三点影棚布光：暖宣主光 + 青岚冷补光 + 轮廓逆光（最大化 3D 高模衣褶/兵刃/五官立体感）
+	# 单下行暖宣主光（投射面部/衣领自阴影，兼顾白袍/肤色高光留白不过曝死白）
 	_key_light = DirectionalLight3D.new()
-	_key_light.light_color = Color(1.0, 0.94, 0.85)
-	_key_light.light_energy = 1.55
+	_key_light.light_color = Color(1.0, 0.94, 0.86)
+	_key_light.light_energy = 0.74
 	_key_light.rotation_degrees = Vector3(-34.0, 32.0, 0.0)
-	_key_light.shadow_enabled = show_pedestal
+	_key_light.shadow_enabled = true
 	_key_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_key_light.directional_shadow_max_distance = 10.0
-	_key_light.shadow_opacity = 0.58
+	_key_light.shadow_opacity = 0.48
+	_key_light.shadow_bias = 0.03
 	_world_3d.add_child(_key_light)
 
+	# 唯一上行青岚冷反光（world_l.y < 0.0 -> 走 shader 柔和地面反光分支，保留立面层次）
 	_fill_light = DirectionalLight3D.new()
-	_fill_light.light_color = Color(0.64, 0.80, 0.84)
-	_fill_light.light_energy = 0.55
-	_fill_light.rotation_degrees = Vector3(-16.0, -54.0, 0.0)
+	_fill_light.light_color = Color(0.66, 0.78, 0.84)
+	_fill_light.light_energy = 0.18
+	_fill_light.rotation_degrees = Vector3(28.0, -48.0, 0.0)
 	_fill_light.shadow_enabled = false
 	_world_3d.add_child(_fill_light)
-
-	_rim_light = DirectionalLight3D.new()
-	_rim_light.light_color = Color(0.95, 0.88, 0.72)
-	_rim_light.light_energy = 0.72
-	_rim_light.rotation_degrees = Vector3(-22.0, 152.0, 0.0)
-	_rim_light.shadow_enabled = false
-	_world_3d.add_child(_rim_light)
 
 	if show_pedestal:
 		var ped_mat: StandardMaterial3D = StandardMaterial3D.new()
@@ -185,6 +180,9 @@ func set_actor(actor_id: String, eq_map: Dictionary = {}) -> void:
 			_anim_state = "idle"
 			_anim_timer = 0.0
 			_action_hold_timer = 0.0
+			if _cam != null and is_instance_valid(_cam):
+				_rig_human.has_gaze_target = true
+				_rig_human.gaze_target_world = _cam.global_position
 			_rig_human.force_instant_pose = true
 			_rig_human.step_rig("idle", 0.0, 0.0, 1, 0.0, 1.0, 0.0, 0.0)
 			_rig_human.force_instant_pose = false
@@ -196,6 +194,7 @@ func set_actor(actor_id: String, eq_map: Dictionary = {}) -> void:
 		_world_3d.add_child(qrig)
 		if qrig.setup_quadruped(actor_id):
 			_rig_quad = qrig
+			_rig_quad.lod_override = 0
 			_anim_state = "idle"
 			_anim_timer = 0.0
 			_action_hold_timer = 0.0
@@ -230,6 +229,7 @@ func set_unsheathed_mode(unsheathed: int, snap: bool = false) -> void:
 
 
 func set_camera_framing(mode: String, snap: bool = false) -> void:
+	var changed: bool = (current_framing != mode)
 	current_framing = mode
 	var h: float = _rig_human.standing_height_m if (_rig_human != null and is_instance_valid(_rig_human)) else (_rig_quad.standing_height_m if (_rig_quad != null and is_instance_valid(_rig_quad)) else 1.78)
 	var h_ratio: float = clampf(h / 1.78, 0.55, 1.85)
@@ -253,10 +253,10 @@ func set_camera_framing(mode: String, snap: bool = false) -> void:
 			_target_shift_x = 0.0
 			_cutin_push_t = 0.0
 		"boss_cutin":
-			_target_y = h * 0.62
-			_target_dist = 3.55 * maxf(1.0, h_ratio)
-			_cam_pitch = deg_to_rad(-6.0)
-			_target_yaw = deg_to_rad(-26.0)
+			_target_y = h * 0.56
+			_target_dist = 4.65 * maxf(1.0, h_ratio)
+			_cam_pitch = deg_to_rad(-4.0)
+			_target_yaw = deg_to_rad(-32.0)
 			_target_shift_x = 0.0
 			_cutin_push_t = 0.0
 		_: # "full"
@@ -271,6 +271,8 @@ func set_camera_framing(mode: String, snap: bool = false) -> void:
 		_cam_target_y = _target_y
 		_cam_shift_x = _target_shift_x
 		_update_camera_transform()
+	if changed:
+		framing_changed.emit(current_framing)
 
 
 func play_preview_action(anim_state: String, duration_sec: float = 1.35, combo_stage: int = 1, snap_pose: bool = false) -> void:
@@ -287,12 +289,15 @@ func play_preview_action(anim_state: String, duration_sec: float = 1.35, combo_s
 			_rig_human.step_rig(_anim_state, 0.12, 0.0, _combo_idx, 0.0, 1.0, 0.0, 0.0)
 			_rig_human.force_instant_pose = false
 			_anim_timer = 0.12
+	elif _rig_quad != null and is_instance_valid(_rig_quad) and snap_pose:
+		_rig_quad.step_rig(_anim_state, 0.16, 0.0, _combo_idx, 0.0, 1.0, 0.0)
+		_anim_timer = 0.16
 
 
 func trigger_equip_flourish() -> void:
 	var st: String = "attack_1"
 	if current_actor_id == "pei_zhao":
-		st = "pei_slash"
+		st = "pei_thrust"
 	elif current_actor_id == "shen_qinghe":
 		st = "needle_heal_point"
 	play_preview_action(st, 0.85, 1)
@@ -370,6 +375,9 @@ func _process(delta: float) -> void:
 	_update_camera_transform()
 
 	if _rig_human != null and is_instance_valid(_rig_human):
+		if _cam != null and is_instance_valid(_cam):
+			_rig_human.has_gaze_target = (_action_hold_timer <= 0.0)
+			_rig_human.gaze_target_world = _cam.global_position
 		_rig_human.step_rig(_anim_state, _anim_timer, dt, _combo_idx, 0.0, 1.0, 0.0, 0.0)
 	elif _rig_quad != null and is_instance_valid(_rig_quad):
 		_rig_quad.step_rig(_anim_state, _anim_timer, dt, _combo_idx, 0.0, 1.0, 0.0)

@@ -112,6 +112,7 @@ class _MeridianAcupointCanvas extends Control:
 	var fig_offset: Vector2 = Vector2(42.0, 2.0)
 	var pulse_clock: float = 0.0
 	var draw_3d_halo_only: bool = false
+	var hide_foot_ring: bool = false
 
 	func get_acupoint_defs() -> Array[Dictionary]:
 		var ox: float = fig_offset.x
@@ -161,26 +162,27 @@ class _MeridianAcupointCanvas extends Control:
 			queue_redraw()
 
 	func _draw_3d_spiritual_halo(pulse: float) -> void:
-		var foot_c: Vector2 = Vector2(278.0, 444.0)
-		var rx: float = 160.0
-		var ry: float = 34.0
-		var outer_pts: PackedVector2Array = PackedVector2Array()
-		var inner_pts: PackedVector2Array = PackedVector2Array()
-		for i: int in range(65):
-			var a: float = (float(i) / 64.0) * TAU
-			outer_pts.append(foot_c + Vector2(cos(a) * rx, sin(a) * ry))
-			inner_pts.append(foot_c + Vector2(cos(a) * (rx * 0.78), sin(a) * (ry * 0.74)))
-		draw_colored_polygon(outer_pts, Color(0.22, 0.58, 0.45, 0.16 + 0.05 * pulse))
-		draw_polyline(outer_pts, Color(0.18, 0.58, 0.44, 0.88), 3.2, true)
-		draw_polyline(inner_pts, Color(0.32, 0.70, 0.55, 0.72), 1.8, true)
+		if not hide_foot_ring:
+			var foot_c: Vector2 = Vector2(278.0, 444.0)
+			var rx: float = 160.0
+			var ry: float = 34.0
+			var outer_pts: PackedVector2Array = PackedVector2Array()
+			var inner_pts: PackedVector2Array = PackedVector2Array()
+			for i: int in range(65):
+				var a: float = (float(i) / 64.0) * TAU
+				outer_pts.append(foot_c + Vector2(cos(a) * rx, sin(a) * ry))
+				inner_pts.append(foot_c + Vector2(cos(a) * (rx * 0.78), sin(a) * (ry * 0.74)))
+			draw_colored_polygon(outer_pts, Color(0.22, 0.58, 0.45, 0.16 + 0.05 * pulse))
+			draw_polyline(outer_pts, Color(0.18, 0.58, 0.44, 0.88), 3.2, true)
+			draw_polyline(inner_pts, Color(0.32, 0.70, 0.55, 0.72), 1.8, true)
 
-		# 足下阵台六处温润青玉符珠（避开人物五官与躯干，仅映衬真身足畔）
-		for k: int in range(6):
-			var ka: float = deg_to_rad(20.0 + float(k) * 60.0)
-			var kp: Vector2 = foot_c + Vector2(cos(ka) * rx, sin(ka) * ry)
-			draw_circle(kp, 9.5 + pulse * 1.8, Color(0.24, 0.64, 0.48, 0.34))
-			draw_circle(kp, 5.2, Color(0.18, 0.62, 0.46, 0.92))
-			draw_arc(kp, 6.4, 0.0, TAU, 20, Color(0.80, 0.65, 0.36, 0.78), 1.4, true)
+			# 足下阵台六处温润青玉符珠（避开人物五官与躯干，仅映衬真身足畔）
+			for k: int in range(6):
+				var ka: float = deg_to_rad(20.0 + float(k) * 60.0)
+				var kp: Vector2 = foot_c + Vector2(cos(ka) * rx, sin(ka) * ry)
+				draw_circle(kp, 9.5 + pulse * 1.8, Color(0.24, 0.64, 0.48, 0.34))
+				draw_circle(kp, 5.2, Color(0.18, 0.62, 0.46, 0.92))
+				draw_arc(kp, 6.4, 0.0, TAU, 20, Color(0.80, 0.65, 0.36, 0.78), 1.4, true)
 
 		# 人物背后左右两翼宋明背光青玉细弧（避开左上暖宣留白与人物面部）
 		var halo_c: Vector2 = Vector2(278.0, 294.0)
@@ -995,7 +997,7 @@ func _build_tab_cultivation() -> void:
 			_tab1_studio_stage.transparent_stage = true
 			_tab1_studio_stage.interactive_orbit = true
 			_tab1_studio_stage.show_pedestal = false
-			_tab1_studio_stage.viewport_resolution = Vector2i(520, 520)
+			_tab1_studio_stage.viewport_resolution = Vector2i(768, 768)
 		if _tab1_studio_stage.get_parent() != null:
 			_tab1_studio_stage.get_parent().remove_child(_tab1_studio_stage)
 		_tab1_studio_stage.position = Vector2(22.0, 0.0)
@@ -1065,13 +1067,26 @@ func _build_tab_cultivation() -> void:
 		ctrl_bar.add_child(btn_act)
 
 		var is_bust_now: bool = (_tab1_studio_stage.current_framing == "bust")
+		acu_canvas.hide_foot_ring = is_bust_now
+		acu_canvas.queue_redraw()
 		var btn_frame: Button = _make_xuan_slip_button("全身总览" if is_bust_now else "半身特写", is_bust_now)
 		btn_frame.custom_minimum_size = Vector2(96.0, 34.0)
 		btn_frame.pressed.connect(func() -> void:
 			if _tab1_studio_stage != null and is_instance_valid(_tab1_studio_stage):
 				var nxt_f: String = "full" if _tab1_studio_stage.current_framing == "bust" else "bust"
 				_tab1_studio_stage.set_camera_framing(nxt_f, false)
-				btn_frame.text = "全身总览" if nxt_f == "bust" else "半身特写"
+		)
+		for conn_d: Dictionary in _tab1_studio_stage.framing_changed.get_connections():
+			var old_cb: Callable = conn_d.get("callable", Callable()) as Callable
+			if old_cb.is_valid():
+				_tab1_studio_stage.framing_changed.disconnect(old_cb)
+		_tab1_studio_stage.framing_changed.connect(func(mode_s: String) -> void:
+			var bust_on: bool = (mode_s == "bust")
+			if is_instance_valid(btn_frame):
+				btn_frame.text = "全身总览" if bust_on else "半身特写"
+			if is_instance_valid(acu_canvas):
+				acu_canvas.hide_foot_ring = bust_on
+				acu_canvas.queue_redraw()
 		)
 		ctrl_bar.add_child(btn_frame)
 

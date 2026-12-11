@@ -14,6 +14,8 @@ uniform float painted_screen_px : hint_range(0.6, 2.2) = 1.36;
 uniform bool painted_light_active = false;
 uniform bool is_humanoid_face_mask = true;
 uniform float mesh_to_meter = 1.8147;
+uniform float actor_height_m = 1.78;
+uniform mat4 head_inv_skin_mat = mat4(1.0);
 
 uniform vec3 head_center_world = vec3(0.0, 1.59, 0.04);
 uniform vec3 head_forward_world = vec3(0.0, 0.0, 1.0);
@@ -29,28 +31,30 @@ varying float v_inner_hem_discard;
 varying float v_iron_wire_weight;
 
 void vertex() {
-	vec3 p_m = VERTEX * mesh_to_meter;
-	float r_xz = length(p_m.xz);
+	vec3 p_m = (head_inv_skin_mat * vec4(VERTEX, 1.0)).xyz * mesh_to_meter;
+	float h_s = max(0.55, actor_height_m / 1.78);
+	vec3 p_norm = p_m / h_s;
+	float r_xz = length(p_norm.xz);
 	vec3 n_loc = normalize(NORMAL);
 
 	float lining_guard = 1.0;
 	float face_suppress = 1.0;
 	v_inner_hem_discard = 0.0;
 	if (is_humanoid_face_mask) {
-		vec2 rad_dir = (r_xz > 0.01) ? (p_m.xz / r_xz) : vec2(0.0, 1.0);
+		vec2 rad_dir = (r_xz > 0.01) ? (p_norm.xz / r_xz) : vec2(0.0, 1.0);
 		float radial_dot = dot(rad_dir, n_loc.xz);
 		float outward_shell = smoothstep(0.15, 0.48, radial_dot);
-		float garment_zone = 1.0 - smoothstep(1.35, 1.48, p_m.y);
+		float garment_zone = 1.0 - smoothstep(1.35, 1.48, p_norm.y);
 		lining_guard = painted_light_active
 			? mix(1.0, mix(0.72, 1.0, outward_shell), garment_zone)
 			: mix(1.0, outward_shell, garment_zone);
-		float skirt_band = smoothstep(0.18, 0.24, p_m.y) * (1.0 - smoothstep(0.88, 0.98, p_m.y));
+		float skirt_band = smoothstep(0.18, 0.24, p_norm.y) * (1.0 - smoothstep(0.88, 0.98, p_norm.y));
 		v_inner_hem_discard = skirt_band * (1.0 - smoothstep(-0.28, -0.05, radial_dot));
 
-		// Bind-pose facial interior mask: suppress outline inside eye sockets, nostrils, and lips (humanoid only)
-		float fy_mask = smoothstep(1.495, 1.515, p_m.y) * (1.0 - smoothstep(1.635, 1.658, p_m.y));
-		float fz_mask = smoothstep(0.042, 0.060, p_m.z);
-		float fx_mask = 1.0 - smoothstep(0.058, 0.074, abs(p_m.x));
+		// Height-normalized rest-pose facial interior mask: suppresses outline on eyes, nose, and lips across all humanoid heights (Shen 1.66m, Gu 1.78m, Pei 1.82m)
+		float fy_mask = smoothstep(1.480, 1.505, p_norm.y) * (1.0 - smoothstep(1.640, 1.668, p_norm.y));
+		float fz_mask = smoothstep(0.036, 0.056, p_norm.z);
+		float fx_mask = 1.0 - smoothstep(0.060, 0.078, abs(p_norm.x));
 		float in_face_interior = fy_mask * fz_mask * fx_mask;
 		face_suppress = 1.0 - in_face_interior;
 	}
