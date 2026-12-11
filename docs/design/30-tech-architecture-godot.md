@@ -268,3 +268,17 @@ project/
    - `InputRouter` 增设 `rebinding_active` 捕获态以放行 `Esc`/`Space`/全局热键至重绑 UI，保留系统功能键，导入键位采用“清表后批量写入”消除两键互换丢配置，并放行 `M` 键在 `MODE_MODAL_MENU` 开关舆图；`NarrativeStage` 先执行 `_close_stage()` 再派发会打开模态窗的终结动作（如章末结算卷轴），`DefeatRecapScroll` 在读档取消后自动复现，杜绝 0 HP 尸体态或键位穿透软锁。
    - 主线破庙妖狼（`enc_temple_wolves`）与支线竹林劫修（`enc_rogue_ambush`）触发门控改为检查战果标志而非前置对话标志，保证团灭重整后可稳定再战不软锁。
 
+## 11. 3D 角色近景舞台复用、装备外观联动与 Web 包体治理契约（TA-14 · 2026-12-10）
+
+承接 `AB-19`、`CB-14` 与 `UX-09`，明确路线 A 3D 表现力升级的工程实现约束：
+
+1. **统一可复用透视影棚组件（`StudioCharacterStage3D`）**：
+   - 封装独立 `own_world_3d = true` 的 `SubViewport`、`FOV=28°` 透视 `Camera3D`、宋明三点影棚布光与 `TripoCharacterRig3D` 实例管理；支持 `transparent_bg = true` 透明叠加暖宣道匣底页、标题画卷与墨卷 Cut-in 视窗。
+   - 空闲或不可见时自动将 `render_target_update_mode` 切换为 `SubViewport.UPDATE_DISABLED`（可见时 `UPDATE_ALWAYS`），杜绝隐藏 SubViewport 占用 CPU/GPU 帧时间，确保大世界 `T4-W1-01` P95 仍 `< 14.0ms`。
+2. **装备 3D 外观同步接口**：
+   - `TripoCharacterRig3D` 提供 `apply_equipment_visuals(eq_map: Dictionary)`，统一依据当前装备字典（兵器品阶/蓝字特技、宝器挂饰与道袍配色润饰）同步驱动手持兵器灵纹/金属光泽与腰间护身灵玉微粒，供大世界 `QinglanStage3D`、道匣 `DaoCasketPanel` 与标题 `TitleScreen` 共用，单一真源零分叉。
+3. **主角 GLB 无损 LOD 升格与 Web 冗余剔除**：
+   - `tools/optimize_hero_glb_lod.py` 基于只读 `assets_src/` 归档契约，在纯二进制 glTF 层将 `gu_changqing.glb` 内已通过 `verify_m2_gu_quantitative_gate` 校验的 `GuBody_LOD1_Mesh`（`31,488 tris` + 完整 6 组面部形态键与骨骼蒙皮）升格为 `GuBody_LOD0_Mesh`，`GuBody_LOD2_Mesh`（`18,128 tris`）升格为 `GuBody_LOD1_Mesh` 并由 `GuBody_LOD2` 零增量共享引用，同步保留全部 `asset.generator="Tripo"`、`AIGC` 与校准扩展并刷新 `docs/asset-manifest.json` SHA-256。
+   - `project/export_presets.cfg` 的 `[preset.0]`（Web）`exclude_filter` 增补剔除已退役旧 2D `assets/sprites/*` 与 `assets/rigs/*`（保留磁盘源文件供桌面/测试套件完整运行），使 Web 总包体 `index.pck + index.wasm` 回落至 `~78–86 MiB`（远低于 `103.00 MiB` 上限）。
+
+
