@@ -97,8 +97,8 @@ func case_t2_f08_02_rating_caps_and_floors() -> void:
 		{}, {}, 0, 0
 	)
 
-	assert_approx(StatLedger.MIN_GCD_SEC, 1.00, 0.0001, "GDD 1.00s MIN_GCD_SEC constant")
-	assert_approx(StatLedger.BASE_GCD_SEC, 1.50, 0.0001, "GDD 1.50s BASE_GCD_SEC constant")
+	assert_approx(StatLedger.MIN_GCD_SEC, 0.50, 0.0001, "CB-15 0.50s MIN_GCD_SEC constant")
+	assert_approx(StatLedger.BASE_GCD_SEC, 0.75, 0.0001, "CB-15 0.75s BASE_GCD_SEC constant")
 	assert_approx(StatLedger.MAX_HASTE_PCT, 0.35, 0.0001, "GDD 0.35 MAX_HASTE_PCT constant")
 	assert_approx(StatLedger.MIN_DAMAGE_TAKEN_MULT, 0.30, 0.0001, "GDD 0.30 MIN_DAMAGE_TAKEN_MULT constant")
 	assert_approx(StatLedger.BASE_CRIT_PCT, 0.05, 0.0001, "GDD 0.05 BASE_CRIT_PCT constant")
@@ -107,7 +107,7 @@ func case_t2_f08_02_rating_caps_and_floors() -> void:
 
 	assert_le(float(sh_cap.get("crit_pct", 1.0)), 0.48, "crit_pct hard-capped at <= 0.48")
 	assert_le(float(sh_cap.get("haste_pct", 1.0)), 0.35, "haste_pct hard-capped at MAX_HASTE_PCT (0.35)")
-	assert_ge(float(sh_cap.get("gcd_sec", 0.0)), 1.00, "gcd_sec floored at MIN_GCD_SEC (1.00s)")
+	assert_ge(float(sh_cap.get("gcd_sec", 0.0)), 0.50, "gcd_sec floored at MIN_GCD_SEC (0.50s)")
 	assert_ge(float(sh_cap.get("attack_interval", 0.0)), 0.65, "attack_interval floored at 0.65s")
 	assert_ge(float(sh_cap.get("attack_range_px", 0.0)), 90.0, "attack_range_px floored at 90px")
 	assert_ge(float(sh_cap.get("damage_taken_mult", 0.0)), 0.30, "damage_taken_mult floored at 0.30 (<=70% mitigation)")

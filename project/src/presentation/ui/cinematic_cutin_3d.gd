@@ -17,7 +17,7 @@ var _timer: float = 0.0
 var _duration: float = 0.92
 var _active: bool = false
 var _paused: bool = false
-var _base_y: float = 104.0
+var _base_y: float = 212.0
 
 
 func _ready() -> void:

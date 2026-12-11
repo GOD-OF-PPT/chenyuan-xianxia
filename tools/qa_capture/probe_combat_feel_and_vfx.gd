@@ -791,6 +791,8 @@ func _run_probe() -> void:
 		var flurry_obs: Array[float] = []
 		var prev_bhp: int = int(boss.get("hp"))
 		ctrl.call("_try_execute_party_skill", "pei_zhao", "sk_pei_flash_flurry", boss.get("actor_id"), false)
+		# CB-15 lowered BASE_GCD_SEC to 0.75s (< 1.15s capture loop); re-hold AI GCD so Pei does not auto-cast a 2nd skill mid-probe
+		(unit_states["pei_zhao"] as Dictionary)["gcd_timer"] = 10.0
 		for fi_f: int in range(1, 70):
 			ctrl.call("step_world_and_combat", DT, z_bounds)
 			var cur_bhp: int = int(boss.get("hp"))

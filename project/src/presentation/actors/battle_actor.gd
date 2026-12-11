@@ -93,6 +93,8 @@ var _has_prev_anim_pos: bool = false
 var _one_shot_cancel_remaining: float = 0.0
 var _smooth_world_spd_mps: float = 0.0
 var wet_ground_reflection: bool = false
+var active_trail_element: String = ""
+var shield_element: String = "wood"
 
 ## Tier 1 头顶轻量宣纸气泡
 var _bark_text: String = ""

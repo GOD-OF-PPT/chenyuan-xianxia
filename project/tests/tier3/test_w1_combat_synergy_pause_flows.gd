@@ -222,7 +222,7 @@ func case_t3_w1_02_preemptive_fox_haste_and_interrupt() -> void:
 	_step_combat_at_least(ctrl, 1.15, 0.10, 16)
 	assert_lt(shaman.ward_current, 200.0, "Preemptive gale blades shredded ward")
 
-	# 2) Stack high sheet haste + fox haste -> verify GCD respects 1.00s floor
+	# 2) Stack high sheet haste + fox haste -> verify GCD respects 0.50s floor (CB-15)
 	var u_gu: Dictionary = ctrl.unit_states["gu_changqing"] as Dictionary
 	(u_gu["sheet"] as Dictionary)["haste_pct"] = 0.35
 	u_gu["gcd_timer"] = 0.0
@@ -230,8 +230,8 @@ func case_t3_w1_02_preemptive_fox_haste_and_interrupt() -> void:
 	gu.mp = gu.max_mp
 	ctrl.trigger_hotkey_slot("1")
 	var gcd_after_1: float = float(u_gu["gcd_timer"])
-	assert_ge(gcd_after_1, 0.9999, "Combined haste respects 1.00s MIN_GCD_SEC floor")
-	assert_le(gcd_after_1, 1.08, "Combined haste reaches near 1.00s minimum GCD")
+	assert_ge(gcd_after_1, 0.4999, "Combined haste respects 0.50s MIN_GCD_SEC floor")
+	assert_le(gcd_after_1, 0.56, "Combined haste reaches near 0.50s minimum GCD")
 
 	# 3) While Gu is STILL on GCD (~1.03s), Shaman casts Amber-Gold bolt -> Gu fires off-GCD Q interrupt!
 	ctrl._start_enemy_cast(eu_sh, shaman, "sk_enemy_miasma_bolt", DataDB.get_skill("sk_enemy_miasma_bolt"), gu)

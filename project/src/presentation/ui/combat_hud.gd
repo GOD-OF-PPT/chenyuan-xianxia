@@ -275,6 +275,14 @@ func play_ultimate_cutin(banner_key: String, title_text: String, subtitle_text: 
 	_cutin_root.visible = true
 
 
+var _slot_reject_timers: Dictionary = {}
+
+
+func _on_skill_slot_rejected(slot_code: String, _reason: String) -> void:
+	if _slot_widgets.has(slot_code):
+		_slot_reject_timers[slot_code] = 0.24
+
+
 func bind_combat_controller(ctrl: RtwpCombatController) -> void:
 	if combat_ctrl != ctrl:
 		combat_ctrl = ctrl
@@ -285,6 +293,8 @@ func bind_combat_controller(ctrl: RtwpCombatController) -> void:
 		combat_ctrl.combat_hud_dirty.connect(refresh_static_bindings)
 		if combat_ctrl.has_signal("ultimate_cutin_triggered"):
 			combat_ctrl.connect("ultimate_cutin_triggered", play_ultimate_cutin)
+		if combat_ctrl.has_signal("skill_slot_rejected"):
+			combat_ctrl.connect("skill_slot_rejected", _on_skill_slot_rejected)
 	refresh_static_bindings()
 
 
@@ -1651,11 +1661,12 @@ func _process(delta: float) -> void:
 	if combat_ctrl == null:
 		return
 
+	var ui_dt: float = minf(delta, 0.05)
 	if not SaveManager.reduced_motion:
-		_ui_pulse_clock += delta
+		_ui_pulse_clock += ui_dt
 
 	if _cutin_root != null and _cutin_root.visible:
-		_cutin_timer = maxf(0.0, _cutin_timer - delta)
+		_cutin_timer = maxf(0.0, _cutin_timer - ui_dt)
 		if _cutin_timer <= 0.0:
 			_cutin_root.visible = false
 		else:
@@ -1879,7 +1890,25 @@ func _process(delta: float) -> void:
 			var child_e: String = str((RtwpSimStep.ELEMENT_SYNERGY_MAP[seal_elem] as Dictionary).get("child", ""))
 			syn_ready = (child_e == s_elem)
 
-		if code == "Q" and any_interruptible_cast and eff_rem <= 0.05 and affordable:
+		var rej_t: float = float(_slot_reject_timers.get(code, 0.0))
+		if rej_t > 0.0:
+			rej_t = maxf(0.0, rej_t - delta)
+			if rej_t <= 0.0:
+				_slot_reject_timers.erase(code)
+				icon_r.position.x = 0.0
+			else:
+				_slot_reject_timers[code] = rej_t
+				var shake_amp: float = 0.0 if SaveManager.reduced_motion else (3.5 * (rej_t / 0.24))
+				icon_r.position.x = sin(rej_t * 58.0) * shake_amp
+				icon_r.modulate = icon_r.modulate.lerp(Color(1.0, 0.42, 0.36, 1.0), 0.55)
+		else:
+			if absf(icon_r.position.x) > 0.01:
+				icon_r.position.x = 0.0
+
+		if rej_t > 0.0:
+			rim_sb.border_color = Color("#E45646")
+			rim_sb.set_border_width_all(3)
+		elif code == "Q" and any_interruptible_cast and eff_rem <= 0.05 and affordable:
 			rim_sb.border_color = Color("#E2A84B")
 			rim_sb.set_border_width_all(3)
 		elif code == "G" and combat_ctrl.team_attunement >= 100.0 and eff_rem <= 0.05:

@@ -664,7 +664,7 @@ func case_t1_f05_06_carved_action_bar_and_radial_gcd() -> void:
 
 	var u_gu: Dictionary = ctrl.unit_states["gu_changqing"] as Dictionary
 	assert_true(u_gu.has("gcd_total"), "unit_states['gu_changqing'] exposes 'gcd_total' (PROJECT.md Contract 1)")
-	assert_ge(float(u_gu.get("gcd_total", 0.0)), 1.0, "gcd_total >= 1.0s")
+	assert_ge(float(u_gu.get("gcd_total", 0.0)), 0.50, "gcd_total >= 0.50s (CB-15)")
 	assert_true(u_gu.has("cooldown_totals"), "unit_states['gu_changqing'] exposes 'cooldown_totals' Dictionary")
 	var cd_totals: Dictionary = as_dict(u_gu.get("cooldown_totals", {}))
 	assert_approx(float(cd_totals.get("sk_gu_flame_sword", 0.0)), 5.0, 0.05, "cooldown_totals['sk_gu_flame_sword'] == 5.0s")

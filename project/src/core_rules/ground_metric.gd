@@ -54,3 +54,18 @@ static func yaw_from_2d(facing_2d: Vector2) -> float:
 	if facing_2d.length_squared() < 1e-8:
 		return 0.0
 	return atan2(facing_2d.x, facing_2d.y / SIN_PITCH)
+
+
+## 计算两点在 3D 真实地面圆度量下的等效像素距离（与 3D 贴地圆环/危招预警半径 100% 一致，彻底消除 1.743x 南北错位）。
+static func ground_dist_px(a: Vector2, b: Vector2) -> float:
+	var d: Vector2 = b - a
+	return Vector2(d.x, d.y / SIN_PITCH).length()
+
+
+## 将 2D 逻辑方向映射到 3D 地面 XZ 平面归一化方向（与 3D 扇形预警角轴线严格一致）。
+static func ground_dir_2d(delta_2d: Vector2) -> Vector2:
+	var g: Vector2 = Vector2(delta_2d.x, delta_2d.y / SIN_PITCH)
+	if g.length_squared() < 1e-8:
+		return Vector2.RIGHT
+	return g.normalized()
+

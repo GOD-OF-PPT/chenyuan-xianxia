@@ -133,6 +133,38 @@ static func make_mineral_vfx_material(
 	return mat
 
 
+## AB-20 宋明工笔手绘 3D 特效卡材质（保留原画矿彩笔触 + 受控核心辉光 + 墨晕消散，0% 霓虹）
+static func make_painted_card_material(
+	elem: String,
+	tex_rel_path: String,
+	luminous_core: float = 0.24,
+	opacity: float = 0.94
+) -> ShaderMaterial:
+	var tex: Texture2D = get_vfx_texture(tex_rel_path)
+	var mat: ShaderMaterial = make_mineral_vfx_material(elem, tex, 0.35, 0.28, false)
+	mat.set_shader_parameter("vfx_mode", 1 if tex != null else 0)
+	mat.set_shader_parameter("luminous_core", luminous_core)
+	mat.set_shader_parameter("opacity", opacity)
+	mat.set_shader_parameter("hdr_cap", 1.14)
+	mat.render_priority = 2
+	return mat
+
+
+## AB-20 三维菲涅尔护盾灵罩材质（中心清透不遮角色，轮廓亮矿彩流转）
+static func make_shield_dome_material(
+	elem: String = "wood",
+	tex_rel_path: String = "vfx_lotus_aegis_dome.png",
+	opacity: float = 0.82
+) -> ShaderMaterial:
+	var tex: Texture2D = get_vfx_texture(tex_rel_path) if tex_rel_path != "" else null
+	var mat: ShaderMaterial = make_mineral_vfx_material(elem, tex, 0.22, 0.42, false)
+	mat.set_shader_parameter("vfx_mode", 2)
+	mat.set_shader_parameter("opacity", opacity)
+	mat.set_shader_parameter("hdr_cap", 1.14)
+	mat.render_priority = 2
+	return mat
+
+
 static func make_ink_afterimage_material(rim_c: Color = Color(0.40, 0.70, 0.66, 1.0), ink_c: Color = Color(0.08, 0.16, 0.19, 1.0)) -> ShaderMaterial:
 	if _afterimage_shader_ref == null:
 		_afterimage_shader_ref = load("res://src/presentation/shaders_3d/vfx_ink_afterimage_3d.gdshader") as Shader
@@ -634,3 +666,73 @@ static func get_spark_streak_mesh() -> ArrayMesh:
 	var mesh: ArrayMesh = st.commit()
 	_vfx_mesh_cache["wood_spark_streak"] = mesh
 	return mesh
+
+
+## AB-20 三维正交对齐手绘特效卡（[-0.5, 0.5] x [-0.5, 0.5]，UV (0,0)=左上 -> (1,1)=右下，法线朝 +Z）
+static func get_painted_card_mesh() -> ArrayMesh:
+	if _vfx_mesh_cache.has("painted_vfx_card_3d"):
+		return _vfx_mesh_cache["painted_vfx_card_3d"] as ArrayMesh
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p_tl := Vector3(-0.5, 0.5, 0.0)
+	var p_tr := Vector3(0.5, 0.5, 0.0)
+	var p_br := Vector3(0.5, -0.5, 0.0)
+	var p_bl := Vector3(-0.5, -0.5, 0.0)
+	var n_f := Vector3(0.0, 0.0, 1.0)
+	ProceduralMeshLib3D.emit_oriented_tri(st, p_tl, p_tr, p_br, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), n_f, n_f, n_f, Color.WHITE, Color.WHITE, Color.WHITE)
+	ProceduralMeshLib3D.emit_oriented_tri(st, p_tl, p_br, p_bl, Vector2(0.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), n_f, n_f, n_f, Color.WHITE, Color.WHITE, Color.WHITE)
+	var mesh: ArrayMesh = st.commit()
+	_vfx_mesh_cache["painted_vfx_card_3d"] = mesh
+	return mesh
+
+
+## AB-20 三维菲涅尔护盾穹顶网格（平滑 20x10 半球壳，底边 y=0.04m，顶高 y=1.0m，带平滑外法线）
+static func get_shield_dome_mesh() -> ArrayMesh:
+	if _vfx_mesh_cache.has("shield_dome_3d"):
+		return _vfx_mesh_cache["shield_dome_3d"] as ArrayMesh
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lon_segs: int = 20
+	var lat_segs: int = 9
+	for la: int in range(lat_segs):
+		var v0: float = float(la) / float(lat_segs)
+		var v1: float = float(la + 1) / float(lat_segs)
+		var phi0: float = lerpf(0.04, PI * 0.49, v0)
+		var phi1: float = lerpf(0.04, PI * 0.49, v1)
+		var r0: float = cos(phi0)
+		var y0: float = sin(phi0)
+		var r1: float = cos(phi1)
+		var y1: float = sin(phi1)
+		for lo: int in range(lon_segs):
+			var u0: float = float(lo) / float(lon_segs)
+			var u1: float = float(lo + 1) / float(lon_segs)
+			var th0: float = u0 * TAU
+			var th1: float = u1 * TAU
+			var p00 := Vector3(cos(th0) * r0, y0, sin(th0) * r0)
+			var p10 := Vector3(cos(th1) * r0, y0, sin(th1) * r0)
+			var p11 := Vector3(cos(th1) * r1, y1, sin(th1) * r1)
+			var p01 := Vector3(cos(th0) * r1, y1, sin(th0) * r1)
+			ProceduralMeshLib3D.emit_oriented_tri(st, p00, p10, p11, Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), p00.normalized(), p10.normalized(), p11.normalized(), Color.WHITE, Color.WHITE, Color.WHITE)
+			ProceduralMeshLib3D.emit_oriented_tri(st, p00, p11, p01, Vector2(u0, v0), Vector2(u1, v1), Vector2(u0, v1), p00.normalized(), p11.normalized(), p01.normalized(), Color.WHITE, Color.WHITE, Color.WHITE)
+	var mesh: ArrayMesh = st.commit()
+	_vfx_mesh_cache["shield_dome_3d"] = mesh
+	return mesh
+
+
+## AB-20 灵宠赤尾火狐专属赤焰火球飞弹网格（炽金焰核 + 双流火尾羽，朝向 -Z，彻底取代紫色瘴球）
+static func get_fire_bolt_mesh() -> ArrayMesh:
+	if _vfx_mesh_cache.has("fire_bolt_proj"):
+		return _vfx_mesh_cache["fire_bolt_proj"] as ArrayMesh
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 0.0, -0.34), Vector3(0.0, 0.0, 0.14), 0.03, 0.16, 8, Color(1.0, 0.96, 0.80), Color(0.88, 0.44, 0.24), true)
+	ProceduralMeshLib3D.add_tapered_cylinder_to_st(st, Vector3(0.0, 0.0, 0.10), Vector3(0.0, 0.0, 0.92), 0.14, 0.012, 8, Color(0.86, 0.42, 0.22), Color(0.32, 0.12, 0.08), false)
+	for side_s: float in [-1.0, 1.0]:
+		var f0 := Vector3(side_s * 0.05, 0.0, -0.22)
+		var f1 := Vector3(side_s * 0.22, 0.04, 0.36)
+		var f2 := Vector3(0.0, 0.02, 0.86)
+		ProceduralMeshLib3D.emit_oriented_tri(st, f0, f1, f2, Vector2(0.85, 0.9), Vector2(0.4, 0.6), Vector2(0.0, 0.15), Vector3.UP, Vector3.UP, Vector3.UP, Color.WHITE, Color(0.95, 0.68, 0.38), Color(0.55, 0.22, 0.12))
+	var mesh: ArrayMesh = st.commit()
+	_vfx_mesh_cache["fire_bolt_proj"] = mesh
+	return mesh
+

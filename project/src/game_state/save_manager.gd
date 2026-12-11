@@ -29,7 +29,7 @@ var combat_sfx_volume: float = 0.85
 var ambient_ui_volume: float = 0.85
 var master_muted: bool = false
 var mute_on_unfocus: bool = true
-var screen_shake_pct: float = 0.40
+var screen_shake_pct: float = 0.75
 var reduced_motion: bool = false
 var colorblind_dual_code: bool = true
 
@@ -357,7 +357,7 @@ func load_settings() -> void:
 		master_muted = bool(cfg.get_value("audio", "master_muted", false))
 		mute_on_unfocus = bool(cfg.get_value("audio", "mute_on_unfocus", true))
 
-		screen_shake_pct = clampf(float(cfg.get_value("comfort", "screen_shake_pct", 0.40)), 0.0, 1.0)
+		screen_shake_pct = clampf(float(cfg.get_value("comfort", "screen_shake_pct", 0.75)), 0.0, 1.0)
 		reduced_motion = bool(cfg.get_value("comfort", "reduced_motion", false))
 		colorblind_dual_code = bool(cfg.get_value("comfort", "colorblind_dual_code", true))
 		_auto_slot_cursor = clampi(int(cfg.get_value("meta", "auto_slot_cursor", 1)), 1, AUTO_SLOT_COUNT)

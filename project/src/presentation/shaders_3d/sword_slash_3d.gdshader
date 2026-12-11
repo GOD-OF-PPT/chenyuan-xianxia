@@ -87,5 +87,5 @@ void fragment() {
 	}
 
 	ALBEDO = clamp_sword_hdr(col, hdr_core_boost);
-	ALPHA = clamp(alpha, 0.0, 0.92);
+	ALPHA = clamp(alpha * 1.08, 0.0, 0.95);
 }
