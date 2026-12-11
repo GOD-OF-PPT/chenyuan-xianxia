@@ -71,6 +71,10 @@ var _pre_practice_snap: Dictionary = {}
 var _dummy_reset_slip_cd_sec: float = 0.0
 var _prev_ctrl_pos_for_follow: Vector2 = Vector2(-99999.0, -99999.0)
 var _combat_enemies_slain: int = 0
+var _actor_slides: Dictionary = {} # actor_id -> {actor, total_delta, dur, elapsed, prev_u, bounds, afterimage_marks}
+var _lmb_buffer_timer: float = 0.0
+var _lmb_buffer_aim: Vector2 = Vector2.ZERO
+var _wasd_smooth_vel: Vector2 = Vector2.ZERO
 
 
 func _play_ssot_anim(actor: BattleActor, anim_state: String, combo_idx: int = 1) -> void:
@@ -858,6 +862,63 @@ func trigger_hotkey_slot(slot_code: String) -> void:
 	_try_execute_party_skill(caster_id, skill_id, target_id, true)
 
 
+func _start_actor_slide(
+	actor: BattleActor,
+	delta_2d: Vector2,
+	dur_sec: float,
+	zone_bounds: Rect2,
+	afterimage_marks: Array[float] = []
+) -> void:
+	if actor == null or not is_instance_valid(actor) or delta_2d.length_squared() < 0.25:
+		return
+	_actor_slides[actor.actor_id] = {
+		"actor": actor,
+		"total_delta": delta_2d,
+		"dur": maxf(0.06, dur_sec),
+		"elapsed": 0.0,
+		"prev_u": 0.0,
+		"bounds": zone_bounds,
+		"dir": delta_2d.normalized(),
+		"afterimage_marks": afterimage_marks.duplicate(),
+	}
+
+
+func _step_actor_slides(combat_delta: float, zone_bounds: Rect2) -> void:
+	if _actor_slides.is_empty() or combat_delta <= 0.0:
+		return
+	var done_ids: Array[String] = []
+	for aid_v: Variant in _actor_slides.keys():
+		var aid: String = str(aid_v)
+		var sd: Dictionary = _actor_slides[aid] as Dictionary
+		var actor: BattleActor = sd.get("actor", null) as BattleActor
+		if actor == null or not is_instance_valid(actor) or not actor.alive:
+			done_ids.append(aid)
+			continue
+		var dur: float = float(sd["dur"])
+		var prev_el: float = float(sd["elapsed"])
+		var el: float = minf(dur, prev_el + combat_delta)
+		sd["elapsed"] = el
+		var raw_t: float = clampf(el / dur, 0.0, 1.0)
+		var u_now: float = 1.0 - pow(1.0 - raw_t, 3.0) # Crisp cubic ease-out burst
+		var du: float = u_now - float(sd["prev_u"])
+		sd["prev_u"] = u_now
+		var step_v: Vector2 = (sd["total_delta"] as Vector2) * du
+		var b_rect: Rect2 = sd.get("bounds", zone_bounds) as Rect2
+		if step_v.length_squared() > 0.0001:
+			actor.position = _resolve_move_collision(actor.position, actor.position + step_v, b_rect)
+		var marks: Array = sd.get("afterimage_marks", []) as Array
+		if not marks.is_empty() and stage_3d != null:
+			for mi_idx: int in range(marks.size() - 1, -1, -1):
+				var mt: float = float(marks[mi_idx])
+				if prev_el <= mt and el >= mt:
+					stage_3d.spawn_dash_afterimage_3d(actor.position, sd["dir"] as Vector2, actor.sprite_id)
+					marks.remove_at(mi_idx)
+		if el >= dur - 0.0001:
+			done_ids.append(aid)
+	for did: String in done_ids:
+		_actor_slides.erase(did)
+
+
 ## v0.5.0 鼠标左键指向三段三维流云剑招（惊鸿斜劈 -> 流云旋斩 -> 破竹突刺）
 func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(0.0, 0.0, 2400.0, 1400.0)) -> bool:
 	if SaveManager.reduced_motion or SaveManager.screen_shake_pct <= 0.001:
@@ -865,15 +926,21 @@ func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(
 	if tactical_paused or _hitstop_timer > 0.0:
 		return false
 	var gu: BattleActor = get_controlled_actor()
-	if gu == null or not gu.alive or combo_swing_cd > 0.0:
+	if gu == null or not gu.alive:
 		return false
+	if combo_swing_cd > 0.0:
+		# 0.18s combo input buffer so pressing slightly before cancel_sec chains smoothly without clipping current strike!
+		if combo_swing_cd <= 0.18:
+			_lmb_buffer_timer = 0.18
+			_lmb_buffer_aim = aim_world_pos
+		return false
+	_lmb_buffer_timer = 0.0
 	var gu_u: Dictionary = unit_states.get(gu.actor_id, {}) as Dictionary
 	_clear_unit_skill_queue(gu_u)
 	_cancel_unit_cast_with_refund(gu.actor_id, gu, gu_u)
 
 	combo_step = (combo_step % 3) + 1
 	combo_reset_timer = 1.45
-	combo_swing_cd = 0.26 if combo_step < 3 else 0.36
 	# 防止手动左键连斩与自动平砍同帧叠刀（CB-13 ①）
 	var gu_sheet_atk: Dictionary = gu_u.get("sheet", {}) as Dictionary
 	gu_u["attack_timer"] = maxf(float(gu_u.get("attack_timer", 0.0)), float(gu_sheet_atk.get("attack_interval", 1.75)) * 0.65)
@@ -901,12 +968,15 @@ func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(
 		c_timing = AnimClipTiming.get_role_action_timing(gu.sprite_id, atk_anim, mini(combo_step, 2))
 	var vis_dur: float = float(c_timing.get("visual_duration", 0.75 if combo_step == 1 else (0.66 if combo_step == 2 else 1.00)))
 	var can_dur: float = float(c_timing.get("cancel_sec", 0.34 if combo_step < 3 else 0.42))
+	var hit_delay: float = AnimClipTiming.get_hit_delay_sec(gu.sprite_id, atk_anim, 1 if is_shen_c else (mini(combo_step, 2) if is_pei_c else combo_step))
+	# Gate next combo swing strictly at or after cancel_sec & hit contact so Pei's attack_2 (0.307s) is never truncated!
+	combo_swing_cd = maxf(maxf(0.28, can_dur), hit_delay + 0.05)
 	gu.play_action_anim(atk_anim, vis_dur, can_dur)
 
-	# 踏步微突进（远程医修不前冲贴脸，近战身随剑走且走扫掠防穿墙）
+	# 踏步平滑突进（0.12s 速度曲线代替 1 帧瞬移，零穿墙！）
 	var lunge_px: float = 0.0 if is_shen_c else (20.0 if combo_step < 3 else 34.0)
 	if lunge_px > 0.1:
-		gu.position = _resolve_move_collision(gu.position, gu.position + dir * lunge_px, zone_bounds)
+		_start_actor_slide(gu, dir * lunge_px, 0.12 if combo_step < 3 else 0.15, zone_bounds)
 
 	if audio_director != null:
 		if is_shen_c:
@@ -916,7 +986,6 @@ func trigger_lmb_sword_combo(aim_world_pos: Vector2, zone_bounds: Rect2 = Rect2(
 		else:
 			audio_director.play_sfx("sfx_elem_metal" if combo_step == 3 else "sfx_auto_slash", AudioDirector.TIER_A, false, 1.04 if combo_step < 3 else 1.0)
 
-	var hit_delay: float = AnimClipTiming.get_hit_delay_sec(gu.sprite_id, atk_anim, 1 if is_shen_c else (mini(combo_step, 2) if is_pei_c else combo_step))
 	_pending_hits.append({
 		"kind": "lmb_combo",
 		"delay": hit_delay,
@@ -991,8 +1060,8 @@ func _execute_pending_lmb_hit(entry: Dictionary, zone_bounds: Rect2) -> void:
 					c_step == 3, threat_m, 0.0, "lmb_%d" % c_step
 				)
 				if ea.alive and not ea.is_boss and not is_dummy_l:
-					var kb: float = 22.0 if c_step < 3 else 40.0
-					ea.position = _resolve_move_collision(ea.position, ea.position + dir * kb, zone_bounds)
+					var kb: float = 24.0 if c_step < 3 else 44.0
+					_start_actor_slide(ea, dir * kb, 0.14 if c_step < 3 else 0.18, zone_bounds)
 
 	if hit_any:
 		gu.mp = mini(gu.max_mp, gu.mp + (3 if c_step < 3 else 6))
@@ -1003,7 +1072,7 @@ func _execute_pending_lmb_hit(entry: Dictionary, zone_bounds: Rect2) -> void:
 		trigger_camera_shake(3.2 if c_step < 3 else 6.2, 0.12, dir)
 
 
-## v0.5.0 Shift 御风瞬身（0.24s 无敌帧 + 三维青玉残影 + 危招看破回气）
+## v0.5.0 Shift 御风瞬身（0.24s 无敌帧 + 平滑 0.18s 御风疾驰轨迹 + 三维青玉残影 + 危招看破回气）
 func trigger_dash_evade(aim_world_pos: Vector2 = Vector2.INF, zone_bounds: Rect2 = Rect2(0.0, 0.0, 2400.0, 1400.0)) -> bool:
 	if tactical_paused or dash_cd_timer > 0.0:
 		return false
@@ -1022,22 +1091,22 @@ func trigger_dash_evade(aim_world_pos: Vector2 = Vector2.INF, zone_bounds: Rect2
 	var gu_u: Dictionary = unit_states.get(gu.actor_id, {}) as Dictionary
 	_clear_unit_skill_queue(gu_u)
 	_cancel_unit_cast_with_refund(gu.actor_id, gu, gu_u)
+	# Shift 闪避立即暂停自动追敌，绝不放手后自动往 Boss 红圈里冲回去（A2）
+	auto_attack_enabled = false
 
 	var start_pos: Vector2 = gu.position
-	var end_pos: Vector2 = _resolve_move_collision(start_pos, start_pos + dash_dir * 162.0, zone_bounds)
 	gu.set_facing(dash_dir)
 	gu.has_move_waypoint = false
-	gu.position = end_pos
+	if stage_3d != null:
+		stage_3d.spawn_dash_afterimage_3d(start_pos, dash_dir, gu.sprite_id)
+	_start_actor_slide(gu, dash_dir * 162.0, 0.18, zone_bounds, [0.06, 0.12])
 	gu.play_action_anim("dash", 0.24)
 
 	dash_cd_timer = 0.85
 	dash_iframe_timer = 0.26
 
-	if stage_3d != null:
-		stage_3d.spawn_dash_afterimage_3d(start_pos, dash_dir, gu.sprite_id)
-		stage_3d.spawn_dash_afterimage_3d(start_pos.lerp(end_pos, 0.52), dash_dir, gu.sprite_id)
 	if audio_director != null:
-		audio_director.play_sfx("sfx_elem_water", AudioDirector.TIER_B, false)
+		audio_director.play_sfx("sfx_auto_slash", AudioDirector.TIER_B, false, 1.42, -3.5)
 
 	# 检测是否在敌方高危读条圈内触发【剑心看破】完美闪避
 	for ea: BattleActor in enemy_actors:
@@ -1243,7 +1312,7 @@ func step_world_and_combat(raw_delta: float, zone_bounds: Rect2) -> void:
 		if is_instance_valid(ea_p):
 			prev_enemy_pos[ea_p.actor_id] = ea_p.position
 
-	# 1. 更新当前主控角色 WASD 走位（仅在非凝时态与非顿帧态实时推进；凝时态由右键路径线预览）
+	# 1. 更新当前主控角色 WASD 走位（带自然加减速、出招硬直降速防滑冰、并立即暂停自动追敌避免松手跑回红圈！）
 	var ctrl_actor: BattleActor = get_controlled_actor()
 	var move_vec: Vector2 = InputRouter.get_movement_vector()
 	var ctrl_moving_wasd: bool = false
@@ -1251,6 +1320,7 @@ func step_world_and_combat(raw_delta: float, zone_bounds: Rect2) -> void:
 	if not tactical_paused and not in_hitstop and ctrl_actor != null and ctrl_actor.alive and move_vec.length_squared() > 0.001:
 		ctrl_moving_wasd = true
 		ctrl_actor.has_move_waypoint = false
+		auto_attack_enabled = false # A2: WASD 主动走位立即停用自动追敌，绝不松手后自动跑回 Boss 红圈
 		var ctrl_u: Dictionary = unit_states.get(ctrl_actor.actor_id, {}) as Dictionary
 		# 走位立即清空超射程待发队列并中断自身未完成吟唱（退还真元，且绝不重置自动平砍计时器！）
 		_clear_unit_skill_queue(ctrl_u)
@@ -1258,15 +1328,33 @@ func step_world_and_combat(raw_delta: float, zone_bounds: Rect2) -> void:
 		var spd: float = float((ctrl_u.get("sheet", {}) as Dictionary).get("move_speed_px", 220.0))
 		if stealth_timer > 0.0:
 			spd *= 0.90
-		var step_wasd: Vector2 = GroundMetric.step_input_2d(move_vec, spd, combat_delta)
+		var in_swing_commit: bool = in_combat and ctrl_actor.is_in_attack_commitment()
+		if in_swing_commit:
+			spd *= 0.18
+		var tgt_vel: Vector2 = GroundMetric.step_input_2d(move_vec, spd, 1.0)
+		_wasd_smooth_vel = _wasd_smooth_vel.move_toward(tgt_vel, 1450.0 * maxf(0.008, combat_delta))
+		var step_wasd: Vector2 = _wasd_smooth_vel * combat_delta
 		if not (in_combat and ctrl_actor.has_active_attack_or_cast()) and step_wasd.length_squared() > 1e-8:
 			ctrl_actor.set_facing(step_wasd)
 		ctrl_actor.position = _resolve_move_collision(ctrl_actor.position, ctrl_actor.position + step_wasd, zone_bounds)
+	elif combat_delta > 0.0 and _wasd_smooth_vel.length_squared() > 1.0:
+		_wasd_smooth_vel = _wasd_smooth_vel.move_toward(Vector2.ZERO, 1750.0 * combat_delta)
+		if not tactical_paused and not in_hitstop and ctrl_actor != null and ctrl_actor.alive and not ctrl_actor.has_move_waypoint and not _actor_slides.has(ctrl_actor.actor_id):
+			ctrl_actor.position = _resolve_move_collision(ctrl_actor.position, ctrl_actor.position + _wasd_smooth_vel * combat_delta, zone_bounds)
+	elif combat_delta > 0.0:
+		_wasd_smooth_vel = Vector2.ZERO
 
-	# 2. 步进所有战斗时钟、明雷视野、AI 与技能结算
+	# 2. 步进所有战斗时钟、平滑突进/击退曲线、明雷视野、AI 与技能结算
 	if combat_delta > 0.0:
+		_step_actor_slides(combat_delta, zone_bounds)
 		if combo_swing_cd > 0.0:
 			combo_swing_cd = maxf(0.0, combo_swing_cd - combat_delta)
+		if _lmb_buffer_timer > 0.0:
+			_lmb_buffer_timer = maxf(0.0, _lmb_buffer_timer - combat_delta)
+			if combo_swing_cd <= 0.0 and not tactical_paused and not in_hitstop:
+				var buf_aim: Vector2 = _lmb_buffer_aim
+				_lmb_buffer_timer = 0.0
+				trigger_lmb_sword_combo(buf_aim, zone_bounds)
 		if combo_reset_timer > 0.0:
 			combo_reset_timer = maxf(0.0, combo_reset_timer - combat_delta)
 			if combo_reset_timer <= 0.0:
@@ -1927,7 +2015,7 @@ func _run_companion_ai(cid: String, actor: BattleActor, u: Dictionary, dt: float
 		if nearest_e != null and nearest_d < 150.0:
 			var away_v: Vector2 = actor.position - nearest_e.position
 			var kite_dir: Vector2 = away_v.normalized() if away_v.length_squared() > 1.0 else Vector2(-1.0, 0.3).normalized()
-			actor.set_facing(nearest_e.position - actor.position)
+			actor.set_facing(kite_dir)
 			var step_kt: Vector2 = GroundMetric.step_toward_2d(kite_dir * 120.0, float(sheet.get("move_speed_px", 212.0)), dt)
 			actor.position = _resolve_move_collision(actor.position, actor.position + step_kt, zone_bounds)
 			return
@@ -3091,14 +3179,14 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 		var dash_pad: float = _get_actor_body_pad(main_ea)
 		if bool(sdef.get("dash_to_melee", false)) and actor.position.distance_to(main_ea.position) > 105.0 + dash_pad:
 			var raw_dash_dest: Vector2 = main_ea.position + (actor.position - main_ea.position).normalized() * (88.0 + dash_pad)
-			actor.position = _resolve_move_collision(pre_dash_pos, raw_dash_dest, _last_zone_bounds)
+			var clamped_dest: Vector2 = _resolve_move_collision(pre_dash_pos, raw_dash_dest, _last_zone_bounds)
+			var dash_delta: Vector2 = clamped_dest - pre_dash_pos
 			var dash_dir: Vector2 = (main_ea.position - pre_dash_pos).normalized()
 			if stage_3d != null:
 				stage_3d.spawn_dash_afterimage_3d(pre_dash_pos, dash_dir, actor.sprite_id)
-				stage_3d.spawn_dash_afterimage_3d(pre_dash_pos.lerp(actor.position, 0.52), dash_dir, actor.sprite_id)
 			elif sky_vfx != null:
 				sky_vfx.spawn_dash_afterimage(actor, pre_dash_pos, Color(0.62, 0.94, 0.86, 0.56), 0.32)
-				sky_vfx.spawn_dash_afterimage(actor, pre_dash_pos.lerp(actor.position, 0.52), Color(0.86, 0.96, 0.92, 0.44), 0.24)
+			_start_actor_slide(actor, dash_delta, 0.16, _last_zone_bounds, [0.06, 0.12])
 
 	actor.set_facing(fallback_pos - actor.position)
 	if not from_cast_finish:

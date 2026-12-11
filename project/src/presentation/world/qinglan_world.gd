@@ -1152,7 +1152,7 @@ func _sync_all_world_actors_into_3d(dt: float) -> void:
 	for ea_3d: BattleActor in _combat_ctrl.enemy_actors:
 		if ea_3d != null and is_instance_valid(ea_3d):
 			_stage_3d.ensure_actor_3d(ea_3d, ea_3d.base_scale_mult)
-			var ea_alpha: float = 1.0 if ea_3d.alive else clampf(1.0 - ea_3d._death_dissolve / 1.15, 0.0, 1.0)
+			var ea_alpha: float = 1.0 if (ea_3d.alive or ea_3d._death_dissolve < 0.55) else clampf(1.0 - (ea_3d._death_dissolve - 0.55) / 0.70, 0.0, 1.0)
 			_stage_3d.sync_actor_state_3d(ea_3d, dt, 1, ea_3d.get_hit_flash_ratio(), ea_alpha, 0)
 	for npc_3d: BattleActor in _npc_actors:
 		_sync_single_ambient_actor_3d(npc_3d, dt)
@@ -1166,7 +1166,7 @@ func _physics_process(delta: float) -> void:
 		if _lmb_down and not _is_dragging_box and not _combat_ctrl.tactical_paused:
 			_lmb_combo_hold_timer -= delta
 			if _lmb_combo_hold_timer <= 0.0:
-				_lmb_combo_hold_timer = 0.25
+				_lmb_combo_hold_timer = 0.08
 				_combat_ctrl.trigger_lmb_sword_combo(get_global_mouse_position(), ZONE_BOUNDS)
 		for npc_step: BattleActor in _npc_actors:
 			if is_instance_valid(npc_step):

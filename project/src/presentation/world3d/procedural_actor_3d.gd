@@ -192,6 +192,7 @@ var _painted_sun_yaw: float = 0.7679
 
 var _cur_yaw: float = 0.0
 var _target_yaw: float = 0.0
+var _yaw_initialized: bool = false
 var _anim_state: String = "idle"
 var _anim_clock: float = 0.0
 var _combo_stage: int = 1
@@ -1506,12 +1507,13 @@ func step_pose_3d(
 	# Convert 2D logical facing -> exact 3D ground yaw (+Z is 0 rad, +X is +PI/2) matching 35° projection (TA-09 / C2)
 	if facing_2d.length_squared() > 0.0001:
 		_target_yaw = GroundMetric.yaw_from_2d(facing_2d)
-	if combat_delta > 0.0:
-		var max_turn_rad: float = deg_to_rad(560.0) * combat_delta
-		var yaw_diff: float = wrapf(_target_yaw - _cur_yaw, -PI, PI)
-		_cur_yaw = wrapf(_cur_yaw + clampf(yaw_diff, -max_turn_rad, max_turn_rad), -PI, PI)
-	else:
+	if not _yaw_initialized:
 		_cur_yaw = _target_yaw
+		_yaw_initialized = true
+	elif combat_delta > 0.0:
+		var yaw_diff: float = wrapf(_target_yaw - _cur_yaw, -PI, PI)
+		var turn_alpha: float = 1.0 - exp(-15.0 * minf(combat_delta, 0.08))
+		_cur_yaw = wrapf(_cur_yaw + yaw_diff * turn_alpha, -PI, PI)
 	if is_training_dummy:
 		_cur_yaw = 0.0
 		_target_yaw = 0.0

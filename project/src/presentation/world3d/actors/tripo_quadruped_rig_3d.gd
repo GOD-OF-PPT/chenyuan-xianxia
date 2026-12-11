@@ -1064,6 +1064,24 @@ func step_rig(
 		_rot_bone_char_axis(head_tip_bone, Vector3.UP, -0.26 * osc)
 		_rot_bone_char_axis("Tail_0", Vector3.UP, 0.42 * tail_w)
 		_pin_grounded_paws(idle_paws)
+	elif anim_state == "death":
+		# Dynamic quadruped defeat flank-collapse over 0.55s (distinct from wounded resting crouch!)
+		var du_q: float = clampf(maxf(0.0, anim_clock) / 0.55, 0.0, 1.0)
+		var fall_w: float = du_q * du_q * (3.0 - 2.0 * du_q)
+		var drop_y: float = (-0.52 * fall_w if not _is_turtle else -0.26 * fall_w) * _hip_height_m
+		_offset_bone_char_m(_root_bone_idx, Vector3(0.0, drop_y, -0.10 * fall_w * _hip_height_m))
+		if not _is_turtle:
+			_rot_bone_by_idx_char_axis(_root_bone_idx, Vector3.FORWARD, -1.32 * fall_w)
+			_rot_bone_by_idx_char_axis(_root_bone_idx, Vector3.RIGHT, 0.14 * fall_w)
+			_rot_bone_preserving_limbs(head_free_bone, Vector3.RIGHT, 0.44 * fall_w)
+			_rot_bone_char_axis(head_tip_bone, Vector3.RIGHT, 0.22 * fall_w)
+			_rot_bone_char_axis("Tail_0", Vector3.RIGHT, 0.58 * fall_w)
+			for pref_q: String in _limb_chains.keys():
+				var qcd: Dictionary = _limb_chains[pref_q] as Dictionary
+				_rot_bone_by_idx_char_axis(int(qcd["upper"]), Vector3.RIGHT, (-0.36 if pref_q.begins_with("0_") else 0.34) * fall_w)
+				_rot_bone_by_idx_char_axis(int(qcd["mid"]), Vector3.RIGHT, 0.24 * fall_w)
+		else:
+			_rot_bone_char_axis(head_free_bone, Vector3.RIGHT, 0.32 * fall_w)
 	elif anim_state == "down":
 		if _is_turtle:
 			_offset_bone_char_m(_root_bone_idx, Vector3(0.0, -0.22 * _hip_height_m, 0.0))
@@ -1089,11 +1107,28 @@ func step_rig(
 				down_paws[pref_d] = anc_d
 			_pin_grounded_paws(down_paws)
 
-	var is_non_loop_q: bool = not (anim_state == "idle" or anim_state == "idle_combat" or anim_state == "walk" or anim_state == "run" or anim_state == "dash" or anim_state == "cast_loop" or anim_state == "wolf_pounce_windup" or anim_state == "wolf_roar_windup" or anim_state == "stagger" or anim_state == "down")
+	var is_non_loop_q: bool = not (anim_state == "idle" or anim_state == "idle_combat" or anim_state == "walk" or anim_state == "run" or anim_state == "dash" or anim_state == "cast_loop" or anim_state == "wolf_pounce_windup" or anim_state == "wolf_roar_windup" or anim_state == "stagger" or anim_state == "down" or anim_state == "death")
 	var just_snapped: bool = _apply_crossfade(anim_state, combat_delta, anim_clock, is_non_loop_q)
 
+	# Re-pin planted paws AFTER crossfade on grounded stationary/combat states so crossfades never detach paws off the floor!
+	if (
+		not _is_turtle
+		and airborne_w <= 0.05
+		and not idle_paws.is_empty()
+		and anim_state != "walk"
+		and anim_state != "run"
+		and anim_state != "dash"
+		and anim_state != "down"
+		and anim_state != "death"
+		and anim_state != "attack_1"
+		and anim_state != "attack_2"
+		and anim_state != "slash"
+		and anim_state != "wolf_pounce"
+	):
+		_pin_grounded_paws(idle_paws)
+
 	# CB-12 ⑦ / AB-17 ④: Apply Boss/Elite Super-Armor Additive Upper-Body Shudder AFTER crossfade so state switches never erase it!
-	if _shudder_t >= 0.0 and _shudder_t < _shudder_dur and anim_state != "down":
+	if _shudder_t >= 0.0 and _shudder_t < _shudder_dur and anim_state != "down" and anim_state != "death":
 		var sh_u: float = clampf(_shudder_t / maxf(0.05, _shudder_dur), 0.0, 1.0)
 		var sh_env: float = sin(sh_u * PI) * exp(-sh_u * 1.4)
 		var sh_vib: float = sin(sh_u * TAU * 2.2) * (1.0 - sh_u)
@@ -1142,7 +1177,7 @@ func _apply_quad_ground_hull_clamp(anim_state: String, airborne_w: float) -> voi
 	const MIN_CLEAR_M: float = 0.0040
 	const MAX_GROUNDED_Y_M: float = 0.0160
 	var shift_y: float = 0.0
-	if anim_state == "down":
+	if anim_state == "down" or anim_state == "death":
 		shift_y = MIN_CLEAR_M - min_y
 	elif min_y < MIN_CLEAR_M:
 		shift_y = MIN_CLEAR_M - min_y

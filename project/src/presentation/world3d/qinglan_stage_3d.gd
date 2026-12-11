@@ -1769,11 +1769,21 @@ func sync_actor_state_3d(
 			or astate == "assist_slam"
 			or astate == "heavy_cleave"
 		)
+		var in_strike_arc: bool = false
+		if is_swing:
+			var t_info: Dictionary = AnimClipTiming.get_role_action_timing(a3.sprite_id, astate, combo_stage)
+			var vis_d_t: float = maxf(0.18, float(t_info.get("visual_duration", 0.60)))
+			var cu_t: float = clampf(float(t_info.get("contact_u", 0.32)), 0.10, 0.85)
+			var norm_t: float = clampf(atimer / vis_d_t, 0.0, 1.0)
+			if astate == "pei_flurry" or astate == "pei_whirl" or astate == "skill_ult" or astate == "pei_starfall_ult":
+				in_strike_arc = (norm_t >= maxf(0.06, cu_t - 0.14) and norm_t <= minf(0.84, cu_t + 0.42))
+			else:
+				in_strike_arc = (norm_t >= maxf(0.04, cu_t - 0.14) and norm_t <= minf(0.86, cu_t + 0.15))
 		var wpts: Dictionary = a3.get_weapon_ribbon_points_3d()
 		var t_elem: String = "gold_assist" if a3.sprite_id == "pei_zhao" else ("miasma" if a3.sprite_id == "enemy_rogue_cultivator" else "metal")
 		trail.step_trail(
 			combat_delta,
-			is_swing and bool(wpts.get("valid", false)),
+			in_strike_arc and bool(wpts.get("valid", false)),
 			wpts.get("grip", Vector3.ZERO) as Vector3,
 			wpts.get("tip", Vector3.ZERO) as Vector3,
 			t_elem
@@ -2110,10 +2120,13 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 	var is_pei: bool = (companion_id == "pei_zhao")
 	var clip_st: String = "assist_slam" if is_pei else "assist_lotus"
 	var clip_hit_d: float = AnimClipTiming.get_hit_delay_sec(companion_id, clip_st)
-	var clip_offset: float = maxf(0.0, clip_hit_d - 0.04)
+	var clip_offset: float = maxf(0.0, clip_hit_d - 0.16)
 	var imp_h: float = sample_ground_height(impact_2d)
-	var start_h: float = 2.6 if is_pei else 0.45
-	comp.position = pos_2d_to_3d(impact_2d if not is_pei else start_2d.lerp(impact_2d, 0.55), imp_h + start_h)
+	var imp_3d: Vector3 = pos_2d_to_3d(impact_2d, imp_h)
+	var entry_2d: Vector2 = impact_2d - dir * (135.0 if is_pei else 85.0)
+	var start_h: float = 2.15 if is_pei else 0.75
+	var start_3d: Vector3 = pos_2d_to_3d(entry_2d, imp_h + start_h)
+	comp.position = start_3d
 	if is_painted_backdrop_active():
 		comp.set_painted_zone_lighting(
 			true,
@@ -2153,10 +2166,11 @@ func spawn_companion_assist_3d(companion_id: String, start_2d: Vector2, impact_2
 		"is_pei": is_pei,
 		"clip_st": clip_st,
 		"clip_offset": clip_offset,
-		"impact_3d": pos_2d_to_3d(impact_2d, imp_h),
+		"start_3d": start_3d,
+		"impact_3d": imp_3d,
 		"facing": dir,
 		"age": 0.0,
-		"dur": maxf(0.65, AnimClipTiming.get_visual_duration(companion_id, clip_st) - clip_offset + 0.24),
+		"dur": maxf(0.82, AnimClipTiming.get_visual_duration(companion_id, clip_st) - clip_offset + 0.28),
 	})
 
 
@@ -2619,20 +2633,32 @@ func step_stage_3d(combat_delta: float, ui_delta: float, lead_pos_2d: Vector2, l
 		else:
 			var t_norm: float = age_c / dur_c
 			var imp: Vector3 = cd["impact_3d"] as Vector3
+			var st3: Vector3 = cd.get("start_3d", imp + Vector3(0.0, 2.0, 0.0)) as Vector3
 			var clip_off: float = float(cd.get("clip_offset", 0.0))
 			var clip_st_a: String = str(cd.get("clip_st", "assist_slam" if bool(cd["is_pei"]) else "assist_lotus"))
-			if bool(cd["is_pei"]):
-				var drop_t: float = clampf(age_c / 0.08, 0.0, 1.0)
-				cnode.position = Vector3(imp.x, lerpf(imp.y + 2.6, imp.y, drop_t * drop_t), imp.z)
+			var entry_dur: float = 0.20 if bool(cd["is_pei"]) else 0.18
+			if age_c < entry_dur:
+				var eu: float = clampf(age_c / entry_dur, 0.0, 1.0)
+				var ease_in_drop: float = eu * eu * (3.0 - 2.0 * eu)
+				cnode.position = st3.lerp(imp, ease_in_drop)
+			elif t_norm > 0.74:
+				var out_u: float = clampf((t_norm - 0.74) / 0.26, 0.0, 1.0)
+				var back_dir3: Vector3 = (st3 - imp)
+				back_dir3.y = 0.0
+				if back_dir3.length_squared() > 0.01:
+					back_dir3 = back_dir3.normalized() * 1.15
+				cnode.position = imp + back_dir3 * (out_u * out_u) + Vector3(0.0, 0.22 * out_u, 0.0)
 			else:
-				cnode.position = Vector3(imp.x, lerpf(imp.y + 0.45, imp.y, clampf(age_c / 0.10, 0.0, 1.0)), imp.z)
-			var alpha_c: float = 1.0 - smoothstep(0.68, 1.0, t_norm)
+				cnode.position = imp
+			var alpha_in: float = clampf(age_c / 0.09, 0.0, 1.0)
+			var alpha_out: float = 1.0 - smoothstep(0.74, 1.0, t_norm)
+			var alpha_c: float = alpha_in * alpha_out
 			cnode.step_pose_3d(cd["facing"] as Vector2, clip_st_a, clip_off + age_c, combat_delta, 2, maxf(0.0, 0.24 - age_c), alpha_c, 0.0)
 			if ctrail != null and is_instance_valid(ctrail):
 				var awpts: Dictionary = cnode.get_weapon_ribbon_points_3d()
 				ctrail.step_trail(
 					combat_delta,
-					age_c < 0.34 and bool(awpts.get("valid", false)),
+					age_c >= 0.08 and age_c < 0.42 and bool(awpts.get("valid", false)),
 					awpts.get("grip", Vector3.ZERO) as Vector3,
 					awpts.get("tip", Vector3.ZERO) as Vector3,
 					"gold_assist"

@@ -376,6 +376,15 @@ func has_active_attack_or_cast() -> bool:
 	)
 
 
+func is_in_attack_commitment() -> bool:
+	return _one_shot_cancel_remaining > 0.0 and (
+		_one_shot_state != ""
+		and _one_shot_state != "hit"
+		and _one_shot_state != "hit_heavy"
+		and _one_shot_state != "dash"
+	)
+
+
 func play_action_anim(anim_name: String, duration_sec: float = 0.42, cancel_sec: float = -1.0) -> void:
 	if is_knocked_down():
 		return
@@ -500,7 +509,7 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("hit_flash", _compute_hit_flash_value())
 
-	# 敌方战败倾倒与 1.15s 化瘴归墟消散（即使已脱离战斗亦以 ui_delta 走完消散，彻底清除站街死怪！）
+	# 敌方战败动态倒地（0..0.55s 踉跄扑倒）与化瘴归墟消散（0.55..1.25s 渐隐），彻底告别木桩静帧跪地！
 	if not alive and faction == "enemy":
 		is_targeted = false
 		is_hovered = false
@@ -510,23 +519,23 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 			_hit_flash_mat.set_shader_parameter("occlusion_alpha", 0.0)
 		if _occlusion_silhouette != null:
 			_occlusion_silhouette.visible = false
-		_anim_state = "down"
-		_anim_timer = 0.35
+		_anim_state = "death"
 		_death_dissolve += ui_delta
-		if _death_dissolve >= 1.15:
+		_anim_timer = _death_dissolve
+		if _death_dissolve >= 1.25:
 			if visible:
 				visible = false
 			return
 		if _sprite != null:
-			var rem_a: float = clampf(1.0 - (_death_dissolve / 1.15), 0.0, 1.0)
-			_sprite.modulate = Color(0.54, 0.44, 0.62, rem_a)
+			var rem_a: float = 1.0 if _death_dissolve < 0.55 else clampf(1.0 - ((_death_dissolve - 0.55) / 0.70), 0.0, 1.0)
+			_sprite.modulate = Color(0.68, 0.58, 0.74, rem_a)
 			if _rig_display_sprite != null:
 				_rig_display_sprite.modulate = _sprite.modulate
 			if _rig_shadow_sprite != null:
 				_rig_shadow_sprite.modulate = Color(1.0, 1.0, 1.0, rem_a)
 			if _rig_reflect_sprite != null:
 				_rig_reflect_sprite.visible = false
-			_apply_current_frame()
+			_apply_current_frame(ui_delta)
 		queue_redraw()
 		if _overlay_canvas != null:
 			_overlay_canvas.queue_redraw()
@@ -626,17 +635,17 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 		_has_prev_anim_pos = true
 
 		if next_state != _anim_state:
-			var prev_is_loco: bool = (_anim_state == "idle" or _anim_state == "walk" or _anim_state == "run")
-			var next_is_loco: bool = (next_state == "idle" or next_state == "walk" or next_state == "run")
+			var is_quad_sp: bool = (sprite_id.contains("wolf") or sprite_id.contains("fox") or sprite_id.contains("turtle"))
 			if (_anim_state == "walk" and next_state == "run") or (_anim_state == "run" and next_state == "walk"):
-				# Normalize walk<->run stride phase by approximate cycle ratio (~1.05s walk vs ~0.68s run)
-				var old_cyc: float = 1.05 if _anim_state == "walk" else 0.68
-				var new_cyc: float = 1.05 if next_state == "walk" else 0.68
+				# Normalize walk<->run stride phase by actual GLB clip cycle lengths (2.333s/1.250s humanoid, 0.867s/0.800s quadruped)
+				var walk_cyc: float = 0.867 if is_quad_sp else 2.333
+				var run_cyc: float = 0.800 if is_quad_sp else 1.250
+				var old_cyc: float = walk_cyc if _anim_state == "walk" else run_cyc
+				var new_cyc: float = walk_cyc if next_state == "walk" else run_cyc
 				_anim_timer = (fposmod(_anim_timer, old_cyc) / old_cyc) * new_cyc + anim_dt
-			elif not (prev_is_loco and next_is_loco):
-				_anim_timer = 0.0
 			else:
-				_anim_timer += anim_dt
+				# Always reset phase cleanly on idle->walk/run or action start so first step starts from planted contact!
+				_anim_timer = 0.0
 			_anim_state = next_state
 		else:
 			_anim_timer += anim_dt
