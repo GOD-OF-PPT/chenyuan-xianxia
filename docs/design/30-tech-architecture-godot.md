@@ -281,4 +281,18 @@ project/
    - `tools/optimize_hero_glb_lod.py` 基于只读 `assets_src/` 归档契约，在纯二进制 glTF 层将 `gu_changqing.glb` 内已通过 `verify_m2_gu_quantitative_gate` 校验的 `GuBody_LOD1_Mesh`（`31,488 tris` + 完整 6 组面部形态键与骨骼蒙皮）升格为 `GuBody_LOD0_Mesh`，`GuBody_LOD2_Mesh`（`18,128 tris`）升格为 `GuBody_LOD1_Mesh` 并由 `GuBody_LOD2` 零增量共享引用，同步保留全部 `asset.generator="Tripo"`、`AIGC` 与校准扩展并刷新 `docs/asset-manifest.json` SHA-256。
    - `project/export_presets.cfg` 的 `[preset.0]`（Web）`exclude_filter` 增补剔除已退役旧 2D `assets/sprites/*` 与 `assets/rigs/*`（保留磁盘源文件供桌面/测试套件完整运行），使 Web 总包体 `index.pck + index.wasm` 回落至 `~78–86 MiB`（远低于 `103.00 MiB` 上限）。
 
+## 12. 全量品质洗底工程契约：GLB 法线平滑、0 帧差相机、手绘 3D 特效卡与网格寻路（TA-15 · 2026-12-10）
+
+承接 `AB-20`、`CB-15` 与 `UX-10`，确立 M1–M4 工程级架构防回归底线：
+
+1. **离线无损 GLB 顶点法线平滑管线（`tools/smooth_glb_normals.py`）**：
+   - 保持原始网格拓扑、UV、蒙皮权重与 Tripo/AIGC 元数据 100% 不变，对 `v/t > 1.2` 的分裂面顶点按空间位置容差 `1e-5 m` 与折角阈值 `62°` 聚合并面积加权平滑法线，消除全部非主角角色/敌怪/灵宠的折纸硬边三角面并同步 `docs/asset-manifest.json` SHA-256。
+2. **影棚单主光 + 进画着色器统一接口**：
+   - `StudioCharacterStage3D` 改用单主光投射阴影 + 受控着色器补光（彻底消除 `light()` 三倍叠加 `hemi_fill/view_rim` 死白），并每帧同步 `has_gaze_target = true` 朝向影棚相机；`npr_wuxia_character.gdshader` / `npr_wuxia_outline.gdshader` 改用相对 `standing_height_m` 归一化比率替代顾长青 1.78m 硬编码米数框，并用 `AnimClipTiming.canonical_role_id()` 统一辨识非人模型。
+3. **3D 手绘特效贴图管线 + 池化 3D 粒子 + 地面米制圆统一**：
+   - `CombatVfxBuilder3D` 与 `QinglanStage3D` 将既有手绘特效 PNG 绑定至 3D 曲面卡与贴地阵（支持 UV 扫光、Alpha 溶蚀与受控核心 `blend_add` 微辉光），配套对象池 3D 粒子与 3D 菲涅尔护盾罩；`RtwpCombatController` 统一基于 `GroundMetric` 3D 地面米制距离执行预警圈/AoE 命中判定与弹道飞行延时结算。
+4. **0 帧差相机同步、LUT 拾取与轻量 A\* 绕障**：
+   - `QinglanWorld` 先更新平滑相机并显式调用 `_stage_3d.sync_camera_2d()`，将全部脚下选中圈/水波迁入 `GroundDecalRoot3D`；手绘模式拾取优先采样 `interact_id_lut.png` 并对齐 `painted_bg/*.json` 交互坐标；2400×1400 场景使用 `32px` 轻量网格 A\*（`75×44`）驱动右键/远距自动交互绕障，配卡死保护与二级面板滚动位置保持。
+
+
 
