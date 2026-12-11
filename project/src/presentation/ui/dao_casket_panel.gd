@@ -10,6 +10,9 @@ extends ColorRect
 
 signal replay_cg_requested(cg_id: String)
 signal casket_closed()
+signal breakthrough_completed(char_id: String, realm_name: String, grade_id: String)
+
+const StudioStageMod = preload("res://src/presentation/world3d/studio_character_stage_3d.gd")
 
 const TEX_OUTER_FRAME: String = "res://assets/ui/frames/casket_ebony_outer_frame.png"
 const TEX_TOME_SPREAD: String = "res://assets/ui/frames/casket_xuan_tome_spread.png"
@@ -37,6 +40,9 @@ var _slot_manually_selected: bool = false
 var _selected_acupoint_id: String = "dantian"
 var _pending_formation_swap_slot: int = 0
 var _pending_marrow_reset_confirm: bool = false
+var _tab1_view_mode: String = "3d"
+var _tab1_studio_stage: StudioCharacterStage3D = null
+var _pending_equip_flourish: bool = false
 
 var _tab_buttons: Dictionary = {}
 var _content_root: MarginContainer
@@ -105,6 +111,7 @@ class _MeridianAcupointCanvas extends Control:
 	var selected_acu: String = "dantian"
 	var fig_offset: Vector2 = Vector2(42.0, 2.0)
 	var pulse_clock: float = 0.0
+	var draw_3d_halo_only: bool = false
 
 	func get_acupoint_defs() -> Array[Dictionary]:
 		var ox: float = fig_offset.x
@@ -122,6 +129,8 @@ class _MeridianAcupointCanvas extends Control:
 		]
 
 	func _gui_input(event: InputEvent) -> void:
+		if draw_3d_halo_only:
+			return
 		var check_pos: Vector2 = Vector2(-1.0, -1.0)
 		var is_click: bool = false
 		if event is InputEventMouseMotion:
@@ -151,8 +160,46 @@ class _MeridianAcupointCanvas extends Control:
 			pulse_clock += delta
 			queue_redraw()
 
+	func _draw_3d_spiritual_halo(pulse: float) -> void:
+		var foot_c: Vector2 = Vector2(278.0, 444.0)
+		var rx: float = 160.0
+		var ry: float = 34.0
+		var outer_pts: PackedVector2Array = PackedVector2Array()
+		var inner_pts: PackedVector2Array = PackedVector2Array()
+		for i: int in range(65):
+			var a: float = (float(i) / 64.0) * TAU
+			outer_pts.append(foot_c + Vector2(cos(a) * rx, sin(a) * ry))
+			inner_pts.append(foot_c + Vector2(cos(a) * (rx * 0.78), sin(a) * (ry * 0.74)))
+		draw_colored_polygon(outer_pts, Color(0.22, 0.58, 0.45, 0.16 + 0.05 * pulse))
+		draw_polyline(outer_pts, Color(0.18, 0.58, 0.44, 0.88), 3.2, true)
+		draw_polyline(inner_pts, Color(0.32, 0.70, 0.55, 0.72), 1.8, true)
+
+		# 足下阵台六处温润青玉符珠（避开人物五官与躯干，仅映衬真身足畔）
+		for k: int in range(6):
+			var ka: float = deg_to_rad(20.0 + float(k) * 60.0)
+			var kp: Vector2 = foot_c + Vector2(cos(ka) * rx, sin(ka) * ry)
+			draw_circle(kp, 9.5 + pulse * 1.8, Color(0.24, 0.64, 0.48, 0.34))
+			draw_circle(kp, 5.2, Color(0.18, 0.62, 0.46, 0.92))
+			draw_arc(kp, 6.4, 0.0, TAU, 20, Color(0.80, 0.65, 0.36, 0.78), 1.4, true)
+
+		# 人物背后左右两翼宋明背光青玉细弧（避开左上暖宣留白与人物面部）
+		var halo_c: Vector2 = Vector2(278.0, 294.0)
+		var halo_r: float = 184.0
+		draw_arc(halo_c, halo_r, deg_to_rad(142.0), deg_to_rad(202.0), 32, Color(0.20, 0.58, 0.45, 0.66), 2.4, true)
+		draw_arc(halo_c, halo_r - 8.0, deg_to_rad(148.0), deg_to_rad(196.0), 24, Color(0.76, 0.62, 0.36, 0.48), 1.3, true)
+		draw_arc(halo_c, halo_r, deg_to_rad(-28.0), deg_to_rad(38.0), 32, Color(0.20, 0.58, 0.45, 0.66), 2.4, true)
+		draw_arc(halo_c, halo_r - 8.0, deg_to_rad(-22.0), deg_to_rad(32.0), 24, Color(0.76, 0.62, 0.36, 0.48), 1.3, true)
+		for side_p: Vector2 in [Vector2(106.0, 348.0), Vector2(450.0, 348.0)]:
+			draw_circle(side_p, 11.0 + pulse * 2.0, Color(0.24, 0.64, 0.49, 0.32))
+			draw_arc(side_p, 7.5, 0.0, TAU, 24, Color(0.18, 0.60, 0.46, 0.90), 2.4, true)
+			if foundation_grade == "flawless":
+				draw_arc(side_p, 10.5, 0.0, TAU, 24, Color(0.84, 0.67, 0.34, 0.85), 1.6, true)
+
 	func _draw() -> void:
 		var pulse: float = 0.0 if SaveManager.reduced_motion else (0.5 + 0.5 * sin(pulse_clock * 2.6))
+		if draw_3d_halo_only:
+			_draw_3d_spiritual_halo(pulse)
+			return
 		var ox: float = fig_offset.x
 		var oy: float = fig_offset.y
 		var cx: float = ox + 230.0
@@ -629,6 +676,13 @@ func rebuild_current_tab() -> void:
 		_crease_overlay.is_three_page = (active_tab == "cultivation")
 		_crease_overlay.queue_redraw()
 
+	if _tab1_studio_stage != null and is_instance_valid(_tab1_studio_stage):
+		var st_p: Node = _tab1_studio_stage.get_parent()
+		if st_p != null and st_p != self:
+			st_p.remove_child(_tab1_studio_stage)
+			add_child(_tab1_studio_stage)
+		_tab1_studio_stage.visible = false
+
 	for ch: Node in _content_root.get_children():
 		ch.queue_free()
 
@@ -665,18 +719,23 @@ func request_breakthrough(char_id: String = "", force_cracked: bool = false) -> 
 	if pill_cnt <= 0 and not force_cracked:
 		open_breakthrough_confirm(cid)
 		return false
+	var final_grade: String = "cracked"
 	if pill_cnt > 0:
 		CampaignState.remove_item("item_ningqi_vein_pill", 1)
 		var max_bond: int = maxi(int(CampaignState.companion_bonds.get("shen_qinghe", 1)), int(CampaignState.companion_bonds.get("pei_zhao", 1)))
 		var eval_d: Dictionary = StatLedger.evaluate_breakthrough_grade(true, CampaignState.unlocked_formations.size() >= 2, max_bond, true, false)
-		CampaignState.advance_member_realm(cid, next_r, str(eval_d.get("grade", "solid")))
+		final_grade = str(eval_d.get("grade", "solid"))
+		CampaignState.advance_member_realm(cid, next_r, final_grade)
 	else:
 		CampaignState.advance_member_realm(cid, next_r, "cracked")
 	if _breakthrough_modal != null:
 		_breakthrough_modal.visible = false
 	if audio_director != null:
 		audio_director.play_sfx("sfx_ui_seal_stamp", AudioDirector.TIER_A, true)
+	_pending_equip_flourish = true
 	rebuild_current_tab()
+	var next_rdef: Dictionary = DataDB.get_realm(next_r)
+	breakthrough_completed.emit(cid, DataDB.loc(str(next_rdef.get("name_key", next_r))), final_grade)
 	return true
 
 
@@ -875,7 +934,7 @@ func _build_tab_cultivation() -> void:
 
 	var char_row: HBoxContainer = HBoxContainer.new()
 	char_row.custom_minimum_size = Vector2(556.0, 36.0)
-	char_row.add_theme_constant_override("separation", 8)
+	char_row.add_theme_constant_override("separation", 6)
 	left_col.add_child(char_row)
 	for cid: String in CampaignState.recruited_order:
 		var cd: Dictionary = DataDB.get_character(cid)
@@ -883,28 +942,37 @@ func _build_tab_cultivation() -> void:
 			("★ " if cid == selected_char_id else "") + DataDB.loc(str(cd.get("name_key", cid))),
 			cid == selected_char_id
 		)
+		cb.custom_minimum_size = Vector2(96.0, 34.0)
 		cb.pressed.connect(func() -> void:
 			selected_char_id = cid
 			rebuild_current_tab()
 		)
 		char_row.add_child(cb)
 
+	var spacer_ch: Control = Control.new()
+	spacer_ch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	char_row.add_child(spacer_ch)
+
+	var mode_btn: Button = _make_xuan_slip_button(
+		"八脉古图" if _tab1_view_mode == "3d" else "3D真身",
+		false
+	)
+	mode_btn.name = "Tab1ViewModeToggle"
+	mode_btn.custom_minimum_size = Vector2(106.0, 34.0)
+	mode_btn.tooltip_text = "切换【3D 实时演武真身】与【宋明水墨奇经八脉图】"
+	mode_btn.pressed.connect(func() -> void:
+		_tab1_view_mode = "meridian" if _tab1_view_mode == "3d" else "3d"
+		if audio_director != null:
+			audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
+		rebuild_current_tab()
+	)
+	char_row.add_child(mode_btn)
+
 	var meridian_stage: Control = Control.new()
 	meridian_stage.name = "MeridianStage"
 	meridian_stage.custom_minimum_size = Vector2(556.0, 552.0)
 	meridian_stage.size = Vector2(556.0, 552.0)
 	left_col.add_child(meridian_stage)
-
-	var fig_rect: TextureRect = TextureRect.new()
-	fig_rect.name = "MeridianFigureRect"
-	fig_rect.position = Vector2(42.0, 2.0)
-	fig_rect.size = Vector2(460.0, 550.0)
-	fig_rect.custom_minimum_size = Vector2(460.0, 550.0)
-	fig_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	fig_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	fig_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fig_rect.texture = _get_cached_tex(TEX_MERIDIAN_FIG)
-	meridian_stage.add_child(fig_rect)
 
 	var acu_canvas: _MeridianAcupointCanvas = _MeridianAcupointCanvas.new()
 	acu_canvas.position = Vector2.ZERO
@@ -914,46 +982,155 @@ func _build_tab_cultivation() -> void:
 	acu_canvas.meridian_bruise = bruise_cnt
 	acu_canvas.selected_acu = _selected_acupoint_id
 	acu_canvas.fig_offset = Vector2(42.0, 2.0)
-	meridian_stage.add_child(acu_canvas)
 
-	var callouts: Array[Array] = [
-		[tr("CASKET_ACU_BAIHUI"), Vector2(142.0, 36.0)],
-		[tr("CASKET_ACU_NIWAN"), Vector2(416.0, 84.0)],
-		[tr("CASKET_ACU_SHANZHONG"), Vector2(88.0, 224.0)],
-		[tr("CASKET_ACU_ZHONGWAN"), Vector2(422.0, 282.0)],
-		[tr("CASKET_ACU_QIHAI"), Vector2(86.0, 328.0)],
-		[tr("CASKET_ACU_DANTIAN"), Vector2(422.0, 456.0)],
-		[tr("CASKET_ACU_LAOGONG"), Vector2(26.0, 396.0)],
-	]
-	for co: Array in callouts:
-		var cl: Label = Label.new()
-		cl.text = str(co[0])
-		cl.position = co[1] as Vector2
-		cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cl.add_theme_font_size_override("font_size", 16)
-		cl.add_theme_color_override("font_color", Color("#261F19"))
-		meridian_stage.add_child(cl)
+	if _tab1_view_mode == "3d":
+		# 先在 3D 真身背后绘制温润青玉足畔阵环与宋明背光细弧（零遮挡人物五官与躯干，不抢拖拽事件）
+		acu_canvas.draw_3d_halo_only = true
+		acu_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		meridian_stage.add_child(acu_canvas)
 
-	var cartouche: PanelContainer = PanelContainer.new()
-	cartouche.position = Vector2(500.0, 22.0)
-	cartouche.custom_minimum_size = Vector2(42.0, 148.0)
-	cartouche.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb_cart: StyleBoxFlat = StyleBoxFlat.new()
-	sb_cart.bg_color = Color(0.84, 0.79, 0.70, 0.92)
-	sb_cart.border_color = Color("#3F3224")
-	sb_cart.set_border_width_all(2)
-	sb_cart.content_margin_left = 6.0
-	sb_cart.content_margin_right = 6.0
-	sb_cart.content_margin_top = 8.0
-	sb_cart.content_margin_bottom = 8.0
-	cartouche.add_theme_stylebox_override("panel", sb_cart)
-	meridian_stage.add_child(cartouche)
-	var cart_lbl: Label = Label.new()
-	cart_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cart_lbl.text = "奇\n经\n八\n脉\n图"
-	cart_lbl.add_theme_font_size_override("font_size", 17)
-	cart_lbl.add_theme_color_override("font_color", Color("#241D17"))
-	cartouche.add_child(cart_lbl)
+		if _tab1_studio_stage == null or not is_instance_valid(_tab1_studio_stage):
+			_tab1_studio_stage = StudioStageMod.new()
+			_tab1_studio_stage.name = "DaoCasketStudio3D"
+			_tab1_studio_stage.transparent_stage = true
+			_tab1_studio_stage.interactive_orbit = true
+			_tab1_studio_stage.show_pedestal = false
+			_tab1_studio_stage.viewport_resolution = Vector2i(520, 520)
+		if _tab1_studio_stage.get_parent() != null:
+			_tab1_studio_stage.get_parent().remove_child(_tab1_studio_stage)
+		_tab1_studio_stage.position = Vector2(22.0, 0.0)
+		_tab1_studio_stage.size = Vector2(512.0, 504.0)
+		_tab1_studio_stage.custom_minimum_size = Vector2(512.0, 504.0)
+		_tab1_studio_stage.visible = true
+		meridian_stage.add_child(_tab1_studio_stage)
+
+		var eq_live: Dictionary = m.get("equipped", {}) as Dictionary
+		_tab1_studio_stage.set_unsheathed_mode(1, true)
+		_tab1_studio_stage.set_actor(selected_char_id, eq_live)
+		if _pending_equip_flourish:
+			_pending_equip_flourish = false
+			_tab1_studio_stage.trigger_equip_flourish()
+
+		var cartouche_3d: PanelContainer = PanelContainer.new()
+		cartouche_3d.position = Vector2(502.0, 14.0)
+		cartouche_3d.custom_minimum_size = Vector2(42.0, 148.0)
+		cartouche_3d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb_cart3: StyleBoxFlat = StyleBoxFlat.new()
+		sb_cart3.bg_color = Color(0.84, 0.79, 0.70, 0.90)
+		sb_cart3.border_color = Color("#3F3224")
+		sb_cart3.set_border_width_all(2)
+		sb_cart3.content_margin_left = 6.0
+		sb_cart3.content_margin_right = 6.0
+		sb_cart3.content_margin_top = 8.0
+		sb_cart3.content_margin_bottom = 8.0
+		cartouche_3d.add_theme_stylebox_override("panel", sb_cart3)
+		meridian_stage.add_child(cartouche_3d)
+		var cart3_lbl: Label = Label.new()
+		cart3_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cart3_lbl.text = "真\n身\n演\n武\n鉴"
+		cart3_lbl.add_theme_font_size_override("font_size", 17)
+		cart3_lbl.add_theme_color_override("font_color", Color("#241D17"))
+		cartouche_3d.add_child(cart3_lbl)
+
+		# 底部演武操控条（360° 拖拽提示 + 待机 / 挥招 / 半身特写，全字号 >= 16px）
+		var ctrl_bar: HBoxContainer = HBoxContainer.new()
+		ctrl_bar.position = Vector2(8.0, 510.0)
+		ctrl_bar.size = Vector2(540.0, 36.0)
+		ctrl_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+		ctrl_bar.add_theme_constant_override("separation", 8)
+		meridian_stage.add_child(ctrl_bar)
+
+		var btn_idle: Button = _make_xuan_slip_button("持械待机", false)
+		btn_idle.custom_minimum_size = Vector2(96.0, 34.0)
+		btn_idle.pressed.connect(func() -> void:
+			if _tab1_studio_stage != null and is_instance_valid(_tab1_studio_stage):
+				_tab1_studio_stage.set_unsheathed_mode(1, true)
+				_tab1_studio_stage.play_preview_action("idle", 0.25, 1)
+		)
+		ctrl_bar.add_child(btn_idle)
+
+		var btn_act: Button = _make_xuan_slip_button("挥招演武", false)
+		btn_act.custom_minimum_size = Vector2(96.0, 34.0)
+		btn_act.pressed.connect(func() -> void:
+			if _tab1_studio_stage != null and is_instance_valid(_tab1_studio_stage):
+				var demo_st: String = "skill_ult"
+				if selected_char_id == "pei_zhao":
+					demo_st = "pei_whirl"
+				elif selected_char_id == "shen_qinghe":
+					demo_st = "lotus_cast_release"
+				_tab1_studio_stage.play_preview_action(demo_st, 1.55, 1)
+				if audio_director != null:
+					audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
+		)
+		ctrl_bar.add_child(btn_act)
+
+		var is_bust_now: bool = (_tab1_studio_stage.current_framing == "bust")
+		var btn_frame: Button = _make_xuan_slip_button("全身总览" if is_bust_now else "半身特写", is_bust_now)
+		btn_frame.custom_minimum_size = Vector2(96.0, 34.0)
+		btn_frame.pressed.connect(func() -> void:
+			if _tab1_studio_stage != null and is_instance_valid(_tab1_studio_stage):
+				var nxt_f: String = "full" if _tab1_studio_stage.current_framing == "bust" else "bust"
+				_tab1_studio_stage.set_camera_framing(nxt_f, false)
+				btn_frame.text = "全身总览" if nxt_f == "bust" else "半身特写"
+		)
+		ctrl_bar.add_child(btn_frame)
+
+		var drag_hint: Label = _dark_label("左键拖转 · 滚轮拉近", 16, Color("#564636"))
+		drag_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+		drag_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ctrl_bar.add_child(drag_hint)
+	else:
+		var fig_rect: TextureRect = TextureRect.new()
+		fig_rect.name = "MeridianFigureRect"
+		fig_rect.position = Vector2(42.0, 2.0)
+		fig_rect.size = Vector2(460.0, 550.0)
+		fig_rect.custom_minimum_size = Vector2(460.0, 550.0)
+		fig_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fig_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		fig_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fig_rect.texture = _get_cached_tex(TEX_MERIDIAN_FIG)
+		meridian_stage.add_child(fig_rect)
+
+		meridian_stage.add_child(acu_canvas)
+
+		var callouts: Array[Array] = [
+			[tr("CASKET_ACU_BAIHUI"), Vector2(142.0, 36.0)],
+			[tr("CASKET_ACU_NIWAN"), Vector2(416.0, 84.0)],
+			[tr("CASKET_ACU_SHANZHONG"), Vector2(88.0, 224.0)],
+			[tr("CASKET_ACU_ZHONGWAN"), Vector2(422.0, 282.0)],
+			[tr("CASKET_ACU_QIHAI"), Vector2(86.0, 328.0)],
+			[tr("CASKET_ACU_DANTIAN"), Vector2(422.0, 456.0)],
+			[tr("CASKET_ACU_LAOGONG"), Vector2(26.0, 396.0)],
+		]
+		for co: Array in callouts:
+			var cl: Label = Label.new()
+			cl.text = str(co[0])
+			cl.position = co[1] as Vector2
+			cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cl.add_theme_font_size_override("font_size", 16)
+			cl.add_theme_color_override("font_color", Color("#261F19"))
+			meridian_stage.add_child(cl)
+
+		var cartouche: PanelContainer = PanelContainer.new()
+		cartouche.position = Vector2(500.0, 22.0)
+		cartouche.custom_minimum_size = Vector2(42.0, 148.0)
+		cartouche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb_cart: StyleBoxFlat = StyleBoxFlat.new()
+		sb_cart.bg_color = Color(0.84, 0.79, 0.70, 0.92)
+		sb_cart.border_color = Color("#3F3224")
+		sb_cart.set_border_width_all(2)
+		sb_cart.content_margin_left = 6.0
+		sb_cart.content_margin_right = 6.0
+		sb_cart.content_margin_top = 8.0
+		sb_cart.content_margin_bottom = 8.0
+		cartouche.add_theme_stylebox_override("panel", sb_cart)
+		meridian_stage.add_child(cartouche)
+		var cart_lbl: Label = Label.new()
+		cart_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cart_lbl.text = "奇\n经\n八\n脉\n图"
+		cart_lbl.add_theme_font_size_override("font_size", 17)
+		cart_lbl.add_theme_color_override("font_color", Color("#241D17"))
+		cartouche.add_child(cart_lbl)
 
 	# 左页底部：道基牌匾 + 悬停穴位释义 + 【破境试炼】入口
 	var plaque_box: PanelContainer = PanelContainer.new()
@@ -1005,7 +1182,12 @@ func _build_tab_cultivation() -> void:
 		"dantian": "❖【下丹田炉】周天真元归藏总枢（移至穴位玉环可逐处探脉）。",
 		"laogong_l": "❖【双掌劳宫】炼气贯通双臂后，催发剑气与法印收放自如。",
 	}
-	var acu_info_lbl: Label = _dark_label(str(acu_notes.get(_selected_acupoint_id, acu_notes["dantian"])), 16, Color("#4A331C"))
+	var init_note_txt: String = (
+		"❖【3D 实时演武真身】左键拖拽 360° 旋观人物与器物挂件，点右上【八脉古图】可探奇经。"
+		if _tab1_view_mode == "3d"
+		else str(acu_notes.get(_selected_acupoint_id, acu_notes["dantian"]))
+	)
+	var acu_info_lbl: Label = _dark_label(init_note_txt, 16, Color("#4A331C"))
 	pvb.add_child(acu_info_lbl)
 
 	acu_canvas.acupoint_focused.connect(func(aid: String) -> void:
@@ -1496,6 +1678,7 @@ func _build_side_by_side_comparison_card(char_id: String, eq_map: Dictionary, ca
 				if not NotifyHub.combat_active and CampaignState.unequip_item_on_member(char_id, cmp_slot):
 					if audio_director != null:
 						audio_director.play_sfx("sfx_ui_jade_click", AudioDirector.TIER_B, true)
+					_pending_equip_flourish = true
 					rebuild_current_tab()
 			)
 			lvb.add_child(unwear_b)
@@ -1606,6 +1789,9 @@ func _build_side_by_side_comparison_card(char_id: String, eq_map: Dictionary, ca
 		wear_b.disabled = NotifyHub.combat_active or (not can_char_wear)
 		wear_b.pressed.connect(func() -> void:
 			if not NotifyHub.combat_active and CampaignState.equip_item_on_member(char_id, cand_id):
+				if audio_director != null:
+					audio_director.play_sfx("sfx_ui_seal_stamp", AudioDirector.TIER_B, true)
+				_pending_equip_flourish = true
 				rebuild_current_tab()
 		)
 		rvb.add_child(wear_b)

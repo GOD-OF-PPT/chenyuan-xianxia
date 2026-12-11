@@ -6,9 +6,19 @@ extends Node2D
 ## - 完整串联：左键点选框选、右键自动平砍/走位/交互、Space 战术凝时、F 键破除火木水五行禁制与回环石门、三层叙事演出与动态民乐。
 
 const ZONE_BOUNDS: Rect2 = Rect2(0.0, 0.0, 2400.0, 1400.0)
+const CAM_ZOOM_MIN: float = 1.00
+const CAM_ZOOM_DEFAULT: float = 1.35
+const CAM_ZOOM_MAX: float = 1.85
+const CAM_ZOOM_STEP: float = 0.12
 
 var _audio: AudioDirector
 var _camera: Camera2D
+var _user_zoom_target: float = CAM_ZOOM_DEFAULT
+var _cur_zoom: float = CAM_ZOOM_DEFAULT
+var _zoom_pulse: float = 0.0
+var _zoom_pulse_timer: float = 0.0
+var _zoom_pulse_duration: float = 0.55
+var _last_applied_zoom: float = CAM_ZOOM_DEFAULT
 var _parallax_bg: Sprite2D
 var _ground_layer: Node2D
 var _ground_base_sub: Node2D
@@ -33,6 +43,7 @@ var _modals: WorldModals
 var _narrative: NarrativeStage
 var _recap_scroll: DefeatRecapScroll
 var _notify_overlay: NotificationOverlay
+var _cutin_3d: CinematicCutin3D = null
 
 ## 场景内可遮挡建筑树木、可交互器物、过图传送带与小地图轮廓缓存
 var _occluder_sprites: Array[Dictionary] = [] # [{sprite: Sprite2D, rect: Rect2}]
@@ -237,6 +248,8 @@ func _build_scene_layers() -> void:
 	_camera.limit_bottom = int(ZONE_BOUNDS.size.y)
 	_camera.position_smoothing_enabled = true
 	_camera.position_smoothing_speed = 7.5
+	_camera.zoom = Vector2(CAM_ZOOM_DEFAULT, CAM_ZOOM_DEFAULT)
+	_last_applied_zoom = CAM_ZOOM_DEFAULT
 	add_child(_camera)
 
 	_combat_ctrl = RtwpCombatController.new()
@@ -251,6 +264,9 @@ func _build_ui_layers() -> void:
 
 	_hud = CombatHud.new()
 	_ui_canvas.add_child(_hud)
+
+	_cutin_3d = CinematicCutin3D.new()
+	_ui_canvas.add_child(_cutin_3d)
 
 	_casket = DaoCasketPanel.new()
 	_casket.audio_director = _audio
@@ -279,8 +295,14 @@ func _build_ui_layers() -> void:
 	UIThemeBuilder.bind_full_rect(_zone_fade_rect)
 
 
+func _exit_tree() -> void:
+	if InputRouter != null and InputRouter.camera_zoom_step.is_connected(_on_camera_zoom_step):
+		InputRouter.camera_zoom_step.disconnect(_on_camera_zoom_step)
+
+
 func _connect_global_signals() -> void:
 	InputRouter.tactical_pause_toggled.connect(func() -> void: _combat_ctrl.toggle_tactical_pause())
+	InputRouter.camera_zoom_step.connect(_on_camera_zoom_step)
 	InputRouter.dash_evade_pressed.connect(func() -> void: _combat_ctrl.trigger_dash_evade(get_global_mouse_position(), ZONE_BOUNDS))
 	InputRouter.skill_hotkey_pressed.connect(func(code: String) -> void: _combat_ctrl.trigger_hotkey_slot(code))
 	InputRouter.party_select_pressed.connect(func(slot_n: int, dbl: bool) -> void: _combat_ctrl.switch_controlled_party_slot(slot_n, dbl))
@@ -333,6 +355,13 @@ func _connect_global_signals() -> void:
 	)
 
 	_casket.replay_cg_requested.connect(func(cg_id: String) -> void: _narrative.play_standalone_cg(cg_id))
+	_casket.breakthrough_completed.connect(func(cid: String, r_name: String, g_id: String) -> void:
+		if _cutin_3d != null:
+			var eq_m: Dictionary = (CampaignState.party_members.get(cid, {}) as Dictionary).get("equipped", {}) as Dictionary
+			var g_cn: String = "天道无瑕道基成！" if g_id == "flawless" else ("裂脉强渡 · 须炼洗髓灵露调养" if g_id == "cracked" else "地道稳固 · 周天贯通")
+			var bt_anim: String = "skill_ult" if cid == "gu_changqing" else ("pei_starfall_ult" if cid == "pei_zhao" else "lotus_cast_release")
+			_cutin_3d.play_cutin(cid, bt_anim, "境界破关 · %s" % r_name, g_cn, "#58A68C", eq_m, 1.05)
+	)
 
 	_modals.night_talk_selected.connect(func(dlg_id: String) -> void:
 		_audio.play_special_bgm("res://assets/audio/bgm/bgm_night_qinglian.ogg", "night_talk")
@@ -363,6 +392,13 @@ func _connect_global_signals() -> void:
 	_narrative.dialogue_finished.connect(_on_dialogue_finished)
 
 	_combat_ctrl.encounter_cleared.connect(_on_encounter_cleared)
+	_combat_ctrl.cinematic_3d_cutin_requested.connect(func(aid: String, astate: String, t_txt: String, s_txt: String, acc_hex: String, z_str: float) -> void:
+		if z_str > 0.01:
+			trigger_combat_zoom_pulse(z_str, 0.58)
+		if _cutin_3d != null and aid != "":
+			var eq_m2: Dictionary = (CampaignState.party_members.get(aid, {}) as Dictionary).get("equipped", {}) as Dictionary
+			_cutin_3d.play_cutin(aid, astate, t_txt, s_txt, acc_hex, eq_m2, 0.92)
+	)
 	_combat_ctrl.party_wiped.connect(func(recap: Dictionary) -> void:
 		_last_defeat_recap = recap.duplicate(true)
 		_recap_return_on_modal_close = false
@@ -1172,6 +1208,9 @@ func _physics_process(delta: float) -> void:
 				csp.position = base_mp + Vector2(sin(_env_anim_clock * 0.24 + m_seed) * 42.0, cos(_env_anim_clock * 0.18 + m_seed) * 6.0)
 
 	# 镜头平滑跟随当前主控角色，并实时驱动 3D 正交镜头双射同步
+	_step_camera_zoom(delta)
+	if _cutin_3d != null:
+		_cutin_3d.set_tactical_paused(_combat_ctrl.tactical_paused)
 	var ctrl_pos: Vector2 = _combat_ctrl.get_controlled_actor_pos()
 	if not _combat_ctrl.tactical_paused:
 		_camera.position = ctrl_pos
@@ -1186,6 +1225,59 @@ func _physics_process(delta: float) -> void:
 
 	# Layer 2 屋檐与古树树冠 55% 遮挡半透平滑过渡 + 角色淡青墨剪影（20-art-bible.md 第 5.3 节）
 	_update_ysort_occlusion_fade(delta)
+
+
+func _on_camera_zoom_step(delta_steps: int) -> void:
+	if InputRouter.current_mode != InputRouter.MODE_WORLD_COMBAT:
+		return
+	if _casket.visible or _modals.visible or _narrative.visible or _recap_scroll.visible:
+		return
+	set_camera_zoom_user_target(_user_zoom_target + float(delta_steps) * CAM_ZOOM_STEP)
+
+
+func set_camera_zoom_user_target(target_z: float) -> void:
+	_user_zoom_target = clampf(target_z, CAM_ZOOM_MIN, CAM_ZOOM_MAX)
+
+
+func trigger_combat_zoom_pulse(strength: float = 0.14, hold_sec: float = 0.55) -> void:
+	if SaveManager.reduced_motion or _combat_ctrl == null or _combat_ctrl.tactical_paused:
+		return
+	_zoom_pulse = maxf(_zoom_pulse, clampf(strength, 0.0, 0.24))
+	_zoom_pulse_duration = maxf(0.20, hold_sec)
+	_zoom_pulse_timer = _zoom_pulse_duration
+
+
+func _step_camera_zoom(delta: float) -> void:
+	if _camera == null:
+		return
+	# Detect explicit external zoom override (e.g. QA gates forcing 1.0x 1:1 backdrop calibration)
+	if absf(_camera.zoom.x - _last_applied_zoom) > 0.002:
+		var ext_z: float = clampf(_camera.zoom.x, 0.50, CAM_ZOOM_MAX)
+		_user_zoom_target = ext_z
+		_cur_zoom = ext_z
+		_zoom_pulse = 0.0
+		_zoom_pulse_timer = 0.0
+		_last_applied_zoom = ext_z
+		return
+	var dt: float = clampf(delta, 0.0, 0.08)
+	var pulse_add: float = 0.0
+	if _zoom_pulse_timer > 0.0 and not SaveManager.reduced_motion:
+		if not (_combat_ctrl != null and _combat_ctrl.tactical_paused):
+			_zoom_pulse_timer = maxf(0.0, _zoom_pulse_timer - dt)
+		var u: float = _zoom_pulse_timer / maxf(0.05, _zoom_pulse_duration)
+		# Smooth rise-hold-ease-out envelope (peaks fast, returns softly)
+		var env: float = sin(minf(1.0, (1.0 - u) * 3.0) * PI * 0.5) * u
+		pulse_add = _zoom_pulse * env
+		if _zoom_pulse_timer <= 0.001:
+			_zoom_pulse = 0.0
+	var want_z: float = clampf(_user_zoom_target + pulse_add, CAM_ZOOM_MIN, CAM_ZOOM_MAX + 0.12)
+	if SaveManager.reduced_motion:
+		_cur_zoom = _user_zoom_target
+	else:
+		_cur_zoom = lerpf(_cur_zoom, want_z, clampf(dt * 9.5, 0.0, 1.0))
+	if absf(_cur_zoom - _camera.zoom.x) > 0.0005:
+		_camera.zoom = Vector2(_cur_zoom, _cur_zoom)
+	_last_applied_zoom = _camera.zoom.x
 
 
 func _step_pending_auto_interact() -> void:

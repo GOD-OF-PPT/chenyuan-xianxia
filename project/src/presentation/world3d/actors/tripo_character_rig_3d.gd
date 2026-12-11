@@ -234,6 +234,11 @@ var _additive_shudder_dur: float = 0.18
 var _additive_shudder_dir: Vector3 = Vector3(0.0, 0.0, -1.0)
 var _combat_stance_active: bool = false
 var hit_flash_tint: Vector3 = Vector3(0.42, 0.68, 0.70)
+var _eq_weapon_accent_node: Node3D = null
+var _eq_treasure_relic_node: Node3D = null
+var _eq_pendant_jade_node: Node3D = null
+var _eq_visual_clock: float = 0.0
+var _eq_signature: String = ""
 
 
 func trigger_upper_body_shudder(local_dir: Vector3 = Vector3(0.0, 0.0, -1.0), dur_sec: float = 0.18) -> void:
@@ -1319,6 +1324,7 @@ func step_rig(
 		glb_root.position.y = ground_offset_y
 	_sync_bone_attachments_immediate()
 	_update_active_lod_and_telemetry()
+	_step_equipment_visuals(combat_delta)
 	_sync_shader_uniforms(hit_flash_val, alpha_val, occluded_val)
 
 
@@ -3028,4 +3034,145 @@ func _sync_shader_uniforms(hit_flash_val: float, alpha_val: float, occluded_val:
 	for prop_n: Node3D in [weapon_mesh_node, scabbard_mesh_node, dorsal_prop_node]:
 		if prop_n is TripoWorldAssetLoader3D and is_instance_valid(prop_n):
 			(prop_n as TripoWorldAssetLoader3D).set_actor_tint(hit_flash_val, al_c, hit_flash_tint)
+
+	var eq_vis: bool = (al_c > 0.001)
+	if _eq_treasure_relic_node != null and is_instance_valid(_eq_treasure_relic_node):
+		_eq_treasure_relic_node.visible = eq_vis
+	if _eq_pendant_jade_node != null and is_instance_valid(_eq_pendant_jade_node):
+		_eq_pendant_jade_node.visible = eq_vis
+	if _eq_weapon_accent_node != null and is_instance_valid(_eq_weapon_accent_node):
+		_eq_weapon_accent_node.visible = eq_vis and (weapon_mesh_node != null and is_instance_valid(weapon_mesh_node) and weapon_mesh_node.visible)
+
+
+func apply_equipment_visuals(eq_map: Dictionary) -> void:
+	if eq_map.is_empty():
+		return
+	var wpn_id: String = str(eq_map.get("weapon", ""))
+	var tr_id: String = str(eq_map.get("treasure", ""))
+	var pend_id: String = str(eq_map.get("pendant", ""))
+	var robe_id: String = str(eq_map.get("robe", ""))
+	var sig: String = "%s|%s|%s|%s" % [wpn_id, tr_id, pend_id, robe_id]
+	if sig == _eq_signature:
+		return
+	_eq_signature = sig
+
+	# 1. 武器挂点与刃脊灵纹（不同兵刃呈现对应宋明矿物色阶，卸装时收起兵刃）
+	if _eq_weapon_accent_node != null and is_instance_valid(_eq_weapon_accent_node):
+		_eq_weapon_accent_node.queue_free()
+		_eq_weapon_accent_node = null
+	if weapon_mesh_node != null and is_instance_valid(weapon_mesh_node):
+		var has_wpn_eq: bool = (wpn_id != "" or not eq_map.has("weapon"))
+		weapon_mesh_node.visible = has_wpn_eq
+		if has_wpn_eq and (wpn_id == "eq_ancient_wood_blade" or wpn_id == "eq_qingyun_frost_blade" or wpn_id == "eq_yaolu_silver_needle"):
+			var accent_col: Color = Color(0.46, 0.72, 0.56)
+			if wpn_id == "eq_qingyun_frost_blade":
+				accent_col = Color(0.54, 0.74, 0.84)
+			elif wpn_id == "eq_yaolu_silver_needle":
+				accent_col = Color(0.76, 0.82, 0.74)
+			var w_acc: MeshInstance3D = MeshInstance3D.new()
+			w_acc.name = "EquipWeaponSpiritSpine"
+			var spine_box: BoxMesh = BoxMesh.new()
+			spine_box.size = Vector3(0.012, 0.016, 0.52)
+			w_acc.mesh = spine_box
+			var wmat: StandardMaterial3D = StandardMaterial3D.new()
+			wmat.albedo_color = accent_col
+			wmat.metallic = 0.68
+			wmat.roughness = 0.28
+			wmat.emission_enabled = true
+			wmat.emission = accent_col * 0.42
+			wmat.emission_energy_multiplier = 0.55
+			w_acc.material_override = wmat
+			w_acc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			w_acc.position = Vector3(0.0, 0.0, -0.44)
+			weapon_mesh_node.add_child(w_acc)
+			_eq_weapon_accent_node = w_acc
+
+	# 2. 法宝本命灵器悬肩微粒（断玉剑匣 / 青囊玉匣 / 惊鸿剑穗 — 克制宋明古玉古金）
+	if _eq_treasure_relic_node != null and is_instance_valid(_eq_treasure_relic_node):
+		_eq_treasure_relic_node.queue_free()
+		_eq_treasure_relic_node = null
+	if tr_id != "":
+		var relic_root: Node3D = Node3D.new()
+		relic_root.name = "EquipTreasureRelic3D"
+		var r_col: Color = Color(0.46, 0.74, 0.62) # 青玉
+		if tr_id == "tr_jinghong_tassel":
+			r_col = Color(0.84, 0.68, 0.36) # 古金
+		elif tr_id == "tr_broken_jade_box_1":
+			r_col = Color(0.56, 0.78, 0.66) # 断玉青金
+		var ring_mi: MeshInstance3D = MeshInstance3D.new()
+		var torus: TorusMesh = TorusMesh.new()
+		torus.inner_radius = 0.068
+		torus.outer_radius = 0.088
+		torus.rings = 24
+		torus.ring_segments = 12
+		ring_mi.mesh = torus
+		var rmat: StandardMaterial3D = StandardMaterial3D.new()
+		rmat.albedo_color = r_col
+		rmat.metallic = 0.55
+		rmat.roughness = 0.32
+		rmat.emission_enabled = true
+		rmat.emission = r_col * 0.38
+		rmat.emission_energy_multiplier = 0.48
+		ring_mi.material_override = rmat
+		ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		relic_root.add_child(ring_mi)
+
+		var core_mi: MeshInstance3D = MeshInstance3D.new()
+		var core_mesh: PrismMesh = PrismMesh.new()
+		core_mesh.size = Vector3(0.055, 0.11, 0.025)
+		core_mi.mesh = core_mesh
+		var cmat: StandardMaterial3D = StandardMaterial3D.new()
+		cmat.albedo_color = Color(0.86, 0.74, 0.44)
+		cmat.metallic = 0.72
+		cmat.roughness = 0.24
+		cmat.emission_enabled = true
+		cmat.emission = Color(0.72, 0.60, 0.34)
+		cmat.emission_energy_multiplier = 0.36
+		core_mi.material_override = cmat
+		core_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		relic_root.add_child(core_mi)
+
+		relic_root.position = Vector3(-0.34, standing_height_m * 0.78, -0.24)
+		add_child(relic_root)
+		_eq_treasure_relic_node = relic_root
+
+	# 3. 蓝字特技玉佩（腰际青玉/霜玉环）
+	if _eq_pendant_jade_node != null and is_instance_valid(_eq_pendant_jade_node):
+		_eq_pendant_jade_node.queue_free()
+		_eq_pendant_jade_node = null
+	if pend_id != "":
+		var p_col: Color = Color(0.52, 0.76, 0.84) if pend_id == "eq_pendant_poxue" else Color(0.44, 0.76, 0.64)
+		var pend_mi: MeshInstance3D = MeshInstance3D.new()
+		pend_mi.name = "EquipWaistJadePendant3D"
+		var p_torus: TorusMesh = TorusMesh.new()
+		p_torus.inner_radius = 0.018
+		p_torus.outer_radius = 0.044
+		p_torus.rings = 20
+		p_torus.ring_segments = 10
+		pend_mi.mesh = p_torus
+		var pmat: StandardMaterial3D = StandardMaterial3D.new()
+		pmat.albedo_color = p_col
+		pmat.metallic = 0.32
+		pmat.roughness = 0.26
+		pmat.emission_enabled = true
+		pmat.emission = p_col * 0.30
+		pmat.emission_energy_multiplier = 0.40
+		pend_mi.material_override = pmat
+		pend_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pend_mi.position = Vector3(0.20, standing_height_m * 0.52, 0.14)
+		pend_mi.rotation_degrees = Vector3(78.0, 22.0, 0.0)
+		add_child(pend_mi)
+		_eq_pendant_jade_node = pend_mi
+
+
+func _step_equipment_visuals(combat_delta: float) -> void:
+	if combat_delta <= 0.0:
+		return
+	_eq_visual_clock += combat_delta
+	if _eq_treasure_relic_node != null and is_instance_valid(_eq_treasure_relic_node):
+		_eq_treasure_relic_node.position.y = standing_height_m * 0.78 + sin(_eq_visual_clock * 2.4) * 0.045
+		_eq_treasure_relic_node.rotation.y = _eq_visual_clock * 0.85
+		_eq_treasure_relic_node.rotation.x = sin(_eq_visual_clock * 1.5) * 0.18
+	if _eq_pendant_jade_node != null and is_instance_valid(_eq_pendant_jade_node):
+		_eq_pendant_jade_node.rotation.z = sin(_eq_visual_clock * 2.1) * 0.10
 

@@ -43,6 +43,7 @@ uniform bool has_interact_lut = false;
 uniform sampler2D interact_lut_tex : filter_nearest, repeat_disable;
 uniform vec4 interact_w_1_4 = vec4(0.0);
 uniform vec4 interact_w_5_8 = vec4(0.0);
+uniform float zoom_detail_w : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 v_world_pos;
 varying float v_col_a;
@@ -159,6 +160,13 @@ void fragment() {
 				col += rim_gold * (ilut.b * w_hl * pulse * 0.08);
 			}
 		}
+	}
+
+	if (zoom_detail_w > 0.005) {
+		float gx = sin(map_px.x * 1.45 + cos(map_px.y * 0.72) * 1.8);
+		float gy = cos(map_px.y * 1.65 - sin(map_px.x * 0.64) * 1.6);
+		float grain = (gx * gy) * 0.018 * zoom_detail_w;
+		col *= (1.0 + grain);
 	}
 
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));

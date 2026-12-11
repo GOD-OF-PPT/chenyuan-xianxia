@@ -211,7 +211,7 @@ func has_any_valid_save() -> bool:
 	return false
 
 
-func load_latest_valid_save() -> Dictionary:
+func get_latest_valid_slot_id() -> String:
 	var best_slot: String = ""
 	var best_utc: String = ""
 	for entry: Dictionary in list_all_slots():
@@ -220,6 +220,11 @@ func load_latest_valid_save() -> Dictionary:
 			if utc >= best_utc:
 				best_utc = utc
 				best_slot = str(entry.get("slot_id", ""))
+	return best_slot
+
+
+func load_latest_valid_save() -> Dictionary:
+	var best_slot: String = get_latest_valid_slot_id()
 	if best_slot == "":
 		return {"ok": false, "error": "none"}
 	return load_slot(best_slot, false)
@@ -257,6 +262,18 @@ func inspect_slot(slot_id: String, is_auto: bool = false) -> Dictionary:
 		"spirit_stones": int(sum_d.get("spirit_stones", 0)),
 		"has_backup": FileAccess.file_exists(bak_path),
 	}
+
+
+func peek_slot_payload_readonly(slot_id: String) -> Dictionary:
+	if slot_id == "":
+		return {}
+	var path: String = "%s/%s.json" % [SAVE_DIR, slot_id]
+	var check: Dictionary = _read_and_validate_file(path)
+	if not bool(check.get("ok", false)):
+		return {}
+	var env: Dictionary = check.get("envelope", {}) as Dictionary
+	var payload: Variant = env.get("payload", null)
+	return (payload as Dictionary).duplicate(true) if (payload is Dictionary) else {}
 
 
 func _read_and_validate_file(path: String) -> Dictionary:

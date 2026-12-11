@@ -1595,10 +1595,12 @@ func step_pose_3d(
 	if tripo_rig != null and is_instance_valid(tripo_rig):
 		tripo_rig.step_rig(anim_state, anim_timer, combat_delta, combo_idx, hf_c, al_c, oc_c, _cur_yaw)
 		body_mesh_inst = tripo_rig.body_mesh_inst
+		_update_dynamic_ground_shadows(al_c, maxf(0.0, tripo_rig.position.y))
 		return
 	if quad_rig != null and is_instance_valid(quad_rig):
 		quad_rig.step_rig(anim_state, anim_timer, combat_delta, combo_idx, hf_c, al_c, oc_c)
 		body_mesh_inst = quad_rig.body_mesh_inst
+		_update_dynamic_ground_shadows(al_c, maxf(0.0, quad_rig.position.y))
 		return
 
 	if body_mesh_inst != null and is_instance_valid(body_mesh_inst):
@@ -1612,6 +1614,30 @@ func step_pose_3d(
 		_pose_humanoid(anim_state, anim_timer, combo_idx)
 	else:
 		_pose_beast(anim_state, anim_timer)
+
+
+func _update_dynamic_ground_shadows(al_c: float, lift_m: float) -> void:
+	var h_clamped: float = clampf(lift_m, 0.0, 2.5)
+	var atten: float = exp(-h_clamped * 1.35)
+	var disc_sc: float = clampf(1.0 - h_clamped * 0.24, 0.56, 1.0)
+	if _contact_shadow_mat != null:
+		_contact_shadow_mat.set_shader_parameter("roof_alpha", al_c * atten)
+	for cmi: MeshInstance3D in _contact_shadow_discs:
+		if is_instance_valid(cmi):
+			cmi.scale = Vector3(disc_sc, 1.0, disc_sc)
+	if _sun_shadow_decal_mat != null:
+		_sun_shadow_decal_mat.set_shader_parameter("alpha_mul", al_c * clampf(atten * 1.08, 0.22, 1.0))
+	if _sun_shadow_decal_root != null and is_instance_valid(_sun_shadow_decal_root):
+		var spread: float = 1.0 + h_clamped * 0.16
+		_sun_shadow_decal_root.scale = Vector3(spread, 1.0, spread)
+		var sun_fwd_x: float = sin(_painted_sun_yaw - rotation.y)
+		var sun_fwd_z: float = cos(_painted_sun_yaw - rotation.y)
+		_sun_shadow_decal_root.position = Vector3(sun_fwd_x * h_clamped * 0.62, 0.0, sun_fwd_z * h_clamped * 0.62)
+
+
+func apply_equipment_visuals(eq_map: Dictionary) -> void:
+	if tripo_rig != null and is_instance_valid(tripo_rig) and tripo_rig.has_method("apply_equipment_visuals"):
+		tripo_rig.apply_equipment_visuals(eq_map)
 
 
 func _pose_humanoid(state: String, t: float, combo_idx: int) -> void:

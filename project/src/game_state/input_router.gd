@@ -20,6 +20,7 @@ signal escape_pressed()
 signal alt_highlight_changed(active: bool)
 signal keybinds_updated()
 signal debug_painted_backdrop_toggled()
+signal camera_zoom_step(delta_steps: int)
 
 const MODE_WORLD_COMBAT: int = 0
 const MODE_DIALOGUE: int = 1
@@ -258,6 +259,21 @@ func _input(event: InputEvent) -> void:
 			skill_hotkey_pressed.emit(str(skill_map[aid]))
 			get_viewport().set_input_as_handled()
 			return
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if rebinding_active or current_mode != MODE_WORLD_COMBAT:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if not mb.pressed:
+			return
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			camera_zoom_step.emit(1)
+			get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			camera_zoom_step.emit(-1)
+			get_viewport().set_input_as_handled()
 
 
 func reset_default_keybinds() -> void:
