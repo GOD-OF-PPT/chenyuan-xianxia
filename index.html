@@ -158,7 +158,7 @@ body {
 (function installChunkedFetch() {
 	const origFetch = window.fetch.bind(window);
 	let manifestPromise = null;
-	const chunkProgress = { doneChunks: 0, totalChunks: 68, bytesLoaded: 0 };
+	const chunkProgress = { doneChunks: 0, totalChunks: 69, bytesLoaded: 0 };
 
 	window.__updateBootBanner = function (msg, pct) {
 		const det = document.getElementById('status-detail');
@@ -187,7 +187,7 @@ body {
 
 	async function fetchOneChunk(part, preferGz) {
 		const useGz = preferGz && typeof DecompressionStream !== 'undefined' && part.gz_size < part.size * 0.75;
-		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=0fb345f3';
+		const url = (useGz ? (part.url + '.gz') : part.url) + '?b=5b92c065';
 		for (let attempt = 1; attempt <= 4; attempt++) {
 			try {
 				const resp = await origFetch(url);
@@ -262,7 +262,7 @@ body {
 	};
 })();
 		</script>
-		<script src="index.js?b=0fb345f3"></script>
+		<script src="index.js?b=5b92c065"></script>
 		<script>
 async function probeIndexedDBAvailable() {
 	if (!window.__IDB_GETTER_OK__) return false;
@@ -385,7 +385,7 @@ async function probeWasmCspAllowed() {
 		"ensureCrossOriginIsolationHeaders": false,
 		"executable": "index",
 		"experimentalVK": false,
-		"fileSizes": {"index.pck": 70252480, "index.wasm": 35376909},
+		"fileSizes": {"index.pck": 71862064, "index.wasm": 35376909},
 		"focusCanvas": true,
 		"gdextensionLibs": [],
 		"persistentPaths": idbOk ? ["/userfs"] : []
