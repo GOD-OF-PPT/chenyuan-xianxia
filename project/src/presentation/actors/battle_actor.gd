@@ -511,7 +511,7 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 	if _hit_flash_mat != null:
 		_hit_flash_mat.set_shader_parameter("hit_flash", _compute_hit_flash_value())
 
-	# 敌方战败动态倒地（0..0.55s 踉跄扑倒）与化瘴归墟消散（0.55..1.25s 渐隐），彻底告别木桩静帧跪地！
+	# 敌方战败倒地与化瘴消散（BattleActor 保持 'down' 状态契约与 1.15s 消散计时，3D 舞台层自动映射至动态 death 倒地动画）
 	if not alive and faction == "enemy":
 		is_targeted = false
 		is_hovered = false
@@ -521,15 +521,15 @@ func step_visuals(combat_delta: float, ui_delta: float, is_moving: bool) -> void
 			_hit_flash_mat.set_shader_parameter("occlusion_alpha", 0.0)
 		if _occlusion_silhouette != null:
 			_occlusion_silhouette.visible = false
-		_anim_state = "death"
+		_anim_state = "down"
 		_death_dissolve += ui_delta
 		_anim_timer = _death_dissolve
-		if _death_dissolve >= 1.25:
+		if _death_dissolve >= 1.15:
 			if visible:
 				visible = false
 			return
 		if _sprite != null:
-			var rem_a: float = 1.0 if _death_dissolve < 0.55 else clampf(1.0 - ((_death_dissolve - 0.55) / 0.70), 0.0, 1.0)
+			var rem_a: float = clampf(1.0 - (_death_dissolve / 1.15), 0.0, 1.0)
 			_sprite.modulate = Color(0.68, 0.58, 0.74, rem_a)
 			if _rig_display_sprite != null:
 				_rig_display_sprite.modulate = _sprite.modulate

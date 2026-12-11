@@ -1765,6 +1765,11 @@ func sync_actor_state_3d(
 	var fdir_v: Variant = actor_2d.get("facing_dir")
 	var fdir: Vector2 = (fdir_v as Vector2) if (fdir_v is Vector2) else Vector2(1.0, 0.5)
 	var astate: String = str(actor_2d.get("_anim_state"))
+	var eff_alpha_3d: float = alpha_val
+	if astate == "down" and str(actor_2d.get("faction")) == "enemy" and actor_2d.get("alive") != null and not bool(actor_2d.get("alive")):
+		astate = "death"
+		var dd_3d: float = float(actor_2d.get("_death_dissolve"))
+		eff_alpha_3d = 1.0 if dd_3d < 0.50 else clampf(1.0 - ((dd_3d - 0.50) / 0.65), 0.0, 1.0)
 	var atimer: float = float(actor_2d.get("_anim_timer"))
 	var occ_a: float = float(actor_2d.get("occlusion_silhouette_alpha"))
 	if a3.sprite_id == "gu_changqing":
@@ -1846,7 +1851,7 @@ func sync_actor_state_3d(
 		combat_delta,
 		combo_stage,
 		hit_flash_ratio,
-		alpha_val,
+		eff_alpha_3d,
 		occ_a
 	)
 

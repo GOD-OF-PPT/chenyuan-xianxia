@@ -3513,7 +3513,7 @@ func _get_skill_barrage_spec(skill_id: String, caster_pos: Vector2, target_pos: 
 			}
 		"sk_gu_qingming_qi":
 			return {
-				"flight_sec": proj_t,
+				"flight_sec": 0.0,
 				"offsets": [0.0, 0.042, 0.086],
 				"splits": [0.30, 0.32, 0.38],
 			}
@@ -3530,12 +3530,6 @@ func _get_skill_barrage_spec(skill_id: String, caster_pos: Vector2, target_pos: 
 				"flight_sec": 0.0,
 				"offsets": [0.0, 0.125],
 				"splits": [0.46, 0.54],
-			}
-		"sk_gu_flame_sword":
-			return {
-				"flight_sec": clampf(dist_px / 3200.0, 0.03, 0.08),
-				"offsets": [0.0],
-				"splits": [1.0],
 			}
 		"sk_gu_frost_stream", "sk_shen_wither_thorn", "sk_shen_frost_dew", "sk_shen_leech_briar", "sk_pei_prairie_array":
 			return {
@@ -3864,7 +3858,7 @@ func _execute_pending_party_skill_hit(entry: Dictionary) -> void:
 			float(sheet.get("threat_mult", 1.0)), float(sdef.get("flat_threat", 0.0)) * dmg_split,
 			"", eff_sdef, is_final_hit
 		)
-		if kb_px > 1.0 and hit_e.alive and not hit_e.is_boss:
+		if kb_px > 1.0 and hit_e.alive and not hit_e.is_boss and hit_e.ward_current <= 0.0:
 			var h_eu: Dictionary = unit_states.get(hit_e.actor_id, {}) as Dictionary
 			if not _is_training_dummy_unit(h_eu):
 				var push_d: Vector2 = (hit_e.position - actor.position).normalized() if hit_e.position.distance_squared_to(actor.position) > 4.0 else kb_dir
@@ -4867,11 +4861,7 @@ func _use_instant_combat_pill(cid: String, pill_id: String) -> void:
 		return
 	if str(idef.get("category", "")) != "instant_pill":
 		return
-	var target_id: String = cid
-	if hovered_ally_id != "" and party_actors.has(hovered_ally_id):
-		var ha_p: BattleActor = party_actors[hovered_ally_id] as BattleActor
-		if ha_p != null and ha_p.alive and not ha_p.is_assist_standby:
-			target_id = hovered_ally_id
+	var target_id: String = hovered_ally_id if hovered_ally_id != "" else cid
 	var target_actor: BattleActor = party_actors.get(target_id, party_actors.get(cid, null)) as BattleActor
 	if target_actor == null or not target_actor.alive:
 		return

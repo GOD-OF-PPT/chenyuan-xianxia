@@ -789,7 +789,7 @@ func _assemble_tingyu_town() -> void:
 
 	var counter_obs: int = _combat_ctrl.obstacle_circles.size()
 	_combat_ctrl.obstacle_circles.append({"pos": Vector2(1226.0, 604.0), "radius": 36.0})
-	_add_interactable("yaolu_shop", "shop", Vector2(1229.0, 600.0), 178.0, "药庐外院药肆 [F 购草寄售]", "res://assets/world/prop_yaolu_counter.png", counter_obs)
+	_add_interactable("yaolu_shop", "shop", Vector2(1229.0, 600.0), 136.0, "药庐外院药肆 [F 购草寄售]", "res://assets/world/prop_yaolu_counter.png", counter_obs)
 
 	if not CampaignState.opened_containers.has("yaolu_discarded_pill"):
 		_add_interactable("yaolu_discarded_pill", "burnt_pill_pickup", Vector2(1572.0, 550.0), 132.0, "丹炉旁弃置药篓 [F 翻检废丹]", "res://assets/world/prop_discarded_pill_basket.png")
@@ -1712,6 +1712,8 @@ func _find_best_nearby_interact_target(ctrl_pos: Vector2) -> Dictionary:
 			best_idist = di
 			best_inter = inter
 
+	if best_npc != null and best_npc.actor_id == "shen_npc" and best_nd <= 135.0 and str(best_inter.get("id", "")) == "yaolu_shop":
+		return {"kind": "npc", "npc": best_npc}
 	if not best_inter.is_empty() and (best_npc == null or best_idist <= best_nd + 18.0):
 		return {"kind": "inter", "inter": best_inter}
 	if best_npc != null:
