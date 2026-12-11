@@ -10,6 +10,7 @@ signal party_wiped(recap_data: Dictionary)
 signal boss_combat_changed(boss_actor: BattleActor)
 signal combat_hud_dirty()
 signal ultimate_cutin_triggered(banner_key: String, title_text: String, subtitle_text: String)
+signal cinematic_3d_cutin_requested(actor_id: String, anim_state: String, title_text: String, subtitle_text: String, accent_hex: String, zoom_strength: float)
 
 var audio_director: AudioDirector = null
 var ground_vfx: CombatVfxOverlay = null
@@ -1622,6 +1623,14 @@ func _engage_enemy_group(group_id: String, initial_target_id: String, is_preempt
 
 	if boss_found != null:
 		boss_combat_changed.emit(boss_found)
+		cinematic_3d_cutin_requested.emit(
+			boss_found.sprite_id,
+			"boss_roar",
+			"古窟妖尊 · %s" % boss_found.display_name,
+			"腐木瘴威临世 · 留心 Q 破招打断",
+			"#C85B46",
+			0.12
+		)
 	if locked_enemy_id == "":
 		cycle_tab_enemy_target()
 	auto_attack_enabled = true
@@ -2249,6 +2258,14 @@ func _step_enemy_units(dt: float, zone_bounds: Rect2) -> void:
 					audio_director.play_sfx("sfx_skill_heavy_impact", AudioDirector.TIER_A, false, 0.78)
 				ea.show_world_bark(tr("BARK_BOSS_P2"), 4.5)
 				NotifyHub.push_combat_banner("【雾隐狼王 · 二阶段狂暴】护体木罡重聚！留好 Q 打断腐木咆哮！", "boss_phase", "wood")
+				cinematic_3d_cutin_requested.emit(
+					ea.sprite_id,
+					"boss_roar",
+					"妖尊狂怒 · 腐木重罡",
+					"二阶段觉醒 · 留好 Q 破招打断咆哮",
+					"#C85B46",
+					0.14
+				)
 
 		if float(eu.get("stun_timer", 0.0)) > 0.0:
 			eu["stun_timer"] = maxf(0.0, float(eu["stun_timer"]) - dt)
@@ -3004,17 +3021,22 @@ func _resolve_party_skill_effect(cid: String, skill_id: String, target_id: Strin
 		if audio_director != null:
 			audio_director.play_sfx("sfx_bond_ult_qinglian", AudioDirector.TIER_S)
 		ultimate_cutin_triggered.emit("cutin_bond_qinglian", "双人羁绊合击 · 青莲引剑", "青莲剑渡 · 涤荡群妖护罡")
+		cinematic_3d_cutin_requested.emit("gu_changqing", "skill_ult", "双人羁绊合击 · 青莲引剑", "青莲剑渡 · 涤荡群妖护罡", "#58A68C", 0.16)
 		NotifyHub.push_combat_banner("【双人羁绊合击 · %s】剑莲涤世！" % sname, "ultimate", "wood")
 	elif skill_id == "sk_gu_sword_box_burst":
 		if audio_director != null:
 			audio_director.play_sfx("sfx_sword_box_hum", AudioDirector.TIER_S)
 		ultimate_cutin_triggered.emit("cutin_gu_sword_box", "本命古宝 · 断玉混元引", "剑匣初鸣 · 万剑破罡")
+		cinematic_3d_cutin_requested.emit("gu_changqing", "skill_ult", "本命古宝 · 断玉混元引", "剑匣初鸣 · 万剑破罡", "#D6A85A", 0.15)
 		NotifyHub.push_combat_banner("【断玉剑匣 · %s】古匣吞光万剑破罡！" % sname, "ultimate", "metal")
 	elif skill_id == "sk_pei_starfall_sword":
 		if audio_director != null:
 			audio_director.play_sfx("sfx_sword_box_hum", AudioDirector.TIER_S)
 		ultimate_cutin_triggered.emit("cutin_pei_starfall", "剑阁灵宝 · 天剑坠星", "惊鸿剑穗 · 天外金芒")
+		cinematic_3d_cutin_requested.emit("pei_zhao", "pei_starfall_ult", "剑阁灵宝 · 天剑坠星", "惊鸿剑穗 · 天外金芒", "#74B8D4", 0.15)
 		NotifyHub.push_combat_banner("【剑阁灵宝 · %s】金芒坠星贯日！" % sname, "ultimate", "metal")
+	elif skill_id == "sk_shen_herb_field" or skill_id == "sk_shen_bloom_burst":
+		cinematic_3d_cutin_requested.emit("shen_qinghe", "herb_field_kneel" if skill_id == "sk_shen_herb_field" else "lotus_cast_release", "青囊绝学 · %s" % sname, "生机化露 · 济世护脉", "#5BA882", 0.12)
 
 	# 蓝字特技提示与实战使用标记
 	if bool(sdef.get("is_blue_stunt", false)):
@@ -4070,6 +4092,8 @@ func _trigger_enemy_ward_stagger(eu: Dictionary, ea: BattleActor) -> void:
 		sky_vfx.spawn_shockwave_ring(ea.position, 185.0, UIThemeBuilder.COL_BRONZE_GOLD, 0.55)
 		sky_vfx.spawn_particle_burst(ea.get_vfx_origin_world("chest"), "ward_break", 30)
 	NotifyHub.push_combat_banner("【破罡重创】%s 陷入 6 秒气机破绽（承伤+35%%）！" % ea.display_name, "ward_break", "metal")
+	if ea.is_boss:
+		cinematic_3d_cutin_requested.emit("", "", "", "", "#D6A85A", 0.14)
 
 
 func _execute_synergy_detonation(attacker_id: String, eu: Dictionary, ea: BattleActor, syn_res: Dictionary) -> void:

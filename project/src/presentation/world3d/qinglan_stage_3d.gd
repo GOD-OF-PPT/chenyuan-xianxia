@@ -1603,6 +1603,11 @@ func sync_actor_state_3d(
 	var eff_p2: Vector2 = actor_2d.position + vis_off
 	a3.position = pos_2d_to_3d(eff_p2, sample_ground_height(eff_p2))
 	a3.set_orbit_sword_count(orbit_swords)
+	if CampaignState != null and CampaignState.party_members.has(a3.sprite_id):
+		var pm_eq_d: Dictionary = CampaignState.party_members[a3.sprite_id] as Dictionary
+		var eq_m: Variant = pm_eq_d.get("equipped", null)
+		if eq_m is Dictionary:
+			a3.apply_equipment_visuals(eq_m as Dictionary)
 	var fdir_v: Variant = actor_2d.get("facing_dir")
 	var fdir: Vector2 = (fdir_v as Vector2) if (fdir_v is Vector2) else Vector2(1.0, 0.5)
 	var astate: String = str(actor_2d.get("_anim_state"))
